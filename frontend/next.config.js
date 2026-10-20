@@ -1,7 +1,17 @@
 /** @type {import('next').NextConfig} */
+// Docker image builds already pass lint/typecheck in separate CI jobs; skip the
+// duplicate pass here so Next does not OOM on memory-constrained builders.
+const dockerBuild = process.env.DOCKER_BUILD === '1'
+
 const nextConfig = {
   output: 'standalone', // required for optimized Docker image
   reactStrictMode: true,
+  eslint: {
+    ignoreDuringBuilds: dockerBuild,
+  },
+  typescript: {
+    ignoreBuildErrors: dockerBuild,
+  },
   webpack: (config, { dev, isServer }) => {
     // Dev root layout client graph can be large; default chunk wait can surface as ChunkLoadError on slow disks / first compile.
     if (dev && !isServer && config.output) {

@@ -808,7 +808,7 @@ export function Sidebar() {
           </button>
           {role != null ? (
             <div className="ml-auto flex min-w-0 shrink items-center gap-2 pr-0.5">
-              <CommandPaletteTrigger className="h-8 px-2.5" />
+              <CommandPaletteTrigger className="h-8 w-auto max-w-[9.5rem] px-2.5 [&>kbd]:hidden" />
               <GlobalChromeActions showAccountControls variant="floating" />
             </div>
           ) : null}
@@ -1018,8 +1018,8 @@ export function Sidebar() {
         <div className="sn-sidebar__utility-section">
           {role === 'salesrep' ? <SidebarRepProgress collapsed={effectiveCollapsed} /> : null}
           {!effectiveCollapsed ? (
-            <div className="px-2 pb-1.5">
-              <CommandPaletteTrigger className="h-9 w-full justify-start" />
+            <div className="min-w-0 px-2 pb-1.5">
+              <CommandPaletteTrigger className="h-9 w-full min-w-0 max-w-full" />
             </div>
           ) : null}
           <div className="sn-sidebar__chrome-bar">

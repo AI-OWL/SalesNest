@@ -21,17 +21,17 @@ export const ENTERPRISE_MAIN_SCROLL_CLASS = cn(
 
 /** Primary card / panel surface on enterprise pages. */
 export const ENTERPRISE_SURFACE_PANEL = cn(
-  'rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s1)]',
-  'shadow-[0_1px_2px_rgba(16,24,40,0.05)]',
+  'rounded-[14px] border border-[color:var(--line2)] bg-[color:var(--s1)]',
+  'shadow-[0_1px_2px_rgba(15,23,42,0.03),0_4px_16px_rgba(15,23,42,0.04)]',
   'dark:border-[color:var(--line)] dark:bg-[color:var(--s3)] dark:shadow-sm',
   'transition-[border-color,box-shadow] duration-200',
-  'hover:border-[color:var(--line)]',
+  'hover:shadow-[0_2px_6px_rgba(15,23,42,0.05),0_8px_22px_rgba(15,23,42,0.06)]',
   'dark:hover:border-[color:var(--bb)] dark:hover:shadow-md',
 );
 
 /** Same surface weight without hover lift (lists, static regions). */
 export const ENTERPRISE_SURFACE_STATIC = cn(
-  'rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s1)]',
-  'shadow-[0_1px_2px_rgba(16,24,40,0.05)]',
+  'rounded-[14px] border border-[color:var(--line2)] bg-[color:var(--s1)]',
+  'shadow-[0_1px_2px_rgba(15,23,42,0.03),0_4px_16px_rgba(15,23,42,0.04)]',
   'dark:border-[color:var(--line)] dark:bg-[color:var(--s3)] dark:shadow-sm',
 );

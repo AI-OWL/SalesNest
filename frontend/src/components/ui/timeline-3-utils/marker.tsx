@@ -10,10 +10,8 @@ type MarkerProps = {
 export function Marker({ variant = 'default', className, children }: MarkerProps) {
   if (variant === 'separator') {
     return (
-      <div className={cn('flex items-center gap-3', className)} role="presentation">
-        <span className="h-px flex-1 bg-border" aria-hidden />
+      <div className={cn('flex items-center', className)} role="presentation">
         {children}
-        <span className="h-px flex-1 bg-border" aria-hidden />
       </div>
     );
   }
@@ -30,7 +28,7 @@ export function MarkerContent({
   return (
     <span
       className={cn(
-        'shrink-0 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground',
+        'shrink-0 text-[11px] font-medium tracking-[0.04em] text-[color:var(--t3)]',
         className,
       )}
     >

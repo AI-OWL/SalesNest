@@ -14,7 +14,9 @@ COPY . .
 
 ENV NEXT_TELEMETRY_DISABLED=1 \
     CI=1 \
-    DISABLE_WEBPACK_CACHE=1
+    DISABLE_WEBPACK_CACHE=1 \
+    DOCKER_BUILD=1 \
+    NODE_OPTIONS=--max-old-space-size=3072
 
 # Build-time env (use ARG for non-secret; secrets at runtime)
 ARG NEXT_PUBLIC_API_URL

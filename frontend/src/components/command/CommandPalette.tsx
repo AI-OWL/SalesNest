@@ -546,16 +546,17 @@ export function CommandPaletteTrigger({ className }: { className?: string }) {
       type="button"
       onClick={() => openCommandPalette()}
       className={cn(
-        'inline-flex h-9 items-center gap-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-sm text-[color:var(--t2)]',
-        'transition-colors hover:border-[color:var(--line)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
+        'inline-flex h-9 w-full min-w-0 max-w-full items-center justify-start gap-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 text-sm text-[color:var(--t2)]',
+        'shadow-[0_1px_2px_rgba(15,23,42,0.03)]',
+        'transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35',
         className,
       )}
       aria-label="Search (Command K)"
     >
-      <Search className="size-3.5 shrink-0" strokeWidth={1.75} aria-hidden />
-      <span className="hidden sm:inline">Search</span>
-      <kbd className="ml-1 hidden items-center gap-0.5 rounded-md border border-[color:var(--line2)] bg-[color:var(--s1)] px-1.5 py-0.5 text-sn-xs text-[color:var(--t3)] sm:inline-flex">
+      <Search className="size-3.5 shrink-0 text-[color:var(--t3)]" strokeWidth={1.75} aria-hidden />
+      <span className="min-w-0 flex-1 truncate text-left">Search</span>
+      <kbd className="ml-auto inline-flex shrink-0 items-center gap-0.5 rounded-md bg-[color:var(--s3)] px-1.5 py-0.5 text-sn-xs text-[color:var(--t3)]">
         <span className="text-[10px] leading-none">⌘</span>
         <span className="leading-none">K</span>
       </kbd>

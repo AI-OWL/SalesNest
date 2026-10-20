@@ -105,7 +105,9 @@ export function CategoryBarChart({
         )}
 
         {visible.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{emptyMessage}</p>
+          <div className="flex min-h-[96px] flex-1 items-center rounded-2xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s2)]/50 px-5 py-5">
+            <p className="text-sm leading-relaxed text-[color:var(--t3)]">{emptyMessage}</p>
+          </div>
         ) : (
           <TooltipProvider delayDuration={0}>
             <div className="flex gap-1">

@@ -33,8 +33,36 @@ type AlertAction = 'approve' | 'dismiss' | 'generate'
 
 const ACTION_BTN = 'h-9 rounded-lg px-4 text-sn-sm font-semibold'
 const ALERTS_CACHE_TTL_MS = 5 * 60_000
+const ALERTS_STORAGE_KEY = 'sn:coaching-alerts:v1'
 
 let coachingAlertsCache: { at: number; alerts: CoachingAlert[] } | null = null
+let coachingAlertsInflight: Promise<void> | null = null
+
+function readAlertsStorage(): { at: number; alerts: CoachingAlert[] } | null {
+  if (typeof window === 'undefined') return null
+  try {
+    const raw = sessionStorage.getItem(ALERTS_STORAGE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as { at: number; alerts: CoachingAlert[] }
+    if (!parsed?.alerts || !Array.isArray(parsed.alerts)) return null
+    return parsed
+  } catch {
+    return null
+  }
+}
+
+function writeAlertsStorage(entry: { at: number; alerts: CoachingAlert[] }) {
+  if (typeof window === 'undefined') return
+  try {
+    sessionStorage.setItem(ALERTS_STORAGE_KEY, JSON.stringify(entry))
+  } catch {
+    /* quota */
+  }
+}
+
+if (!coachingAlertsCache) {
+  coachingAlertsCache = readAlertsStorage()
+}
 
 export function WorkspaceCoachingAlertsPanel({ className }: { className?: string }) {
   const { getToken } = useAuthStore()
@@ -58,18 +86,35 @@ export function WorkspaceCoachingAlertsPanel({ className }: { className?: string
       setLoading(false)
       return
     }
+    if (coachingAlertsInflight && !opts?.force) {
+      await coachingAlertsInflight
+      if (coachingAlertsCache) {
+        setAlerts(coachingAlertsCache.alerts)
+        setLoading(false)
+      }
+      return
+    }
     const token = await getToken()
     if (!token) return
     setError(null)
-    try {
-      const res = await listCoachingAlerts({ token }, 'pending')
-      setAlerts(res.alerts)
-      coachingAlertsCache = { at: Date.now(), alerts: res.alerts }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load alerts')
-    } finally {
-      setLoading(false)
-    }
+    if (!coachingAlertsCache) setLoading(true)
+    const run = (async () => {
+      try {
+        const res = await listCoachingAlerts({ token }, 'pending')
+        const entry = { at: Date.now(), alerts: res.alerts }
+        coachingAlertsCache = entry
+        writeAlertsStorage(entry)
+        setAlerts(res.alerts)
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Failed to load alerts')
+      } finally {
+        setLoading(false)
+      }
+    })()
+    coachingAlertsInflight = run.finally(() => {
+      coachingAlertsInflight = null
+    })
+    await coachingAlertsInflight
   }, [getToken])
 
   useEffect(() => {

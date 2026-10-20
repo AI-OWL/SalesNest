@@ -22,6 +22,7 @@ const FALLBACK_METRICS: { key: ImprovementMetricKey; label: string; description:
 ];
 
 const STORAGE_KEY = 'sn:overview-rep-improvement:v1';
+const DATA_CACHE_PREFIX = 'sn:overview-rep-improvement-data:v1:';
 /** Keep chart warm across route changes so revisiting overview does not refetch. */
 const CHART_STALE_MS = 15 * 60_000;
 const CHART_GC_MS = 60 * 60_000;
@@ -58,6 +59,34 @@ function writePersisted(state: PersistedChartState) {
   }
 }
 
+function chartDataCacheKey(
+  period: HeroPeriod,
+  metric: ImprovementMetricKey,
+  selectionKey: string,
+): string {
+  return `${DATA_CACHE_PREFIX}${period}:${metric}:${selectionKey}`;
+}
+
+function readChartDataCache(key: string): RepImprovementResponse | undefined {
+  if (typeof window === 'undefined') return undefined;
+  try {
+    const raw = sessionStorage.getItem(key);
+    if (!raw) return undefined;
+    return JSON.parse(raw) as RepImprovementResponse;
+  } catch {
+    return undefined;
+  }
+}
+
+function writeChartDataCache(key: string, data: RepImprovementResponse) {
+  if (typeof window === 'undefined') return;
+  try {
+    sessionStorage.setItem(key, JSON.stringify(data));
+  } catch {
+    /* ignore quota */
+  }
+}
+
 function formatValue(value: number | null | undefined, unit: string): string {
   if (value == null || Number.isNaN(value)) return 'None';
   if (unit === 'percent') return `${Math.round(value * 10) / 10}%`;
@@ -83,7 +112,17 @@ function buildChartRows(data: RepImprovementResponse): {
           day: 'numeric',
         }),
       };
-      existing[key] = point.sample_size > 0 || point.raw_value != null ? point.raw_value : null;
+      let value =
+        point.sample_size > 0 || point.raw_value != null ? point.raw_value : null;
+      // Skill / progress metrics are 0–100; clamp bad outliers that break the Y axis.
+      if (
+        value != null &&
+        (data.unit === 'index' || data.unit === 'percent') &&
+        (value < 0 || value > 100)
+      ) {
+        value = Math.max(0, Math.min(100, value));
+      }
+      existing[key] = value;
       byDate.set(point.date, existing);
     }
   });
@@ -132,21 +171,28 @@ export function OverviewHeroChart() {
 
   const selectedUserIds = userPickedIds ?? serverDefaultIds;
   const selectionKey = userPickedIds?.length ? userPickedIds.join(',') : 'auto';
+  const dataCacheKey = chartDataCacheKey(period, metric, selectionKey);
+  const cachedChart = useMemo(() => readChartDataCache(dataCacheKey), [dataCacheKey]);
 
   const chartQuery = useQuery({
     queryKey: ['dashboard', 'rep-improvement', period, metric, selectionKey],
-    queryFn: () =>
-      fetchRepImprovement({
+    queryFn: async () => {
+      const next = await fetchRepImprovement({
         userIds: userPickedIds?.length ? userPickedIds : undefined,
         window: period,
         metric,
-      }),
+      });
+      writeChartDataCache(dataCacheKey, next);
+      return next;
+    },
     staleTime: CHART_STALE_MS,
     gcTime: CHART_GC_MS,
     refetchOnMount: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
     placeholderData: keepPreviousData,
+    initialData: cachedChart,
+    initialDataUpdatedAt: cachedChart ? 0 : undefined,
   });
 
   const data = chartQuery.data;

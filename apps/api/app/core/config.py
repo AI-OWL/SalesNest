@@ -164,6 +164,8 @@ class Settings(BaseSettings):
     MCP_GOOGLE_DRIVE_ENABLED: bool = True
 
     # Call capture (live meeting / PSTN coaching)
+    ZOOM_CLIENT_ID: str = ""
+    ZOOM_CLIENT_SECRET: str = ""
     WEBEX_CLIENT_ID: str = ""
     WEBEX_CLIENT_SECRET: str = ""
     RECALL_API_KEY: str = ""

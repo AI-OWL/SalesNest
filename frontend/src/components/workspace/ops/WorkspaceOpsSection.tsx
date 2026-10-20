@@ -237,84 +237,94 @@ function ActiveRepsCard({ data }: { data: WorkspaceOpsData }) {
     {
       label: 'Total reps',
       value: data.totalReps,
-      tone: 'bg-slate-500/12 text-slate-700 dark:text-slate-200',
-      iconTone: 'bg-slate-500/20 text-slate-700 dark:text-slate-200',
+      valueClass: 'text-[color:var(--t1)]',
+      chip: 'bg-slate-500/15 text-slate-600 dark:text-slate-300',
     },
     {
       label: 'Practiced',
       value: practiced,
-      tone: 'bg-sky-500/12 text-sky-800 dark:text-sky-300',
-      iconTone: 'bg-sky-500/20 text-sky-700 dark:text-sky-300',
+      valueClass: 'text-sky-700 dark:text-sky-300',
+      chip: 'bg-sky-500/15 text-sky-700 dark:text-sky-300',
     },
     {
       label: 'Idle',
       value: idle,
-      tone: 'bg-orange-500/12 text-orange-800 dark:text-orange-300',
-      iconTone: 'bg-orange-500/20 text-orange-700 dark:text-orange-300',
+      valueClass: 'text-orange-700 dark:text-orange-300',
+      chip: 'bg-orange-500/15 text-orange-700 dark:text-orange-300',
     },
     {
       label: 'Active rate',
       value: `${activePct}%`,
-      tone: 'bg-emerald-500/12 text-emerald-800 dark:text-emerald-300',
-      iconTone: 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300',
+      valueClass: 'text-emerald-700 dark:text-emerald-300',
+      chip: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
     },
   ] as const;
 
   return (
     <section className={cn('flex h-full min-h-[300px] flex-col p-6', READINESS_OPS_CARD)}>
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2.5">
-            <span className="flex size-10 items-center justify-center rounded-xl bg-sky-500/15 text-sky-700 dark:text-sky-300">
-              <Users className="size-5" aria-hidden />
-            </span>
-            <div>
-              <p className="text-sn-xs font-semibold uppercase tracking-[0.07em] text-sky-700/80 dark:text-sky-300/90">
-                Key metrics
-              </p>
-              <h3 className="text-lg font-semibold tracking-tight text-[color:var(--t1)]">
-                Active reps
-              </h3>
-            </div>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sky-500/12 text-sky-700 ring-1 ring-inset ring-sky-500/20 dark:text-sky-300">
+            <Users className="size-4" aria-hidden />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+              Key metrics
+            </p>
+            <h3 className="text-base font-semibold tracking-tight text-[color:var(--t1)]">
+              Active reps
+            </h3>
           </div>
         </div>
-        <div className="flex rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-1 text-sn-xs font-semibold">
-          <button
-            type="button"
-            onClick={() => setPieView('activity')}
-            className={cn(
-              'rounded-lg px-3 py-1.5 transition-colors',
-              pieView === 'activity'
-                ? 'bg-[color:var(--blue)] text-white shadow-sm'
-                : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
-            )}
-          >
-            Activity
-          </button>
-          <button
-            type="button"
-            onClick={() => setPieView('stages')}
-            className={cn(
-              'rounded-lg px-3 py-1.5 transition-colors',
-              pieView === 'stages'
-                ? 'bg-[color:var(--blue)] text-white shadow-sm'
-                : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
-            )}
-          >
-            Stages
-          </button>
+        <div
+          role="tablist"
+          aria-label="Chart view"
+          className="flex shrink-0 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] p-1"
+        >
+          {([
+            ['activity', 'Activity'],
+            ['stages', 'Stages'],
+          ] as const).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={pieView === id}
+              onClick={() => setPieView(id)}
+              className={cn(
+                'rounded-full px-3.5 py-1.5 text-[11px] font-semibold transition-colors',
+                pieView === id
+                  ? 'bg-[color:var(--blue)] text-white shadow-sm'
+                  : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+              )}
+            >
+              {label}
+            </button>
+          ))}
         </div>
       </div>
 
-      <div className="mt-6 grid flex-1 grid-cols-1 items-center gap-6 sm:grid-cols-[minmax(0,1.1fr)_auto]">
-        <div className="grid grid-cols-2 gap-3">
+      <div className="mt-5 grid flex-1 grid-cols-1 items-center gap-5 sm:grid-cols-[minmax(0,1.15fr)_auto]">
+        <div className="grid grid-cols-2 gap-2.5">
           {metrics.map((m) => (
             <div
               key={m.label}
-              className={cn('rounded-2xl px-4 py-4', m.tone)}
+              className="rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)]/70 px-3.5 py-3.5 transition-colors hover:bg-[color:var(--s2)] dark:bg-[color:var(--s2)]/40"
             >
-              <p className="text-sn-sm font-medium opacity-80">{m.label}</p>
-              <p className="mt-2 text-3xl font-semibold tabular-nums tracking-tight">
+              <span
+                className={cn(
+                  'inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.04em]',
+                  m.chip,
+                )}
+              >
+                {m.label}
+              </span>
+              <p
+                className={cn(
+                  'mt-2.5 text-[1.75rem] font-semibold leading-none tabular-nums tracking-tight',
+                  m.valueClass,
+                )}
+              >
                 {m.value}
               </p>
             </div>
@@ -324,29 +334,31 @@ function ActiveRepsCard({ data }: { data: WorkspaceOpsData }) {
         <div className="flex flex-col items-center gap-3 justify-self-center">
           <DonutChart
             data={pieData}
-            size={148}
-            strokeWidth={16}
+            size={140}
+            strokeWidth={14}
             centerContent={
               <div className="text-center">
                 <p className="text-2xl font-semibold tabular-nums leading-none text-[color:var(--t1)]">
                   {pieView === 'activity' ? practiced : data.totalReps}
                 </p>
-                <p className="mt-1.5 text-sn-xs font-semibold uppercase tracking-wide text-[color:var(--t3)]">
+                <p className="mt-1.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">
                   {pieView === 'activity' ? 'active' : 'reps'}
                 </p>
               </div>
             }
           />
-          <ul className="flex w-full max-w-[180px] flex-col gap-2">
+          <ul className="flex w-full max-w-[168px] flex-col gap-1.5">
             {pieData.map((seg) => (
               <li key={seg.label} className="flex items-center gap-2 text-sn-sm text-[color:var(--t2)]">
                 <span
-                  className="size-2.5 shrink-0 rounded-full"
+                  className="size-2 shrink-0 rounded-full"
                   style={{ background: seg.color }}
                   aria-hidden
                 />
-                <span className="min-w-0 flex-1 truncate font-medium">{seg.label}</span>
-                <span className="tabular-nums font-semibold text-[color:var(--t1)]">{seg.value}</span>
+                <span className="min-w-0 flex-1 truncate text-[12px] font-medium">{seg.label}</span>
+                <span className="tabular-nums text-[12px] font-semibold text-[color:var(--t1)]">
+                  {seg.value}
+                </span>
               </li>
             ))}
           </ul>
@@ -355,10 +367,10 @@ function ActiveRepsCard({ data }: { data: WorkspaceOpsData }) {
 
       <Link
         href="/team?tab=team"
-        className="mt-6 inline-flex items-center gap-1.5 text-sn-sm font-semibold text-[color:var(--blue)]"
+        className="mt-5 inline-flex w-fit items-center gap-1.5 rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 py-1.5 text-sn-sm font-semibold text-[color:var(--blue)] transition-colors hover:bg-[color:var(--s2)]"
       >
         Open team
-        <ArrowRight className="size-4" aria-hidden />
+        <ArrowRight className="size-3.5" aria-hidden />
       </Link>
     </section>
   );
@@ -420,7 +432,7 @@ function AvgPracticeScoreCard({
 
   return (
     <CategoryBarChart
-      className={cn('min-h-[280px]', READINESS_OPS_CARD)}
+      className={cn('min-h-[280px] shadow-none ring-0', READINESS_OPS_CARD)}
       title="Average practice score"
       titleTooltip="Average scored practice performance for the selected person and date range. The bar shows how sessions break down across Strong, Solid, and Needs coaching."
       value={score != null && Number.isFinite(score) ? Math.round(score) : 'None'}
@@ -432,10 +444,13 @@ function AvgPracticeScoreCard({
       headerAction={
         data.peopleOptions.length > 0 ? (
           <Select value={personId} onValueChange={setPersonId}>
-            <SelectTrigger size="sm" className="h-8 w-[140px] gap-1.5 md:w-[160px]">
+            <SelectTrigger
+              size="sm"
+              className="h-8 w-[140px] gap-1.5 rounded-full border-[color:var(--line2)] bg-[color:var(--s2)] px-3 md:w-[160px]"
+            >
               <SelectValue placeholder="Scope" />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="rounded-2xl">
               <SelectGroup>
                 <SelectItem value="team">Whole team</SelectItem>
                 {data.peopleOptions.map((p) => (
@@ -450,7 +465,7 @@ function AvgPracticeScoreCard({
       }
       footer={
         <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-          <p className="min-w-0 flex-1">
+          <p className="min-w-0 flex-1 text-[color:var(--t3)]">
             Session mix by score band. Coach where Needs coaching and Solid share is highest.
           </p>
           <Link
@@ -459,7 +474,7 @@ function AvgPracticeScoreCard({
                 ? `/analytics?rep=${encodeURIComponent(selected.id)}`
                 : '/analytics'
             }
-            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-1.5 text-sn-xs font-semibold text-[color:var(--blue)] hover:bg-[color:var(--s3)]"
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 py-1.5 text-sn-xs font-semibold text-[color:var(--blue)] transition-colors hover:bg-[color:var(--s2)]"
           >
             {selected ? 'View performance' : 'Open analytics'}
             <ArrowRight className="size-3.5" aria-hidden />
@@ -497,13 +512,13 @@ function PlanUsageCard({ data }: { data: WorkspaceOpsData }) {
       <div className="mt-4 flex flex-wrap gap-2">
         <Link
           href="/settings/billing"
-          className="inline-flex items-center gap-1 rounded-lg bg-[color:var(--blue)] px-3 py-1.5 text-sn-xs font-semibold text-white"
+          className="inline-flex items-center gap-1 rounded-full bg-[color:var(--blue)] px-3.5 py-1.5 text-sn-xs font-semibold text-white"
         >
           Add seats
         </Link>
         <Link
           href="/settings/billing"
-          className="inline-flex items-center gap-1 rounded-lg border border-[color:var(--line2)] px-3 py-1.5 text-sn-xs font-medium text-[color:var(--t2)]"
+          className="inline-flex items-center gap-1 rounded-full border border-[color:var(--line2)] px-3.5 py-1.5 text-sn-xs font-medium text-[color:var(--t2)] hover:bg-[color:var(--s2)]"
         >
           Upgrade
         </Link>
@@ -1042,7 +1057,8 @@ export function WorkspaceOpsSection({
           io.disconnect();
         }
       },
-      { rootMargin: '280px 0px' },
+      // Smaller margin so KPIs + Training chart get the first wave of bandwidth.
+      { rootMargin: '120px 0px' },
     );
     io.observe(el);
     return () => io.disconnect();

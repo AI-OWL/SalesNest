@@ -84,8 +84,8 @@ function EventRow({
   );
 
   const rowClass = cn(
-    'relative flex items-center gap-3 rounded-lg px-0.5 py-0.5 transition-colors',
-    (event.href || onSelect) && 'cursor-pointer hover:bg-muted/60',
+    'relative flex items-center gap-3 rounded-xl px-1.5 py-2 transition-colors',
+    (event.href || onSelect) && 'cursor-pointer hover:bg-[color:var(--s3)]',
   );
 
   if (onSelect) {
@@ -188,25 +188,21 @@ export function ActivityTimeline({
             ))}
           </div>
         ) : totalEvents === 0 ? (
-          <div className="flex h-full min-h-[8rem] items-center justify-center rounded-xl border border-dashed border-border px-4 py-8 text-center">
+          <div className="flex h-full min-h-[8rem] items-center justify-center rounded-xl bg-[color:var(--s3)]/60 px-4 py-8 text-center">
             <div>
               <p className="text-sm font-semibold text-foreground">{emptyTitle}</p>
               <p className="mt-1 text-sm text-muted-foreground">{emptySubtitle}</p>
             </div>
           </div>
         ) : (
-          <div className="flex flex-col gap-5">
+          <div className="flex flex-col gap-6">
             {groups.map((group) => (
-              <div key={group.label} className="flex flex-col gap-3.5">
+              <div key={group.label} className="flex flex-col gap-2.5">
                 <Marker variant="separator">
                   <MarkerContent>{group.label}</MarkerContent>
                 </Marker>
 
-                <ol className="relative flex flex-col gap-4">
-                  <span
-                    className="absolute bottom-3 left-[18px] top-3 w-px bg-border"
-                    aria-hidden
-                  />
+                <ol className="flex flex-col gap-1">
                   {group.events.map((event) => (
                     <EventRow key={event.id} event={event} onSelect={onEventSelect} />
                   ))}
@@ -218,7 +214,7 @@ export function ActivityTimeline({
       </div>
 
       {showPager ? (
-        <div className="mt-4 flex shrink-0 items-center justify-between gap-3 border-t border-border pt-3">
+        <div className="mt-3 flex shrink-0 items-center justify-between gap-3 pt-2">
           <button
             type="button"
             disabled={(page ?? 1) <= 1}

@@ -159,21 +159,32 @@ export function Stats() {
           </p>
         </div>
 
-        <div
-          className={cn(
-            'row-span-2 flex flex-col overflow-hidden rounded-xl border p-6 py-7 pb-0',
-            TONE.red.card,
-          )}
-        >
-          <HeartHandshake className={cn('mb-7 h-10 w-10 stroke-[1.75px]', TONE.red.icon)} />
-          <AnimatedStat value={98} suffix="%" active={inView} delayMs={120} />
-          <p className="mt-4 mb-2 text-foreground/80 text-xl">
-            Of skill drills happen before the live call
-            <span className="mt-1 block text-sn-sm text-muted-foreground">
-              Practice comes off the book of business
-            </span>
-          </p>
-          <RampCompressionIllustration className="mt-auto -mb-1 h-auto w-full" />
+        <div className="flex flex-col gap-4 sm:col-span-2 md:col-span-1 md:row-span-2">
+          <div className={cn('rounded-xl border p-6 py-7', TONE.red.card)}>
+            <HeartHandshake className={cn('mb-7 h-10 w-10 stroke-[1.75px]', TONE.red.icon)} />
+            <AnimatedStat value={98} suffix="%" active={inView} delayMs={120} />
+            <p className="mt-4 text-foreground/80 text-xl">
+              Of skill drills happen before the live call
+              <span className="mt-1 block text-sn-sm text-muted-foreground">
+                Practice comes off the book of business
+              </span>
+            </p>
+          </div>
+
+          <div
+            className={cn(
+              'flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border p-5 pb-0',
+              TONE.red.card,
+            )}
+          >
+            <p className="text-sn-sm font-medium text-foreground/80">
+              Ramp compression
+              <span className="mt-0.5 block text-sn-xs text-muted-foreground">
+                Days to process fluency with Hatch vs without SalesNest
+              </span>
+            </p>
+            <RampCompressionIllustration className="mt-2 h-auto w-full flex-1" />
+          </div>
         </div>
 
         <div className={cn('rounded-xl border p-6 py-7', TONE.amber.card)}>
@@ -193,7 +204,7 @@ export function Stats() {
           <p className="mt-4 text-foreground/80 text-xl">
             Discovery readiness
             <span className="mt-1 block text-sn-sm text-muted-foreground">
-              Before any rep — new or tenured — runs the hard conversation live
+              Before any rep, new or tenured, runs the hard conversation live
             </span>
           </p>
         </div>

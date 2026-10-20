@@ -1,7 +1,7 @@
 'use client';
 
-import { useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useMemo, useState } from 'react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api/authFetch';
 import { useAuthStore } from '@/store/authStore';
 import {
@@ -13,8 +13,7 @@ import {
 } from '@/features/hatch-admin/api';
 import type { CommandCenterResponse, TeamAnalyticsLite } from '@/features/hatch-admin/types/commandCenterTypes';
 import { fetchBillingSubscription, type BillingSubscription } from '@/features/billing/api';
-import { listCallCaptureConnections } from '@/features/call-capture/api';
-import { listPendingReviewSessions, listUnifiedSessions, type UnifiedSession } from '@/features/call-capture/sessionsApi';
+import { listUnifiedSessions, type UnifiedSession } from '@/features/call-capture/sessionsApi';
 import { listDrops, newsPage, type Drop, type NewsItem } from '@/features/deal-feed/api';
 import {
   buildTrainingProgressReps,
@@ -36,6 +35,28 @@ import { normalizePlanId } from '@/config/stripe-config';
 export type { VoiceScoreBand };
 
 const WEEK_RANGE: AnalyticsDateRange = { mode: 'preset', days: 7 };
+const VOICE_STORAGE_PREFIX = 'sn:ops-voice:v1:';
+const SECONDARY_IDLE_MS = 1_200;
+
+function readVoiceCache(key: string): VoiceLiveAnalyticsPayload | undefined {
+  if (typeof window === 'undefined') return undefined;
+  try {
+    const raw = sessionStorage.getItem(`${VOICE_STORAGE_PREFIX}${key}`);
+    if (!raw) return undefined;
+    return JSON.parse(raw) as VoiceLiveAnalyticsPayload;
+  } catch {
+    return undefined;
+  }
+}
+
+function writeVoiceCache(key: string, data: VoiceLiveAnalyticsPayload) {
+  if (typeof window === 'undefined') return;
+  try {
+    sessionStorage.setItem(`${VOICE_STORAGE_PREFIX}${key}`, JSON.stringify(data));
+  } catch {
+    /* quota */
+  }
+}
 
 export type OpsGapSource = 'Practice' | 'Call capture' | 'CRM';
 
@@ -105,6 +126,16 @@ function practicedThisWeekCount(voice: VoiceLiveAnalyticsPayload | undefined): n
   const fromSummary = voice.summary?.active_reps;
   if (typeof fromSummary === 'number' && fromSummary >= 0) return fromSummary;
   return (voice.per_rep ?? []).filter((r) => (r.session_count ?? 0) > 0).length;
+}
+
+/** Instant estimate from progress rows while voice-live is still in flight. */
+function practicedFromProgress(reps: TrainingProgressRep[], days = 7): number {
+  const cutoff = Date.now() - days * 86_400_000;
+  return reps.filter((r) => {
+    if (!r.lastActiveAt) return false;
+    const t = new Date(r.lastActiveAt).getTime();
+    return Number.isFinite(t) && t >= cutoff;
+  }).length;
 }
 
 function priorScoreDelta(voice: VoiceLiveAnalyticsPayload | undefined): number | null {
@@ -262,22 +293,51 @@ export function useWorkspaceOpsData({
   const weekKey = analyticsRangeQueryKey(WEEK_RANGE);
   const rangeIsWeek = rangeKey === weekKey;
 
+  /** Phase 2: billing/CRM/flock/call-capture — after core voice or a short idle. */
+  const [secondaryEnabled, setSecondaryEnabled] = useState(false);
+  useEffect(() => {
+    if (!remoteEnabled) {
+      setSecondaryEnabled(false);
+      return;
+    }
+    let cancelled = false;
+    const arm = () => {
+      if (!cancelled) setSecondaryEnabled(true);
+    };
+    const t = window.setTimeout(arm, SECONDARY_IDLE_MS);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(t);
+    };
+  }, [remoteEnabled]);
+
   const opsQueryOpts = {
-    staleTime: 5 * 60_000,
+    staleTime: 10 * 60_000,
     gcTime: 60 * 60_000,
     refetchOnMount: false as const,
     refetchOnWindowFocus: false as const,
     refetchOnReconnect: false as const,
+    placeholderData: keepPreviousData,
   };
+
+  const voiceRangeCached = useMemo(() => readVoiceCache(rangeKey), [rangeKey]);
+  const voiceWeekCached = useMemo(
+    () => (rangeIsWeek ? voiceRangeCached : readVoiceCache(weekKey)),
+    [rangeIsWeek, voiceRangeCached, weekKey],
+  );
 
   const voiceRangeQuery = useQuery({
     queryKey: ['workspace-ops', 'voice-range', rangeKey],
     queryFn: async () => {
       const res = await fetchVoiceLiveAnalytics(dateRange);
       if (res.error) throw new Error(res.error);
+      writeVoiceCache(rangeKey, res.data!);
       return res.data!;
     },
     ...opsQueryOpts,
+    initialData: voiceRangeCached,
+    // Mark cached paint as stale so we refresh in the background.
+    initialDataUpdatedAt: voiceRangeCached ? 0 : undefined,
     enabled: remoteEnabled,
   });
 
@@ -287,13 +347,24 @@ export function useWorkspaceOpsData({
     queryFn: async () => {
       const res = await fetchVoiceLiveAnalytics(WEEK_RANGE);
       if (res.error) throw new Error(res.error);
+      writeVoiceCache(weekKey, res.data!);
       return res.data!;
     },
     ...opsQueryOpts,
+    initialData: rangeIsWeek ? undefined : voiceWeekCached,
+    initialDataUpdatedAt: !rangeIsWeek && voiceWeekCached ? 0 : undefined,
     enabled: remoteEnabled && !rangeIsWeek,
   });
 
   const voiceWeekData = rangeIsWeek ? voiceRangeQuery.data : voiceWeekQuery.data;
+
+  // Once core voice has settled (success or error), pull in the rest sooner.
+  useEffect(() => {
+    if (!remoteEnabled) return;
+    if (voiceRangeQuery.isFetched || voiceRangeQuery.isError) {
+      setSecondaryEnabled(true);
+    }
+  }, [remoteEnabled, voiceRangeQuery.isFetched, voiceRangeQuery.isError]);
 
   const billingQuery = useQuery({
     queryKey: ['workspace-ops', 'billing'],
@@ -303,7 +374,7 @@ export function useWorkspaceOpsData({
       return res.data!;
     },
     ...opsQueryOpts,
-    enabled: remoteEnabled,
+    enabled: secondaryEnabled,
   });
 
   const crmQuery = useQuery({
@@ -314,33 +385,31 @@ export function useWorkspaceOpsData({
       return res.data!;
     },
     ...opsQueryOpts,
-    enabled: remoteEnabled,
+    enabled: secondaryEnabled,
   });
 
   const callCaptureQuery = useQuery({
     queryKey: ['workspace-ops', 'call-capture'],
     queryFn: async () => {
       const token = await getToken();
-      if (!token) return { connected: false, pending: [] as UnifiedSession[], ready: [] as UnifiedSession[] };
+      if (!token) {
+        return { connected: false, pending: [] as UnifiedSession[], ready: [] as UnifiedSession[] };
+      }
       try {
-        const [connections, pending, unified] = await Promise.all([
-          listCallCaptureConnections({ token }).catch(() => ({ connections: [] })),
-          listPendingReviewSessions({ token }).catch(() => ({ sessions: [] as UnifiedSession[] })),
-          listUnifiedSessions({ token }).catch(() => ({ sessions: [] as UnifiedSession[] })),
-        ]);
-        const connected = (connections.connections ?? []).some(
-          (c) => String(c.status || '').toLowerCase() === 'connected' || String(c.status || '').toLowerCase() === 'active',
-        );
-        const sessions = unified.sessions?.length ? unified.sessions : pending.sessions ?? [];
+        // One call only — connections + pending-review were adding 30s stalls.
+        const unified = await listUnifiedSessions({ token }).catch(() => ({
+          sessions: [] as UnifiedSession[],
+        }));
+        const sessions = unified.sessions ?? [];
         const waiting = sessions.filter((s) => s.state === 'PENDING_REP_REVIEW');
         const ready = sessions.filter((s) => s.state === 'RELEASED_TO_ADMIN');
-        return { connected: connected || sessions.length > 0, pending: waiting, ready };
+        return { connected: sessions.length > 0, pending: waiting, ready };
       } catch {
         return { connected: false, pending: [] as UnifiedSession[], ready: [] as UnifiedSession[] };
       }
     },
     ...opsQueryOpts,
-    enabled: remoteEnabled,
+    enabled: secondaryEnabled,
   });
 
   const userId = useAuthStore((s) => s.user?.id ?? null);
@@ -381,7 +450,7 @@ export function useWorkspaceOpsData({
       };
     },
     ...opsQueryOpts,
-    enabled: remoteEnabled,
+    enabled: secondaryEnabled,
   });
 
   const progressReps = useMemo(
@@ -469,10 +538,10 @@ export function useWorkspaceOpsData({
     Boolean(billing?.plan_label?.trim()) &&
     !/^none$/i.test(billing?.plan_label?.trim() || '');
 
-  const practicedThisWeek = practicedThisWeekCount(voiceWeekData);
-  const practicedDelta = voiceWeekData
-    ? null // week-over-week not exposed yet — hide delta rather than invent
-    : null;
+  const practicedThisWeek = voiceWeekData
+    ? practicedThisWeekCount(voiceWeekData)
+    : practicedFromProgress(progressReps, 7);
+  const practicedDelta = null;
 
   const avgScore =
     voiceRangeQuery.data?.summary?.avg_score ?? voiceRangeQuery.data?.avg_session_score ?? null;
@@ -514,11 +583,12 @@ export function useWorkspaceOpsData({
   const idleReps = Math.max(0, totalReps - practicedThisWeek);
 
   return {
+    // Never block the whole ops strip on billing / secondary calls.
     loading:
       remoteEnabled &&
-      (voiceRangeQuery.isLoading ||
-        (!rangeIsWeek && voiceWeekQuery.isLoading) ||
-        billingQuery.isLoading),
+      !voiceRangeQuery.data &&
+      voiceRangeQuery.isLoading &&
+      !voiceRangeCached,
     totalReps,
     practicedThisWeek,
     practicedDelta,

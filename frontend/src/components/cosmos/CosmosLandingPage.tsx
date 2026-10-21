@@ -8,10 +8,10 @@ import { ProblemEvidence } from '@/components/sections/ProblemEvidence'
 import { Journey } from '@/components/sections/Journey'
 import { VoiceShowcase } from '@/components/sections/VoiceShowcase'
 import { BeliefQuote } from '@/components/sections/BeliefQuote'
-import { TeamOutcomes } from '@/components/sections/TeamOutcomes'
+import { McpIntegrationsSection } from '@/components/sections/McpIntegrationsSection'
+import { FlockPracticeSection } from '@/components/sections/FlockPracticeSection'
 import { ImpactStatsSection } from '@/components/sections/ImpactStatsSection'
 import { TestimonialsSection } from '@/components/sections/TestimonialsSection'
-import { ConnectSystemsSection } from '@/components/sections/ConnectSystemsSection'
 import { PlatformFeatures } from '@/components/sections/PlatformFeatures'
 import { PlatformImpactBand } from '@/components/sections/PlatformImpactBand'
 import { LandingFaq } from '@/components/sections/LandingFaq'
@@ -72,27 +72,27 @@ export function CosmosLandingPage({ heroSubtitle }: CosmosLandingPageProps) {
           </div>
           <div className="cosmos-landing-screen" data-landing-snap>
             <CosmosFlowBoundary gridAccent chromeWeight="soft" className="h-full min-h-0">
-              <VoiceShowcase />
-            </CosmosFlowBoundary>
-          </div>
-          <div className="cosmos-landing-screen" data-landing-snap>
-            <CosmosFlowBoundary gridAccent chromeWeight="soft" className="h-full min-h-0">
               <ImpactStatsSection />
             </CosmosFlowBoundary>
           </div>
           <div className="cosmos-landing-screen" data-landing-snap>
             <CosmosFlowBoundary gridAccent chromeWeight="soft" className="h-full min-h-0">
-              <TeamOutcomes />
+              <McpIntegrationsSection />
             </CosmosFlowBoundary>
           </div>
           <div className="cosmos-landing-screen" data-landing-snap>
             <CosmosFlowBoundary gridAccent chromeWeight="soft" className="h-full min-h-0">
-              <ConnectSystemsSection />
+              <FlockPracticeSection />
             </CosmosFlowBoundary>
           </div>
           <div className="cosmos-landing-screen" data-landing-snap>
             <CosmosFlowBoundary gridAccent chromeWeight="soft" className="h-full min-h-0">
               <PlatformFeatures />
+            </CosmosFlowBoundary>
+          </div>
+          <div className="cosmos-landing-screen" data-landing-snap>
+            <CosmosFlowBoundary gridAccent chromeWeight="soft" className="h-full min-h-0">
+              <VoiceShowcase />
             </CosmosFlowBoundary>
           </div>
           <div className="cosmos-landing-screen" data-landing-snap>

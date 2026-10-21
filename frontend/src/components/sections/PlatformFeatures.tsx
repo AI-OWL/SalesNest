@@ -9,7 +9,7 @@ export function PlatformFeatures() {
   return (
     <section
       id="platform"
-      className="relative z-10 flex h-full min-h-0 flex-col justify-center overflow-x-hidden overflow-y-auto bg-white"
+      className="relative z-10 flex h-full min-h-0 flex-col justify-center overflow-x-hidden overflow-y-auto bg-[#f4f7fc]"
       aria-label="SalesNest platform"
     >
       <div className="w-full pt-[calc(4rem+clamp(0.5rem,1.5vh,1rem))] pb-[clamp(1rem,2.5vh,1.75rem)]">

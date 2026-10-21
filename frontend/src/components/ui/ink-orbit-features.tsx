@@ -204,7 +204,7 @@ export default function InkOrbitFeatures({
       data-stage={staged ? String(stage) : 'all'}
       style={style}
     >
-      <style>{IB_CSS}</style>
+      <style dangerouslySetInnerHTML={{ __html: IB_CSS }} />
       <div className="ib-shell">
         <section className="ib-sec" aria-labelledby={uid + 'feat'}>
           <div className="ib-reveal" ref={featRef as never} data-in={live}>
@@ -639,10 +639,16 @@ function FlowCard({
               />
             ))}
             <g transform="translate(91,57)">
-              <rect width="26" height="26" rx="5" className="ib-node" />
-              <g transform="translate(5,5)" style={{ color: 'var(--ib-ink)' }}>
-                <Mark size={16} />
-              </g>
+              <rect width="26" height="26" rx="5" fill="#4f8ef7" stroke="color-mix(in oklab, #4f8ef7 55%, white)" />
+              <image
+                href="/brand/logo-mark.png"
+                x="5"
+                y="5"
+                width="16"
+                height="16"
+                preserveAspectRatio="xMidYMid meet"
+                style={{ filter: 'brightness(0) invert(1)' }}
+              />
             </g>
             {team.map((m, i) => (
               <g
@@ -749,28 +755,36 @@ function FlowCard({
               height="52"
               rx="8"
               fill="none"
-              stroke="var(--ib-line)"
+              stroke="var(--ib-flow)"
+              strokeOpacity="0.35"
               className={reduced ? undefined : 'ib-glow'}
             />
             <rect
               width="116"
               height="44"
               rx="6"
-              className="ib-node"
-              style={{ filter: 'drop-shadow(0 6px 10px rgba(0,0,0,.08))' }}
+              fill="#4f8ef7"
+              stroke="color-mix(in oklab, #4f8ef7 55%, white)"
+              style={{ filter: 'drop-shadow(0 8px 16px rgba(79,142,247,.35))' }}
             />
-            <g transform="translate(13,14)" style={{ color: 'var(--ib-ink)' }}>
-              <Mark size={16} />
-            </g>
+            <image
+              href="/brand/logo-mark.png"
+              x="10"
+              y="10"
+              width="24"
+              height="24"
+              preserveAspectRatio="xMidYMid meet"
+              style={{ filter: 'brightness(0) invert(1)' }}
+            />
             <text
-              x="36"
-              y="26"
+              x="40"
+              y="27"
               fontSize="8.5"
-              letterSpacing="1.4"
-              fontWeight="600"
-              fill="var(--ib-soft)"
+              letterSpacing="1.2"
+              fontWeight="700"
+              fill="#ffffff"
               fontFamily="var(--ib-sans)"
-              textLength={chipLong ? 58 : undefined}
+              textLength={chipLong ? 52 : undefined}
               lengthAdjust={chipLong ? 'spacingAndGlyphs' : undefined}
             >
               {chip}
@@ -778,7 +792,7 @@ function FlowCard({
             <path
               d="M100 18l4 4-4 4"
               fill="none"
-              stroke="var(--ib-muted)"
+              stroke="rgba(255,255,255,.85)"
               strokeWidth="1.3"
             />
           </g>
@@ -1249,8 +1263,8 @@ const IB_CSS = `
   background:transparent !important;
 }
 .ib-root[data-embed="true"] .ib-card:hover{border:none !important;box-shadow:none !important}
-.ib-root[data-embed="true"] .ib-card h3{font-size:clamp(1rem,1.5vw,1.2rem);font-weight:700;color:var(--ib-ink)}
-.ib-root[data-embed="true"] .ib-card p{font-size:clamp(.9rem,1.2vw,1.05rem);line-height:1.45;max-width:44ch;color:#64748b}
+.ib-root[data-embed="true"] .ib-card h3{font-size:clamp(1rem,1.5vw,1.2rem);font-weight:700;color:#2563eb}
+.ib-root[data-embed="true"] .ib-card p{font-size:clamp(.9rem,1.2vw,1.05rem);line-height:1.45;max-width:44ch;color:#475569}
 .ib-root[data-embed="true"] .ib-wide-copy{gap:1.25rem;padding:0 !important}
 .ib-root[data-embed="true"] .ib-diagram{max-height:min(220px,28vh)}
 .ib-root[data-embed="true"] .ib-wide .ib-diagram{max-height:min(240px,32vh)}

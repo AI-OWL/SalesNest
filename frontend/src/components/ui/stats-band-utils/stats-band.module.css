@@ -1,12 +1,12 @@
 /* Scoped tokens so the band does not depend on global CSS variable dumps. */
 .band {
-  --background: #ffffff;
+  --background: transparent;
   --foreground: #0f172a;
-  --accent: #2563eb;
-  --border: #e2e8f0;
+  --accent: #4f8ef7;
+  --border: #c9daf5;
   --text-secondary: #475569;
   --text-muted: #64748b;
-  --border-strong: #cbd5e1;
+  --border-strong: #a8c4f0;
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -52,7 +52,7 @@
 
 /* Header: the title on the left, the note on the right, sharing a last baseline. */
 .header { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: last baseline; gap: var(--space-4) var(--space-12); margin-bottom: var(--space-16); }
-.title { max-width: 16ch; margin: 0; font-family: var(--font-display); font-size: clamp(1.875rem, 1rem + 2.6cqi, var(--text-4xl)); font-weight: 500; letter-spacing: var(--tracking-display); line-height: var(--leading-display); text-wrap: balance; }
+.title { max-width: 16ch; margin: 0; font-family: var(--font-display); font-size: clamp(1.875rem, 1rem + 2.6cqi, var(--text-4xl)); font-weight: 700; letter-spacing: var(--tracking-display); line-height: var(--leading-display); text-wrap: balance; color: var(--foreground); }
 .description { max-width: 34ch; margin: 0; justify-self: end; color: var(--text-secondary); font-size: var(--text-base); line-height: 1.5; text-wrap: pretty; }
 .header:not(:has(.title)) { grid-template-columns: minmax(0, 1fr); }
 .header:not(:has(.title)) .description { justify-self: start; }
@@ -61,8 +61,8 @@
 .stats { position: relative; display: grid; grid-template-columns: repeat(var(--count), minmax(0, 1fr)); column-gap: var(--space-10); row-gap: var(--space-16); margin: 0; }
 .stat {
  --start: calc(var(--i) * 90ms + var(--draw));
- --ink: var(--text-secondary);
- --soft: var(--border-strong);
+ --ink: var(--accent);
+ --soft: color-mix(in oklab, var(--accent) 32%, var(--background, #f4f7fc));
  position: relative; display: flex; min-width: 0; flex-direction: column; cursor: default; -webkit-tap-highlight-color: transparent;
 }
 .stat:focus { outline: none; }
@@ -74,8 +74,8 @@
 .context { color: var(--text-secondary); }
 
 /* The number: display type, tabular digits, the unit smaller and quieter on the same baseline. */
-.number { display: inline-flex; align-items: baseline; font-family: var(--font-display); font-size: clamp(2.5rem, 1.4rem + 3cqi, var(--text-4xl)); font-weight: 500; letter-spacing: var(--tracking-display); line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.prefix, .suffix { color: var(--text-muted); font-size: .5em; letter-spacing: -.01em; }
+.number { display: inline-flex; align-items: baseline; font-family: var(--font-display); font-size: clamp(2.5rem, 1.4rem + 3cqi, var(--text-4xl)); font-weight: 700; letter-spacing: var(--tracking-display); line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--accent); }
+.prefix, .suffix { color: color-mix(in oklab, var(--accent) 65%, var(--text-muted)); font-size: .5em; letter-spacing: -.01em; }
 .prefix { margin-right: .08em; }
 .suffix { margin-left: .1em; }
 .digits { display: inline-grid; justify-items: start; }
@@ -91,7 +91,7 @@
 .trend { margin-right: 3px; }
 .area { fill: var(--soft); opacity: .22; transition: fill var(--duration-standard) var(--ease-standard); }
 .line { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; transition: stroke var(--duration-standard) var(--ease-standard); }
-.endDot { position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px var(--background); transition: background-color var(--duration-standard) var(--ease-standard), opacity 320ms var(--ease-standard), transform var(--duration-spring) var(--ease-spring); }
+.endDot { position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px #f3f7fd; transition: background-color var(--duration-standard) var(--ease-standard), opacity 320ms var(--ease-standard), transform var(--duration-spring) var(--ease-spring); }
 
 .bars { display: flex; align-items: flex-end; gap: 3px; }
 /* 90 days never fit 90 fixed gaps in a narrow column, so dense bars carve their gap out of their own slot. */

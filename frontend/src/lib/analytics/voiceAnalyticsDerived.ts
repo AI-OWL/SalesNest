@@ -146,11 +146,7 @@ export function buildVoiceSummary(data: VoiceLiveAnalyticsPayload): VoiceSummary
     needsCoachingReps: data.needs_coaching_reps ?? 0,
     weakestSkill: data.weakest_skill,
     weakestSkillScore: data.weakest_skill_score,
-    // Prefer server rollup; otherwise count reps who actually practiced in range.
-    activeReps:
-      data.summary?.active_reps != null
-        ? Number(data.summary.active_reps)
-        : data.per_rep.filter((r) => (r.session_count ?? 0) > 0).length,
+    activeReps: data.per_rep.length,
   };
 }
 
@@ -747,4 +743,366 @@ export function buildHubGaps(
   const rank = (s: VoiceHubGap['severity']) =>
     s === 'critical' ? 0 : s === 'watch' ? 1 : 2;
   return gaps.sort((a, b) => rank(a.severity) - rank(b.severity) || b.count - a.count);
+}
+
+/** Colors for multi-rep comparison series (stable by selection index). */
+export const VOICE_COMPARE_COLORS = [
+  '#0ea5e9',
+  '#f97316',
+  '#22c55e',
+  '#a855f7',
+  '#eab308',
+  '#ec4899',
+  '#14b8a6',
+  '#6366f1',
+] as const;
+
+export function voiceCompareColor(index: number): string {
+  return VOICE_COMPARE_COLORS[index % VOICE_COMPARE_COLORS.length]!;
+}
+
+function emptyVoicePayload(rangeDays: number): VoiceLiveAnalyticsPayload {
+  return {
+    practice_sessions: 0,
+    completed_sessions: 0,
+    in_progress_sessions: 0,
+    abandoned_sessions: 0,
+    dropped_sessions: 0,
+    dropped_rate_pct: null,
+    voice_sessions: 0,
+    text_sessions: 0,
+    scored_sessions: 0,
+    avg_session_score: null,
+    avg_duration_seconds: null,
+    needs_coaching_reps: 0,
+    weakest_skill: null,
+    weakest_skill_score: null,
+    score_bands: [],
+    skill_gaps: [],
+    focus_themes: [],
+    volume_over_time: [],
+    score_trend_over_time: [],
+    per_rep: [],
+    assigned_scenarios: [],
+    range_days: rangeDays,
+  };
+}
+
+function mergeVolumeByDate(
+  seriesList: { date: string; sessions: number; avg_score: number | null }[][],
+): { date: string; sessions: number; avg_score: number | null }[] {
+  const byDate = new Map<string, { sessions: number; scoreSum: number; scoreN: number }>();
+  for (const series of seriesList) {
+    for (const point of series) {
+      const cur = byDate.get(point.date) ?? { sessions: 0, scoreSum: 0, scoreN: 0 };
+      cur.sessions += point.sessions;
+      if (point.avg_score != null) {
+        cur.scoreSum += point.avg_score;
+        cur.scoreN += 1;
+      }
+      byDate.set(point.date, cur);
+    }
+  }
+  return [...byDate.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, v]) => ({
+      date,
+      sessions: v.sessions,
+      avg_score: v.scoreN > 0 ? Math.round(v.scoreSum / v.scoreN) : null,
+    }));
+}
+
+function mergeBands(
+  lists: { label: string; count: number }[][],
+): { label: string; count: number }[] {
+  const byLabel = new Map<string, number>();
+  for (const list of lists) {
+    for (const b of list) {
+      byLabel.set(b.label, (byLabel.get(b.label) ?? 0) + b.count);
+    }
+  }
+  return [...byLabel.entries()].map(([label, count]) => ({ label, count }));
+}
+
+function mergeSkills(
+  lists: { label: string; avg_score: number | null; sample_count: number }[][],
+): { label: string; avg_score: number | null; sample_count: number }[] {
+  const byLabel = new Map<string, { scoreSum: number; sample: number; n: number }>();
+  for (const list of lists) {
+    for (const s of list) {
+      if (s.avg_score == null) continue;
+      const cur = byLabel.get(s.label) ?? { scoreSum: 0, sample: 0, n: 0 };
+      cur.scoreSum += s.avg_score * Math.max(1, s.sample_count);
+      cur.sample += s.sample_count;
+      cur.n += 1;
+      byLabel.set(s.label, cur);
+    }
+  }
+  return [...byLabel.entries()].map(([label, v]) => ({
+    label,
+    avg_score: v.sample > 0 ? Math.round(v.scoreSum / v.sample) : null,
+    sample_count: v.sample,
+  }));
+}
+
+function mergeThemes(lists: { label: string; count: number }[][]): { label: string; count: number }[] {
+  const byLabel = new Map<string, number>();
+  for (const list of lists) {
+    for (const t of list) {
+      byLabel.set(t.label, (byLabel.get(t.label) ?? 0) + t.count);
+    }
+  }
+  return [...byLabel.entries()]
+    .map(([label, count]) => ({ label, count }))
+    .sort((a, b) => b.count - a.count);
+}
+
+/**
+ * Restrict org voice-live payload to selected reps (or a single admin user).
+ * Aggregates sessions, bands, skills, themes, and volume from per_rep rows.
+ */
+export function filterVoiceDataToReps(
+  data: VoiceLiveAnalyticsPayload,
+  userIds: string[],
+): VoiceLiveAnalyticsPayload {
+  if (userIds.length === 0) {
+    return emptyVoicePayload(data.range_days ?? 0);
+  }
+  const idSet = new Set(userIds);
+  const perRep = data.per_rep.filter((r) => idSet.has(r.user_id));
+  if (perRep.length === 0) {
+    return {
+      ...emptyVoicePayload(data.range_days ?? 0),
+      assigned_scenarios: (data.assigned_scenarios ?? []).filter((r) => idSet.has(r.user_id)),
+    };
+  }
+
+  const practice = perRep.reduce((n, r) => n + r.session_count, 0);
+  const completed = perRep.reduce((n, r) => n + r.completed_sessions, 0);
+  const inProgress = perRep.reduce((n, r) => n + (r.in_progress_sessions ?? 0), 0);
+  const abandoned = perRep.reduce((n, r) => n + r.abandoned_sessions, 0);
+  const dropped = perRep.reduce((n, r) => n + (r.dropped_sessions ?? 0), 0);
+  const scored = perRep.reduce((n, r) => n + r.scored_sessions, 0);
+  const voice = perRep.reduce((n, r) => n + r.voice_sessions, 0);
+  const text = perRep.reduce((n, r) => n + r.text_sessions, 0);
+  const scoredReps = perRep.filter((r) => r.avg_score != null);
+  const avgScore =
+    scoredReps.length > 0
+      ? Math.round(
+          scoredReps.reduce((s, r) => s + (r.avg_score as number), 0) / scoredReps.length,
+        )
+      : null;
+  const needsCoaching = perRep.filter((r) => r.avg_score != null && r.avg_score < 60).length;
+  const weakest = [...perRep]
+    .filter((r) => r.weakest_score != null)
+    .sort((a, b) => (a.weakest_score as number) - (b.weakest_score as number))[0];
+  const volume = mergeVolumeByDate(perRep.map((r) => r.volume_over_time ?? []));
+  const bands = mergeBands(perRep.map((r) => r.score_bands ?? []));
+  const skills = mergeSkills(perRep.map((r) => r.skill_gaps ?? []));
+  const themes = mergeThemes(perRep.map((r) => r.focus_themes ?? []));
+  const dropDenom = practice;
+  const droppedRatePct =
+    dropDenom > 0 ? Math.round((dropped / dropDenom) * 100) : null;
+
+  return {
+    practice_sessions: practice,
+    completed_sessions: completed,
+    in_progress_sessions: inProgress,
+    abandoned_sessions: abandoned,
+    dropped_sessions: dropped,
+    dropped_rate_pct: droppedRatePct,
+    voice_sessions: voice,
+    text_sessions: text,
+    scored_sessions: scored,
+    avg_session_score: avgScore,
+    avg_duration_seconds: data.avg_duration_seconds,
+    needs_coaching_reps: needsCoaching,
+    weakest_skill: weakest?.weakest_skill ?? null,
+    weakest_skill_score: weakest?.weakest_score ?? null,
+    score_bands: bands,
+    skill_gaps: skills,
+    focus_themes: themes,
+    volume_over_time: volume,
+    score_trend_over_time: volume,
+    per_rep: perRep,
+    assigned_scenarios: (data.assigned_scenarios ?? []).filter((r) => idSet.has(r.user_id)),
+    coaching_command: data.coaching_command,
+    recent_conversations: data.recent_conversations,
+    range_days: data.range_days,
+    summary: {
+      practice_sessions: practice,
+      completed_sessions: completed,
+      in_progress_sessions: inProgress,
+      abandoned_sessions: abandoned,
+      dropped_sessions: dropped,
+      dropped_rate_pct: droppedRatePct,
+      scored_sessions: scored,
+      voice_sessions: voice,
+      text_sessions: text,
+      completion_pct: practice > 0 ? Math.round((completed / practice) * 100) : null,
+      scored_pct: practice > 0 ? Math.round((scored / practice) * 100) : null,
+      avg_score: avgScore,
+      avg_duration_seconds: data.avg_duration_seconds,
+      needs_coaching_reps: needsCoaching,
+      weakest_skill: weakest?.weakest_skill ?? null,
+      weakest_skill_score: weakest?.weakest_score ?? null,
+      active_reps: perRep.length,
+    },
+    section_insight: data.section_insight,
+  };
+}
+
+export type VoiceCompareSeriesMeta = {
+  userId: string;
+  name: string;
+  color: string;
+  key: string;
+};
+
+export type VoiceCompareTrendRow = {
+  date: string;
+  label: string;
+  [key: string]: string | number | null;
+};
+
+/** One row per day with session counts keyed by rep (`s_<userId>`). */
+export function buildMultiRepSessionTrend(
+  data: VoiceLiveAnalyticsPayload,
+  userIds: string[],
+): { rows: VoiceCompareTrendRow[]; series: VoiceCompareSeriesMeta[] } {
+  const series: VoiceCompareSeriesMeta[] = [];
+  const dates = new Set<string>();
+  for (const id of userIds) {
+    const rep = findRepPayload(data, id);
+    if (!rep) continue;
+    const idx = series.length;
+    series.push({
+      userId: id,
+      name: rep.full_name?.trim() || 'Rep',
+      color: voiceCompareColor(idx),
+      key: `s_${id}`,
+    });
+    for (const p of rep.volume_over_time ?? []) dates.add(p.date);
+  }
+  const sorted = [...dates].sort();
+  const rows: VoiceCompareTrendRow[] = sorted.map((date) => {
+    const row: VoiceCompareTrendRow = { date, label: date.slice(5) };
+    for (const s of series) {
+      const rep = findRepPayload(data, s.userId);
+      const point = (rep?.volume_over_time ?? []).find((p) => p.date === date);
+      row[s.key] = point?.sessions ?? 0;
+    }
+    return row;
+  });
+  return { rows, series };
+}
+
+/** One row per day with avg scores keyed by rep (`sc_<userId>`). */
+export function buildMultiRepScoreTrend(
+  data: VoiceLiveAnalyticsPayload,
+  userIds: string[],
+): { rows: VoiceCompareTrendRow[]; series: VoiceCompareSeriesMeta[] } {
+  const series: VoiceCompareSeriesMeta[] = [];
+  const dates = new Set<string>();
+  for (const id of userIds) {
+    const rep = findRepPayload(data, id);
+    if (!rep) continue;
+    const idx = series.length;
+    series.push({
+      userId: id,
+      name: rep.full_name?.trim() || 'Rep',
+      color: voiceCompareColor(idx),
+      key: `sc_${id}`,
+    });
+    for (const p of rep.volume_over_time ?? []) {
+      if (p.avg_score != null) dates.add(p.date);
+    }
+  }
+  const sorted = [...dates].sort();
+  const rows: VoiceCompareTrendRow[] = sorted.map((date) => {
+    const row: VoiceCompareTrendRow = { date, label: date.slice(5) };
+    for (const s of series) {
+      const rep = findRepPayload(data, s.userId);
+      const point = (rep?.volume_over_time ?? []).find((p) => p.date === date);
+      row[s.key] = point?.avg_score ?? null;
+    }
+    return row;
+  });
+  return { rows, series };
+}
+
+export type VoiceCompareBarRow = {
+  userId: string;
+  name: string;
+  shortName: string;
+  sessions: number;
+  avgScore: number | null;
+  completionPct: number | null;
+  color: string;
+};
+
+export function buildRepCompareBars(
+  data: VoiceLiveAnalyticsPayload,
+  userIds: string[],
+): VoiceCompareBarRow[] {
+  return userIds
+    .map((id, i) => {
+      const rep = findRepPayload(data, id);
+      if (!rep) return null;
+      const name = rep.full_name?.trim() || 'Rep';
+      return {
+        userId: id,
+        name,
+        shortName: truncateLabel(name, 14),
+        sessions: rep.session_count,
+        avgScore: rep.avg_score,
+        completionPct:
+          rep.session_count > 0
+            ? Math.round((rep.completed_sessions / rep.session_count) * 100)
+            : null,
+        color: voiceCompareColor(i),
+      };
+    })
+    .filter((r): r is VoiceCompareBarRow => r != null);
+}
+
+export type VoiceModePieSlice = {
+  key: string;
+  name: string;
+  value: number;
+  fill: string;
+};
+
+/** Voice vs text session mix for scoped data. */
+export function buildModePie(data: VoiceLiveAnalyticsPayload): VoiceModePieSlice[] {
+  const slices: VoiceModePieSlice[] = [];
+  if (data.voice_sessions > 0) {
+    slices.push({
+      key: 'voice',
+      name: 'Voice',
+      value: data.voice_sessions,
+      fill: '#0ea5e9',
+    });
+  }
+  if (data.text_sessions > 0) {
+    slices.push({
+      key: 'text',
+      name: 'Text',
+      value: data.text_sessions,
+      fill: '#a855f7',
+    });
+  }
+  return slices;
+}
+
+/** Score-band pie for scoped data. */
+export function buildBandPie(data: VoiceLiveAnalyticsPayload): VoiceModePieSlice[] {
+  return buildScoreBands(data)
+    .filter((b) => b.count > 0)
+    .map((b) => ({
+      key: b.key,
+      name: b.label,
+      value: b.count,
+      fill: bandFill(b.key),
+    }));
 }

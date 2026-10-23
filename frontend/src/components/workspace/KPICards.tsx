@@ -78,12 +78,49 @@ export type KPICardsProps = {
   loading?: boolean;
 };
 
+function workspaceKpiSnapshotHasSignal(scoped: WorkspaceKpiSnapshot | null | undefined): boolean {
+  if (!scoped) return false;
+  return (
+    (scoped.enrolled ?? 0) > 0 ||
+    (scoped.avg_completion ?? 0) > 0 ||
+    (scoped.sessions ?? 0) > 0 ||
+    (scoped.graduated ?? 0) > 0
+  );
+}
+
 export function resolveWorkspaceKpiData(
   dashboard: EnhancedDashboardData,
   cc: CommandCenterResponse,
   teamAnalytics: TeamAnalyticsLite,
+  enrolledProgressReps?: readonly HatchRepProgressRow[],
 ): KPIData {
-  return buildKpiFromTeamAnalytics(teamAnalytics) ?? buildLegacyKpi(dashboard, cc, teamAnalytics);
+  const scoped = buildKpiFromTeamAnalytics(teamAnalytics);
+  // Prefer scoped KPIs only when they carry real signal — empty zeros from a
+  // race must not hide legacy / progress-row fallbacks on revisit.
+  if (scoped && workspaceKpiSnapshotHasSignal(teamAnalytics?.workspace_kpis)) {
+    return scoped;
+  }
+  const legacy = buildLegacyKpi(dashboard, cc, teamAnalytics);
+  if (legacy.enrolled > 0 || legacy.avg_completion > 0 || legacy.sessions > 0 || legacy.graduated > 0) {
+    return legacy;
+  }
+  const reps = enrolledProgressReps ?? [];
+  if (reps.length > 0) {
+    const graduated = reps.filter(
+      (r) => String(r.enrollment_status).toLowerCase() === 'graduated',
+    ).length;
+    const avg = Math.round(
+      reps.reduce((s, r) => s + (r.progress_percent ?? 0), 0) / reps.length,
+    );
+    return {
+      enrolled: reps.length,
+      avg_completion: avg,
+      sessions: legacy.sessions,
+      graduated,
+      deltas: legacy.deltas,
+    };
+  }
+  return scoped ?? legacy;
 }
 
 /** True when team analytics are loaded and at least one scoped KPI is non-zero. */
@@ -94,10 +131,7 @@ export function hasWorkspaceKpiData(
   options?: { analyticsReady?: boolean },
 ): boolean {
   if (options?.analyticsReady !== true) return false;
-  const scoped = teamAnalytics?.workspace_kpis;
-  if (!scoped) return false;
-  const kpi = kpiFromWorkspaceSnapshot(scoped);
-  return kpi.enrolled > 0 || kpi.avg_completion > 0 || kpi.sessions > 0 || kpi.graduated > 0;
+  return workspaceKpiSnapshotHasSignal(teamAnalytics?.workspace_kpis);
 }
 
 export function kpiFromWorkspaceSnapshot(scoped: WorkspaceKpiSnapshot): KPIData {
@@ -275,8 +309,8 @@ function buildExplain(input: {
 export function KPICards({ dateRange, dashboard, cc, teamAnalytics, enrolledProgressReps, loading = false }: KPICardsProps) {
   const role = useAuthRole();
   const audience = audienceFromRole(role);
-  const kpi = resolveWorkspaceKpiData(dashboard, cc, teamAnalytics);
-  const rangeScoped = Boolean(teamAnalytics?.workspace_kpis);
+  const kpi = resolveWorkspaceKpiData(dashboard, cc, teamAnalytics, enrolledProgressReps);
+  const rangeScoped = workspaceKpiSnapshotHasSignal(teamAnalytics?.workspace_kpis);
   const periodLabel = analyticsRangePeriodLabel(dateRange);
   const reps = enrolledProgressReps ?? [];
 
@@ -307,7 +341,7 @@ export function KPICards({ dateRange, dashboard, cc, teamAnalytics, enrolledProg
               priorDisplay="vs previous period"
               headerIcon={KPI_ICONS[card.valueKey]}
               headerIconShellClassName={KPI_SHELLS[card.valueKey]}
-              motionDelayMs={i * 40}
+              motionDelayMs={70 + i * 75}
               explain={buildExplain({ valueKey: card.valueKey, kpi, reps, dashboard, periodLabel })}
             />
           );

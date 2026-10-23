@@ -80,12 +80,18 @@ def database_configuration_hint() -> Optional[str]:
 
 
 # Create SQLAlchemy engine
+_statement_timeout_ms = max(1, int(settings.DB_STATEMENT_TIMEOUT_SECONDS)) * 1000
 _engine_kwargs: dict = {
     "echo": False,
     "pool_pre_ping": True,
     "pool_recycle": 200,  # Return connections to pool before common idle/timeout limits
     "pool_size": settings.DB_POOL_SIZE,
     "max_overflow": settings.DB_MAX_OVERFLOW,
+    "pool_timeout": max(1, int(settings.DB_POOL_TIMEOUT)),
+    # Cap every statement so a single route cannot pin a pool slot for minutes.
+    "connect_args": {
+        "options": f"-c statement_timeout={_statement_timeout_ms}",
+    },
 }
 
 # Supabase session mode (pooler:5432) enforces a low per-project cap; many app connections fill it.

@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Loader2 } from 'lucide-react'
+import { CheckCircle2, Loader2, RefreshCw } from 'lucide-react'
 import IntegrationsSection, { type IntegrationsSectionItem } from '@/components/ui/integrations-component'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
@@ -17,6 +17,7 @@ import {
 import { WorkspaceSyncResultModal } from '@/components/integrations/WorkspaceSyncResultModal'
 import { ConfirmModal } from '@/components/shared/ConfirmModal'
 import type { WorkspaceSyncOutcome } from '@/features/workspace/api'
+import { Button } from '@/components/ui/button'
 
 type WorkspaceToolsIntegrationsSectionProps = {
   returnTo?: string | null
@@ -48,11 +49,13 @@ export function WorkspaceToolsIntegrationsSection({
   } = useWorkspaceStore()
 
   const [busy, setBusy] = useState<string | null>(null)
+  const [syncAllBusy, setSyncAllBusy] = useState(false)
   const [disconnecting, setDisconnecting] = useState<string | null>(null)
   const [syncModalOpen, setSyncModalOpen] = useState(false)
   const [syncModalProvider, setSyncModalProvider] = useState<WorkspaceProviderId | null>(null)
   const [syncResult, setSyncResult] = useState<WorkspaceSyncOutcome | null>(null)
   const [disconnectTarget, setDisconnectTarget] = useState<WorkspaceProviderId | null>(null)
+  const [syncAllSummary, setSyncAllSummary] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     const token = await getToken()
@@ -75,20 +78,71 @@ export function WorkspaceToolsIntegrationsSection({
     return '/settings/integrations'
   }, [returnTo])
 
-  const items: IntegrationsSectionItem[] = useMemo(() => {
-    const list = providers.length
-      ? providers
-      : [
-          {
-            id: 'google_drive' as const,
-            name: 'Google Drive',
-            description: workspaceProviderMeta('google_drive').defaultDescription,
-            auth_type: 'oauth2',
-            sync_modes: ['hybrid' as const],
-          },
-        ]
+  const connectedList = useMemo(
+    () =>
+      connections.filter(
+        (c) => c.status === 'connected' || c.status === 'error',
+      ),
+    [connections],
+  )
 
-    return list.map((p) => {
+  const syncAllConnected = useCallback(async () => {
+    if (!connectedList.length || syncAllBusy) return
+    const token = await getToken()
+    if (!token) return
+    setSyncAllBusy(true)
+    setSyncAllSummary(null)
+    let ok = 0
+    let failed = 0
+    try {
+      for (const conn of connectedList) {
+        try {
+          await syncNow(conn.provider, token)
+          ok += 1
+        } catch {
+          failed += 1
+        }
+      }
+      await fetchConnections(token, { force: true, ownerId: user?.id })
+      setSyncAllSummary(
+        failed > 0
+          ? `Synced ${ok} of ${connectedList.length}. ${failed} need attention.`
+          : `Synced all ${ok} connected app${ok === 1 ? '' : 's'}.`,
+      )
+    } finally {
+      setSyncAllBusy(false)
+    }
+  }, [connectedList, syncAllBusy, getToken, syncNow, fetchConnections, user?.id])
+
+  const items: IntegrationsSectionItem[] = useMemo(() => {
+    const byId = new Map(providers.map((p) => [p.id, p]))
+    // Ensure every live connection appears even if providers list is incomplete.
+    for (const c of connections) {
+      if (!byId.has(c.provider)) {
+        const meta = workspaceProviderMeta(c.provider)
+        byId.set(c.provider, {
+          id: c.provider,
+          name: meta.label,
+          description: meta.defaultDescription,
+          auth_type: 'oauth2',
+          sync_modes: ['hybrid'],
+        })
+      }
+    }
+    const list =
+      byId.size > 0
+        ? [...byId.values()]
+        : [
+            {
+              id: 'google_drive' as const,
+              name: 'Google Drive',
+              description: workspaceProviderMeta('google_drive').defaultDescription,
+              auth_type: 'oauth2',
+              sync_modes: ['hybrid' as const],
+            },
+          ]
+
+    const mapped = list.map((p) => {
       const conn = connections.find((c) => c.provider === p.id)
       const isRepFlow = repView || isOnboarding
       const linked = isRepFlow
@@ -167,7 +221,7 @@ export function WorkspaceToolsIntegrationsSection({
                       }
                     })()
                   },
-                  disabled: isBusy || isDisconnecting || liveStatus === 'syncing',
+                  disabled: isBusy || isDisconnecting || liveStatus === 'syncing' || syncAllBusy,
                   loading: isBusy || liveStatus === 'syncing',
                   variant: liveStatus === 'needs_attention' ? ('outline' as const) : ('default' as const),
                 }
@@ -192,17 +246,25 @@ export function WorkspaceToolsIntegrationsSection({
                 onClick: () => {
                   setDisconnectTarget(p.id as WorkspaceProviderId)
                 },
-                disabled: isBusy || isDisconnecting,
+                disabled: isBusy || isDisconnecting || syncAllBusy,
                 loading: isDisconnecting,
                 variant: 'outline' as const,
               },
       }
+    })
+
+    // Connected first so Slack / Drive / etc. are obvious.
+    return mapped.sort((a, b) => {
+      const aConn = a.status === 'connected' || a.status === 'connected_warning' ? 0 : 1
+      const bConn = b.status === 'connected' || b.status === 'connected_warning' ? 0 : 1
+      return aConn - bConn
     })
   }, [
     providers,
     connections,
     connecting,
     busy,
+    syncAllBusy,
     disconnecting,
     getToken,
     syncNow,
@@ -230,32 +292,68 @@ export function WorkspaceToolsIntegrationsSection({
 
   return (
     <>
-      <IntegrationsSection
-        heading={isOnboarding ? undefined : 'Workspace tools'}
-        subheading={
-          subheading ??
-          (isOnboarding
-            ? undefined
-            : 'Connect workspace tools and CRMs — Gmail, Slack, HubSpot, Salesforce, and more. Each app feeds structured data into the coaching pipeline.')
-        }
-        items={items}
-        gridLabel={isOnboarding ? '' : 'Workspace apps'}
-        gridClassName={
-          isOnboarding
-            ? 'grid-cols-2 gap-3 px-4 sm:grid-cols-3 sm:gap-3 sm:px-5 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-4'
-            : 'sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-4'
-        }
-        compact={isOnboarding}
-        compactTiles={isOnboarding}
-        belowGrid={
-          isOnboarding ? undefined : (
-            <p className="pb-2 text-sn-xs text-[color:var(--t3)]">
-              Sync runs only when you press Sync now. Flagged issues notify admins for review.
-            </p>
-          )
-        }
-        className={isOnboarding ? 'pt-2' : 'border-t border-[color:var(--line)] pt-2'}
-      />
+      <div id="integrations-workspace-heading" className="scroll-mt-24">
+        {!isOnboarding && connectedList.length > 0 ? (
+          <div className="mx-7 mb-6 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-4 shadow-[0_1px_2px_rgba(15,23,42,0.06)] sm:px-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="flex items-center gap-2 text-sn-sm font-semibold text-[color:var(--t1)]">
+                  <CheckCircle2 className="size-4 shrink-0 text-[#30d158]" aria-hidden />
+                  {connectedList.length} connected
+                </p>
+                <p className="mt-1 text-sn-xs text-[color:var(--t3)]">
+                  {connectedList
+                    .map((c) => workspaceProviderMeta(c.provider).label)
+                    .join(' · ')}
+                </p>
+                {syncAllSummary ? (
+                  <p className="mt-1.5 text-sn-xs font-medium text-[color:var(--t2)]">{syncAllSummary}</p>
+                ) : null}
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                className="shrink-0 gap-1.5 rounded-lg"
+                disabled={syncAllBusy}
+                onClick={() => void syncAllConnected()}
+              >
+                {syncAllBusy ? (
+                  <Loader2 className="size-3.5 animate-spin" aria-hidden />
+                ) : (
+                  <RefreshCw className="size-3.5" aria-hidden />
+                )}
+                {syncAllBusy ? 'Syncing…' : 'Sync all'}
+              </Button>
+            </div>
+          </div>
+        ) : null}
+        <IntegrationsSection
+          heading={isOnboarding ? undefined : 'Workspace tools'}
+          subheading={
+            subheading ??
+            (isOnboarding
+              ? undefined
+              : 'Connect Drive, Gmail, Slack, and more. Connected apps sync into Company Information.')
+          }
+          items={items}
+          gridLabel={isOnboarding ? '' : 'Your apps'}
+          gridClassName={
+            isOnboarding
+              ? 'grid-cols-2 gap-3 px-4 sm:grid-cols-3 sm:gap-3 sm:px-5 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-4'
+              : 'sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-4'
+          }
+          compact={isOnboarding}
+          compactTiles={isOnboarding}
+          belowGrid={
+            isOnboarding ? undefined : (
+              <p className="pb-2 text-sn-xs text-[color:var(--t3)]">
+                Use Sync all above to refresh every connected app at once, or Sync now on a single card.
+              </p>
+            )
+          }
+          className={isOnboarding ? 'pt-2' : 'border-t border-[color:var(--line)] pt-2'}
+        />
+      </div>
       {syncModalProvider ? (
         <WorkspaceSyncResultModal
           open={syncModalOpen}

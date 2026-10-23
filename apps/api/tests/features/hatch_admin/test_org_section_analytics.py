@@ -44,6 +44,7 @@ def test_voice_live_schema_defaults():
     assert body.per_rep == []
     assert body.assigned_scenarios == []
     assert body.coaching_command is None
+    assert body.voice_delivery is None
 
 
 def test_crm_schema_includes_field_intelligence_default():

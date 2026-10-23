@@ -1,15 +1,13 @@
 'use client';
 
-import { useMemo, useState, type ReactNode } from 'react';
-import { ArrowRight, Minus, Search, TrendingDown, TrendingUp } from 'lucide-react';
-import { A_FOCUS, AnalyticsInlineEmpty, EmptyPanel } from '@/components/analytics/analyticsUi';
+import { useMemo, useState } from 'react';
+import { ArrowDown, ArrowRight, ArrowUp, Minus, Search, TrendingDown, TrendingUp } from 'lucide-react';
+import { A_FOCUS, EmptyPanel } from '@/components/analytics/analyticsUi';
 import {
   ADMIN_EMPTY,
   AdminBlock,
   AdminDetailTable,
-  ADMIN_TABLE_MEMBER_COLUMN,
   AdminIndexCell,
-  AnalyticsMemberName,
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import { Input } from '@/components/ui/input';
 import {
@@ -122,46 +120,6 @@ function MetricStack({
   );
 }
 
-const STANDOUT_COLUMN_MIN_H = 'min-h-[12.5rem]';
-
-const STANDOUT_LIST_SHELL = cn(
-  'flex flex-1 flex-col overflow-hidden rounded-[12px] border border-[color:var(--line2)]',
-  'bg-[color:var(--s2)]/30',
-  STANDOUT_COLUMN_MIN_H,
-);
-
-function StandoutEmpty({ title, hint }: { title: string; hint: string }) {
-  return (
-    <li className="flex flex-1 flex-col items-center justify-center px-5 py-8">
-      <AnalyticsInlineEmpty title={title} hint={hint} />
-    </li>
-  );
-}
-
-function StandoutColumn({
-  label,
-  emptyTitle,
-  emptyHint,
-  children,
-}: {
-  label: string;
-  emptyTitle: string;
-  emptyHint: string;
-  children: ReactNode;
-}) {
-  const empty = !children;
-  return (
-    <div className={cn('flex min-h-0 flex-col', STANDOUT_COLUMN_MIN_H)}>
-      <p className="mb-2 text-sn-xs font-medium uppercase tracking-[0.05em] text-[color:var(--t3)]">
-        {label}
-      </p>
-      <ul className={cn(STANDOUT_LIST_SHELL, empty ? 'divide-y-0' : 'divide-y divide-[color:var(--line)]')}>
-        {empty ? <StandoutEmpty title={emptyTitle} hint={emptyHint} /> : children}
-      </ul>
-    </div>
-  );
-}
-
 export function VoicePerformanceBoard({
   rows,
   focusUserIds,
@@ -239,89 +197,81 @@ export function VoicePerformanceBoard({
 
   if (rows.length === 0) {
     return (
-      <AdminBlock
-        title="Rep performance"
-        subtitle="No sessions in range"
-      >
-        <EmptyPanel title="No practice yet" hint="Shows up after reps train." minHeight={0} />
+      <AdminBlock title="Rep performance" subtitle="Scores, consistency, and trajectory in Training Hub.">
+        <EmptyPanel
+          title="No practice yet"
+          hint="When reps run Training Hub sessions, this board fills with scores and trends."
+          minHeight={0}
+        />
       </AdminBlock>
     );
   }
 
   return (
     <div className="space-y-4">
-      <AdminBlock title="Standouts">
-        <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
-          <StandoutColumn
-            label="Coach first"
-            emptyTitle="No one to coach yet"
-            emptyHint="Scores appear after practice."
-          >
-            {bottom.length === 0
-              ? null
-              : bottom.map((r, i) => (
-                  <li key={r.userId}>
-                    <button
-                      type="button"
-                      onClick={() => onRepClick?.(r.userId)}
-                      className={cn(
-                        'flex w-full items-center gap-3 px-3.5 py-2.5 text-left hover:bg-[color:var(--s2)]/55',
-                        A_FOCUS,
-                      )}
-                    >
-                      <AdminIndexCell value={i + 1} />
-                      <AnalyticsMemberName
-                        className="flex-1"
-                        name={r.name}
-                        meta={r.weakestSkill ?? `${r.sessionCount} sessions`}
-                      />
-                      <ScoreText value={r.avgScore} />
-                      <ArrowRight className="size-3.5 shrink-0 text-[color:var(--t3)]" aria-hidden />
-                    </button>
-                  </li>
-                ))}
-          </StandoutColumn>
-          <StandoutColumn
-            label="Peer models"
-            emptyTitle="No top performers yet"
-            emptyHint="Scores appear after practice."
-          >
-            {top.length === 0
-              ? null
-              : top.map((r, i) => (
-                  <li key={r.userId}>
-                    <button
-                      type="button"
-                      onClick={() => onRepClick?.(r.userId)}
-                      className={cn(
-                        'flex w-full items-center gap-3 px-3.5 py-2.5 text-left hover:bg-[color:var(--s2)]/55',
-                        A_FOCUS,
-                      )}
-                    >
-                      <AdminIndexCell value={i + 1} />
-                      <div className="min-w-0 flex-1">
-                        <p
-                          className="text-sn-sm font-semibold leading-snug text-[color:var(--t1)] [overflow-wrap:anywhere]"
-                          title={r.name}
-                        >
-                          {r.name}
-                        </p>
-                        <p className="mt-0.5 text-sn-xs text-[color:var(--t2)]">
-                          <TrajectoryCell trajectory={r.trajectory} delta={r.scoreDelta} />
-                        </p>
-                      </div>
-                      <ScoreText value={r.avgScore} />
-                      <ArrowRight className="size-3.5 shrink-0 text-[color:var(--t3)]" aria-hidden />
-                    </button>
-                  </li>
-                ))}
-          </StandoutColumn>
-        </div>
-      </AdminBlock>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <AdminBlock title="Bottom performers" subtitle="Lowest avg scores — coach these first.">
+          <ul className="divide-y divide-[color:var(--line)] overflow-hidden rounded-[14px] border border-[color:var(--line2)] bg-[color:var(--s3)]">
+            {bottom.map((r, i) => (
+              <li key={r.userId}>
+                <button
+                  type="button"
+                  onClick={() => onRepClick?.(r.userId)}
+                  className={cn(
+                    'flex w-full items-center gap-3 px-3.5 py-2.5 text-left hover:bg-[color:var(--s2)]/45',
+                    A_FOCUS,
+                  )}
+                >
+                  <AdminIndexCell value={i + 1} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sn-sm font-semibold text-[color:var(--t1)]">{r.name}</p>
+                    <p className="mt-0.5 truncate text-sn-xs text-[color:var(--t2)]">
+                      {r.weakestSkill ? r.weakestSkill : `${r.sessionCount} sessions`}
+                    </p>
+                  </div>
+                  <ScoreText value={r.avgScore} />
+                  <ArrowRight className="size-3.5 shrink-0 text-[color:var(--t3)]" aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </AdminBlock>
+
+        <AdminBlock title="Top performers" subtitle="Peer models for drills and pairing.">
+          <ul className="divide-y divide-[color:var(--line)] overflow-hidden rounded-[14px] border border-[color:var(--line2)] bg-[color:var(--s3)]">
+            {top.map((r, i) => (
+              <li key={r.userId}>
+                <button
+                  type="button"
+                  onClick={() => onRepClick?.(r.userId)}
+                  className={cn(
+                    'flex w-full items-center gap-3 px-3.5 py-2.5 text-left hover:bg-[color:var(--s2)]/45',
+                    A_FOCUS,
+                  )}
+                >
+                  <AdminIndexCell value={i + 1} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sn-sm font-semibold text-[color:var(--t1)]">{r.name}</p>
+                    <p className="mt-0.5 text-sn-xs text-[color:var(--t2)]">
+                      <TrajectoryCell trajectory={r.trajectory} delta={r.scoreDelta} />
+                    </p>
+                  </div>
+                  <ScoreText value={r.avgScore} />
+                  <ArrowRight className="size-3.5 shrink-0 text-[color:var(--t3)]" aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </AdminBlock>
+      </div>
 
       <AdminBlock
         title="Rep roster"
-        subtitle={focusLabel ? focusLabel : `${rows.length} reps`}
+        subtitle={
+          focusLabel
+            ? `Focused on: ${focusLabel}`
+            : 'Trend, activity, and mix — ordered for coaching scan.'
+        }
         action={
           focusSet ? (
             <button
@@ -339,8 +289,6 @@ export function VoicePerformanceBoard({
           scrollable
           primaryColumn={1}
           bareToolbar
-          disableDataToolbar
-          builtinSearch={false}
           toolbar={
             <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-wrap items-center gap-1">
@@ -378,11 +326,11 @@ export function VoicePerformanceBoard({
               </div>
             </div>
           }
-          footerLabel={`${filtered.length} of ${rows.length} reps`}
-          empty="No matches"
+          footerLabel={`${filtered.length} of ${rows.length} reps · click row for detail`}
+          empty="No reps match this filter."
           columns={[
             { label: '#', className: 'w-10' },
-            { label: 'Rep', className: ADMIN_TABLE_MEMBER_COLUMN },
+            'Rep',
             { label: 'Avg', align: 'right' },
             { label: 'Trend', align: 'right' },
             { label: 'Activity', align: 'right' },
@@ -404,18 +352,19 @@ export function VoicePerformanceBoard({
                 />
                 <AdminIndexCell value={index + 1} />
               </div>,
-              <div key="rep" className="flex min-w-0 items-start gap-3">
+              <div key="rep" className="flex min-w-0 items-center gap-3">
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[color:var(--s2)] text-sn-xs font-semibold tracking-wide text-[color:var(--t2)]">
                   {initials(r.name)}
                 </span>
-                <AnalyticsMemberName
-                  name={r.name}
-                  meta={
-                    r.sessionCount > 0
-                      ? `${r.statusLabel} · ${r.sessionCount} sessions`
-                      : r.statusLabel
-                  }
-                />
+                <div className="min-w-0">
+                  <p className="truncate text-sn-sm font-semibold text-[color:var(--t1)]">
+                    {r.name}
+                  </p>
+                  <p className="mt-0.5 truncate text-sn-xs text-[color:var(--t2)]">
+                    {r.statusLabel}
+                    {r.sessionCount > 0 ? ` · ${r.sessionCount} sessions` : ''}
+                  </p>
+                </div>
               </div>,
               <ScoreText key="avg" value={r.avgScore} />,
               <TrajectoryCell key="t" trajectory={r.trajectory} delta={r.scoreDelta} />,
@@ -461,6 +410,14 @@ export function VoicePerformanceBoard({
             ],
           }))}
         />
+        <p className="mt-2 flex flex-wrap items-center gap-3 text-sn-xs text-[color:var(--t3)]">
+          <span className="inline-flex items-center gap-1">
+            <ArrowUp className="size-3" aria-hidden /> improving ≥+4
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <ArrowDown className="size-3" aria-hidden /> declining ≤−4
+          </span>
+        </p>
       </AdminBlock>
     </div>
   );

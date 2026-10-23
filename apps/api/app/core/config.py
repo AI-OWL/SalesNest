@@ -31,6 +31,11 @@ class Settings(BaseSettings):
     # API process at 5+5 leaves room for the platform-ops pool and a SQL client.
     DB_POOL_SIZE: int = 5
     DB_MAX_OVERFLOW: int = 5
+    # Fail fast when the pool is exhausted instead of blocking /health for 30s+.
+    DB_POOL_TIMEOUT: int = 10
+    # Kill runaway SQL (seconds). Prevents one slow billing/analytics query from
+    # holding a connection until QueuePool exhaustion takes the VM out of the LB.
+    DB_STATEMENT_TIMEOUT_SECONDS: int = 30
 
     # Supabase (used when DB_MODE=supabase)
     SUPABASE_URL: Optional[str] = None
@@ -159,6 +164,8 @@ class Settings(BaseSettings):
     MCP_GOOGLE_DRIVE_ENABLED: bool = True
 
     # Call capture (live meeting / PSTN coaching)
+    ZOOM_CLIENT_ID: str = ""
+    ZOOM_CLIENT_SECRET: str = ""
     WEBEX_CLIENT_ID: str = ""
     WEBEX_CLIENT_SECRET: str = ""
     RECALL_API_KEY: str = ""

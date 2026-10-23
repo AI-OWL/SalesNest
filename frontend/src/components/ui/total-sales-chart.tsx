@@ -18,11 +18,49 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 const READINESS_CHART_CARD = cn(
-  'rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] shadow-[0_1px_2px_rgba(0,0,0,0.04)]',
+  'rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] shadow-[0_1px_2px_rgba(15,23,42,0.06),0_0_0_1px_rgba(15,23,42,0.04)]',
   'dark:border-[color:rgba(255,255,255,0.12)] dark:bg-[color:var(--s3)] dark:shadow-[0_2px_12px_rgba(0,0,0,0.28)]',
 );
 
-const FORECAST_DAYS = 4;
+/** Forecast length scales with series so the dotted segment stays readable on long windows. */
+function forecastPointCount(historyLen: number): number {
+  return Math.max(4, Math.min(8, Math.ceil(historyLen * 0.2)));
+}
+
+function numOrNull(v: unknown): number | null {
+  return typeof v === 'number' && Number.isFinite(v) ? v : null;
+}
+
+/**
+ * Cap Y to real series values. Rejects extreme outliers (e.g. bad scores ~87k)
+ * that otherwise crush the chart to a flat line on the baseline.
+ */
+function computeYMax(
+  rows: HeroChartRow[],
+  keys: string[],
+  unit: string,
+): number {
+  const vals: number[] = [];
+  for (const row of rows) {
+    for (const key of keys) {
+      const v = numOrNull(row[key]);
+      if (v != null && v >= 0) vals.push(v);
+    }
+  }
+  if (!vals.length) return unit === 'percent' || unit === 'index' ? 100 : 10;
+
+  vals.sort((a, b) => a - b);
+  const rawMax = vals[vals.length - 1]!;
+  const p90 = vals[Math.max(0, Math.floor(vals.length * 0.9))]!;
+  // If one point is many times the rest, ignore it for the axis (still plotted, may clip).
+  const saneMax = rawMax > Math.max(p90 * 4, p90 + 50) ? p90 : rawMax;
+
+  let top = Math.max(saneMax * 1.2, 10);
+  if (unit === 'percent' || unit === 'index') {
+    top = Math.min(Math.max(top, 10), 100);
+  }
+  return Math.ceil(top);
+}
 
 function withForecastRows(
   rows: HeroChartRow[],
@@ -39,10 +77,21 @@ function withForecastRows(
     return { data: rows, forecastFromIndex: rows.length };
   }
 
+  // Infer step from last two points (daily vs weekly buckets).
+  let stepDays = 1;
+  if (rows.length > 1) {
+    const prevDate = new Date(`${prev.time}T12:00:00`);
+    if (!Number.isNaN(prevDate.getTime())) {
+      const delta = Math.round((lastDate.getTime() - prevDate.getTime()) / 86_400_000);
+      if (delta > 0) stepDays = delta;
+    }
+  }
+
+  const nForecast = forecastPointCount(rows.length);
   const forecast: HeroChartRow[] = [];
-  for (let i = 1; i <= FORECAST_DAYS; i += 1) {
+  for (let i = 1; i <= nForecast; i += 1) {
     const d = new Date(lastDate);
-    d.setDate(lastDate.getDate() + i);
+    d.setDate(lastDate.getDate() + stepDays * i);
     const iso = d.toISOString().slice(0, 10);
     const row: HeroChartRow = {
       time: iso,
@@ -50,8 +99,8 @@ function withForecastRows(
       __forecast: 1,
     };
     for (const key of seriesKeys) {
-      const a = typeof last[key] === 'number' ? (last[key] as number) : 0;
-      const b = typeof prev[key] === 'number' ? (prev[key] as number) : a;
+      const a = numOrNull(last[key]) ?? 0;
+      const b = numOrNull(prev[key]) ?? a;
       const slope = a - b;
       row[key] = Math.max(0, Math.round((a + slope * i) * 10) / 10);
       row[`${key}__hist`] = i === 1 ? a : null;
@@ -62,9 +111,15 @@ function withForecastRows(
 
   // Split history vs forecast keys for dashed future segments.
   const hist = rows.map((r) => {
-    const copy: HeroChartRow = { ...r, __forecast: 0 };
+    const copy: HeroChartRow = {
+      time: r.time,
+      dateLabel: r.dateLabel,
+      __forecast: 0,
+    };
     for (const key of seriesKeys) {
-      copy[`${key}__hist`] = r[key] ?? 0;
+      const v = numOrNull(r[key]);
+      copy[key] = v;
+      copy[`${key}__hist`] = v;
       copy[`${key}__fc`] = null;
     }
     return copy;
@@ -72,7 +127,7 @@ function withForecastRows(
   // Bridge: last historical point also seeds forecast series so the dashed line connects.
   const bridge = hist[hist.length - 1]!;
   for (const key of seriesKeys) {
-    bridge[`${key}__fc`] = bridge[key] ?? 0;
+    bridge[`${key}__fc`] = numOrNull(bridge[key]) ?? 0;
   }
 
   return { data: [...hist, ...forecast], forecastFromIndex: hist.length - 1 };
@@ -189,19 +244,22 @@ function PeopleMultiSelect({
           variant="outline"
           size="sm"
           disabled={disabled}
-          className="h-8 min-w-[10.5rem] max-w-[16rem] justify-between gap-2 px-2.5 font-medium text-muted-foreground"
+          className="h-8 min-w-[10.5rem] max-w-[16rem] justify-between gap-2 rounded-full border-[color:var(--line2)] bg-[color:var(--s1)] px-3 font-medium text-muted-foreground shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:bg-[color:var(--s3)]"
         >
           <span className="truncate">{label}</span>
           <ChevronsUpDown className="size-3.5 shrink-0 opacity-60" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-[min(20rem,calc(100vw-2rem))] p-0">
-        <div className="flex items-center gap-2 border-b px-2.5 py-2">
+      <PopoverContent
+        align="end"
+        className="w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border-[color:var(--line2)] p-0 shadow-lg"
+      >
+        <div className="flex items-center gap-2 border-b border-[color:var(--line2)] px-2.5 py-2">
           <Search className="size-3.5 text-muted-foreground" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search reps…"
+            placeholder="Search reps"
             className="h-7 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
           />
         </div>
@@ -222,7 +280,7 @@ function PeopleMultiSelect({
                   disabled={atCap}
                   onClick={() => toggle(person.user_id)}
                   className={cn(
-                    'flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted/70',
+                    'flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-muted/70',
                     checked && 'bg-muted/50',
                     atCap && 'opacity-40',
                   )}
@@ -381,6 +439,20 @@ export function TotalSalesChart({
     return { data, useSplit: true as const };
   }, [chartData, seriesKeys, showForecast]);
 
+  const yMax = React.useMemo(() => {
+    const keysToScan = plotted.useSplit
+      ? seriesKeys.flatMap((k) => [`${k}__hist`, `${k}__fc`])
+      : seriesKeys;
+    return computeYMax(plotted.data, keysToScan, headlineUnit);
+  }, [plotted.data, plotted.useSplit, seriesKeys, headlineUnit]);
+
+  const yTicks = React.useMemo(() => {
+    const a = Math.round(yMax / 4);
+    const b = Math.round(yMax / 2);
+    const c = Math.round((yMax * 3) / 4);
+    return Array.from(new Set([0, a, b, c, yMax])).sort((x, y) => x - y);
+  }, [yMax]);
+
   return (
     <Card
       className={cn(
@@ -430,18 +502,31 @@ export function TotalSalesChart({
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="group flex w-full max-w-md -space-x-[1.5px] divide-x overflow-hidden rounded-lg border">
-            {PERIODS.map((period) => (
-              <button
-                key={period.value}
-                type="button"
-                onClick={() => onPeriodChange(period.value)}
-                data-active={selectedPeriod === period.value}
-                className="relative flex h-7 flex-1 items-center justify-center bg-transparent text-sm font-semibold tracking-[-0.006em] text-muted-foreground outline-none transition-colors first:rounded-l-lg last:rounded-r-lg hover:bg-accent/50 data-[active=true]:bg-muted/60 data-[active=true]:text-foreground"
-              >
-                {period.label}
-              </button>
-            ))}
+          <div
+            role="tablist"
+            aria-label="Time range"
+            className="inline-flex w-fit max-w-full rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] p-1"
+          >
+            {PERIODS.map((period) => {
+              const active = selectedPeriod === period.value;
+              return (
+                <button
+                  key={period.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => onPeriodChange(period.value)}
+                  className={cn(
+                    'rounded-full px-3.5 py-1.5 text-xs font-semibold tracking-[-0.006em] transition-colors',
+                    active
+                      ? 'bg-[color:var(--s1)] text-[color:var(--t1)] shadow-sm ring-1 ring-[color:var(--line2)]'
+                      : 'text-muted-foreground hover:text-[color:var(--t1)]',
+                  )}
+                >
+                  {period.label}
+                </button>
+              );
+            })}
           </div>
 
           <div className="flex flex-wrap gap-1.5">
@@ -455,10 +540,10 @@ export function TotalSalesChart({
                   onClick={() => onMetricChange(m.key)}
                   data-active={active}
                   className={cn(
-                    'rounded-full border px-2.5 py-1 text-xs font-medium transition-all duration-200',
+                    'rounded-full border px-3 py-1.5 text-xs font-medium transition-all duration-200',
                     active
-                      ? 'border-orange-500/40 bg-orange-500/10 text-orange-700 dark:text-orange-400'
-                      : 'border-transparent bg-transparent text-muted-foreground hover:bg-muted/50',
+                      ? 'border-[color:var(--blue)]/35 bg-[color:var(--blue)]/10 text-[color:var(--blue)]'
+                      : 'border-transparent bg-transparent text-muted-foreground hover:bg-[color:var(--s2)]',
                   )}
                 >
                   {m.label}
@@ -485,30 +570,49 @@ export function TotalSalesChart({
           <div className="space-y-2">
             <ChartContainer
               config={chartConfig}
-              className="aspect-auto h-[240px] w-full animate-in fade-in-0 duration-500"
+              className={cn(
+                'aspect-auto h-[260px] w-full animate-in fade-in-0 duration-500',
+                '[&_.recharts-cartesian-axis-tick_text]:fill-[color:var(--t3)]',
+                /* chart.tsx zeroes white-stroke dots — force forecast markers visible */
+                '[&_.recharts-line-dots]:opacity-100',
+                '[&_.recharts-dot]:!stroke-[2px] [&_.recharts-dot]:opacity-100',
+              )}
             >
               <LineChart
                 accessibilityLayer
                 data={plotted.data}
-                margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+                margin={{ top: 12, right: 16, left: 8, bottom: 4 }}
               >
                 <CartesianGrid
-                  vertical={false}
-                  strokeDasharray="4 4"
-                  stroke="var(--color-border)"
+                  horizontal
+                  vertical
+                  strokeDasharray="1 5"
+                  stroke="rgba(100, 116, 139, 0.5)"
                 />
                 <XAxis
                   dataKey="dateLabel"
-                  tickLine={false}
-                  axisLine={false}
-                  minTickGap={28}
+                  tickLine={{ stroke: 'rgba(100, 116, 139, 0.55)' }}
+                  axisLine={{ stroke: 'rgba(100, 116, 139, 0.65)', strokeWidth: 1.25 }}
+                  tickMargin={8}
+                  minTickGap={24}
                   tick={{ fontSize: 11 }}
                 />
-                <YAxis hide domain={['dataMin - 5', 'dataMax + 5']} />
+                <YAxis
+                  width={44}
+                  tickLine={{ stroke: 'rgba(100, 116, 139, 0.55)' }}
+                  axisLine={{ stroke: 'rgba(100, 116, 139, 0.65)', strokeWidth: 1.25 }}
+                  tickMargin={6}
+                  tick={{ fontSize: 11 }}
+                  domain={[0, yMax]}
+                  ticks={yTicks}
+                  allowDataOverflow
+                  allowDecimals={false}
+                />
                 <ChartTooltip
                   content={
                     <ChartTooltipContent
                       indicator="line"
+                      className="rounded-xl border-[color:var(--line2)] shadow-md"
                       labelFormatter={(_, payload) => {
                         const row = payload?.[0]?.payload as HeroChartRow | undefined;
                         const base = row?.time
@@ -518,7 +622,7 @@ export function TotalSalesChart({
                       }}
                     />
                   }
-                  cursor={{ stroke: 'var(--blue)', strokeWidth: 1, strokeDasharray: '4 4' }}
+                  cursor={{ stroke: 'var(--blue)', strokeWidth: 1.25, strokeDasharray: '4 4' }}
                 />
                 {seriesKeys.map((key, i) => {
                   const color = metricLineColor(i);
@@ -530,7 +634,7 @@ export function TotalSalesChart({
                           dataKey={`${key}__hist`}
                           name={String(chartConfig[key]?.label ?? key)}
                           stroke={color}
-                          strokeWidth={2.5}
+                          strokeWidth={2.75}
                           connectNulls
                           dot={false}
                           isAnimationActive
@@ -539,7 +643,7 @@ export function TotalSalesChart({
                           activeDot={{
                             r: 5,
                             fill: color,
-                            stroke: '#ffffff',
+                            stroke: 'var(--s1)',
                             strokeWidth: 2,
                           }}
                         />
@@ -548,10 +652,35 @@ export function TotalSalesChart({
                           dataKey={`${key}__fc`}
                           name={`${String(chartConfig[key]?.label ?? key)} forecast`}
                           stroke={color}
-                          strokeWidth={2}
-                          strokeDasharray="5 5"
+                          strokeWidth={3}
+                          strokeDasharray="2 6"
+                          strokeLinecap="round"
                           connectNulls
-                          dot={{ r: 3.5, fill: color, strokeWidth: 0 }}
+                          dot={(props) => {
+                            const { cx, cy, payload } = props as {
+                              cx?: number;
+                              cy?: number;
+                              payload?: HeroChartRow;
+                            };
+                            if (
+                              cx == null ||
+                              cy == null ||
+                              !payload ||
+                              payload.__forecast !== 1
+                            ) {
+                              return <g />;
+                            }
+                            return (
+                              <circle
+                                cx={cx}
+                                cy={cy}
+                                r={4.5}
+                                fill={color}
+                                stroke="var(--s1)"
+                                strokeWidth={2}
+                              />
+                            );
+                          }}
                           isAnimationActive={false}
                           legendType="none"
                         />
@@ -564,7 +693,7 @@ export function TotalSalesChart({
                       type="monotone"
                       dataKey={key}
                       stroke={color}
-                      strokeWidth={2.5}
+                      strokeWidth={2.75}
                       connectNulls
                       dot={false}
                       isAnimationActive
@@ -573,7 +702,7 @@ export function TotalSalesChart({
                       activeDot={{
                         r: 5,
                         fill: color,
-                        stroke: '#ffffff',
+                        stroke: 'var(--s1)',
                         strokeWidth: 2,
                       }}
                     />
@@ -583,7 +712,7 @@ export function TotalSalesChart({
             </ChartContainer>
             {showForecast && plotted.useSplit ? (
               <p className="text-[11px] text-muted-foreground">
-                Solid line is actual practice. Dotted segment with dots is the near term forecast.
+                Solid = actual. Dotted segment with points = near-term forecast.
               </p>
             ) : null}
           </div>

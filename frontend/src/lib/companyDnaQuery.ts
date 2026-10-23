@@ -18,7 +18,7 @@ export function companyDnaWorkspaceQueryOptions() {
     queryFn: loadCompanyDnaWire,
     staleTime: companyDnaStaleMs,
     refetchOnMount: false as const,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: false,
     refetchInterval: (query: { state: { data?: CompanyDnaWire | undefined } }) =>
       query.state.data?.crm_refresh_status === 'pending' ? 5_000 : false,
   }
@@ -37,7 +37,7 @@ export function companyDnaSuggestionsQueryOptions(enabled = true) {
     enabled,
     staleTime: companyDnaStaleMs,
     refetchOnMount: false as const,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: false,
   }
 }
 

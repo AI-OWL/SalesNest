@@ -44,9 +44,10 @@ export function LibraryTrainingScenariosSection({
       return res.data.scenarios;
     },
     enabled: Boolean(userId),
-    staleTime: 30_000,
-    // Auth-scoped: always refetch when remounting so a prior account’s cache cannot stick.
-    refetchOnMount: 'always',
+    staleTime: 5 * 60_000,
+    // AppShell clears RQ on account switch; skip remount refetch storms.
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
   });
 
   const scenarios = useMemo(() => listQuery.data ?? [], [listQuery.data]);

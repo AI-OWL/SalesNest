@@ -4,9 +4,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Building2, Check } from 'lucide-react'
 import {
   VoicePracticeBuyerPanel,
-  VoicePracticeRightPlaceholder,
   type VoicePracticeCallStatus,
 } from '@/components/sections/VoicePracticeRightPanels'
+import { VoicePracticeWaitingCard } from '@/components/sections/VoicePracticeWaitingCard'
+import { VP } from '@/components/sections/voicePracticeHeroTokens'
 import type { CountryCode } from 'libphonenumber-js'
 import { BookDemoButton } from '@/components/landing/BookDemoButton'
 import { cn } from '@/lib/utils'
@@ -37,13 +38,8 @@ type CallStatus = VoicePracticeCallStatus
 type Step = 'domain' | 'scenario' | 'contact' | 'verify' | 'call' | 'analysis'
 type Line = { role: 'user' | 'assistant'; content: string }
 
-const STEPS: { id: Exclude<Step, 'verify'>; label: string }[] = [
-  { id: 'domain', label: 'Industry' },
-  { id: 'scenario', label: 'Buyer' },
-  { id: 'contact', label: 'Mobile' },
-  { id: 'call', label: 'Call' },
-  { id: 'analysis', label: 'Analysis' },
-]
+/** Quiet trail — Mobile verify is folded into the Call stage visually. */
+const TRAIL_STEPS = ['Industry', 'Buyer', 'Call', 'Analysis'] as const
 
 const SCORE_SKILLS: { key: keyof PracticeAnalysis['scores']; label: string }[] = [
   { key: 'tonality', label: 'Tonality' },
@@ -67,9 +63,11 @@ function repWordCount(lines: Line[]) {
 
 const INDUSTRY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 &/'.,+-]{1,59}$/
 
-function stepIndex(step: Step) {
-  if (step === 'verify') return 2
-  return STEPS.findIndex((item) => item.id === step)
+function trailIndex(step: Step) {
+  if (step === 'domain') return 0
+  if (step === 'scenario') return 1
+  if (step === 'contact' || step === 'verify' || step === 'call') return 2
+  return 3
 }
 
 function getSpeechRecognition(): SpeechRecognition | null {
@@ -586,166 +584,202 @@ export function VoiceShowcase() {
                     : `${firstName} on the line`
   const gated = step === 'contact' || step === 'verify'
 
-  const activeStep = stepIndex(step)
+  const activeStep = trailIndex(step)
+  const isDefault = step === 'domain'
+  const showBuyerPanel = Boolean(activePersona) && !isDefault && !scenariosLoading
+  const waitingState = scenariosLoading ? 'loading' : 'idle'
 
   return (
     <section
       id="voice"
-      className="relative flex h-full min-h-0 flex-col overflow-hidden bg-[color:var(--bg)] px-[clamp(20px,5vw,56px)] pb-[clamp(1rem,2.5vh,2rem)] pt-[4.75rem]"
+      className="relative flex h-full min-h-0 flex-col overflow-hidden max-md:overflow-y-auto"
+      style={{ background: VP.bgPageGlow }}
     >
-      <div className="mx-auto flex h-full min-h-0 w-full max-w-5xl flex-col">
-        <header className="mb-6 shrink-0 sm:mb-8">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#4f8ef7]">
-            Voice practice
-          </p>
-          <h2 className="mt-2.5 max-w-xl font-display text-[clamp(1.65rem,3.2vw,2.35rem)] font-bold leading-[1.15] tracking-[-0.03em] text-[color:var(--text)]">
-            Practice that sounds like the{' '}
-            <span className="text-[#4f8ef7]">real call</span>
-          </h2>
-        </header>
-
-        <ol
-          className="mb-8 flex shrink-0 items-center gap-0 overflow-x-auto pb-1"
-          aria-label="Practice steps"
-        >
-          {STEPS.map((item, index) => {
-            const done = index < activeStep
-            const current = index === activeStep
-            return (
-              <li
-                key={item.id}
-                className="flex items-center"
-                aria-current={current ? 'step' : undefined}
+      <div
+        className="relative z-[1] mx-auto flex h-full min-h-0 w-full max-w-[1120px] flex-1 flex-col justify-center px-5 py-10 sm:px-8 sm:py-12 md:px-10 md:py-14 lg:px-12"
+        style={{ marginTop: 'clamp(3.5rem, 8vh, 5.5rem)' }}
+      >
+        {step === 'analysis' ? (
+          <AnalysisPane
+            buyerName={scenario?.buyer_name ?? 'Your buyer'}
+            analysis={analysis}
+            busy={analysisBusy}
+            error={analysisError}
+            onRetry={() => void runAnalysis(lastLinesRef.current)}
+          />
+        ) : (
+          <div className="grid w-full grid-cols-1 items-center gap-8 min-[900px]:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] min-[900px]:gap-12 lg:gap-16">
+            {/* Left — always before waiting card in DOM for correct mobile stack */}
+            <div className="flex min-h-0 flex-col">
+              <span
+                className="mb-5 inline-flex items-center gap-1.5 self-start rounded-full px-3 py-1 text-xs font-bold uppercase tracking-[0.06em]"
+                style={{ background: VP.accentSoft, color: VP.accent }}
               >
-                <span className="flex items-center gap-2 whitespace-nowrap px-0.5">
-                  <span
-                    className={cn(
-                      'flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-bold transition-colors',
-                      current && 'bg-[#4f8ef7] text-white shadow-[0_6px_16px_-6px_rgba(79,142,247,0.55)]',
-                      done && 'bg-[#4f8ef7]/12 text-[#4f8ef7]',
-                      !current && !done && 'bg-[color:var(--s3)] text-[color:var(--text-40)]',
-                    )}
-                  >
-                    {done ? <Check className="h-3.5 w-3.5" strokeWidth={2.75} /> : index + 1}
-                  </span>
-                  <span
-                    className={cn(
-                      'text-sm font-medium',
-                      current && 'text-[color:var(--text)]',
-                      done && 'text-[color:var(--text-60)]',
-                      !current && !done && 'text-[color:var(--text-40)]',
-                    )}
-                  >
-                    {item.label}
-                  </span>
-                </span>
-                {index < STEPS.length - 1 ? (
-                  <span
-                    className="mx-3 h-px w-6 shrink-0 bg-[color:var(--line2)] sm:mx-4 sm:w-8"
-                    aria-hidden
-                  />
-                ) : null}
-              </li>
-            )
-          })}
-        </ol>
+                Voice practice
+              </span>
+              <h2
+                className="m-0 mb-4 max-w-[18ch] text-balance font-sans text-[clamp(1.75rem,2.4vw+1rem,3rem)] font-bold leading-[1.1] tracking-[-0.02em]"
+                style={{ color: VP.text }}
+              >
+                Practice that sounds like{' '}
+                <span style={{ color: VP.accent }}>the real call</span>
+              </h2>
+              <p
+                className="mb-8 m-0 max-w-[420px] text-base leading-normal sm:text-lg"
+                style={{ color: VP.textSecondary }}
+              >
+                Rehearse against an AI buyer built for your industry — useful whether it is your
+                first hard call or your thousandth.
+              </p>
 
-        <div className="grid min-h-0 flex-1 gap-6 lg:grid-cols-2 lg:items-stretch lg:gap-10">
-          {step === 'analysis' ? (
-            <AnalysisPane
-              buyerName={scenario?.buyer_name ?? 'Your buyer'}
-              analysis={analysis}
-              busy={analysisBusy}
-              error={analysisError}
-              onRetry={() => void runAnalysis(lastLinesRef.current)}
-            />
-          ) : (
-          <>
-          <div
-            className={cn(
-              'flex min-h-0 flex-col overflow-hidden',
-              step === 'contact' || step === 'verify' ? 'h-auto self-start' : 'h-full',
-            )}
-          >
-            <SetupPane
-                step={step}
-                domain={domain}
-                scenario={scenario}
-                scenarios={draft?.scenarios ?? []}
-                customDomain={customDomain}
-                scenariosLoading={scenariosLoading}
-                scenarioError={scenarioError}
-                onCustomDomain={setCustomDomain}
-                onCustom={(name) => {
-                  setCustomDomain(name)
-                  void loadScenarios(name)
-                }}
-                onRetryScenarios={() => void loadScenarios(domain?.label || customDomain)}
-                phoneCountry={phoneCountry}
-                countries={countries}
-                phone={phone}
-                phoneCode={phoneCode}
-                lead={lead}
-                formError={formError}
-                formBusy={formBusy}
-                resendIn={resendIn}
-                locked={inCall}
-                callQuotaUsed={callQuotaUsed}
-                onPhoneCountry={setPhoneCountry}
-                onPhone={setPhone}
-                onPhoneCode={setPhoneCode}
-                scenarioPreviewId={scenarioPreviewId}
-                onPreviewScenario={setScenarioPreviewId}
-                onScenario={(id) => {
-                  setScenarioId(id)
-                  setScenarioPreviewId(id)
-                  setLead(null)
-                  setSessionToken(null)
-                  setStep('contact')
-                  setFormError(null)
-                }}
-                onBack={() => {
-                  setFormError(null)
-                  if (step === 'scenario') setStep('domain')
-                  else if (step === 'contact') setStep('scenario')
-                  else if (step === 'verify') setStep('contact')
-                }}
-                onSend={() => void sendCodes()}
-                onVerify={() => void confirmCodes()}
-                onResend={() => void resendCodes()}
-                onChangeScenario={resetScenario}
-              />
+              <PracticeStepPips activeStep={activeStep} className="mb-8" />
+
+              <div className="flex min-h-0 flex-1 flex-col">
+                <SetupPane
+                  step={step}
+                  domain={domain}
+                  scenario={scenario}
+                  scenarios={draft?.scenarios ?? []}
+                  customDomain={customDomain}
+                  scenariosLoading={scenariosLoading}
+                  scenarioError={scenarioError}
+                  onCustomDomain={setCustomDomain}
+                  onCustom={(name) => {
+                    setCustomDomain(name)
+                    void loadScenarios(name)
+                  }}
+                  onRetryScenarios={() => void loadScenarios(domain?.label || customDomain)}
+                  phoneCountry={phoneCountry}
+                  countries={countries}
+                  phone={phone}
+                  phoneCode={phoneCode}
+                  lead={lead}
+                  formError={formError}
+                  formBusy={formBusy}
+                  resendIn={resendIn}
+                  locked={inCall}
+                  callQuotaUsed={callQuotaUsed}
+                  onPhoneCountry={setPhoneCountry}
+                  onPhone={setPhone}
+                  onPhoneCode={setPhoneCode}
+                  scenarioPreviewId={scenarioPreviewId}
+                  onPreviewScenario={setScenarioPreviewId}
+                  onScenario={(id) => {
+                    setScenarioId(id)
+                    setScenarioPreviewId(id)
+                    setLead(null)
+                    setSessionToken(null)
+                    setStep('contact')
+                    setFormError(null)
+                  }}
+                  onBack={() => {
+                    setFormError(null)
+                    if (step === 'scenario') setStep('domain')
+                    else if (step === 'contact') setStep('scenario')
+                    else if (step === 'verify') setStep('contact')
+                  }}
+                  onSend={() => void sendCodes()}
+                  onVerify={() => void confirmCodes()}
+                  onResend={() => void resendCodes()}
+                  onChangeScenario={resetScenario}
+                />
+              </div>
+            </div>
+
+            <div className="relative min-h-[280px] w-full min-[900px]:min-h-[360px]">
+              {showBuyerPanel && activePersona ? (
+                <VoicePracticeBuyerPanel
+                  scenario={activePersona}
+                  domainLabel={domain?.label}
+                  statusLabel={statusLabel}
+                  level={level}
+                  sessionToken={sessionToken}
+                  gated={gated}
+                  inCall={inCall}
+                  showOnSmallScreens
+                  forceVisible
+                  status={status}
+                  callQuotaUsed={callQuotaUsed}
+                  error={error}
+                  onEndCall={() => finishCall(true)}
+                  onStartCall={() => void startCall()}
+                  onMic={() => {
+                    if (status === 'speaking') stopLandingTts()
+                    startListening()
+                  }}
+                />
+              ) : (
+                <VoicePracticeWaitingCard state={waitingState} forceVisible />
+              )}
+            </div>
           </div>
-
-          {activePersona ? (
-            <VoicePracticeBuyerPanel
-              scenario={activePersona}
-              domainLabel={domain?.label}
-              statusLabel={statusLabel}
-              level={level}
-              sessionToken={sessionToken}
-              gated={gated}
-              inCall={inCall}
-              showOnSmallScreens={step !== 'domain'}
-              status={status}
-              callQuotaUsed={callQuotaUsed}
-              error={error}
-              onEndCall={() => finishCall(true)}
-              onStartCall={() => void startCall()}
-              onMic={() => {
-                if (status === 'speaking') stopLandingTts()
-                startListening()
-              }}
-            />
-          ) : (
-            <VoicePracticeRightPlaceholder />
-          )}
-          </>
-          )}
-        </div>
+        )}
       </div>
       <div id="practice-recaptcha" />
     </section>
+  )
+}
+
+function PracticeStepPips({
+  activeStep,
+  className,
+}: {
+  activeStep: number
+  className?: string
+}) {
+  return (
+    <div className={cn('flex flex-wrap items-center', className)} aria-label="Practice steps">
+      {TRAIL_STEPS.map((label, index) => {
+        const current = index === activeStep
+        const done = index < activeStep
+        return (
+          <div key={label} className="flex items-center">
+            <div className="flex items-center gap-1.5">
+              <div
+                className="flex items-center justify-center rounded-full font-semibold"
+                style={
+                  current || done
+                    ? {
+                        width: 22,
+                        height: 22,
+                        background: VP.accent,
+                        color: '#fff',
+                        fontSize: 12,
+                      }
+                    : {
+                        width: 20,
+                        height: 20,
+                        border: `1.5px solid ${VP.borderStrong}`,
+                        color: VP.textMuted,
+                        fontSize: 11,
+                        fontWeight: 500,
+                      }
+                }
+                aria-current={current ? 'step' : undefined}
+              >
+                {done ? <Check className="size-2.5" strokeWidth={2.75} /> : index + 1}
+              </div>
+              <span
+                style={
+                  current
+                    ? { fontSize: 13, fontWeight: 600, color: VP.text }
+                    : { fontSize: 12, fontWeight: 400, color: VP.textMuted }
+                }
+              >
+                {label}
+              </span>
+            </div>
+            {index < TRAIL_STEPS.length - 1 ? (
+              <div
+                className="mx-2.5 h-px w-6 shrink-0"
+                style={{ background: VP.border }}
+                aria-hidden
+              />
+            ) : null}
+          </div>
+        )
+      })}
+    </div>
   )
 }
 
@@ -827,7 +861,7 @@ function SetupPane({
   const compactStep = step === 'contact' || step === 'verify'
 
   return (
-    <div className={cn('flex flex-col', compactStep ? '' : 'h-full min-h-0')}>
+    <div className={cn('flex min-h-0 flex-col', compactStep ? '' : 'h-full')}>
       {step !== 'domain' ? (
         <div className="flex shrink-0 items-center justify-between gap-3 px-5 pb-4 pt-0">
           <div className="min-w-0">
@@ -1180,7 +1214,7 @@ function AnalysisPane({
   )
 }
 
-const INDUSTRY_EXAMPLES = ['SaaS', 'Commercial insurance', 'Real estate', 'Logistics']
+const INDUSTRY_EXAMPLES = ['SaaS', 'Real estate', 'Insurance'] as const
 
 function IndustryInput({
   value,
@@ -1191,78 +1225,142 @@ function IndustryInput({
   onChange: (value: string) => void
   onSubmit: (name: string) => void
 }) {
+  const inputRef = useRef<HTMLInputElement>(null)
+  const focusedOnce = useRef(false)
+  const [touchedSubmit, setTouchedSubmit] = useState(false)
   const name = value.replace(/\s+/g, ' ').trim()
   const valid = INDUSTRY_PATTERN.test(name)
-  const showHint = name.length >= 2 && !valid
+  const emptyError = touchedSubmit && name.length === 0
+  const formatError = name.length >= 2 && !valid
+  const showError = emptyError || formatError
+  const ready = name.length > 0
+
+  // Focus only when this Voice Practice section is on screen — never on initial page load
+  // (autofocus would scroll past the landing hero).
+  useEffect(() => {
+    const section = document.getElementById('voice')
+    if (!section || !inputRef.current) return
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting || focusedOnce.current) return
+        focusedOnce.current = true
+        inputRef.current?.focus({ preventScroll: true })
+      },
+      { threshold: 0.45 },
+    )
+    io.observe(section)
+    return () => io.disconnect()
+  }, [])
+
+  const submit = (raw: string) => {
+    const next = raw.replace(/\s+/g, ' ').trim()
+    setTouchedSubmit(true)
+    if (INDUSTRY_PATTERN.test(next)) onSubmit(next)
+  }
 
   return (
     <form
-      className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-2 py-6 sm:px-4"
+      className="w-full max-w-xl"
       onSubmit={(event) => {
         event.preventDefault()
-        if (valid) onSubmit(name)
+        submit(value)
       }}
     >
       <label
         htmlFor="practice-industry"
-        className="text-center text-xl font-semibold tracking-[-0.02em] text-[color:var(--text)]"
+        className="mb-2 block text-[13px] font-semibold"
+        style={{ color: VP.text }}
       >
-        What industry do you sell into?
+        Industry you sell into
       </label>
-
-      <div className="relative mt-6">
-        <Building2
-          className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--text-40)]"
-          aria-hidden
-        />
+      <div
+        className="flex items-center rounded-[10px] p-1"
+        style={{
+          border: `1.5px solid ${showError ? VP.error : VP.accent}`,
+          boxShadow: showError
+            ? '0 0 0 4px rgba(220, 38, 38, 0.12)'
+            : `0 0 0 4px ${VP.accentSoft}`,
+          background: VP.bgCard,
+        }}
+      >
         <input
+          ref={inputRef}
           id="practice-industry"
           value={value}
           maxLength={60}
           autoComplete="off"
           autoCapitalize="words"
           enterKeyHint="go"
-          onChange={(event) => onChange(event.target.value)}
+          onChange={(event) => {
+            setTouchedSubmit(false)
+            onChange(event.target.value)
+          }}
           placeholder="e.g. Commercial insurance"
-          aria-invalid={showHint}
-          aria-describedby={showHint ? 'practice-industry-hint' : undefined}
-          className={cn(
-            'w-full rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] py-3.5 pl-11 pr-14 text-sm text-[color:var(--text)]',
-            'shadow-[0_8px_30px_-18px_rgba(15,23,42,0.35)] outline-none transition-[border-color,box-shadow]',
-            'placeholder:text-[color:var(--text-40)]',
-            'focus:border-[#4f8ef7]/70 focus:shadow-[0_10px_36px_-16px_rgba(79,142,247,0.45)] focus:ring-0',
-            'dark:shadow-none dark:focus:shadow-none',
-          )}
+          aria-invalid={showError}
+          aria-describedby={showError ? 'practice-industry-hint' : 'practice-industry-reassure'}
+          className="min-w-0 flex-1 border-none bg-transparent px-3.5 py-3 text-base outline-none"
+          style={{ color: VP.text }}
         />
         <button
           type="submit"
-          disabled={!valid}
-          aria-label="Write my buyers"
-          className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[#4f8ef7] text-white transition-opacity hover:bg-[#3d7de0] disabled:opacity-30"
+          disabled={!ready}
+          aria-label="Continue"
+          className="flex size-9 shrink-0 items-center justify-center rounded-lg border-none text-white"
+          style={{
+            background: ready ? VP.accent : VP.border,
+            cursor: ready ? 'pointer' : 'default',
+          }}
         >
-          <ArrowRight className="h-4 w-4" />
+          <ArrowRight className="size-4" strokeWidth={2.25} />
         </button>
       </div>
+
       <p
         id="practice-industry-hint"
-        className={cn('mt-2.5 min-h-4 text-center text-xs text-[#f07178]', !showHint && 'invisible')}
+        className={cn('mt-2 min-h-[1rem] text-xs', !showError && 'invisible')}
+        style={{ color: VP.error }}
+        role={showError ? 'alert' : undefined}
       >
-        Use letters and numbers only, like Commercial insurance.
+        {emptyError ? 'Enter an industry to continue.' : 'Letters and numbers only.'}
       </p>
 
-      <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-        <span className="text-xs text-[color:var(--text-40)]">Try</span>
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <span className="text-[13px]" style={{ color: VP.textMuted }}>
+          Try:
+        </span>
         {INDUSTRY_EXAMPLES.map((example) => (
           <button
             key={example}
             type="button"
-            onClick={() => onSubmit(example)}
-            className="rounded-full bg-[color:var(--s3)] px-3 py-1.5 text-xs font-medium text-[color:var(--text-60)] transition-colors hover:bg-[#4f8ef7]/12 hover:text-[#4f8ef7]"
+            onClick={() => {
+              onChange(example)
+              submit(example)
+            }}
+            className="rounded-full border bg-transparent px-4 py-[7px] text-[13px] font-medium transition-colors"
+            style={{ borderColor: VP.border, color: VP.textSecondary }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = VP.accentSoft
+              e.currentTarget.style.color = VP.accent
+              e.currentTarget.style.borderColor = 'transparent'
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = 'transparent'
+              e.currentTarget.style.color = VP.textSecondary
+              e.currentTarget.style.borderColor = VP.border
+            }}
           >
             {example}
           </button>
         ))}
       </div>
+
+      <p
+        id="practice-industry-reassure"
+        className="mt-7 text-xs"
+        style={{ color: VP.textMuted }}
+      >
+        Free practice call. No account required.
+      </p>
     </form>
   )
 }

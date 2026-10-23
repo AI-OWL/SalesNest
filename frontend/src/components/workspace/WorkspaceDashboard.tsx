@@ -1,25 +1,18 @@
 'use client';
 
 import { useMemo, type ReactNode } from 'react';
+import { motion } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import type { EnhancedDashboardData, HatchRepProgressRow } from '@/features/hatch-admin/api';
-import {
-  SKILL_RADAR_DIMENSIONS,
-  type CommandCenterResponse,
-  type RepDetail,
-  type TeamAnalyticsLite,
-  type SkillRadarDimension,
+import type {
+  CommandCenterResponse,
+  TeamAnalyticsLite,
 } from '@/features/hatch-admin/types/commandCenterTypes';
 import { useAuthStore } from '@/store/authStore';
 import { isStaffRole } from '@/lib/auth/roles';
 import { WorkspaceCourseDesignCards } from '@/components/ui/course-design-cards';
 import { CompanyDNACard } from '@/components/workspace/CompanyDNACard';
 import { KPICards } from '@/components/workspace/KPICards';
-import { OverviewHeroChart } from '@/components/workspace/OverviewHeroChart';
-import { QuickActions } from '@/components/workspace/QuickActions';
-import { SkillRadar, type SkillRadarSix } from '@/components/workspace/SkillRadar';
-import { WorkspaceRecentActivity } from '@/components/workspace/WorkspaceActivityCoaching';
-import { WorkspaceLeaderboard, type LeaderboardRep } from '@/components/workspace/WorkspaceLeaderboard';
 import { WorkspacePageHeader } from '@/components/workspace/WorkspacePageHeader';
 import { WorkspaceOnboardingEmptyActions } from '@/components/workspace/WorkspaceOnboardingEmptyActions';
 import { workspaceCopy } from '@/lib/branding/workspaceCopy';
@@ -35,6 +28,7 @@ import { useWorkspaceOnboardingPhase } from '@/hooks/useWorkspaceOnboardingPhase
 import { WorkspaceModuleThroughputSection } from '@/components/workspace/WorkspaceModuleThroughputSection';
 import { WorkspaceAttentionPanel } from '@/components/workspace/WorkspaceAttentionPanel';
 import { WorkspaceCoachingAlertsPanel } from '@/components/workspace/WorkspaceCoachingAlertsPanel';
+import { OverviewHeroChart } from '@/components/workspace/OverviewHeroChart';
 import { WorkspaceOpsSection } from '@/components/workspace/ops/WorkspaceOpsSection';
 
 import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
@@ -42,35 +36,6 @@ import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
 function programRoleEyebrow(role: string | undefined | null): string {
   if (role === 'owner') return 'Owner';
   return 'Workspace';
-}
-
-function repAvg(rep: RepDetail): number {
-  return Math.round(
-    SKILL_RADAR_DIMENSIONS.reduce((s, d) => s + rep.dimensions[d], 0) / SKILL_RADAR_DIMENSIONS.length,
-  );
-}
-
-function mapEightToSix(d: Record<SkillRadarDimension, number>): SkillRadarSix {
-  return {
-    pitch: Math.round((d.Clarity + d.Confidence) / 2),
-    discovery: Math.round((d['Active Listening'] + d.Empathy) / 2),
-    objections: Math.round(d['Objection Handling']),
-    closing: Math.round(d.Closing),
-    followup: Math.round((d.Pacing + d['Active Listening']) / 2),
-    tone: Math.round((d.Rapport + d.Empathy) / 2),
-  };
-}
-
-function avgEightDims(reps: { dimensions: Record<SkillRadarDimension, number> }[]): Record<SkillRadarDimension, number> {
-  const out = {} as Record<SkillRadarDimension, number>;
-  for (const dim of SKILL_RADAR_DIMENSIONS) {
-    if (!reps.length) {
-      out[dim] = 0;
-    } else {
-      out[dim] = Math.round(reps.reduce((s, r) => s + r.dimensions[dim], 0) / reps.length);
-    }
-  }
-  return out;
 }
 
 export type WorkspaceDashboardProps = {
@@ -105,64 +70,38 @@ export function WorkspaceDashboard({
   showDateRange = false,
   enrolledProgressReps,
   belowLeaderboard,
-  compactToLog = false,
 }: WorkspaceDashboardProps) {
   const { role } = useAuthStore();
   const { data: companyDna } = useQuery({
     queryKey: companyDnaQueryKeys.workspace,
     queryFn: loadCompanyDnaWire,
     staleTime: companyDnaStaleMs,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
   });
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
 
-  const skillSix = useMemo(() => {
-    const reps = cc.skill_radar_reps ?? [];
-    if (!reps.length) {
-      const z: SkillRadarSix = { pitch: 0, discovery: 0, objections: 0, closing: 0, followup: 0, tone: 0 };
-      return { team: z, top: z };
-    }
-    const team8 = avgEightDims(reps);
-    const top8 = reps.reduce(
-      (best, cur) => {
-        const score = SKILL_RADAR_DIMENSIONS.reduce((s, d) => s + cur.dimensions[d], 0);
-        const bestScore = SKILL_RADAR_DIMENSIONS.reduce((s, d) => s + best.dimensions[d], 0);
-        return score > bestScore ? cur : best;
-      },
-      reps[0]!,
-    ).dimensions;
-    return { team: mapEightToSix(team8), top: mapEightToSix(top8) };
-  }, [cc.skill_radar_reps]);
+  const enrolledCount = Math.max(
+    dashboard.team_stats?.total_enrolled ?? 0,
+    enrolledProgressReps?.length ?? 0,
+    cc.rep_details?.length ?? 0,
+  );
+  const hasHeatmap = (teamAnalytics?.heatmap?.length ?? 0) > 0;
 
-  const leaderboardRows = useMemo((): LeaderboardRep[] => {
-    const sorted = [...(cc.rep_details ?? [])]
-      .map((r) => ({ r, score: repAvg(r) }))
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 6);
-    return sorted.map(({ r, score }, i) => ({
-      id: (r.user_id ?? r.name).trim(),
-      name: r.name,
-      initials: r.initials,
-      role: r.role,
-      score,
-      xp: Math.max(0, r.sessionsCount * 12),
-      completion_pct: score,
-      week_delta: null,
-      rank: i + 1,
-    }));
-  }, [cc.rep_details]);
-
-  const showDataSetupPrompt =
-    (teamAnalytics?.heatmap?.length ?? 0) === 0 &&
-    (dashboard.team_stats?.total_enrolled ?? 0) === 0;
-
-  const { phase: onboardingPhase, repProgressActionPhase, pendingInviteCount } = useWorkspaceOnboardingPhase({
-    totalEnrolled: dashboard.team_stats?.total_enrolled,
-    moduleCount: dashboard.course_summary?.module_count,
-    hasRepAnalyticsData:
-      (teamAnalytics?.heatmap?.length ?? 0) > 0 || (cc.rep_details?.length ?? 0) > 0,
-  });
+  const { phase: onboardingPhase, repProgressActionPhase, pendingInviteCount, hasTeam } =
+    useWorkspaceOnboardingPhase({
+      totalEnrolled: enrolledCount,
+      moduleCount: dashboard.course_summary?.module_count,
+      hasRepAnalyticsData:
+        hasHeatmap || (cc.rep_details?.length ?? 0) > 0 || (enrolledProgressReps?.length ?? 0) > 0,
+    });
   const setupCopy = workspaceEmptyStateCopy(onboardingPhase, { pendingInviteCount });
+
+  // Never show the empty invite banner when we already know teammates exist
+  // (progress rows, heatmap, roster, or command-center reps).
+  const showDataSetupPrompt =
+    !hasHeatmap && enrolledCount === 0 && !hasTeam && onboardingPhase === 'invite_team';
 
   const workspaceContextLine = useMemo(() => {
     const parts: string[] = [];
@@ -217,7 +156,12 @@ export function WorkspaceDashboard({
           </section>
         ) : null}
 
-        <div className="shrink-0 pb-3">
+        <motion.div
+          className="shrink-0 pb-3"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1], delay: 0.04 }}
+        >
           <KPICards
             dateRange={dateRange}
             dashboard={dashboard}
@@ -225,13 +169,24 @@ export function WorkspaceDashboard({
             teamAnalytics={teamAnalytics}
             enrolledProgressReps={enrolledProgressReps}
           />
-        </div>
+        </motion.div>
 
-        <div className="w-full min-w-0 shrink-0 pb-3">
+        <motion.div
+          className="w-full min-w-0 shrink-0 pb-3"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1], delay: 0.04 }}
+        >
           <OverviewHeroChart />
-        </div>
+        </motion.div>
 
-        <section aria-label="Company Information and what to do next" className="min-w-0 pb-3">
+        <motion.section
+          aria-label="Company Information and what to do next"
+          className="min-w-0 pb-3"
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1], delay: 0.32 }}
+        >
           <div className="mb-3 mt-2 flex flex-col gap-2">
             <div>
               <p className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
@@ -244,10 +199,20 @@ export function WorkspaceDashboard({
           </div>
 
           <div className="grid min-w-0 grid-cols-1 items-stretch gap-3 lg:grid-cols-2 lg:gap-4">
-            <div className="flex h-full min-h-[28rem] min-w-0 flex-1 flex-col">
+            <motion.div
+              className="flex h-full min-h-[28rem] min-w-0 flex-1 flex-col"
+              initial={{ opacity: 0, y: 18, scale: 0.985 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ type: 'spring', stiffness: 380, damping: 30, delay: 0.38 }}
+            >
               <CompanyDNACard />
-            </div>
-            <div className="flex h-full min-h-[28rem] min-w-0 flex-1 flex-col">
+            </motion.div>
+            <motion.div
+              className="flex h-full min-h-[28rem] min-w-0 flex-1 flex-col"
+              initial={{ opacity: 0, y: 18, scale: 0.985 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ type: 'spring', stiffness: 380, damping: 30, delay: 0.46 }}
+            >
               <WorkspaceAttentionPanel
                 cc={cc}
                 dashboard={dashboard}
@@ -257,9 +222,9 @@ export function WorkspaceDashboard({
                 dateRange={dateRange}
                 className="h-full min-h-0 flex-1"
               />
-            </div>
+            </motion.div>
           </div>
-        </section>
+        </motion.section>
 
         <WorkspaceOpsSection
           dateRange={dateRange}
@@ -269,9 +234,7 @@ export function WorkspaceDashboard({
           enrolledProgressReps={enrolledProgressReps}
         />
 
-        {isStaffRole(role) ? (
-          <WorkspaceCoachingAlertsPanel className="shrink-0" />
-        ) : null}
+        {isStaffRole(role) ? <WorkspaceCoachingAlertsPanel className="shrink-0" /> : null}
 
         <div className="min-w-0 shrink-0">
           <WorkspaceCourseDesignCards
@@ -289,8 +252,6 @@ export function WorkspaceDashboard({
           rangeDays={rangeDays}
           emptyActionPhase={repProgressActionPhase}
         />
-
-
 
         {belowLeaderboard ? <div className="mt-auto min-w-0 pb-2 pt-2">{belowLeaderboard}</div> : null}
       </div>

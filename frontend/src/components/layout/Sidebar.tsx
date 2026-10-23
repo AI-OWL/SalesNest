@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo, useCallback, Fragment, type CSSProperties, type ReactNode } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef, Fragment, type CSSProperties, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -71,11 +71,12 @@ import { GlobalChromeActions } from '@/components/layout/GlobalChromeActions';
 import { SidebarRepProgress } from '@/components/layout/SidebarRepProgress';
 import { SidebarProfileMenu } from '@/components/layout/SidebarProfileMenu';
 import { SalesNestLogo } from '@/components/layout/SalesNestLogo';
+import { CommandPaletteTrigger } from '@/components/command/CommandPalette';
 const LS_COLLAPSED = 'sb-collapsed';
 const LS_LEGACY_EXPANDED = 'sn-sidebar';
-const LS_NAV_GROUPS = 'sb-nav-groups';
-/** @deprecated read once for migration from owner-only storage */
-const LS_OWNER_NAV_GROUPS_LEGACY = 'sb-owner-nav-groups';
+/** v3: accordion groups start closed on login; prior keys may have left sections open. */
+const LS_NAV_GROUPS = 'sb-nav-groups-v3';
+const LS_NAV_GROUPS_LEGACY = ['sb-nav-groups-v2', 'sb-nav-groups'] as const;
 
 type NavGroupId =
   | 'executive'
@@ -86,21 +87,25 @@ type NavGroupId =
   | 'admin-team'
   | 'admin-account';
 
+/** Sidebar accordion sections start closed on login. */
 const NAV_GROUP_DEFAULTS: Record<NavGroupId, boolean> = {
-  executive: true,
-  analysis: true,
-  operations: true,
-  'admin-build': true,
-  'admin-practice': true,
-  'admin-team': true,
-  'admin-account': true,
+  executive: false,
+  analysis: false,
+  operations: false,
+  'admin-build': false,
+  'admin-practice': false,
+  'admin-team': false,
+  'admin-account': false,
 };
 
 function readStoredNavGroups(): Record<NavGroupId, boolean> {
   if (typeof window === 'undefined') return { ...NAV_GROUP_DEFAULTS };
   try {
-    const raw =
-      localStorage.getItem(LS_NAV_GROUPS) ?? localStorage.getItem(LS_OWNER_NAV_GROUPS_LEGACY);
+    // Drop prior keys that defaulted sections open after login.
+    for (const key of LS_NAV_GROUPS_LEGACY) {
+      localStorage.removeItem(key);
+    }
+    const raw = localStorage.getItem(LS_NAV_GROUPS);
     if (!raw) return { ...NAV_GROUP_DEFAULTS };
     const parsed = JSON.parse(raw) as Partial<Record<NavGroupId, boolean>>;
     return {
@@ -114,45 +119,6 @@ function readStoredNavGroups(): Record<NavGroupId, boolean> {
     };
   } catch {
     return { ...NAV_GROUP_DEFAULTS };
-  }
-}
-
-function pathnameMatchesGroup(pathname: string, groupId: NavGroupId): boolean {
-  const starts = (base: string) => pathname === base || pathname.startsWith(`${base}/`);
-  switch (groupId) {
-    case 'executive':
-      return (
-        pathname === '/owner' ||
-        pathname === '/owner/' ||
-        starts('/owner/locations') ||
-        starts('/owner/briefing') ||
-        starts('/owner/training-dna')
-      );
-    case 'analysis':
-      return (
-        starts('/owner/people') ||
-        starts('/owner/benchmarking') ||
-        starts('/owner/leaderboards') ||
-        starts('/owner/coaching') ||
-        starts('/owner/cost-analysis')
-      );
-    case 'operations':
-      return (
-        starts('/owner/managers') ||
-        starts('/library') ||
-        starts('/companydna') ||
-        starts('/billing')
-      );
-    case 'admin-build':
-      return starts('/companydna') || (starts('/library') && !starts('/library/create'));
-    case 'admin-practice':
-      return starts('/training') || starts('/open-house');
-    case 'admin-team':
-      return starts('/team') || starts('/analytics') || starts('/flock');
-    case 'admin-account':
-      return starts('/settings/integrations') || starts('/billing');
-    default:
-      return false;
   }
 }
 
@@ -362,6 +328,7 @@ export function Sidebar() {
   }, [collapsed]);
 
   const [navGroups, setNavGroups] = useState<Record<NavGroupId, boolean>>(readStoredNavGroups);
+  const prevAuthUserIdRef = useRef<string | null | undefined>(undefined);
 
   useEffect(() => {
     try {
@@ -375,21 +342,31 @@ export function Sidebar() {
     setNavGroups((prev) => ({ ...prev, [id]: !prev[id] }));
   }, []);
 
-  /** Keep the active route's group open so deep links don't land in a hidden section. */
+  /** On login / account switch, collapse every accordion so Overview starts clean. */
   useEffect(() => {
-    if (!pathname) return;
-    setNavGroups((prev) => {
-      const next = { ...prev };
-      let changed = false;
-      (Object.keys(NAV_GROUP_DEFAULTS) as NavGroupId[]).forEach((id) => {
-        if (pathnameMatchesGroup(pathname, id) && !next[id]) {
-          next[id] = true;
-          changed = true;
-        }
-      });
-      return changed ? next : prev;
-    });
-  }, [pathname]);
+    const nextId = user?.id ?? null;
+    const prev = prevAuthUserIdRef.current;
+    if (prev === undefined) {
+      prevAuthUserIdRef.current = nextId;
+      return;
+    }
+    if (nextId && nextId !== prev) {
+      setNavGroups({ ...NAV_GROUP_DEFAULTS });
+      try {
+        localStorage.setItem(LS_NAV_GROUPS, JSON.stringify(NAV_GROUP_DEFAULTS));
+      } catch {
+        /* ignore */
+      }
+    } else if (!nextId && prev) {
+      setNavGroups({ ...NAV_GROUP_DEFAULTS });
+      try {
+        localStorage.removeItem(LS_NAV_GROUPS);
+      } catch {
+        /* ignore */
+      }
+    }
+    prevAuthUserIdRef.current = nextId;
+  }, [user?.id]);
 
   const isMobile = useIsMobile();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -621,7 +598,7 @@ export function Sidebar() {
         return;
       }
       if (href === '/workspace' || href === '/dashboard') {
-        prefetchWorkspaceNav();
+        prefetchWorkspaceNav(queryClient);
         return;
       }
       if (href === '/analytics') {
@@ -831,6 +808,7 @@ export function Sidebar() {
           </button>
           {role != null ? (
             <div className="ml-auto flex min-w-0 shrink items-center gap-2 pr-0.5">
+              <CommandPaletteTrigger className="h-8 w-auto max-w-[9.5rem] px-2.5 [&>kbd]:hidden" />
               <GlobalChromeActions showAccountControls variant="floating" />
             </div>
           ) : null}
@@ -1039,6 +1017,11 @@ export function Sidebar() {
 
         <div className="sn-sidebar__utility-section">
           {role === 'salesrep' ? <SidebarRepProgress collapsed={effectiveCollapsed} /> : null}
+          {!effectiveCollapsed ? (
+            <div className="min-w-0 px-2 pb-1.5">
+              <CommandPaletteTrigger className="h-9 w-full min-w-0 max-w-full" />
+            </div>
+          ) : null}
           <div className="sn-sidebar__chrome-bar">
             <GlobalChromeActions
               variant="sidebar"

@@ -24,9 +24,12 @@ export function CosmosFlowBoundary({
   className,
 }: CosmosFlowBoundaryProps) {
   const { resolvedTheme } = useTheme()
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => setMounted(true), [])
-  const isLightShell = mounted && resolvedTheme === 'light'
+  // Default light so SSR and first client paint match (landing is always light).
+  const [isLightShell, setIsLightShell] = useState(true)
+  useEffect(() => {
+    const marketingLight = document.documentElement.hasAttribute('data-marketing-light')
+    setIsLightShell(marketingLight || resolvedTheme !== 'dark')
+  }, [resolvedTheme])
 
   return (
     <div

@@ -449,11 +449,11 @@ export function LibraryCoursesSection({
         </div>
       ) : null}
 
-      {courses.length > 0 && libraryCourseView !== 'catalog' && !coursesLoading ? (
+      {courses.length > 0 && libraryCourseView !== 'catalog' ? (
         <LibraryCourseSearchInput value={searchQuery} onChange={setSearchQuery} className="max-w-sm" />
       ) : null}
 
-      {courses.length > 0 && !coursesLoading ? (
+      {courses.length > 0 ? (
         <LibraryCourseListToolbar
           showResultsCount={visibleCourses.length > 0}
           totalInView={visibleCourses.length}
@@ -505,8 +505,8 @@ export function LibraryCoursesSection({
         </div>
       ) : null}
 
-      {/* LOADING / EMPTY / GRID */}
-      {coursesLoading ? (
+      {/* LOADING / EMPTY / GRID — keep the grid if we already have courses (soft nav). */}
+      {coursesLoading && courses.length === 0 ? (
         <div className="flex min-h-[min(420px,70dvh)] flex-1 items-center justify-center py-12" aria-busy="true">
           <RouteMorphLoading label="Loading courses" variant="embedded" />
         </div>

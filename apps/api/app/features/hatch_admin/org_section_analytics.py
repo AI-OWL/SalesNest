@@ -41,6 +41,7 @@ from app.features.hatch_admin.monitoring_schemas import (
     VoiceSkillGap,
 )
 from app.features.hatch_admin.voice_coaching_aggregations import build_voice_coaching_command
+from app.features.hatch_admin.voice_delivery_aggregations import build_voice_delivery_analytics
 from app.models.crm_connections import CRMConnection
 from app.models.playground_scenario_assignments import PlaygroundScenarioAssignment
 from app.models.playground_scenarios import PlaygroundScenario
@@ -751,6 +752,12 @@ def get_voice_live_analytics(
             skill_gaps=skill_gaps,
             per_rep=per_rep,
         )
+        voice_delivery = build_voice_delivery_analytics(
+            db,
+            organization_id=organization_id,
+            start_dt=window.start_dt,
+            end_dt=window.end_dt,
+        )
 
         return VoiceLiveAnalyticsResponse(
             practice_sessions=practice_sessions,
@@ -776,6 +783,7 @@ def get_voice_live_analytics(
             assigned_scenarios=assigned_scenarios,
             coaching_command=coaching_command,
             recent_conversations=recent_conversations,
+            voice_delivery=voice_delivery,
             range_days=window.days,
         )
 

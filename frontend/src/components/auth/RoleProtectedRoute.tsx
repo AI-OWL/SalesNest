@@ -28,6 +28,11 @@ export function RoleProtectedRoute({
     }
   }, [profile, role, requiredRoles, fallbackPath, router]);
 
+  // Soft nav: once we have a profile, never blank the shell for a loading flicker.
+  if (profile && requiredRoles.includes(role)) {
+    return <>{children}</>;
+  }
+
   if (!initialized || loading) {
     if (loadingFallback) return <>{loadingFallback}</>;
     return <RouteMorphLoading variant="embedded" label="Loading" />;

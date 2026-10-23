@@ -7,7 +7,7 @@
 | `aws_iam_openid_connect_provider` | `google_iam_workload_identity_pool` + `google_iam_workload_identity_pool_provider` (issuer `https://token.actions.githubusercontent.com`) |
 | IAM role trust `StringLike` on `sub` for `ref:` | `attribute.ref` + `google_service_account_iam_member` `principalSet` … `/attribute.ref/refs/heads/main` |
 | Repo-scoped trust | Provider `attribute_condition` on `assertion.repository` + `principalSet` … `/attribute.repository/ORG/REPO` |
-| ECR push policy | `roles/artifactregistry.writer` on listed Artifact Registry repositories |
+| Artifact Registry | `roles/artifactregistry.repoAdmin` on listed repos (push + wipe old digests) |
 | SSM `SendCommand` deploy | `roles/compute.instanceAdmin.v1` + `roles/iam.serviceAccountUser` on VM service accounts (rolling replace / MIG update from CI) |
 
 **app-deploy (always created)** — Push to configured Artifact Registry repos, update instance groups, add secret versions (`roles/secretmanager.secretVersionAdder`), list secret metadata for CI verification (`roles/secretmanager.viewer` — no `secretmanager.versions.access`), act as listed VM service accounts. WIF only for `allowed_branches` on the configured repo (same trust shape as the AWS deploy role).

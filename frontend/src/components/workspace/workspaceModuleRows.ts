@@ -3,6 +3,7 @@ import { aggregateModuleThroughput } from '@/features/hatch-admin/components/ove
 import type { ModuleThroughputRow } from '@/features/hatch-admin/components/overview/hatchOverviewTypes';
 import { type CommandCenterResponse, type TeamAnalyticsLite } from '@/features/hatch-admin/types/commandCenterTypes';
 import type { ModulePerformanceRow } from '@/components/ui/server-management-table';
+import { formatLibraryCourseTitle } from '@/lib/library/libraryCourseDisplay';
 
 const FORMAT_FALLBACK: ModulePerformanceRow['format'][] = ['live_sim', 'async', 'quiz', 'milestone', 'live_sim'];
 
@@ -10,11 +11,11 @@ function throughputToModuleRows(throughput: ModuleThroughputRow[], fallbackTitle
   return throughput.map((r, i) => {
     const code = r.moduleId.length > 14 ? `${r.moduleId.slice(0, 12)}…` : r.moduleId;
     const assigned = r.assignedCount;
-    const courseTitle = r.courseTitle?.trim() || fallbackTitle;
+    const courseTitle = formatLibraryCourseTitle(r.courseTitle?.trim() || fallbackTitle);
     return {
       id: r.moduleId,
       number: String((r.orderIndex ?? i) + 1).padStart(2, '0'),
-      moduleTitle: r.title,
+      moduleTitle: formatLibraryCourseTitle(r.title),
       format: r.format ?? FORMAT_FALLBACK[i % FORMAT_FALLBACK.length]!,
       track: courseTitle,
       courseId: r.courseId ?? null,

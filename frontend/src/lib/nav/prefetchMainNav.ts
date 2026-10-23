@@ -11,6 +11,8 @@ import { setCachedLibraryCourse } from '@/lib/library/courseLessonNavCache'
 import { getAuthToken } from '@/lib/api/authFetch'
 import { useHatchAdminStore } from '@/store/hatchAdminStore'
 import { useAuthStore } from '@/store/authStore'
+import { warmWorkspaceSideData } from '@/features/hatch-admin/hooks/useHatchCommandCenterData'
+import { fetchRepImprovement } from '@/features/dashboard/api'
 
 /** Warm library course list before navigation (sidebar hover / focus). */
 export function prefetchLibraryNav(): void {
@@ -25,17 +27,32 @@ export function prefetchLibraryNav(): void {
 }
 
 /** Warm workspace command center payload (after auth is ready). */
-export function prefetchWorkspaceNav(): void {
+export function prefetchWorkspaceNav(queryClient?: QueryClient): void {
   void (async () => {
     await useAuthStore.getState().awaitInitialized();
     const token = await getAuthToken();
     if (!token) return;
     const state = useHatchAdminStore.getState();
-    if (state.enhancedDashboard || state.dashboard) return;
-    // One request only — enhanced supersedes basic dashboard.
-    await state.fetchEnhancedDashboard().catch(() => {
-      /* HatchDashboardContent handles errors */
-    });
+    // Dashboard + side payloads in parallel; store/module caches skip duplicates.
+    await Promise.all([
+      state.fetchEnhancedDashboard().catch(() => {
+        /* HatchDashboardContent handles errors */
+      }),
+      warmWorkspaceSideData().catch(() => {
+        /* overview hook will fetch if warm fails */
+      }),
+      queryClient
+        ? queryClient
+            .prefetchQuery({
+              queryKey: ['dashboard', 'rep-improvement', '90d', 'readiness', 'auto'],
+              queryFn: () => fetchRepImprovement({ window: '90d', metric: 'readiness' }),
+              staleTime: 15 * 60_000,
+            })
+            .catch(() => {
+              /* OverviewHeroChart will fetch if warm fails */
+            })
+        : Promise.resolve(),
+    ]);
   })();
 }
 

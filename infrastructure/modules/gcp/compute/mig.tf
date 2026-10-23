@@ -19,6 +19,16 @@ check "update_max_surge_regional_zones" {
   }
 }
 
+check "update_max_unavailable_when_no_surge" {
+  assert {
+    condition = (
+      var.update_max_surge > 0
+      || var.update_max_unavailable >= length(local.distribution_zones)
+    )
+    error_message = "When update_max_surge is 0, update_max_unavailable must be >= distribution_policy_zones (${length(local.distribution_zones)})."
+  }
+}
+
 resource "google_compute_region_health_check" "main" {
   project = var.project_id
   name    = "${var.name}-hc"
@@ -59,10 +69,10 @@ resource "google_compute_region_instance_group_manager" "main" {
   }
 
   update_policy {
-    type                         = "PROACTIVE"
+    type                         = var.update_policy_type
     minimal_action               = "REPLACE"
     max_surge_fixed              = var.update_max_surge
-    max_unavailable_fixed        = 0
+    max_unavailable_fixed        = var.update_max_unavailable
     instance_redistribution_type = "PROACTIVE"
   }
 

@@ -2,6 +2,7 @@
 
 import { Lock, MapPin, Check } from 'lucide-react';
 import { useIsMobile } from '@/hooks/useMediaQuery';
+import { formatLibraryCourseTitle } from '@/lib/library/libraryCourseDisplay';
 import { cn } from '@/lib/utils';
 import { isPipelineModuleComplete } from '../progressStorage';
 import type { Course, Module } from '../types';
@@ -215,7 +216,7 @@ export function PipelineView({
                       locked ? 'text-muted-foreground' : 'text-foreground dark:text-white',
                     )}
                   >
-                    {module.title}
+                    {formatLibraryCourseTitle(module.title)}
                   </h3>
 
                   {/* Block count */}

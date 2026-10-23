@@ -14,11 +14,11 @@ import {
 } from '@/lib/analytics/analyticsDateRange';
 
 /** Team overview — safe to keep warm across navigations. */
-export const ANALYTICS_OVERVIEW_STALE_MS = 90_000;
+export const ANALYTICS_OVERVIEW_STALE_MS = 5 * 60_000;
 /** Searchable roster — independent of heavy overview payload. */
-export const ANALYTICS_MEMBERS_STALE_MS = 120_000;
-/** Member drill-down — shorter TTL while coaching. */
-export const ANALYTICS_MEMBER_STALE_MS = 60_000;
+export const ANALYTICS_MEMBERS_STALE_MS = 5 * 60_000;
+/** Member drill-down — keep warm so back-nav does not refetch. */
+export const ANALYTICS_MEMBER_STALE_MS = 5 * 60_000;
 
 /** @deprecated Use AnalyticsDateRange */
 export type AnalyticsRangeDays = 7 | 30 | 90;

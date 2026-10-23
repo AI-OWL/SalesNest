@@ -13,7 +13,6 @@ import { CoursesLessonsCharts } from '@/components/analytics/adminPage/CoursesLe
 import { CoursesModuleDetailDialog } from '@/components/analytics/adminPage/CoursesModuleDetailDialog';
 import { CoursesProgressMatrixPanel } from '@/components/analytics/adminPage/CoursesProgressMatrixPanel';
 import {
-  buildCourseTeamRollup,
   CoursesAnalyticsHeader,
   type CoursesView,
 } from '@/components/analytics/adminPage/coursesAnalyticsUi';
@@ -21,9 +20,7 @@ import {
   AdminBlock,
   ADMIN_DENSE_GAP,
   ADMIN_EMPTY,
-  ADMIN_TABLE_MEMBER_COLUMN,
   AdminDetailTable,
-  AnalyticsMemberName,
   AdminIndexCell,
   AdminPctCell,
   AdminPill,
@@ -48,12 +45,10 @@ import {
 } from '@/lib/analytics/mapAdminAnalyticsApi';
 import type { LessonCardData } from '@/lib/analytics/coursesAnalyticsDerived';
 import {
-  analyticsRangeMetricsCaption,
   analyticsRangeQueryKey,
   effectiveRangeDays,
   type AnalyticsDateRange,
 } from '@/lib/analytics/analyticsDateRange';
-import { ALL_COURSES_ID } from '@/store/adminAnalyticsStore';
 import { cn } from '@/lib/utils';
 
 const REP_STATUS: Record<string, { label: string; tone: AnalyticsTone }> = {
@@ -116,38 +111,31 @@ export function CoursesAnalyticsSection({
   sectionData: initialData,
   dateRange,
   heatmap = [],
-  preferredCourseId,
 }: {
   sectionData: CoursesSectionPayload;
   dateRange: AnalyticsDateRange;
   heatmap?: HatchTeamHeatmapCell[];
-  /** Sync with page team filter: `all` = every program, or a single course id. */
-  preferredCourseId?: string;
 }) {
   const rangeKey = analyticsRangeQueryKey(dateRange);
   const [selectedCourseId, setSelectedCourseId] = useState<string>(
-    () => preferredCourseId ?? ALL_COURSES_ID,
+    () => initialData.courses[0]?.id ?? '',
   );
-  const [view, setView] = useState<CoursesView>('reps');
+  const [view, setView] = useState<CoursesView>('lessons');
   const [query, setQuery] = useState('');
   const [selectedLesson, setSelectedLesson] = useState<LessonCardData | null>(null);
   const rangeDays = effectiveRangeDays(dateRange);
-  const periodLabel = analyticsRangeMetricsCaption(dateRange);
 
   const sectionQuery = useQuery({
     queryKey: ['admin-analytics-courses-section', rangeKey, selectedCourseId],
     queryFn: async () => {
-      const res = await fetchCoursesSection(dateRange, selectedCourseId);
+      const res = await fetchCoursesSection(dateRange, selectedCourseId || undefined);
       if (res.error || !res.data) throw new Error(res.error ?? 'Failed to load courses analytics');
       return res.data;
     },
-    staleTime: 90_000,
+    staleTime: 5 * 60_000,
     placeholderData: keepPreviousData,
+    enabled: Boolean(selectedCourseId),
   });
-
-  useEffect(() => {
-    if (preferredCourseId) setSelectedCourseId(preferredCourseId);
-  }, [preferredCourseId]);
 
   const sectionData = sectionQuery.data ?? initialData;
   const courses = useMemo(
@@ -157,9 +145,8 @@ export function CoursesAnalyticsSection({
 
   useEffect(() => {
     if (courses.length === 0) return;
-    if (selectedCourseId === ALL_COURSES_ID) return;
     if (!courses.some((c) => c.id === selectedCourseId)) {
-      setSelectedCourseId(ALL_COURSES_ID);
+      setSelectedCourseId(courses[0]!.id);
     }
   }, [courses, selectedCourseId]);
 
@@ -193,7 +180,6 @@ export function CoursesAnalyticsSection({
     [lessons],
   );
   const atRiskLessons = attentionLessons.length;
-  const teamRollup = useMemo(() => buildCourseTeamRollup(repRows), [repRows]);
 
   const q = query.trim().toLowerCase();
 
@@ -220,16 +206,14 @@ export function CoursesAnalyticsSection({
     return (
       <EmptyPanel
         title="No courses published yet"
-        hint="Publish a course and enroll reps."
+        hint="Publish a Hatch course and enroll reps — lesson funnel, pass rates, and at risk modules will appear here."
       />
     );
   }
 
   const searchPlaceholder = view === 'lessons' ? 'Search lessons' : 'Search reps';
-  const selectedCourse =
-    selectedCourseId === ALL_COURSES_ID ? null : courses.find((c) => c.id === selectedCourseId);
-  const courseTitle =
-    selectedCourseId === ALL_COURSES_ID ? 'All programs' : (selectedCourse?.title ?? summary.courseTitle);
+  const selectedCourse = courses.find((c) => c.id === selectedCourseId);
+  const courseTitle = selectedCourse?.title ?? summary.courseTitle;
 
   return (
     <ViewMotion>
@@ -248,21 +232,18 @@ export function CoursesAnalyticsSection({
         atRiskLessons={atRiskLessons}
         attentionLessons={attentionLessons}
         onSelectLesson={openLesson}
-        teamRollup={teamRollup}
-        periodLabel={periodLabel}
       />
 
       <div className={cn('grid grid-cols-1 xl:grid-cols-2', ADMIN_DENSE_GAP)}>
-        <ChartCard
-          title="Whole team certification funnel"
-          subtitle={`${teamRollup.enrolled} enrolled · ${teamRollup.started} started · ${teamRollup.certified} certified`}
-        >
+        <ChartCard title="Certification funnel" subtitle="Assigned through certified for this course.">
           <FunnelBars
             steps={(() => {
-              const assigned = teamRollup.enrolled;
-              const started = teamRollup.started;
-              const completed = teamRollup.completed;
-              const certified = teamRollup.certified;
+              const assigned = repRows.length;
+              const started = repRows.filter((row) => row.status !== 'not_started' || row.progressPct > 0).length;
+              const completed = repRows.filter(
+                (row) => row.totalModules > 0 && row.completedModules >= row.totalModules,
+              ).length;
+              const certified = repRows.filter((row) => row.status === 'certified').length;
               const base = assigned || 1;
               return [
                 { label: 'Assigned', count: assigned, pct: assigned ? 100 : 0 },
@@ -272,26 +253,23 @@ export function CoursesAnalyticsSection({
               ];
             })()}
             emptyTitle="No one enrolled yet"
-            emptyHint="Shows up after enrollment."
+            emptyHint="Assign this course to see the funnel."
           />
         </ChartCard>
-        <ChartCard
-          title="Team leaderboard"
-          subtitle={`${teamRollup.scoredCount} scored`}
-        >
+        <ChartCard title="Leaderboard" subtitle="Highest score, then progress.">
           <Leaderboard
             rows={[...repRows]
               .sort((a, b) => (b.avgScore ?? -1) - (a.avgScore ?? -1) || b.progressPct - a.progressPct)
-              .slice(0, 8)
+              .slice(0, 6)
               .map((row) => ({
                 id: row.userId,
                 name: row.name,
                 pct: row.progressPct,
                 valueLabel: row.avgScore != null ? String(Math.round(row.avgScore)) : `${row.progressPct}%`,
-                meta: `${REP_STATUS[row.status]?.label ?? row.status}${row.currentModule ? ` · ${row.currentModule}` : ''}`,
+                meta: row.currentModule ?? undefined,
               }))}
             emptyTitle="No reps yet"
-            emptyHint="Shows up after enrollment."
+            emptyHint="Rankings appear after someone is enrolled."
           />
         </ChartCard>
       </div>
@@ -304,7 +282,7 @@ export function CoursesAnalyticsSection({
         />
       ) : null}
 
-      {view === 'reps' && selectedCourseId && selectedCourseId !== ALL_COURSES_ID ? (
+      {view === 'reps' && selectedCourseId ? (
         <CoursesProgressMatrixPanel
           heatmap={heatmap}
           courseId={selectedCourseId}
@@ -322,11 +300,12 @@ export function CoursesAnalyticsSection({
           <AdminBlock
             className="h-full"
             title="Lesson dropoff"
+            subtitle="Started here vs passed the previous lesson — where the path leaks."
           >
             {dropoffRows.length === 0 ? (
               <EmptyPanel
                 title="No dropoff signal yet"
-                hint="Needs more lesson completions."
+                hint="Needs consecutive lessons with enrollments and completions."
                 minHeight={280}
                 className="h-full"
               />
@@ -399,11 +378,12 @@ export function CoursesAnalyticsSection({
           <AdminBlock
             className="h-full"
             title="Time outliers"
+            subtitle="Lessons taking >1.5× typical time — rewrite or coach candidates."
           >
             {timeOutliers.length === 0 ? (
               <EmptyPanel
                 title="No time outliers"
-                hint="Shows up when a lesson runs long."
+                hint="When a lesson runs long vs peers, it shows up here."
                 minHeight={280}
                 className="h-full"
               />
@@ -481,7 +461,7 @@ export function CoursesAnalyticsSection({
               { label: 'Avg time', align: 'right' },
               'Status',
             ]}
-            empty={q ? 'No matches' : 'No lessons yet'}
+            empty={q ? 'No lessons match that search.' : 'No lessons in this course.'}
             rows={filteredLessons.map((lesson) => {
               const health = LESSON_HEALTH[lesson.health];
               const started = startedPct(lesson);
@@ -570,20 +550,20 @@ export function CoursesAnalyticsSection({
             }
             footerLabel={`${filteredReps.length} rep${filteredReps.length === 1 ? '' : 's'}`}
             columns={[
-              { label: 'Rep', className: ADMIN_TABLE_MEMBER_COLUMN },
+              'Rep',
               'Progress',
               { label: 'Avg score', align: 'right' },
               'Current lesson',
               'Last active',
               'Status',
             ]}
-            empty={q ? 'No matches' : 'No reps enrolled yet'}
+            empty={q ? 'No reps match that search.' : 'No reps enrolled in this course.'}
             rows={filteredReps.map((r) => {
               const st = REP_STATUS[r.status] ?? REP_STATUS.not_started!;
               return {
                 key: r.userId,
                 cells: [
-                  <div key="n" className="flex min-w-0 items-start gap-2.5">
+                  <div key="n" className="flex min-w-0 items-center gap-2.5">
                     <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] text-sn-xs font-semibold tracking-wide text-[color:var(--t2)]">
                       {r.name
                         .split(' ')
@@ -593,7 +573,7 @@ export function CoursesAnalyticsSection({
                         .join('')
                         .toUpperCase()}
                     </span>
-                    <AnalyticsMemberName name={r.name} />
+                    <span className="truncate font-semibold text-[color:var(--t1)]">{r.name}</span>
                   </div>,
                   <div key="p" className="min-w-[9rem] max-w-[13rem]">
                     <div className="mb-1.5 flex justify-between gap-2 text-sn-xs tabular-nums">
@@ -612,11 +592,7 @@ export function CoursesAnalyticsSection({
                     key="sc"
                     value={r.avgScore == null || r.avgScore <= 0 ? null : r.avgScore}
                   />,
-                  <span
-                    key="cur"
-                    className="block min-w-[6rem] max-w-[16rem] text-sn-sm leading-snug text-[color:var(--t2)] [overflow-wrap:anywhere]"
-                    title={r.currentModule ?? undefined}
-                  >
+                  <span key="cur" className="line-clamp-1 max-w-[16ch] text-[color:var(--t2)]">
                     {r.currentModule ?? 'Not started'}
                   </span>,
                   <span key="la" className="tabular-nums text-sn-xs text-[color:var(--t2)]">

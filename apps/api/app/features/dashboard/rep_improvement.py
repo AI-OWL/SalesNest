@@ -88,33 +88,18 @@ def _bucket_key(d: date, gran: str) -> date:
     return d if gran == "day" else week_start(d)
 
 
-def _readiness_series(
-    db: Session,
-    user_id: UUID,
+def _empty_points(window: DateRange, gran: str) -> list[dict[str, Any]]:
+    return [
+        {"date": start.isoformat(), "raw_value": None, "sample_size": 0}
+        for start in iter_bucket_starts(window, by=gran)
+    ]
+
+
+def _points_from_score_buckets(
+    buckets: dict[date, list[float]],
     window: DateRange,
     gran: str,
 ) -> list[dict[str, Any]]:
-    rows = (
-        db.query(SessionScore, TrainingSession)
-        .join(TrainingSession, TrainingSession.id == SessionScore.session_id)
-        .filter(
-            TrainingSession.user_id == user_id,
-            SessionScore.overall_score.isnot(None),
-            SessionScore.created_at >= window.start_dt,
-            SessionScore.created_at <= window.end_dt,
-        )
-        .all()
-    )
-    buckets: dict[date, list[float]] = defaultdict(list)
-    for score, session in rows:
-        ts = score.created_at or session.created_at
-        if ts is None:
-            continue
-        d = ts.date() if hasattr(ts, "date") else ts
-        if d < window.start or d > window.end:
-            continue
-        buckets[_bucket_key(d, gran)].append(float(score.overall_score))
-
     points = []
     for start in iter_bucket_starts(window, by=gran):
         vals = buckets.get(start, [])
@@ -128,30 +113,11 @@ def _readiness_series(
     return points
 
 
-def _practice_series(
-    db: Session,
-    user_id: UUID,
+def _points_from_count_buckets(
+    buckets: dict[date, int],
     window: DateRange,
     gran: str,
 ) -> list[dict[str, Any]]:
-    day_col = cast(TrainingSession.created_at, Date)
-    rows = (
-        db.query(day_col.label("day"), func.count(TrainingSession.id))
-        .filter(
-            TrainingSession.user_id == user_id,
-            TrainingSession.created_at >= window.start_dt,
-            TrainingSession.created_at <= window.end_dt,
-        )
-        .group_by(day_col)
-        .all()
-    )
-    buckets: dict[date, int] = defaultdict(int)
-    for day, cnt in rows:
-        if day is None:
-            continue
-        d = day if isinstance(day, date) else date.fromisoformat(str(day)[:10])
-        buckets[_bucket_key(d, gran)] += int(cnt or 0)
-
     points = []
     for start in iter_bucket_starts(window, by=gran):
         n = buckets.get(start, 0)
@@ -165,104 +131,173 @@ def _practice_series(
     return points
 
 
-def _completion_series(
+def _readiness_series_batch(
     db: Session,
-    org_id: UUID,
-    user_id: UUID,
+    user_ids: list[UUID],
     window: DateRange,
     gran: str,
-) -> list[dict[str, Any]]:
-    """Cumulative module completion % within the window (0–100)."""
-    enrollment = (
+) -> dict[UUID, list[dict[str, Any]]]:
+    if not user_ids:
+        return {}
+    rows = (
+        db.query(
+            TrainingSession.user_id,
+            SessionScore.overall_score,
+            SessionScore.created_at,
+            TrainingSession.created_at,
+        )
+        .join(TrainingSession, TrainingSession.id == SessionScore.session_id)
+        .filter(
+            TrainingSession.user_id.in_(user_ids),
+            SessionScore.overall_score.isnot(None),
+            SessionScore.created_at >= window.start_dt,
+            SessionScore.created_at <= window.end_dt,
+        )
+        .all()
+    )
+    by_user: dict[UUID, dict[date, list[float]]] = defaultdict(lambda: defaultdict(list))
+    for user_id, overall_score, score_created, session_created in rows:
+        ts = score_created or session_created
+        if ts is None:
+            continue
+        d = ts.date() if hasattr(ts, "date") else ts
+        if d < window.start or d > window.end:
+            continue
+        by_user[user_id][_bucket_key(d, gran)].append(float(overall_score))
+
+    return {uid: _points_from_score_buckets(by_user.get(uid, {}), window, gran) for uid in user_ids}
+
+
+def _practice_series_batch(
+    db: Session,
+    user_ids: list[UUID],
+    window: DateRange,
+    gran: str,
+) -> dict[UUID, list[dict[str, Any]]]:
+    if not user_ids:
+        return {}
+    day_col = cast(TrainingSession.created_at, Date)
+    rows = (
+        db.query(TrainingSession.user_id, day_col.label("day"), func.count(TrainingSession.id))
+        .filter(
+            TrainingSession.user_id.in_(user_ids),
+            TrainingSession.created_at >= window.start_dt,
+            TrainingSession.created_at <= window.end_dt,
+        )
+        .group_by(TrainingSession.user_id, day_col)
+        .all()
+    )
+    by_user: dict[UUID, dict[date, int]] = defaultdict(lambda: defaultdict(int))
+    for user_id, day, cnt in rows:
+        if day is None:
+            continue
+        d = day if isinstance(day, date) else date.fromisoformat(str(day)[:10])
+        by_user[user_id][_bucket_key(d, gran)] += int(cnt or 0)
+
+    return {uid: _points_from_count_buckets(by_user.get(uid, {}), window, gran) for uid in user_ids}
+
+
+def _completion_series_batch(
+    db: Session,
+    org_id: UUID,
+    user_ids: list[UUID],
+    window: DateRange,
+    gran: str,
+) -> dict[UUID, list[dict[str, Any]]]:
+    """Cumulative module completion % within the window (0–100), batched."""
+    out: dict[UUID, list[dict[str, Any]]] = {uid: _empty_points(window, gran) for uid in user_ids}
+    if not user_ids:
+        return out
+
+    enrollments = (
         db.query(HatchEnrollment)
         .filter(
             HatchEnrollment.organization_id == org_id,
-            HatchEnrollment.user_id == user_id,
+            HatchEnrollment.user_id.in_(user_ids),
         )
         .order_by(HatchEnrollment.enrolled_at.desc())
-        .first()
-    )
-    if not enrollment:
-        return [
-            {"date": d.isoformat(), "raw_value": None, "sample_size": 0}
-            for d in iter_bucket_starts(window, by=gran)
-        ]
-
-    progress_rows = (
-        db.query(HatchModuleProgress)
-        .filter(HatchModuleProgress.enrollment_id == enrollment.id)
         .all()
     )
-    total_modules = max(1, len(progress_rows)) if progress_rows else 1
-    completions: list[tuple[date, float]] = []
-    for p in progress_rows:
-        if p.completed_at is None:
-            continue
-        d = p.completed_at.date()
-        if d < window.start or d > window.end:
-            continue
-        completions.append((d, 1.0))
+    # Latest enrollment per user
+    enrollment_by_user: dict[UUID, HatchEnrollment] = {}
+    for enrollment in enrollments:
+        if enrollment.user_id not in enrollment_by_user:
+            enrollment_by_user[enrollment.user_id] = enrollment
 
-    # Also use enrollment.progress_percent as end-state anchor when no module timestamps
-    points = []
-    cumulative = 0.0
-    # Count modules completed before window
-    for p in progress_rows:
-        if p.completed_at is None:
-            continue
-        d = p.completed_at.date()
-        if d < window.start:
-            cumulative += 1.0
+    if not enrollment_by_user:
+        return out
 
-    by_day: dict[date, int] = defaultdict(int)
-    for d, _ in completions:
-        by_day[d] += 1
+    enrollment_ids = [e.id for e in enrollment_by_user.values()]
+    progress_rows = (
+        db.query(HatchModuleProgress)
+        .filter(HatchModuleProgress.enrollment_id.in_(enrollment_ids))
+        .all()
+    )
+    progress_by_enrollment: dict[Any, list[HatchModuleProgress]] = defaultdict(list)
+    for row in progress_rows:
+        progress_by_enrollment[row.enrollment_id].append(row)
 
-    for start in iter_bucket_starts(window, by=gran):
-        # Sum completions in this bucket
-        if gran == "day":
-            cumulative += by_day.get(start, 0)
-            sample = by_day.get(start, 0)
-        else:
-            sample = 0
-            cursor = start
-            while cursor < start + timedelta(days=7) and cursor <= window.end:
-                n = by_day.get(cursor, 0)
-                cumulative += n
-                sample += n
-                cursor += timedelta(days=1)
-        pct = min(100.0, round((cumulative / total_modules) * 100.0, 1))
-        points.append(
-            {
-                "date": start.isoformat(),
-                "raw_value": pct if sample > 0 or cumulative > 0 else None,
-                "sample_size": sample if sample else (1 if cumulative > 0 else 0),
-            }
-        )
-    # Forward-fill cumulative progress so the line reads as improvement over time
-    last: Optional[float] = None
-    for p in points:
-        if p["raw_value"] is not None:
-            last = p["raw_value"]
-        elif last is not None:
-            p["raw_value"] = last
-            p["sample_size"] = max(1, int(p["sample_size"] or 0))
-    return points
+    for uid, enrollment in enrollment_by_user.items():
+        rows = progress_by_enrollment.get(enrollment.id, [])
+        total_modules = max(1, len(rows)) if rows else 1
+        cumulative = 0.0
+        by_day: dict[date, int] = defaultdict(int)
+        for p in rows:
+            if p.completed_at is None:
+                continue
+            d = p.completed_at.date()
+            if d < window.start:
+                cumulative += 1.0
+            elif d <= window.end:
+                by_day[d] += 1
+
+        points: list[dict[str, Any]] = []
+        running = cumulative
+        for start in iter_bucket_starts(window, by=gran):
+            if gran == "day":
+                sample = by_day.get(start, 0)
+                running += sample
+            else:
+                sample = 0
+                cursor = start
+                while cursor < start + timedelta(days=7) and cursor <= window.end:
+                    n = by_day.get(cursor, 0)
+                    running += n
+                    sample += n
+                    cursor += timedelta(days=1)
+            pct = min(100.0, round((running / total_modules) * 100.0, 1))
+            points.append(
+                {
+                    "date": start.isoformat(),
+                    "raw_value": pct if sample > 0 or running > 0 else None,
+                    "sample_size": sample if sample else (1 if running > 0 else 0),
+                }
+            )
+        last: Optional[float] = None
+        for p in points:
+            if p["raw_value"] is not None:
+                last = p["raw_value"]
+            elif last is not None:
+                p["raw_value"] = last
+                p["sample_size"] = max(1, int(p["sample_size"] or 0))
+        out[uid] = points
+
+    return out
 
 
-def _series_for_user(
+def _series_batch(
     db: Session,
     org_id: UUID,
-    user_id: UUID,
+    user_ids: list[UUID],
     metric: str,
     window: DateRange,
-) -> list[dict[str, Any]]:
+) -> dict[UUID, list[dict[str, Any]]]:
     gran = choose_bucket_granularity(window)
     if metric == "practice":
-        return _practice_series(db, user_id, window, gran)
+        return _practice_series_batch(db, user_ids, window, gran)
     if metric == "completion":
-        return _completion_series(db, org_id, user_id, window, gran)
-    return _readiness_series(db, user_id, window, gran)
+        return _completion_series_batch(db, org_id, user_ids, window, gran)
+    return _readiness_series_batch(db, user_ids, window, gran)
 
 
 def _delta_pct(points: list[dict[str, Any]]) -> Optional[float]:
@@ -300,19 +335,20 @@ def build_rep_improvement(
             if len(selected_ids) >= MAX_SELECTED_REPS:
                 break
 
-    # Default: top improving / most active reps (up to 4) by recent session count
+    # Default: most active reps (up to 4) by recent session count
     if not selected_ids:
         selected_ids = _default_rep_ids(db, org_id, all_reps, window, limit=4)
 
     rep_meta = {UUID(r["user_id"]): r for r in all_reps}
+    series_by_user = _series_batch(db, org_id, selected_ids, metric, window)
+
     series_out: list[dict[str, Any]] = []
     any_data = False
-
     for uid in selected_ids:
         meta = rep_meta.get(uid)
         if not meta:
             continue
-        points = _series_for_user(db, org_id, uid, metric, window)
+        points = series_by_user.get(uid) or _empty_points(window, choose_bucket_granularity(window))
         if any(p.get("sample_size", 0) > 0 for p in points):
             any_data = True
         vals = [p["raw_value"] for p in points if p.get("raw_value") is not None]
@@ -360,6 +396,7 @@ def _default_rep_ids(
     *,
     limit: int,
 ) -> list[UUID]:
+    del org_id  # selection is org-scoped via all_reps
     if not all_reps:
         return []
     ids = [UUID(r["user_id"]) for r in all_reps]

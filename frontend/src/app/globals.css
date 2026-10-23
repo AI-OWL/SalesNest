@@ -15,12 +15,12 @@
   overflow: hidden;
 }
 
-/* Inner app chrome: strip elevation / blur (Section 17) */
+/* Inner app chrome: strip blur (Section 17). Keep light box-shadow so cards
+   stay visible on the light canvas — borders alone were too faint. */
 .sn-inner-app,
 .sn-inner-app *,
 .sn-inner-app *::before,
 .sn-inner-app *::after {
-  box-shadow: none !important;
   filter: none !important;
   backdrop-filter: none !important;
 }
@@ -398,12 +398,12 @@ textarea {
 
     /* ===== Core Canvas =====
        Tailwind maps these with hsl(var(--token)) — store HSL channels only, not oklch(). */
-    --background: 210 20% 98%;              /* ~ #f5f7fa / --bg */
+    --background: 214 33% 93%;              /* ~ #e8edf4 / --bg — distinct from white cards */
     --foreground: 222 47% 11%;              /* ~ #0f1728 / --t1 */
 
     /* Surface layers */
     --surface: 0 0% 100%;
-    --surface-alt: 220 14% 96%;
+    --surface-alt: 214 24% 96%;
 
     /* Card & Popover */
     --card: 0 0% 100%;
@@ -444,15 +444,15 @@ textarea {
     --muted-foreground: 215 16% 34%;        /* ~ #344054 / --t2 */
 
     /* ===== Borders & Inputs ===== */
-    --border: 220 13% 91%;
-    --border-strong: 220 14% 68%;
-    --input: 220 13% 91%;
+    --border: 214 20% 90%;                  /* ~ #e2e8f0 — soft card edges in light mode */
+    --border-strong: 215 16% 78%;
+    --input: 214 18% 88%;
 
     /* Screen flow (hatch course) shared */
     --sf-card-shadow:
-      0 1px 2px hsl(222 47% 11% / 0.05),
-      0 4px 18px hsl(222 47% 11% / 0.07),
-      0 0 0 1px hsl(var(--border));
+      0 1px 2px hsl(222 47% 11% / 0.04),
+      0 6px 20px hsl(222 47% 11% / 0.05),
+      0 0 0 1px hsl(var(--border) / 0.7);
     /* Focus / keyboard — brand ring */
     --ring: 217 91% 60%;
 
@@ -579,8 +579,8 @@ textarea {
     --chart-5: oklch(0.269 0 0);                 /* Green */
 
     /* ===== Depth / Shadows ===== */
-    --shadow-card: 0 1px 2px rgba(15,23,42,0.06), 0 4px 14px rgba(15,23,42,0.08);
-    --shadow-card-hover: 0 2px 4px rgba(15,23,42,0.08), 0 8px 24px rgba(15,23,42,0.12);
+    --shadow-card: 0 1px 2px rgba(15,23,42,0.04), 0 4px 16px rgba(15,23,42,0.05);
+    --shadow-card-hover: 0 2px 4px rgba(15,23,42,0.05), 0 8px 22px rgba(15,23,42,0.07);
     --shadow-btn-3d: 0 4px 0 0 hsl(172 58% 28%);
     --shadow-btn-3d-active: 0 1px 0 0 hsl(172 58% 28%);
     --shadow-card-3d: 0 4px 0 0 hsl(0 0% 78%);

@@ -5,11 +5,17 @@ import { BookDemoButton } from '@/components/landing/BookDemoButton'
 import { VoicePoweredOrb } from '@/components/ui/voice-powered-orb'
 import { cn } from '@/lib/utils'
 import type { PracticeScenario } from '@/components/sections/voicePracticeApi'
+import { VP } from '@/components/sections/voicePracticeHeroTokens'
+import {
+  VoicePracticeWaitingCard,
+  type BuyerPlaceholderState,
+} from '@/components/sections/VoicePracticeWaitingCard'
 
+export type { BuyerPlaceholderState }
 export type VoicePracticeCallStatus = 'idle' | 'connecting' | 'listening' | 'thinking' | 'speaking'
 
 export const VOICE_PRACTICE_RIGHT_CARD =
-  'flex h-full min-h-0 flex-col overflow-hidden rounded-3xl border border-[color:var(--line2)] bg-[color:var(--s2)] shadow-[0_24px_80px_-32px_rgba(0,0,0,0.55)]'
+  'flex min-h-0 flex-col overflow-hidden rounded-[1.15rem] border'
 
 export const MOCK_VOICE_PRACTICE_SCENARIOS: PracticeScenario[] = [
   {
@@ -20,7 +26,7 @@ export const MOCK_VOICE_PRACTICE_SCENARIOS: PracticeScenario[] = [
     buyer_name: 'Marcus Chen',
     buyer_title: 'VP Operations',
     gender: 'male',
-    hook: '"Your quote is 12% higher—convince me you are worth it."',
+    hook: '"Your quote is 12% higher. Convince me you are worth it."',
   },
   {
     id: 'mock-2',
@@ -40,35 +46,13 @@ function buyerInitials(name: string) {
   return `${parts[0][0] ?? ''}${parts[parts.length - 1][0] ?? ''}`.toUpperCase()
 }
 
-export function VoicePracticeRightPlaceholder({
-  className,
-  forceVisible,
-}: {
+/** @deprecated Prefer VoicePracticeWaitingCard — kept for mock preview imports. */
+export function VoicePracticeRightPlaceholder(props: {
   className?: string
-  /** Show on all breakpoints (mock / dev previews). */
   forceVisible?: boolean
+  state?: BuyerPlaceholderState
 }) {
-  return (
-    <div
-      className={cn(
-        VOICE_PRACTICE_RIGHT_CARD,
-        forceVisible ? 'flex' : 'hidden lg:flex',
-        'flex-col items-center justify-center p-8 text-center',
-        className,
-      )}
-    >
-      <div
-        className="flex h-16 w-16 items-center justify-center rounded-2xl border border-[#4f8ef7]/25 bg-[#4f8ef7]/10 text-[#4f8ef7]"
-        aria-hidden
-      >
-        <Phone className="h-7 w-7" />
-      </div>
-      <p className="mt-5 text-sm font-semibold text-[color:var(--text)]">Your buyer waits here</p>
-      <p className="mt-2 max-w-[16rem] text-xs leading-relaxed text-[color:var(--text-40)]">
-        Enter an industry on the left and we&apos;ll put a prospect on this line.
-      </p>
-    </div>
-  )
+  return <VoicePracticeWaitingCard {...props} />
 }
 
 export function VoicePracticeBuyerPanel({
@@ -109,25 +93,31 @@ export function VoicePracticeBuyerPanel({
     <div
       className={cn(
         VOICE_PRACTICE_RIGHT_CARD,
-        'p-5',
-        forceVisible ? 'flex' : !showOnSmallScreens && 'max-lg:hidden',
+        'h-full w-full p-5',
+        forceVisible ? 'flex' : !showOnSmallScreens && 'max-md:hidden',
       )}
+      style={{ borderColor: VP.border, boxShadow: VP.shadowCard, background: VP.bgCard }}
     >
       <div className="flex shrink-0 items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
           <span
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#4f8ef7]/15 text-sm font-bold text-[#93c5fd]"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold"
+            style={{ background: VP.accentSoft, color: VP.accent }}
             aria-hidden
           >
             {buyerInitials(scenario.buyer_name)}
           </span>
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-[color:var(--text)]">{scenario.buyer_name}</p>
-            <p className="truncate text-xs text-[color:var(--text-40)]">
+            <p className="truncate text-sm font-semibold" style={{ color: VP.text }}>
+              {scenario.buyer_name}
+            </p>
+            <p className="truncate text-xs" style={{ color: VP.textSecondary }}>
               {scenario.buyer_title}
               {domainLabel ? ` · ${domainLabel}` : ''}
             </p>
-            <p className="mt-1 text-xs font-medium text-[#4f8ef7]">{scenario.label}</p>
+            <p className="mt-1 text-xs font-medium" style={{ color: VP.accent }}>
+              {scenario.label}
+            </p>
           </div>
         </div>
         {inCall ? (
@@ -142,15 +132,17 @@ export function VoicePracticeBuyerPanel({
         ) : null}
       </div>
 
-      <p className="mt-3 shrink-0 text-xs text-[color:var(--text-40)]">{statusLabel}</p>
-      <p className="mt-2 line-clamp-4 shrink-0 text-sm leading-relaxed text-[color:var(--text-60)]">
+      <p className="mt-3 shrink-0 text-xs" style={{ color: VP.textSecondary }}>
+        {statusLabel}
+      </p>
+      <p className="mt-2 line-clamp-3 shrink-0 text-sm leading-relaxed" style={{ color: VP.textSecondary }}>
         {scenario.summary}
       </p>
 
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center py-3">
         <div
           className={cn(
-            'relative h-[132px] w-[132px] transition-opacity duration-500 sm:h-[148px] sm:w-[148px]',
+            'relative h-[120px] w-[120px] transition-opacity duration-500 sm:h-[140px] sm:w-[140px]',
             !sessionToken && gated ? 'opacity-55' : 'opacity-100',
           )}
         >
@@ -160,13 +152,10 @@ export function VoicePracticeBuyerPanel({
             externalLevel={inCall ? level : 0.06}
             className="rounded-full"
           />
-          <span
-            className="pointer-events-none absolute inset-0 grid place-items-center"
-            aria-hidden
-          >
+          <span className="pointer-events-none absolute inset-0 grid place-items-center" aria-hidden>
             <span
               className={cn(
-                'flex h-14 w-14 items-center justify-center rounded-full border border-white/20 bg-black/35 text-base font-bold tracking-tight text-white shadow-lg backdrop-blur-sm sm:h-16 sm:w-16 sm:text-lg',
+                'flex h-14 w-14 items-center justify-center rounded-full border border-white/20 bg-black/35 text-base font-bold tracking-tight text-white shadow-lg backdrop-blur-sm',
                 status === 'speaking' && 'scale-105 border-[#4f8ef7]/50',
               )}
             >
@@ -174,18 +163,20 @@ export function VoicePracticeBuyerPanel({
             </span>
           </span>
         </div>
-        <p className="mt-3 text-center text-sm font-semibold text-[color:var(--text)]">{scenario.buyer_name}</p>
-        <p className="mt-0.5 line-clamp-2 max-w-[16rem] text-center text-xs text-[color:var(--text-40)]">
+        <p className="mt-3 text-center text-sm font-semibold" style={{ color: VP.text }}>
+          {scenario.buyer_name}
+        </p>
+        <p className="mt-0.5 line-clamp-2 max-w-[16rem] text-center text-xs" style={{ color: VP.textSecondary }}>
           {scenario.hook}
         </p>
         {!sessionToken && gated ? (
-          <p className="mt-3 flex items-center gap-1.5 text-xs text-[color:var(--text-40)]">
+          <p className="mt-3 flex items-center gap-1.5 text-xs" style={{ color: VP.textSecondary }}>
             <Lock className="h-3.5 w-3.5" />
             Locked until {firstName}&apos;s line is verified on your phone
           </p>
         ) : null}
         {callQuotaUsed && !inCall ? (
-          <p className="mt-3 max-w-xs text-center text-xs leading-relaxed text-[color:var(--text-40)]">
+          <p className="mt-3 max-w-xs text-center text-xs leading-relaxed" style={{ color: VP.textSecondary }}>
             You&apos;ve used your free practice call for this number. Book a demo for unlimited practice.
           </p>
         ) : null}

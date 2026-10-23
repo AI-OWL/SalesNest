@@ -30,6 +30,7 @@ import { RepCallQualityBoard } from './RepDetailedMetrics';
 import { RepSkillMovement } from './RepPracticeInsights';
 import { RepLiveCoachStrip } from './RepLiveCoachStrip';
 import type { CallProfileData } from './RepVoiceAnalytics';
+import { RepVoiceDeliveryPractice } from './RepVoiceDeliveryPractice';
 import {
   RepCourseAnalytics,
   type CourseAnalyticsSummary,
@@ -454,7 +455,7 @@ export function RepDeepAnalytics({
 
   if (view === 'coach') {
     return (
-      <section className="space-y-4">
+      <section className="space-y-6">
         <RepLiveCoachStrip
           input={{
             skillRadar,
@@ -464,6 +465,7 @@ export function RepDeepAnalytics({
             strengths: goldenData,
           }}
         />
+        <RepVoiceDeliveryPractice profile={callProfile} />
       </section>
     );
   }

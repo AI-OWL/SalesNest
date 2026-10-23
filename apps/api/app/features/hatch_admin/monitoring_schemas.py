@@ -476,6 +476,49 @@ class AnalyticsConversationRow(BaseModel):
     improve: str = ""
 
 
+class VoiceDeliveryParam(BaseModel):
+    """One Skill (A) or Style (B) delivery parameter for Training Hub analytics."""
+
+    key: str
+    label: str
+    category: str
+    track: str = "skill"  # skill | style
+    captures: str = ""
+    value: Optional[float] = None
+    value_kind: str = "score"  # score | rate | count | wpm | seconds
+    sample_count: int = 0
+    threshold: Optional[float] = None
+    status: Optional[str] = None  # good | watch | flag
+
+
+class VoiceDeliveryCategory(BaseModel):
+    id: str
+    title: str
+    params: list[VoiceDeliveryParam] = []
+
+
+class VoiceDeliveryRepSlice(BaseModel):
+    user_id: str
+    full_name: Optional[str] = None
+    skill_score: Optional[float] = None
+    skills: list[VoiceDeliveryParam] = []
+    styles: list[VoiceDeliveryParam] = []
+    audio_scores: dict[str, float] = {}
+    categories: list[VoiceDeliveryCategory] = []
+
+
+class VoiceDeliveryAnalytics(BaseModel):
+    """Org delivery practice: Track A skills vs Track B style (descriptive)."""
+
+    sessions_with_audio: int = 0
+    scored_sessions: int = 0
+    skill_score: Optional[float] = None
+    skill_event_counts: dict[str, int] = {}
+    thresholds: dict[str, float] = {}
+    categories: list[VoiceDeliveryCategory] = []
+    per_rep: list[VoiceDeliveryRepSlice] = []
+
+
 class VoiceLiveAnalyticsResponse(BaseModel):
     """Org-scoped training-hub practice snapshot. No live-call capture. No VAD/latency."""
 
@@ -503,6 +546,7 @@ class VoiceLiveAnalyticsResponse(BaseModel):
     assigned_scenarios: list[VoiceAssignedScenarioRow] = []
     coaching_command: Optional[VoiceCoachingCommand] = None
     recent_conversations: list[AnalyticsConversationRow] = []
+    voice_delivery: Optional[VoiceDeliveryAnalytics] = None
     range_days: int = 30
     summary: Optional[VoiceSummaryResponse] = None
     section_insight: Optional[AdminSectionInsightResponse] = None

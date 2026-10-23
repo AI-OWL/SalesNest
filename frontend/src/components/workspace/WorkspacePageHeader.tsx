@@ -2,6 +2,7 @@
 
 import { AnalyticsDateRangeControl } from '@/components/analytics/AnalyticsDateRangeControl';
 import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
+import { CommandPaletteTrigger } from '@/components/command/CommandPalette';
 
 export type WorkspacePageHeaderProps = {
   roleLabel: string;
@@ -29,23 +30,24 @@ export function WorkspacePageHeader({
   showDateRange = true,
 }: WorkspacePageHeaderProps) {
   return (
-    <header className="flex w-full min-w-0 shrink-0 items-start justify-between gap-4 bg-[color:var(--bg)] pb-8 pt-7 antialiased">
-      <div className="min-w-0 flex-1">
+    <header className="flex w-full min-w-0 shrink-0 flex-wrap items-start justify-between gap-x-4 gap-y-3 bg-[color:var(--bg)] pb-8 pt-7 antialiased">
+      <div className="min-w-0 flex-1 basis-[11rem]">
         <p className="mb-2 text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">{roleLabel}</p>
         <h1 className="sn-dashboard-welcome mb-2 text-[color:var(--t1)]">
           {greeting}, {displayFirstName}
         </h1>
       </div>
-      {showDateRange ? (
-        <div className="flex shrink-0 items-center gap-2">
+      <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2 sm:gap-2.5">
+        <CommandPaletteTrigger className="w-[11.5rem] max-w-full shrink sm:w-[13rem] lg:w-[15rem]" />
+        {showDateRange ? (
           <AnalyticsDateRangeControl
             value={dateRange}
             onChange={onDateRangeChange}
             ariaLabel="Dashboard time range"
-            className="shrink-0"
+            className="max-w-full shrink-0"
           />
-        </div>
-      ) : null}
+        ) : null}
+      </div>
     </header>
   );
 }

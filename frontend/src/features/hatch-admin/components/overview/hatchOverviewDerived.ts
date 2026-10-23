@@ -5,6 +5,7 @@ import {
   MODULE_PASS_SCORE_THRESHOLD,
   modulePassRatePct,
 } from '@/features/team/getModulePerformanceStatus';
+import { formatLibraryCourseTitle } from '@/lib/library/libraryCourseDisplay';
 
 type HeatCell = {
   module_id: string;
@@ -57,7 +58,7 @@ export function aggregateModuleThroughput(
   for (const cell of heatmap) {
     const id = String(cell.module_id || '');
     if (!id) continue;
-    const title = String(cell.module_title || 'Module').trim() || 'Module';
+    const title = formatLibraryCourseTitle(String(cell.module_title || 'Module').trim() || 'Module');
     const cur = byModule.get(id) ?? {
       title,
       format: cell.format,
@@ -66,7 +67,7 @@ export function aggregateModuleThroughput(
           ? cell.order_index
           : seenOrder++,
       courseId: cell.course_id ?? null,
-      courseTitle: (cell.course_title || '').trim() || 'Program',
+      courseTitle: formatLibraryCourseTitle((cell.course_title || '').trim() || 'Program'),
       passed: 0,
       completed: 0,
       inProgress: 0,
@@ -77,7 +78,7 @@ export function aggregateModuleThroughput(
     cur.title = title;
     if (cell.format && !cur.format) cur.format = cell.format;
     if (cell.course_id && !cur.courseId) cur.courseId = cell.course_id;
-    if (cell.course_title?.trim()) cur.courseTitle = cell.course_title.trim();
+    if (cell.course_title?.trim()) cur.courseTitle = formatLibraryCourseTitle(cell.course_title.trim());
     if (typeof cell.order_index === 'number' && Number.isFinite(cell.order_index)) {
       cur.orderIndex = cell.order_index;
     }

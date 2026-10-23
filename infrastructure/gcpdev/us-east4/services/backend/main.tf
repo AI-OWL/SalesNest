@@ -93,7 +93,9 @@ module "backend" {
   region                           = var.region
   name                             = "${var.project_name}-${var.environment}-backend"
   machine_type                     = var.machine_type
-  disk_size_gb                     = 80
+  # 40GB is enough for the API image; 80GB × surge=3 blew the regional SSD_TOTAL_GB
+  # quota and left the LB with zero healthy backends.
+  disk_size_gb                     = 40
   container_image                  = var.container_image
   container_port                   = 8000
   health_check_path                = "/health"
@@ -105,6 +107,11 @@ module "backend" {
   # backend and every /api call returns 503.
   min_replicas                     = 2
   max_replicas                     = 3
+  # No surge VMs (SSD_TOTAL_GB=300). Deploys use scripts/gcp/roll-backend-mig.sh
+  # (one instance at a time). OPPORTUNISTIC avoids proactive multi-VM wipes.
+  update_max_surge                 = 0
+  update_max_unavailable           = 3
+  update_policy_type               = "OPPORTUNISTIC"
   cpu_target                       = 0.70
   memory_target_percent            = 75
   autoscaler_cooldown_sec          = 600

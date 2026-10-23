@@ -82,7 +82,7 @@ export function CompanyDNACard() {
 
   if (isLoading || isError || !data || !dnaGenerated) {
     return (
-      <Card className="h-full min-h-0 w-full flex-1 gap-0 py-0 ring-1 ring-border/80 shadow-sm">
+      <Card className="h-full min-h-0 w-full flex-1 gap-0 border-border py-0 shadow-[0_1px_2px_rgba(15,23,42,0.06)] ring-1 ring-border">
         <CardHeader className="gap-3 space-y-0 p-6 pb-4">
           <CardTitle className="flex items-center gap-2 text-base font-semibold tracking-tight">
             <span className="flex size-8 items-center justify-center rounded-lg bg-muted text-muted-foreground">

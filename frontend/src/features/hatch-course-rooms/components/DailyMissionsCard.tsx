@@ -1,6 +1,7 @@
 'use client';
 
 import { Target, Rocket, MessageSquare, Award, ChevronRight, type LucideIcon } from 'lucide-react';
+import { formatLibraryCourseTitle } from '@/lib/library/libraryCourseDisplay';
 import { isPipelineModuleComplete } from '../progressStorage';
 import type { Course } from '../types';
 
@@ -16,7 +17,7 @@ export function DailyMissionsCard({ course, onEnterModule, darkMode = false }: D
   const { id: courseId, modules } = course;
   const missions = modules.slice(0, 5).map((module, index) => ({
     id: module.id,
-    title: module.title,
+    title: formatLibraryCourseTitle(module.title),
     completed: isPipelineModuleComplete(courseId, module),
     progress: isPipelineModuleComplete(courseId, module) ? 1 : 0,
     total: 1,

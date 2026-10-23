@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import {
   metricLineColor,
@@ -21,8 +21,74 @@ const FALLBACK_METRICS: { key: ImprovementMetricKey; label: string; description:
   { key: 'completion', label: 'Module progress', description: 'Course completion momentum' },
 ];
 
+const STORAGE_KEY = 'sn:overview-rep-improvement:v1';
+const DATA_CACHE_PREFIX = 'sn:overview-rep-improvement-data:v1:';
+/** Keep chart warm across route changes so revisiting overview does not refetch. */
+const CHART_STALE_MS = 15 * 60_000;
+const CHART_GC_MS = 60 * 60_000;
+
+type PersistedChartState = {
+  period: HeroPeriod;
+  metric: ImprovementMetricKey;
+  selectedUserIds: string[];
+};
+
+function readPersisted(): PersistedChartState | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = sessionStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as PersistedChartState;
+    if (!parsed?.period || !parsed?.metric) return null;
+    return {
+      period: parsed.period,
+      metric: parsed.metric,
+      selectedUserIds: Array.isArray(parsed.selectedUserIds) ? parsed.selectedUserIds.slice(0, 8) : [],
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writePersisted(state: PersistedChartState) {
+  if (typeof window === 'undefined') return;
+  try {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    /* ignore quota */
+  }
+}
+
+function chartDataCacheKey(
+  period: HeroPeriod,
+  metric: ImprovementMetricKey,
+  selectionKey: string,
+): string {
+  return `${DATA_CACHE_PREFIX}${period}:${metric}:${selectionKey}`;
+}
+
+function readChartDataCache(key: string): RepImprovementResponse | undefined {
+  if (typeof window === 'undefined') return undefined;
+  try {
+    const raw = sessionStorage.getItem(key);
+    if (!raw) return undefined;
+    return JSON.parse(raw) as RepImprovementResponse;
+  } catch {
+    return undefined;
+  }
+}
+
+function writeChartDataCache(key: string, data: RepImprovementResponse) {
+  if (typeof window === 'undefined') return;
+  try {
+    sessionStorage.setItem(key, JSON.stringify(data));
+  } catch {
+    /* ignore quota */
+  }
+}
+
 function formatValue(value: number | null | undefined, unit: string): string {
-  if (value == null || Number.isNaN(value)) return '—';
+  if (value == null || Number.isNaN(value)) return 'None';
   if (unit === 'percent') return `${Math.round(value * 10) / 10}%`;
   if (unit === 'count') return `${Math.round(value)}`;
   return `${Math.round(value * 10) / 10}`;
@@ -46,7 +112,17 @@ function buildChartRows(data: RepImprovementResponse): {
           day: 'numeric',
         }),
       };
-      existing[key] = point.sample_size > 0 || point.raw_value != null ? point.raw_value : null;
+      let value =
+        point.sample_size > 0 || point.raw_value != null ? point.raw_value : null;
+      // Skill / progress metrics are 0–100; clamp bad outliers that break the Y axis.
+      if (
+        value != null &&
+        (data.unit === 'index' || data.unit === 'percent') &&
+        (value < 0 || value > 100)
+      ) {
+        value = Math.max(0, Math.min(100, value));
+      }
+      existing[key] = value;
       byDate.set(point.date, existing);
     }
   });
@@ -84,47 +160,71 @@ function averageDelta(data: RepImprovementResponse): number | null {
 }
 
 export function OverviewHeroChart() {
-  const [period, setPeriod] = useState<HeroPeriod>('90d');
-  const [metric, setMetric] = useState<ImprovementMetricKey>('readiness');
-  const [selectedUserIds, setSelectedUserIds] = useState<string[] | null>(null);
-  const [bootstrapped, setBootstrapped] = useState(false);
+  const persisted = useMemo(() => readPersisted(), []);
+  const [period, setPeriod] = useState<HeroPeriod>(persisted?.period ?? '90d');
+  const [metric, setMetric] = useState<ImprovementMetricKey>(persisted?.metric ?? 'readiness');
+  /** Explicit picks (persisted or user). Null = let the API auto-select; do not refetch when adopting defaults. */
+  const [userPickedIds, setUserPickedIds] = useState<string[] | null>(
+    persisted?.selectedUserIds?.length ? persisted.selectedUserIds : null,
+  );
+  const [serverDefaultIds, setServerDefaultIds] = useState<string[] | null>(null);
 
-  // First fetch without user filter so the API returns default active reps + full roster
-  const bootstrapQuery = useQuery({
-    queryKey: ['dashboard', 'rep-improvement', 'bootstrap', period, metric],
-    queryFn: () => fetchRepImprovement({ window: period, metric }),
-    enabled: !bootstrapped,
-    staleTime: 30_000,
-  });
-
-  useEffect(() => {
-    if (bootstrapped || !bootstrapQuery.data) return;
-    const ids = bootstrapQuery.data.selected_user_ids?.length
-      ? bootstrapQuery.data.selected_user_ids
-      : bootstrapQuery.data.reps.slice(0, 4).map((r) => r.user_id);
-    setSelectedUserIds(ids.length ? ids : []);
-    setBootstrapped(true);
-  }, [bootstrapQuery.data, bootstrapped]);
-
-  const activeIds = selectedUserIds ?? [];
+  const selectedUserIds = userPickedIds ?? serverDefaultIds;
+  const selectionKey = userPickedIds?.length ? userPickedIds.join(',') : 'auto';
+  const dataCacheKey = chartDataCacheKey(period, metric, selectionKey);
+  const cachedChart = useMemo(() => readChartDataCache(dataCacheKey), [dataCacheKey]);
 
   const chartQuery = useQuery({
-    queryKey: ['dashboard', 'rep-improvement', period, metric, activeIds.join(',')],
-    queryFn: () =>
-      fetchRepImprovement({
-        userIds: activeIds.length ? activeIds : undefined,
+    queryKey: ['dashboard', 'rep-improvement', period, metric, selectionKey],
+    queryFn: async () => {
+      const next = await fetchRepImprovement({
+        userIds: userPickedIds?.length ? userPickedIds : undefined,
         window: period,
         metric,
-      }),
-    enabled: bootstrapped && activeIds.length > 0,
-    staleTime: 20_000,
-    placeholderData: (prev) => prev,
+      });
+      writeChartDataCache(dataCacheKey, next);
+      return next;
+    },
+    staleTime: CHART_STALE_MS,
+    gcTime: CHART_GC_MS,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    placeholderData: keepPreviousData,
+    initialData: cachedChart,
+    initialDataUpdatedAt: cachedChart ? 0 : undefined,
   });
 
-  const data = chartQuery.data ?? (bootstrapped ? undefined : bootstrapQuery.data);
+  const data = chartQuery.data;
+
+  // Adopt server defaults for the people picker only — keep query key on `auto` to avoid a second fetch.
+  useEffect(() => {
+    if (!data) return;
+    const rosterIds = new Set((data.reps ?? []).map((r) => r.user_id));
+    const serverIds = data.selected_user_ids ?? [];
+    if (userPickedIds == null) {
+      if (serverIds.length) setServerDefaultIds(serverIds);
+      return;
+    }
+    const stillValid = userPickedIds.filter((id) => rosterIds.has(id));
+    if (stillValid.length === 0 && (serverIds.length || rosterIds.size > 0)) {
+      setUserPickedIds(
+        serverIds.length ? serverIds : [...rosterIds].slice(0, 2),
+      );
+      return;
+    }
+    if (stillValid.length !== userPickedIds.length) {
+      setUserPickedIds(stillValid);
+    }
+  }, [data, userPickedIds]);
+
+  useEffect(() => {
+    if (!userPickedIds?.length) return;
+    writePersisted({ period, metric, selectedUserIds: userPickedIds });
+  }, [period, metric, userPickedIds]);
 
   const peopleOptions: PeopleOption[] = useMemo(() => {
-    const roster = data?.reps ?? bootstrapQuery.data?.reps ?? [];
+    const roster = data?.reps ?? [];
     return roster.map((r) => ({
       user_id: r.user_id,
       full_name: r.full_name,
@@ -132,11 +232,11 @@ export function OverviewHeroChart() {
       initials: r.initials || '?',
       status: r.status,
     }));
-  }, [data?.reps, bootstrapQuery.data?.reps]);
+  }, [data?.reps]);
 
   const onSelectedUserIdsChange = useCallback((ids: string[]) => {
     if (!ids.length) return;
-    setSelectedUserIds(ids.slice(0, 8));
+    setUserPickedIds(ids.slice(0, 8));
   }, []);
 
   const { rows, keys, config } = useMemo(() => {
@@ -155,7 +255,7 @@ export function OverviewHeroChart() {
         initials: s.initials,
         amountLabel: formatValue(s.current_value, data.unit),
         change:
-          delta == null ? '—' : `${isPositive ? '+' : ''}${Math.round(delta * 10) / 10}%`,
+          delta == null ? 'None' : `${isPositive ? '+' : ''}${Math.round(delta * 10) / 10}%`,
         isPositive,
         color: metricLineColor(i),
         unit: data.unit,
@@ -174,14 +274,12 @@ export function OverviewHeroChart() {
     return FALLBACK_METRICS;
   }, [data?.available_metrics]);
 
+  const activeIds = selectedUserIds ?? data?.selected_user_ids ?? [];
   const headline = data ? averageCurrent(data) : null;
   const headlineDelta = data ? averageDelta(data) : null;
-  const loading =
-    (!bootstrapped && bootstrapQuery.isLoading) ||
-    (bootstrapped && chartQuery.isLoading && !data);
-  const noPeople = bootstrapped && peopleOptions.length === 0;
+  const loading = chartQuery.isLoading && !data;
+  const noPeople = Boolean(data && peopleOptions.length === 0);
 
-  // Keep a colored baseline when selected reps have no samples yet.
   const chartRows = useMemo(() => {
     if (rows.length > 0) return rows;
     if (!keys.length) return rows;

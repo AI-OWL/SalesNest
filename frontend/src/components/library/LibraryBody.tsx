@@ -45,13 +45,16 @@ export function LibraryBody({ initialModules, initialCourses }: LibraryBodyProps
   const authInitialized = useAuthStore((s) => s.initialized)
   const userId = useAuthStore((s) => s.user?.id)
   const [modules, setModules] = useState<TrainingModule[]>(initialModules)
-  const cachedList = peekLibraryCoursesListCache()
+  const cachedList = peekLibraryCoursesListCache({ allowStale: true })
   const [courses, setCourses] = useState<LibraryCourse[]>(
     () => cachedList?.courses ?? initialCourses,
   )
-  const [coursesLoading, setCoursesLoading] = useState(() => !cachedList?.courses?.length)
+  // Never flash the morph loader when we already painted a cached list.
+  const [coursesLoading, setCoursesLoading] = useState(
+    () => !(cachedList?.courses && cachedList.courses.length > 0),
+  )
   const [coursesLoadError, setCoursesLoadError] = useState<string | null>(null)
-  const coursesLoadedOnce = useRef(Boolean(cachedList))
+  const coursesLoadedOnce = useRef(Boolean(cachedList?.courses?.length))
   const newHireEnsureAttempted = useRef(false)
   const [resumeCoachVisible, setResumeCoachVisible] = useState(false)
   const [activeTab, setActiveTab] = useState<LibraryMainTab>('courses')
@@ -92,14 +95,18 @@ export function LibraryBody({ initialModules, initialCourses }: LibraryBodyProps
   }, [])
 
   const refreshCoursesFromApi = useCallback(async (opts?: { skipEnsure?: boolean; force?: boolean }) => {
-    const warm = peekLibraryCoursesListCache()
-    const isInitial = !coursesLoadedOnce.current
-    if (isInitial && !warm) setCoursesLoading(true)
+    const warm = peekLibraryCoursesListCache({ allowStale: true })
+    const hasPaint = Boolean(warm?.courses?.length) || coursesLoadedOnce.current
+    // Soft revisit: keep the grid visible; only show the loader on a true cold start.
+    if (!hasPaint) setCoursesLoading(true)
     try {
       const { courses: next, error } = await fetchHatchCoursesForLibraryWithMeta({
         force: opts?.force ?? false,
       })
-      setCourses(next)
+      // Keep prior paint if a race returns empty while we already had courses.
+      if (next.length > 0 || !coursesLoadedOnce.current || error) {
+        setCourses(next)
+      }
       setCoursesLoadError(error)
       coursesLoadedOnce.current = true
       if (typeof window !== 'undefined') {
@@ -131,7 +138,9 @@ export function LibraryBody({ initialModules, initialCourses }: LibraryBodyProps
           void ensureNewHireProgram().then(async (ensured) => {
             const refreshAfterEnsure = async () => {
               const refreshed = await fetchHatchCoursesForLibraryWithMeta({ force: true })
-              setCourses(refreshed.courses)
+              if (refreshed.courses.length > 0 || refreshed.error) {
+                setCourses(refreshed.courses)
+              }
               setCoursesLoadError(refreshed.error)
               window.dispatchEvent(
                 new CustomEvent('library-courses-loaded', {
@@ -149,14 +158,15 @@ export function LibraryBody({ initialModules, initialCourses }: LibraryBodyProps
             }
           })
         }
+        // Defer ensure so the course grid paints first on cold load.
         if (typeof window !== 'undefined') {
-          window.setTimeout(runEnsure, 200)
+          window.setTimeout(runEnsure, 1_200)
         } else {
           runEnsure()
         }
       }
     } finally {
-      if (isInitial) setCoursesLoading(false)
+      setCoursesLoading(false)
     }
   }, [])
 
@@ -317,7 +327,6 @@ export function LibraryBody({ initialModules, initialCourses }: LibraryBodyProps
           <LibraryTabs counts={tabCounts} activeTab={activeTab} onTabChange={handleTabChange} />
 
           <LibraryCoursesSection
-            key={activeTab}
             libraryCourseView={courseView}
             initialCourses={courses}
             coursesLoading={coursesLoading}

@@ -47,6 +47,13 @@ jobs:
       - name: Configure Docker for Artifact Registry
         run: gcloud auth configure-docker "${{ env.ARTIFACT_HOST }}" --quiet
 
+      - name: Wipe old backend images
+        env:
+          IMAGE_REPO: ${{ env.ARTIFACT_HOST }}/${{ env.GCP_PROJECT }}/salesnest-dev-backend/backend
+        run: |
+          chmod +x scripts/gcp/wipe-artifact-image.sh
+          scripts/gcp/wipe-artifact-image.sh "$IMAGE_REPO"
+
       - name: Build and push Backend
         env:
           IMAGE_REPO: ${{ env.ARTIFACT_HOST }}/${{ env.GCP_PROJECT }}/salesnest-dev-backend/backend
@@ -59,16 +66,12 @@ jobs:
           docker push "$IMAGE_REPO:latest"
 
       - name: Roll backend MIG
+        env:
+          GCP_PROJECT: ${{ env.GCP_PROJECT }}
+          GCP_REGION: ${{ env.GCP_REGION }}
         run: |
-          gcloud compute instance-groups managed rolling-action replace salesnest-dev-backend \
-            --project="${{ env.GCP_PROJECT }}" \
-            --region="${{ env.GCP_REGION }}" \
-            --max-surge=3 \
-            --max-unavailable=0
-          gcloud compute instance-groups managed wait-until salesnest-dev-backend \
-            --project="${{ env.GCP_PROJECT }}" \
-            --region="${{ env.GCP_REGION }}" \
-            --stable --timeout=1500
+          chmod +x scripts/gcp/roll-backend-mig.sh
+          scripts/gcp/roll-backend-mig.sh
 
   deploy-frontend:
     name: Frontend (build, push, roll MIG)
@@ -93,6 +96,13 @@ jobs:
 
       - name: Configure Docker for Artifact Registry
         run: gcloud auth configure-docker "${{ env.ARTIFACT_HOST }}" --quiet
+
+      - name: Wipe old frontend images
+        env:
+          IMAGE_REPO: ${{ env.ARTIFACT_HOST }}/${{ env.GCP_PROJECT }}/salesnest-dev-frontend/frontend
+        run: |
+          chmod +x scripts/gcp/wipe-artifact-image.sh
+          scripts/gcp/wipe-artifact-image.sh "$IMAGE_REPO"
 
       - name: Build and push Frontend
         env:
@@ -161,6 +171,13 @@ jobs:
 
       - name: Configure Docker for Artifact Registry
         run: gcloud auth configure-docker "${{ env.ARTIFACT_HOST }}" --quiet
+
+      - name: Wipe old voice-agent images
+        env:
+          IMAGE_REPO: ${{ env.ARTIFACT_HOST }}/${{ env.GCP_PROJECT }}/salesnest-dev-voice-agent/voice-agent
+        run: |
+          chmod +x scripts/gcp/wipe-artifact-image.sh
+          scripts/gcp/wipe-artifact-image.sh "$IMAGE_REPO"
 
       - name: Build and push Voice Agent
         env:

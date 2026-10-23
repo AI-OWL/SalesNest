@@ -21,6 +21,8 @@ export function stripDashPunctuation(text: string): string {
 export function humanizeDisplayText(text: string | null | undefined): string {
   if (!text) return ''
   return stripDashPunctuation(String(text))
+    // Slug-style ids: "objection_handling" → "objection handling"
+    .replace(/[_]+/g, ' ')
     .replace(HYPHEN_BETWEEN_WORDS, '$1 $2')
     .replace(/\s+/g, ' ')
     .trim()

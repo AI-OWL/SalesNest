@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Script from 'next/script'
-import { Inter, JetBrains_Mono, Newsreader } from 'next/font/google'
+import localFont from 'next/font/local'
 import '@/styles/sn-tokens-v3.css'
 import './globals.css'
 import NextTopLoader from 'nextjs-toploader'
@@ -9,27 +9,38 @@ import { cn } from '@/lib/utils'
 import { BRAND_ASSETS } from '@/lib/branding/brandAssets'
 import { SALESNEST_THEME_INIT_SCRIPT } from '@/lib/theme/salesnestThemeStorageKey'
 
-const inter = Inter({
-  subsets: ['latin'],
+// Self-hosted fonts — next/font/google intermittently fails in Docker/CI when Google
+// returns extensionless /l/font?kit=… URLs (TypeError reading '1' in google/loader.js).
+const inter = localFont({
+  src: [
+    { path: './fonts/Inter-latin-400-normal.woff2', weight: '400', style: 'normal' },
+    { path: './fonts/Inter-latin-500-normal.woff2', weight: '500', style: 'normal' },
+    { path: './fonts/Inter-latin-600-normal.woff2', weight: '600', style: 'normal' },
+    { path: './fonts/Inter-latin-700-normal.woff2', weight: '700', style: 'normal' },
+  ],
   display: 'swap',
   variable: '--font-inter',
-  weight: ['400', '500', '600', '700'],
 })
 
-const newsreader = Newsreader({
-  subsets: ['latin'],
+const newsreader = localFont({
+  src: [
+    { path: './fonts/Newsreader-latin-500-normal.woff2', weight: '500', style: 'normal' },
+    { path: './fonts/Newsreader-latin-600-normal.woff2', weight: '600', style: 'normal' },
+    { path: './fonts/Newsreader-latin-500-italic.woff2', weight: '500', style: 'italic' },
+    { path: './fonts/Newsreader-latin-600-italic.woff2', weight: '600', style: 'italic' },
+  ],
   display: 'swap',
   variable: '--font-newsreader',
-  style: ['normal', 'italic'],
-  weight: ['500', '600'],
   adjustFontFallback: false,
 })
 
-const cosmosMono = JetBrains_Mono({
-  subsets: ['latin'],
+const cosmosMono = localFont({
+  src: [
+    { path: './fonts/JetBrainsMono-latin-400-normal.woff2', weight: '400', style: 'normal' },
+    { path: './fonts/JetBrainsMono-latin-500-normal.woff2', weight: '500', style: 'normal' },
+  ],
   display: 'swap',
   variable: '--font-cosmos-mono',
-  weight: ['400', '500'],
 })
 
 export const metadata: Metadata = {

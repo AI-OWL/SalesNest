@@ -195,7 +195,24 @@ variable "zones" {
 }
 
 variable "update_max_surge" {
-  description = "Rolling update max_surge_fixed for the regional MIG; must be 0 or >= number of distribution_policy_zones (default up to 3 UP zones from google_compute_zones, or length of var.zones when set)"
+  description = "Rolling update max_surge_fixed for the regional MIG; must be 0 or >= number of distribution_policy_zones. Prefer 0 when SSD quota cannot absorb surge VMs."
   type        = number
   default     = 3
+}
+
+variable "update_max_unavailable" {
+  description = "Rolling update max_unavailable_fixed. Required when update_max_surge is 0 (regional MIGs need unavailable >= zone count)."
+  type        = number
+  default     = 0
+}
+
+variable "update_policy_type" {
+  description = "MIG update_policy.type. OPPORTUNISTIC avoids automatic multi-VM replaces when the template changes; deploys should roll instances explicitly (see scripts/gcp/roll-backend-mig.sh)."
+  type        = string
+  default     = "PROACTIVE"
+
+  validation {
+    condition     = contains(["PROACTIVE", "OPPORTUNISTIC"], var.update_policy_type)
+    error_message = "update_policy_type must be PROACTIVE or OPPORTUNISTIC."
+  }
 }

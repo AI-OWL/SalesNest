@@ -10,6 +10,7 @@ import {
   LB_PRIMARY_CTA_SHADOW,
   LB_TABLE_SHELL,
 } from '@/lib/hatchLearnDashboardChrome';
+import { formatLibraryCourseTitle } from '@/lib/library/libraryCourseDisplay';
 import { FloorRoomIcon, floorRoomKeyFromModuleIndex } from './FloorRoomIcon';
 import type { RoomVariant } from './floorRoomTokens';
 
@@ -160,7 +161,7 @@ function FloorModuleRow({
             isLocked && 'cursor-not-allowed opacity-40',
           )}
         >
-          {module.title}
+          {formatLibraryCourseTitle(module.title)}
         </button>
         <p className="text-xs text-muted-foreground">
           {totalBlocks > 0 ? `${totalBlocks} activities` : ''}
@@ -204,7 +205,9 @@ function ActiveModuleActivities({ module }: { module: ModuleSummary }) {
   return (
     <div className={cn(LB_TABLE_SHELL, 'border-primary/25 bg-card/95')}>
       <div className="flex items-center justify-between border-b border-border/80 px-4 py-3">
-        <p className="text-sm font-bold text-foreground">{module.title} activities</p>
+        <p className="text-sm font-bold text-foreground">
+          {formatLibraryCourseTitle(module.title)} activities
+        </p>
         {totalBlocks > 0 && (
           <span className="rounded-full border border-border/60 bg-muted/40 px-2.5 py-0.5 text-sn-xs font-semibold text-muted-foreground tabular-nums">
             {blocksCompleted} / {totalBlocks} done

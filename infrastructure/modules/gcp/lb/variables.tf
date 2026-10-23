@@ -43,7 +43,8 @@ variable "backend_service_timeouts" {
   description = "Backend service timeout_sec per service (SSE/long requests: backend often needs higher)"
   type        = map(number)
   default = {
-    backend     = 600
+    # Keep below statement_timeout × retries; 600s held sick VMs in the LB forever.
+    backend     = 120
     frontend    = 60
     voice_agent = 60
   }
@@ -53,7 +54,8 @@ variable "connection_draining_timeouts" {
   description = "connection_draining_timeout_sec per backend service"
   type        = map(number)
   default = {
-    backend     = 600
+    # Long drain after unhealthy marked VMs kept serving 503s for 10 minutes.
+    backend     = 60
     frontend    = 60
     voice_agent = 60
   }

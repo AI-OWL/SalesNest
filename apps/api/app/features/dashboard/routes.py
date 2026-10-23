@@ -1,4 +1,8 @@
-"""Dashboard hero-chart HTTP API."""
+"""Dashboard hero-chart HTTP API.
+
+All handlers are plain ``def`` so FastAPI runs sync SQLAlchemy work in a
+threadpool and never blocks the uvicorn event loop (/health stays responsive).
+"""
 
 from __future__ import annotations
 
@@ -8,7 +12,6 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
-from starlette.concurrency import run_in_threadpool
 
 from app.database import get_db
 from app.features.auth import AuthContext, require_admin
@@ -85,13 +88,13 @@ def _serialize(
 
 
 @router.get("/metrics", response_model=list[MetricOptionOut])
-async def list_metrics(auth: AuthContext = Depends(require_admin())):
+def list_metrics(auth: AuthContext = Depends(require_admin())):
     del auth
     return [MetricOptionOut(**m) for m in list_available_metrics()]
 
 
 @router.get("/rep-improvement", response_model=RepImprovementResponse)
-async def get_rep_improvement(
+def get_rep_improvement(
     user_ids: Optional[str] = Query(
         None,
         description="Comma-separated profile UUIDs (max 8). Empty = auto-pick active reps.",
@@ -127,25 +130,20 @@ async def get_rep_improvement(
             except ValueError as exc:
                 raise HTTPException(status_code=400, detail=f"Invalid user_id: {part}") from exc
 
-    org_id = auth.org_id
-
-    def _run():
-        return build_rep_improvement(
-            db,
-            org_id,
-            user_ids=parsed_ids or None,
-            time_window=time_window,
-            metric=metric,
-            custom_start=custom_start,
-            custom_end=custom_end,
-        )
-
-    data = await run_in_threadpool(_run)
+    data = build_rep_improvement(
+        db,
+        auth.org_id,
+        user_ids=parsed_ids or None,
+        time_window=time_window,
+        metric=metric,
+        custom_start=custom_start,
+        custom_end=custom_end,
+    )
     return RepImprovementResponse(**data)
 
 
 @router.get("/hero-chart", response_model=HeroChartResponse)
-async def get_hero_chart(
+def get_hero_chart(
     metrics: Optional[str] = Query(
         None,
         description="Comma-separated metric registry keys (max 4)",
@@ -170,58 +168,50 @@ async def get_hero_chart(
     org_id = auth.org_id
     user_id = auth.user_id
 
-    def _run() -> tuple[HeroChartResult, list[str]]:
-        result = build_hero_chart(
-            db,
-            org_id=org_id,
-            dealership_id=org_id,
-            user_id=user_id,
-            metrics=requested,
-            time_window=time_window,
-            custom_start=custom_start,
-            custom_end=custom_end,
-        )
-        selected = [s.metric_key for s in result.series]
-        # Deduplicate while preserving order (cohorts share metric_key)
-        seen: list[str] = []
-        for key in selected:
-            if key not in seen:
-                seen.append(key)
-        if not seen:
-            seen = get_default_metrics_for_admin(db, org_id, org_id, user_id)
-        return result, seen
-
-    result, selected = await run_in_threadpool(_run)
-    return _serialize(result, selected=selected, time_window=time_window)
+    result = build_hero_chart(
+        db,
+        org_id=org_id,
+        dealership_id=org_id,
+        user_id=user_id,
+        metrics=requested,
+        time_window=time_window,
+        custom_start=custom_start,
+        custom_end=custom_end,
+    )
+    selected = [s.metric_key for s in result.series]
+    # Deduplicate while preserving order (cohorts share metric_key)
+    seen: list[str] = []
+    for key in selected:
+        if key not in seen:
+            seen.append(key)
+    if not seen:
+        seen = get_default_metrics_for_admin(db, org_id, org_id, user_id)
+    return _serialize(result, selected=seen, time_window=time_window)
 
 
 @router.get("/chart-preference", response_model=ChartPreferenceResponse)
-async def get_chart_preference(
+def get_chart_preference(
     auth: AuthContext = Depends(require_admin()),
     db: Session = Depends(get_db),
 ):
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="User has no organization")
 
-    def _run():
-        saved = get_saved_chart_preference(db, auth.user_id, auth.org_id)
-        if saved:
-            return saved
-        defaults = get_default_metrics_for_admin(db, auth.org_id, auth.org_id, auth.user_id)
-        return {
-            "selected_metrics": defaults,
-            "time_window": "90d",
-            "custom_window_start": None,
-            "custom_window_end": None,
-            "updated_at": None,
-        }
-
-    data = await run_in_threadpool(_run)
-    return ChartPreferenceResponse(**data)
+    saved = get_saved_chart_preference(db, auth.user_id, auth.org_id)
+    if saved:
+        return ChartPreferenceResponse(**saved)
+    defaults = get_default_metrics_for_admin(db, auth.org_id, auth.org_id, auth.user_id)
+    return ChartPreferenceResponse(
+        selected_metrics=defaults,
+        time_window="90d",
+        custom_window_start=None,
+        custom_window_end=None,
+        updated_at=None,
+    )
 
 
 @router.put("/chart-preference", response_model=ChartPreferenceResponse)
-async def put_chart_preference(
+def put_chart_preference(
     body: ChartPreferenceBody,
     auth: AuthContext = Depends(require_admin()),
     db: Session = Depends(get_db),
@@ -229,19 +219,16 @@ async def put_chart_preference(
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="User has no organization")
 
-    def _run():
-        try:
-            return upsert_chart_preference(
-                db,
-                auth.user_id,
-                auth.org_id,
-                selected_metrics=body.selected_metrics,
-                time_window=body.time_window,
-                custom_window_start=body.custom_window_start,
-                custom_window_end=body.custom_window_end,
-            )
-        except ValueError as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
-
-    data = await run_in_threadpool(_run)
+    try:
+        data = upsert_chart_preference(
+            db,
+            auth.user_id,
+            auth.org_id,
+            selected_metrics=body.selected_metrics,
+            time_window=body.time_window,
+            custom_window_start=body.custom_window_start,
+            custom_window_end=body.custom_window_end,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     return ChartPreferenceResponse(**data)

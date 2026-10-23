@@ -4,6 +4,7 @@
  */
 
 import type { Module, Course } from '@/features/hatch-course-rooms/types'
+import { formatLibraryCourseTitle } from '@/lib/library/libraryCourseDisplay'
 
 const SYNTHETIC_SCREEN_TYPES = new Set([
   'module_complete',
@@ -87,7 +88,7 @@ export function resolveLessonTopBarProgressPercent(input: {
 }
 
 export function formatModuleHeaderTitle(moduleTitle: string, moduleOrder?: number | null): string {
-  const title = moduleTitle.trim() || 'Module'
+  const title = formatLibraryCourseTitle(moduleTitle.trim() || 'Module')
   if (moduleOrder != null && moduleOrder > 0) {
     return `Module ${moduleOrder}: ${title}`
   }

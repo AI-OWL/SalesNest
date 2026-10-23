@@ -34,7 +34,7 @@ export function WorkspaceLeaderboard({ reps }: { reps: LeaderboardRep[] }) {
 
   return (
     <section
-      className="overflow-hidden rounded-[12px] border border-[color:var(--line)] bg-[color:var(--s2)] antialiased"
+      className="overflow-hidden rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s1)] shadow-[0_1px_2px_rgba(15,23,42,0.06)] antialiased"
       aria-label="Team leaderboard"
     >
       <header className="flex items-center justify-between border-b border-[color:var(--line)] px-[18px] pb-2.5 pt-[13px]">

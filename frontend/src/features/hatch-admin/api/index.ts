@@ -495,6 +495,45 @@ export async function patchModuleHealth(
   );
 }
 
+export type VoiceDeliveryParam = {
+  key: string;
+  label: string;
+  category: string;
+  track: 'skill' | 'style' | string;
+  captures: string;
+  value: number | null;
+  value_kind: 'score' | 'rate' | 'count' | 'wpm' | 'seconds' | string;
+  sample_count: number;
+  threshold: number | null;
+  status: 'good' | 'watch' | 'flag' | string | null;
+};
+
+export type VoiceDeliveryCategory = {
+  id: string;
+  title: string;
+  params: VoiceDeliveryParam[];
+};
+
+export type VoiceDeliveryRepSlice = {
+  user_id: string;
+  full_name: string | null;
+  skill_score: number | null;
+  skills: VoiceDeliveryParam[];
+  styles: VoiceDeliveryParam[];
+  audio_scores: Record<string, number>;
+  categories: VoiceDeliveryCategory[];
+};
+
+export type VoiceDeliveryAnalyticsPayload = {
+  sessions_with_audio: number;
+  scored_sessions: number;
+  skill_score: number | null;
+  skill_event_counts: Record<string, number>;
+  thresholds: Record<string, number>;
+  categories: VoiceDeliveryCategory[];
+  per_rep: VoiceDeliveryRepSlice[];
+};
+
 export type VoiceLiveAnalyticsPayload = {
   practice_sessions: number;
   completed_sessions: number;
@@ -625,6 +664,7 @@ export type VoiceLiveAnalyticsPayload = {
     why?: string | null;
     improve?: string | null;
   }[];
+  voice_delivery?: VoiceDeliveryAnalyticsPayload | null;
   range_days: number;
   summary?: {
     practice_sessions: number;

@@ -1,6 +1,7 @@
 import type { LibraryCourse } from '@/types/module'
 import type { HatchEnrollmentListItem } from '@/features/hatch-learning/api'
 import { fetchHatchCoursesForLibrary } from '@/lib/library/hatchCoursesForLibrary'
+import { formatLibraryCourseTitle } from '@/lib/library/libraryCourseDisplay'
 import { resolveLibraryCourseModuleCount } from '@/lib/library/resolveCourseModuleOutline'
 import { parseEnrollmentsList } from '@/features/home/repHomeEnrollmentParsers'
 import { listHatchEnrollments } from '@/features/hatch-learning/api'
@@ -65,7 +66,7 @@ function courseFromEnrollment(e: HatchEnrollmentListItem): LibraryCourse {
         : []
   return {
     id: e.course_id,
-    title: e.course_title || 'Training program',
+    title: formatLibraryCourseTitle(e.course_title || 'Training program'),
     description: '',
     module_ids: moduleIds,
     status: 'published',
@@ -370,7 +371,7 @@ export type RepHomeEnrollmentLabelProgress = {
 }
 
 export function repHomeEnrollmentCourseTitle(row: RepHomeEnrolledCourse): string {
-  return row.course.title?.trim() || 'Program'
+  return formatLibraryCourseTitle(row.course.title?.trim() || 'Program')
 }
 
 /** Course title only, plus In progress / Completed when applicable (no enrolled/archived tags). */
@@ -378,7 +379,7 @@ export function formatRepHomeEnrollmentLabel(
   row: RepHomeEnrolledCourse,
   activeProgress?: RepHomeEnrollmentLabelProgress | null,
 ): string {
-  const title = row.course.title?.trim() || 'Program'
+  const title = formatLibraryCourseTitle(row.course.title?.trim() || 'Program')
   const status = row.enrollmentStatus.trim().toLowerCase()
 
   if (isEnrollmentPreviousProgram(row)) return `${title} · Previous program`

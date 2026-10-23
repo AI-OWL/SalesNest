@@ -8,6 +8,7 @@ import { HatchLeadLibraryPageChrome } from '@/components/hatch/HatchLeadLibraryP
 import { HatchAdminPageSkeleton } from '@/components/hatch/HatchAdminPageSkeleton';
 import { HatchManagerCommandCenter } from '@/features/hatch-admin/components/HatchManagerCommandCenter';
 import { useHatchCommandCenterData } from '@/features/hatch-admin/hooks/useHatchCommandCenterData';
+import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { DashboardSetupBanner } from '@/components/dashboard/DashboardSetupBanner';
 import { Button } from '@/components/ui/button';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
@@ -68,27 +69,47 @@ function HatchManagerDashboardContent({ variant }: { variant: HatchDashboardVari
     );
   }
 
-  const effectiveDashboard: EnhancedDashboardData | null = enhancedDashboard
-    ? enhancedDashboard
-    : dashboard
-      ? {
-          ...dashboard,
-          team_stats: {
-            total_enrolled: 0,
-            in_progress: 0,
-            completed: 0,
-            graduated: 0,
-            avg_progress_percent: 0,
-          },
-          course_summary: {
-            id: null,
-            title: null,
-            status: null,
-            module_count: 0,
-            has_content: false,
-          },
-        }
-      : null;
+  // Basic dashboard has no team_stats — derive from progress rows so revisit
+  // never flashes "No teammates" / zero KPIs while enhanced reloads.
+  const effectiveDashboard: EnhancedDashboardData | null = (() => {
+    if (enhancedDashboard) return enhancedDashboard;
+    if (!dashboard) return null;
+    const fromEnhancedShape = dashboard as EnhancedDashboardData;
+    if (fromEnhancedShape.team_stats && fromEnhancedShape.course_summary) {
+      return fromEnhancedShape;
+    }
+    const reps = enrolledProgressReps ?? [];
+    const graduated = reps.filter(
+      (r) => String(r.enrollment_status).toLowerCase() === 'graduated',
+    ).length;
+    const completed = reps.filter(
+      (r) => String(r.enrollment_status).toLowerCase() === 'completed',
+    ).length;
+    const inProgress = Math.max(0, reps.length - graduated - completed);
+    const avg =
+      reps.length > 0
+        ? Math.round(
+            reps.reduce((s, r) => s + (r.progress_percent ?? 0), 0) / reps.length,
+          )
+        : 0;
+    return {
+      ...dashboard,
+      team_stats: {
+        total_enrolled: reps.length,
+        in_progress: inProgress,
+        completed,
+        graduated,
+        avg_progress_percent: avg,
+      },
+      course_summary: fromEnhancedShape.course_summary ?? {
+        id: null,
+        title: null,
+        status: null,
+        module_count: 0,
+        has_content: false,
+      },
+    };
+  })();
 
   if (!effectiveDashboard) return null;
 
@@ -135,10 +156,18 @@ function HatchManagerDashboardContent({ variant }: { variant: HatchDashboardVari
 
 export function HatchDashboardContent({ variant }: { variant: HatchDashboardVariant }) {
   const role = useAuthRole();
-  if (role == null) {
+  const storeRole = useAuthStore((s) => s.role);
+  const profile = useAuthStore((s) => s.profile);
+  const hasCachedDashboard = useHatchAdminStore(
+    (s) => Boolean(s.enhancedDashboard || s.dashboard),
+  );
+  // Prefer hydrated role; if parent already gated auth, avoid a skeleton flash on soft nav.
+  const effectiveRole = role ?? (profile ? storeRole : null);
+
+  if (effectiveRole == null && !hasCachedDashboard) {
     return <HatchAdminPageSkeleton label="Loading dashboard" />;
   }
-  if (role === 'salesrep') {
+  if (effectiveRole === 'salesrep') {
     return (
       <HatchLeadLibraryPageChrome
         className="flex min-h-0 min-w-0 flex-1 flex-col"

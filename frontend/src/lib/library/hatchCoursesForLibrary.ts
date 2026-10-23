@@ -143,30 +143,46 @@ export type FetchLibraryCoursesResult = {
 
 export const LIBRARY_COURSES_LIST_DEDUPE_KEY = 'library:courses:list'
 
-const LIBRARY_LIST_CACHE_MS = 45_000
+/** Fresh enough to skip a network round-trip on soft navigation. */
+const LIBRARY_LIST_CACHE_MS = 5 * 60_000
 let libraryListCache: FetchLibraryCoursesResult | null = null
 let libraryListCachedAt = 0
+/** Last successful list — always OK to paint on remount even if TTL expired. */
+let libraryListLastGood: FetchLibraryCoursesResult | null = null
 
 /** Drop cached library course list after mutations (delete, create, etc.). */
 export function invalidateLibraryCoursesListCache(): void {
   libraryListCache = null
   libraryListCachedAt = 0
+  // Keep lastGood so soft nav still paints until the next successful fetch.
   clearInflightDedupe(LIBRARY_COURSES_LIST_DEDUPE_KEY)
 }
 
-/** Recent list fetch (e.g. sidebar prefetch) — lets Library mount without a blank wait. */
-export function peekLibraryCoursesListCache(): FetchLibraryCoursesResult | null {
-  if (!libraryListCache) return null
-  if (Date.now() - libraryListCachedAt > LIBRARY_LIST_CACHE_MS) return null
-  return libraryListCache
+/**
+ * Recent list fetch (e.g. sidebar prefetch) — lets Library mount without a blank wait.
+ * Pass `{ allowStale: false }` when you only want a TTL-fresh hit.
+ */
+export function peekLibraryCoursesListCache(opts?: {
+  allowStale?: boolean
+}): FetchLibraryCoursesResult | null {
+  const allowStale = opts?.allowStale !== false
+  if (
+    libraryListCache &&
+    Date.now() - libraryListCachedAt <= LIBRARY_LIST_CACHE_MS
+  ) {
+    return libraryListCache
+  }
+  if (allowStale && libraryListLastGood) return libraryListLastGood
+  return null
 }
 
 function rememberLibraryListCache(result: FetchLibraryCoursesResult): void {
   // Never cache failures — sidebar prefetch can run before auth is ready and would
-  // otherwise hide courses for up to 45s even after a successful retry.
+  // otherwise hide courses even after a successful retry.
   if (result.error) return
   libraryListCache = result
   libraryListCachedAt = Date.now()
+  libraryListLastGood = result
 }
 
 function friendlyLibraryListError(status: number, raw: string | null): string {
@@ -191,7 +207,8 @@ export async function fetchHatchCoursesForLibraryWithMeta(
   opts?: { force?: boolean },
 ): Promise<FetchLibraryCoursesResult> {
   if (!opts?.force) {
-    const cached = peekLibraryCoursesListCache()
+    // Only skip network when TTL-fresh — stale lastGood is for UI paint, not as a fetch result.
+    const cached = peekLibraryCoursesListCache({ allowStale: false })
     if (cached) return cached
   }
 

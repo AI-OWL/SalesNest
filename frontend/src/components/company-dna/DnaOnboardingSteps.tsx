@@ -16,14 +16,11 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import {
   BookOpen,
   Building2,
-  CheckCircle2,
-  Circle,
   Database,
   FileText,
   Globe,
   Layers,
   Link2,
-  MinusCircle,
   Pencil,
   Plug,
   Save,
@@ -141,8 +138,8 @@ interface StepDef {
 const STEPS: StepDef[] = [
   {
     id: 'company_identity',
-    title: 'Company identity',
-    subtitle: 'Name, industry, stage, geography, and website.',
+    title: 'Company',
+    subtitle: 'Name, industry, and website',
     icon: Building2,
     accentColor: 'bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s3))]',
     blockKey: 'company_identity',
@@ -204,7 +201,7 @@ const STEPS: StepDef[] = [
   {
     id: 'what_you_sell',
     title: 'What you sell',
-    subtitle: 'Pitch, product, pricing model, deal size, and competitors.',
+    subtitle: 'Pitch, pricing, and competitors',
     icon: Package,
     accentColor: 'bg-[color:color-mix(in_oklab,#a855f7_14%,var(--s3))]',
     blockKey: 'what_you_sell_block',
@@ -260,7 +257,7 @@ const STEPS: StepDef[] = [
   {
     id: 'icp',
     title: 'Prospects',
-    subtitle: 'Who you sell to, what they care about, and the objections they raise.',
+    subtitle: 'Buyers, pains, and objections',
     icon: Globe,
     accentColor: 'bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s3))]',
     blockKey: 'icp_block',
@@ -313,8 +310,8 @@ const STEPS: StepDef[] = [
 
   {
     id: 'great_looks',
-    title: 'What "great" looks like',
-    subtitle: 'Top performer traits, key metrics, and win/loss stories.',
+    title: 'What great looks like',
+    subtitle: 'Top performers and win stories',
     icon: Trophy,
     accentColor: 'bg-[color:color-mix(in_oklab,#f59e0b_14%,var(--s3))]',
     blockKey: 'great_looks_block',
@@ -365,8 +362,8 @@ const STEPS: StepDef[] = [
 
   {
     id: 'culture',
-    title: 'Culture & voice',
-    subtitle: 'Communication style, core values, and team identity.',
+    title: 'Culture and voice',
+    subtitle: 'Values and how you sound',
     icon: BookOpen,
     accentColor: 'bg-[color:color-mix(in_oklab,#ec4899_12%,var(--s3))]',
     blockKey: 'culture_block',
@@ -1622,94 +1619,46 @@ function StepCard({
       id={`company-dna-step-${step.id}`}
       onClick={onClick}
       className={cn(
-        'group relative scroll-mt-24 flex h-full flex-col overflow-hidden rounded-xl border bg-[color:var(--s2)] text-left transition-all duration-200',
-        'hover:-translate-y-[2px] hover:shadow-[0_12px_28px_-12px_rgba(0,0,0,0.4)]',
-        status === 'empty'
-          ? 'border-dashed border-[color:var(--line2)] hover:border-[color:var(--blue)]'
-          : 'border-[color:var(--line2)] hover:border-[color:var(--line)]',
-      )}>
-      <div className="flex flex-1 flex-col p-5">
-        <div className="mb-4 flex items-start justify-between gap-3">
-          <div className={cn('flex size-10 shrink-0 items-center justify-center rounded-lg', step.accentColor)}>
-            <Icon className="size-5 text-[color:var(--t1)]" aria-hidden />
+        'group relative scroll-mt-24 flex h-full min-h-[156px] flex-col overflow-hidden rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s1)] text-left shadow-[0_1px_2px_rgba(15,23,42,0.06)] transition-all duration-200',
+        'hover:-translate-y-px hover:border-[color:rgba(16,24,40,0.16)] hover:shadow-[0_4px_14px_rgba(16,24,40,0.08)]',
+        status === 'empty' && 'border-dashed',
+      )}
+    >
+      <div className="flex flex-1 flex-col gap-3 p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className={cn('flex size-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset', step.accentColor)}>
+            <Icon className="size-[18px] text-[color:var(--t1)]" aria-hidden />
           </div>
-          <span className={cn(
-            'inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-1 text-sn-xs font-semibold uppercase tracking-wider',
-            status === 'complete' && 'bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s3))] text-[color:var(--blue)]',
-            status === 'partial'  && 'bg-amber-500/10 text-amber-400',
-            status === 'empty'    && 'bg-[color:var(--s3)] text-[color:color-mix(in_oklab,var(--t1)_58%,var(--t2))]',
-          )}>
-            {status === 'complete'
-              ? <><CheckCircle2 className="size-3" aria-hidden /> Complete</>
-              : status === 'partial'
-                ? <><MinusCircle className="size-3" aria-hidden /> Partial</>
-                : <><Circle className="size-3" aria-hidden /> Empty</>}
+          <span
+            className={cn(
+              'inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-sn-xs font-semibold',
+              status === 'complete' && 'bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s3))] text-[color:var(--blue)]',
+              status === 'partial' && 'bg-amber-500/10 text-amber-600',
+              status === 'empty' && 'bg-[color:var(--s3)] text-[color:var(--t3)]',
+            )}
+          >
+            {status === 'complete' ? 'Done' : status === 'partial' ? 'In progress' : 'To do'}
           </span>
         </div>
-        <div className="mb-4">
-          <h3 className="text-sn-base font-semibold tracking-tight text-[color:var(--t1)] transition-colors group-hover:text-[color:var(--blue)]">
+        <div>
+          <h3 className="text-sn-sm font-medium text-[color:var(--t1)] [hyphens:none]">
             {step.title}
           </h3>
-          <p className={cn('mt-1.5 text-sn-sm leading-snug line-clamp-2', DNA_CARD_MUTED)}>
+          <p className={cn('mt-1 text-sn-xs leading-snug [hyphens:none]', DNA_CARD_MUTED)}>
             {step.subtitle}
           </p>
         </div>
-        <div className="mb-5 flex-1">
-          {status !== 'empty' && (stats.length > 0 || badges.length > 0) ? (
-            <div className="flex flex-col gap-3">
-              {stats.length > 0 && (
-                <ul className="flex flex-col gap-1.5">
-                  {stats.slice(0, 2).map((stat, i) => (
-                    <li key={i} className={cn('flex items-start gap-2 text-sn-xs leading-snug', DNA_CARD_MUTED)}>
-                      <CheckCircle2 className={cn('mt-[2px] size-3.5 shrink-0', DNA_CARD_MUTED)} aria-hidden />
-                      <span className="line-clamp-1">{stat}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {badges.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {badges.map((badge, i) => (
-                    <span key={i} className={cn('inline-flex items-center rounded-md border border-[color:var(--line2)] bg-[color:var(--s1)] px-2 py-0.5 text-sn-xs font-medium leading-tight shadow-sm', DNA_CARD_MUTED)}>
-                      {badge}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="flex h-full items-start">
-              <p className={cn('text-sn-xs leading-snug italic', DNA_CARD_MUTED)}>
-                {status === 'empty' ? 'No data added yet.' : 'Details saved.'}
-              </p>
-            </div>
-          )}
-        </div>
-        <div className="mt-auto border-t border-[color:var(--line2)] pt-4">
-          {totalFields > 0 ? (
-            <div>
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <p className={cn('text-sn-xs font-medium uppercase tracking-wider', DNA_CARD_MUTED)}>Step {stepIndex}</p>
-                <p className={cn('text-sn-xs font-semibold tabular-nums', DNA_CARD_MUTED)}>{displayProgressPct}%</p>
-              </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[color:var(--s3)]">
-                <div
-                  className={cn(
-                    'h-full rounded-full transition-all duration-500 ease-out',
-                    status === 'complete' ? 'bg-[color:var(--blue)]' : status === 'partial' ? 'bg-amber-400' : 'bg-transparent',
-                  )}
-                  style={{ width: `${displayProgressPct}%` }}
-                />
-              </div>
-            </div>
-          ) : (
-            <div className="flex items-center justify-between">
-              <p className={cn('text-sn-xs font-medium uppercase tracking-wider', DNA_CARD_MUTED)}>Step {stepIndex}</p>
-              <p className={cn('text-sn-xs font-semibold', DNA_CARD_MUTED)}>
-                {status === 'complete' ? 'Setup complete' : 'Action required'}
-              </p>
-            </div>
-          )}
+        <div className="mt-auto flex items-end justify-between gap-2 pt-1">
+          <span className="text-[clamp(1.5rem,2.8vw,1.875rem)] font-semibold tabular-nums leading-none text-[color:var(--t1)]">
+            {displayProgressPct}%
+          </span>
+          <span className={cn('text-sn-xs', DNA_CARD_MUTED)}>
+            {status === 'empty'
+              ? 'Tap to add'
+              : stats[0]
+                ? stats[0]
+                : badges[0] ?? 'Saved'}
+          </span>
         </div>
       </div>
     </button>
@@ -1828,22 +1777,23 @@ export function DnaOnboardingSteps({
 
   return (
     <>
-      <section id="company-dna-profile-checklist">
-        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+      <section id="company-dna-profile-checklist" className="mt-2">
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">Onboarding profile</h2>
-            <p className={cn('mt-0.5 text-sn-sm leading-snug', DNA_CARD_MUTED)}>
-              {completedCount} of {STEPS.length} steps saved
+            <p className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
+              Your profile
+            </p>
+            <h2 className="mt-0.5 text-sn-base font-semibold tracking-tight text-[color:var(--t1)] [hyphens:none]">
+              Company profile
+            </h2>
+            <p className={cn('mt-1 text-sn-xs', DNA_CARD_MUTED)}>
+              {completedCount} of {STEPS.length} complete
               {strengthGaps ? (
                 <>
                   {' · '}
-                  <span className="font-semibold text-[color:var(--t1)]">{strengthGaps.overall}%</span> profile strength
-                  {strengthGaps.remaining > 0 ? (
-                    <span className={DNA_CARD_MUTED}> ({strengthGaps.remaining}% to reach 100%)</span>
-                  ) : null}
+                  <span className="font-semibold text-[color:var(--t1)]">{strengthGaps.overall}%</span> strength
                 </>
               ) : null}
-              {' · tap a card to review'}
             </p>
           </div>
         </div>

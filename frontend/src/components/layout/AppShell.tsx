@@ -118,6 +118,14 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
     });
   }, [isPlatformAdmin, user?.id, queryClient]);
 
+  // Critical path: warm workspace + library immediately for admins/owners after login.
+  useEffect(() => {
+    if (!user?.id || role == null || isPlatformAdmin) return;
+    if (role !== 'admin' && role !== 'owner') return;
+    prefetchWorkspaceNav(queryClient);
+    prefetchLibraryNav();
+  }, [user?.id, role, isPlatformAdmin, queryClient]);
+
   useEffect(() => {
     const uid = user?.id;
     if (!uid || navPrefetchRef.current || role == null || isPlatformAdmin) return;
@@ -135,15 +143,10 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
           /* home row handles errors */
         });
       }
-      if (role === 'admin' || role === 'owner') {
-        window.setTimeout(() => {
-          prefetchLibraryNav();
-          prefetchWorkspaceNav();
-        }, 4000);
-      }
     };
 
-    const idleMs = 8_000;
+    // Secondary caches only — after first paint, not competing with dashboard.
+    const idleMs = 2_500;
     const schedule =
       typeof window !== 'undefined' && 'requestIdleCallback' in window
         ? (fn: () => void) => {
@@ -176,7 +179,7 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
         /* strip/page handle missing DNA or suggestions */
       });
     };
-    const t = window.setTimeout(run, 6_000);
+    const t = window.setTimeout(run, 1_500);
     return () => window.clearTimeout(t);
   }, [user?.id, role, queryClient, isPlatformAdmin]);
 

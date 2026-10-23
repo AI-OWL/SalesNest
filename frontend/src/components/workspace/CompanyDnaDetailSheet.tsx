@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -13,6 +14,7 @@ import {
   type CompanyDnaReadinessStatus,
   type WorkspaceDnaPillarKey,
 } from '@/lib/companyDna/dnaGuidance';
+import { buildProfileStrengthGaps } from '@/lib/profileStrength/buildProfileStrengthGaps';
 import { cn } from '@/lib/utils';
 import type { CompanyDnaWire } from '@/types/companyDna';
 
@@ -144,12 +146,49 @@ export type CompanyDnaDetailSheetProps = {
   dna: CompanyDnaWire;
   companyName: string;
   readiness: CompanyDnaReadinessStatus;
+  /** When set, scroll to and highlight that area’s breakdown. */
+  focusPillar?: WorkspaceDnaPillarKey | null;
+  /** Opens guided Q&A so the user can add missing information for an area. */
+  onImproveArea?: (pillar: WorkspaceDnaPillarKey) => void;
 };
 
-export function CompanyDnaDetailSheet({ open, onOpenChange, dna, companyName, readiness }: CompanyDnaDetailSheetProps) {
+export function CompanyDnaDetailSheet({
+  open,
+  onOpenChange,
+  dna,
+  companyName,
+  readiness,
+  focusPillar = null,
+  onImproveArea,
+}: CompanyDnaDetailSheetProps) {
   const overall = readiness.overallPct;
   const areas = buildAreaReports(dna);
+  const gaps = buildProfileStrengthGaps(dna);
   const toGoal = Math.max(0, DNA_READY_OVERALL_PCT - overall);
+  const focusRef = useRef<HTMLLIElement | null>(null);
+  const focused = focusPillar ? areas.find((a) => a.key === focusPillar) : null;
+  const focusedGap = focusPillar ? gaps.gaps.find((g) => g.dimension === focusPillar) : null;
+  const potentialGain =
+    focusedGap?.potential_gain ??
+    (focused ? Math.round(((100 - focused.score) * focused.weight) / 100) : 0);
+  const missingItems =
+    focusedGap?.missing?.length ? focusedGap.missing : focused?.missing ?? [];
+
+  useEffect(() => {
+    if (!open || !focusPillar) return;
+    const id = window.setTimeout(() => {
+      focusRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 120);
+    return () => window.clearTimeout(id);
+  }, [open, focusPillar]);
+
+  const improveArea = (key: WorkspaceDnaPillarKey) => {
+    if (onImproveArea) {
+      onImproveArea(key);
+      return;
+    }
+    onOpenChange(false);
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -158,45 +197,89 @@ export function CompanyDnaDetailSheet({ open, onOpenChange, dna, companyName, re
           <div className="border-b border-[color:var(--line2)] px-6 pb-6 pt-6 pr-14">
             <DialogHeader className="space-y-1 text-left">
               <p className="text-sn-xs font-medium uppercase tracking-[0.08em] text-[color:var(--t3)]">
-                Company Information report
+                {focused ? `${focused.label} breakdown` : 'Company Information report'}
               </p>
               <DialogTitle className="text-sn-xl font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
-                {companyName}
+                {focused ? focused.label : companyName}
               </DialogTitle>
               <DialogDescription className="sr-only">
-                What your profile score means and how each area adds up to it.
+                {focused
+                  ? `What to add for ${focused.label} and how it updates your overall score.`
+                  : 'What your profile score means and how each area adds up to it.'}
               </DialogDescription>
             </DialogHeader>
 
             <div className="mt-6 flex items-end justify-between gap-4">
               <p className="flex items-baseline gap-1.5">
                 <span className="text-[44px] font-semibold leading-none tracking-[-0.04em] tabular-nums text-[color:var(--t1)]">
-                  {overall}
+                  {focused ? focused.score : overall}
                 </span>
-                <span className="text-sn-base text-[color:var(--t3)]">/ 100</span>
+                <span className="text-sn-base text-[color:var(--t3)]">
+                  {focused ? '/ 100 in this area' : '/ 100'}
+                </span>
               </p>
               <DnaStatusBadge readiness={readiness} />
             </div>
-            <ScoreBar value={overall} className="mt-4" />
+            <ScoreBar value={focused ? focused.score : overall} className="mt-4" />
+            {focused ? (
+              <p className="mt-3 text-sn-sm leading-relaxed text-[color:var(--t2)]">
+                Worth <span className="font-medium text-[color:var(--t1)]">{focused.weight}%</span> of
+                overall · currently adds{' '}
+                <span className="font-medium tabular-nums text-[color:var(--t1)]">{focused.points}</span>
+                {potentialGain > 0 ? (
+                  <>
+                    {' '}
+                    · finishing this area can add about{' '}
+                    <span className="font-medium tabular-nums text-[color:var(--t1)]">
+                      +{potentialGain}
+                    </span>{' '}
+                    to your {overall}% profile
+                  </>
+                ) : null}
+                .
+              </p>
+            ) : null}
           </div>
 
           <div className="flex flex-1 flex-col gap-8 px-6 py-6">
-            <section aria-labelledby="dna-score-meaning" className="space-y-3">
-              <h3 id="dna-score-meaning" className="text-sn-base font-semibold text-[color:var(--t1)]">
-                What does {overall} mean?
-              </h3>
-              <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
-                This is how complete your company profile is, out of 100. SalesNest uses this profile to write
-                your training, practice calls, and coaching.
-              </p>
-              <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">{scoreMeaning(readiness)}</p>
-              {!readiness.isProfileReady && toGoal > 0 ? (
-                <p className="text-sn-sm font-medium text-[color:var(--t1)]">
-                  {toGoal} points to go to reach {DNA_READY_OVERALL_PCT}.
+            {focused ? (
+              <section aria-labelledby="dna-focus-missing" className="space-y-3">
+                <div>
+                  <h3 id="dna-focus-missing" className="text-sn-base font-semibold text-[color:var(--t1)]">
+                    What to add
+                  </h3>
+                  <p className="mt-1 text-sn-sm leading-relaxed text-[color:var(--t2)]">
+                    {focused.measures} After you save, Company Information re-rates this area and
+                    updates the overall percentage using the weights below.
+                  </p>
+                </div>
+                {focused.have.length ? <ItemList title="Already in your profile" items={focused.have} /> : null}
+                {missingItems.length ? (
+                  <ItemList title="Still needed" items={missingItems} />
+                ) : (
+                  <p className="text-sn-sm text-[color:var(--t2)]">
+                    This area looks complete. Open the full report if you want to refine other sections.
+                  </p>
+                )}
+              </section>
+            ) : (
+              <section aria-labelledby="dna-score-meaning" className="space-y-3">
+                <h3 id="dna-score-meaning" className="text-sn-base font-semibold text-[color:var(--t1)]">
+                  What does {overall} mean?
+                </h3>
+                <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
+                  This is how complete your company profile is, out of 100. SalesNest uses this profile to write
+                  your training, practice calls, and coaching.
                 </p>
-              ) : null}
-              <ScoreScale overall={overall} />
-            </section>
+                <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">{scoreMeaning(readiness)}</p>
+                {!readiness.isProfileReady && toGoal > 0 ? (
+                  <p className="text-sn-sm font-medium text-[color:var(--t1)]">
+                    {toGoal} points to go to reach {DNA_READY_OVERALL_PCT}.
+                  </p>
+                ) : null}
+                <ScoreScale overall={overall} />
+              </section>
+            )}
 
             <section aria-labelledby="dna-score-math" className="space-y-3">
               <div>
@@ -219,7 +302,13 @@ export function CompanyDnaDetailSheet({ open, onOpenChange, dna, companyName, re
                   </thead>
                   <tbody className="divide-y divide-[color:var(--line)] tabular-nums">
                     {areas.map((a) => (
-                      <tr key={a.key}>
+                      <tr
+                        key={a.key}
+                        className={cn(
+                          focusPillar === a.key &&
+                            'bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s1))]',
+                        )}
+                      >
                         <td className="px-4 py-2.5 text-[color:var(--t1)]">{a.label}</td>
                         <td className="px-4 py-2.5 text-right text-[color:var(--t2)]">{a.score}</td>
                         <td className="px-4 py-2.5 text-right text-[color:var(--t3)]">{a.weight}%</td>
@@ -239,48 +328,83 @@ export function CompanyDnaDetailSheet({ open, onOpenChange, dna, companyName, re
 
             <section aria-labelledby="dna-areas" className="space-y-3">
               <h3 id="dna-areas" className="text-sn-base font-semibold text-[color:var(--t1)]">
-                Area by area
+                {focused ? 'All areas' : 'Area by area'}
               </h3>
               <ul className="space-y-3">
-                {areas.map((a) => (
-                  <li key={a.key} className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] px-5 py-5">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <p className="text-sn-md font-semibold text-[color:var(--t1)]">{a.label}</p>
-                      <p className="text-sn-sm tabular-nums text-[color:var(--t3)]">
-                        <span className="text-sn-lg font-semibold text-[color:var(--t1)]">{a.score}</span> / 100
-                      </p>
-                    </div>
-                    <ScoreBar value={a.score} thin className="mt-3" />
-                    <p className="mt-3 text-sn-base leading-relaxed text-[color:var(--t2)]">{a.measures}</p>
+                {areas.map((a) => {
+                  const isFocus = focusPillar === a.key;
+                  return (
+                    <li
+                      key={a.key}
+                      ref={isFocus ? focusRef : undefined}
+                      id={`dna-area-${a.key}`}
+                      className={cn(
+                        'scroll-mt-4 rounded-xl border bg-[color:var(--s2)] px-5 py-5',
+                        isFocus
+                          ? 'border-[color:var(--blue)]/50 ring-1 ring-[color:var(--blue)]/25'
+                          : 'border-[color:var(--line)]',
+                      )}
+                    >
+                      <div className="flex items-baseline justify-between gap-3">
+                        <p className="text-sn-md font-semibold text-[color:var(--t1)]">{a.label}</p>
+                        <p className="text-sn-sm tabular-nums text-[color:var(--t3)]">
+                          <span className="text-sn-lg font-semibold text-[color:var(--t1)]">{a.score}</span> / 100
+                        </p>
+                      </div>
+                      <ScoreBar value={a.score} thin className="mt-3" />
+                      <p className="mt-3 text-sn-base leading-relaxed text-[color:var(--t2)]">{a.measures}</p>
 
-                    {a.have.length ? <ItemList title="In your profile" items={a.have} /> : null}
-                    {a.missing.length ? <ItemList title="Still missing" items={a.missing} muted /> : null}
+                      {a.have.length ? <ItemList title="In your profile" items={a.have} /> : null}
+                      {a.missing.length ? <ItemList title="Still missing" items={a.missing} muted /> : null}
 
-                    {a.score < 100 ? (
-                      <Link
-                        href={companyDnaPillarHref(a.key)}
-                        onClick={() => onOpenChange(false)}
-                        className="mt-3 inline-flex items-center gap-1 text-sn-sm font-medium text-[color:var(--blue)] hover:underline"
-                      >
-                        Improve {a.label.toLowerCase()}
-                        <ArrowRight className="size-3.5" aria-hidden />
-                      </Link>
-                    ) : null}
-                  </li>
-                ))}
+                      {a.score < 100 ? (
+                        onImproveArea ? (
+                          <button
+                            type="button"
+                            onClick={() => improveArea(a.key)}
+                            className="mt-3 inline-flex items-center gap-1 text-sn-sm font-medium text-[color:var(--blue)] hover:underline"
+                          >
+                            Add {a.label.toLowerCase()} details
+                            <ArrowRight className="size-3.5" aria-hidden />
+                          </button>
+                        ) : (
+                          <Link
+                            href={companyDnaPillarHref(a.key)}
+                            onClick={() => onOpenChange(false)}
+                            className="mt-3 inline-flex items-center gap-1 text-sn-sm font-medium text-[color:var(--blue)] hover:underline"
+                          >
+                            Improve {a.label.toLowerCase()}
+                            <ArrowRight className="size-3.5" aria-hidden />
+                          </Link>
+                        )
+                      ) : null}
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           </div>
 
           <div className="sticky bottom-0 border-t border-[color:var(--line2)] bg-[color:var(--s1)] px-6 py-4">
-            <Link
-              href="/companydna"
-              onClick={() => onOpenChange(false)}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[color:var(--blue)] px-4 py-3 text-sn-sm font-semibold text-white transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/45"
-            >
-              Open full company profile
-              <ArrowRight className="size-4" aria-hidden />
-            </Link>
+            {focused && focused.score < 100 && onImproveArea ? (
+              <button
+                type="button"
+                onClick={() => improveArea(focused.key)}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[color:var(--blue)] px-4 py-3 text-sn-sm font-semibold text-white transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/45"
+              >
+                Add {focused.label.toLowerCase()} information
+                <ArrowRight className="size-4" aria-hidden />
+              </button>
+            ) : (
+              <Link
+                href="/companydna"
+                onClick={() => onOpenChange(false)}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[color:var(--blue)] px-4 py-3 text-sn-sm font-semibold text-white transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/45"
+              >
+                Open full company profile
+                <ArrowRight className="size-4" aria-hidden />
+              </Link>
+            )}
           </div>
         </div>
       </DialogContent>

@@ -8,6 +8,7 @@ import { useGamificationStore } from '@/store/gamificationStore';
 import { displayNameFromAuth } from '@/lib/utils/display';
 import { cn } from '@/lib/utils';
 import { RepHomeCourseMapRow } from '@/features/home/RepHomeCourseMapRow';
+import { RepHomePracticeScoreCard } from '@/features/home/RepHomePracticeScoreCard';
 import { REP_HOME_PAGE_COLUMN } from '@/features/home/repHomePageChrome';
 import { useRepHomeEnrollmentsSync } from '@/features/home/useRepHomeEnrollmentsSync';
 
@@ -645,6 +646,7 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
   const body = (
     <>
       {header}
+      <RepHomePracticeScoreCard className="mb-3" />
       <RepHomeCourseMapRow />
     </>
   );

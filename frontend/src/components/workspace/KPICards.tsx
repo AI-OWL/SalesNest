@@ -1,12 +1,11 @@
 'use client';
 
-import type { LucideIcon } from 'lucide-react';
-import { Activity, GraduationCap, PieChart, Users } from 'lucide-react';
+import { GraduationCap, Target, Users, Zap } from 'lucide-react';
 import { useAuthRole } from '@/lib/auth/useAuthRole';
 import { audienceFromRole, wording } from '@/lib/wording';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
-import { WorkspaceKpiStatisticCard, type WorkspaceKpiStatisticTone } from '@/components/ui/statistics-card-1';
 import type { MetricBreakdownRow, MetricExplain } from '@/components/ui/metric-detail-panel';
+import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
 import type { EnhancedDashboardData, HatchRepProgressRow } from '@/features/hatch-admin/api';
 import type { CommandCenterResponse, TeamAnalyticsLite, WorkspaceKpiSnapshot } from '@/features/hatch-admin/types/commandCenterTypes';
 import {
@@ -35,8 +34,6 @@ type CardDef = {
   deltaKey: keyof KPIData['deltas'];
   unit: '%' | '';
   rangeScoped: boolean;
-  icon: LucideIcon;
-  iconShell: string;
 };
 
 /**
@@ -47,10 +44,10 @@ type CardDef = {
  * "training attempts", so we use "Practice sessions" as the closest umbrella.
  */
 const CARDS: CardDef[] = [
-  { valueKey: 'enrolled', deltaKey: 'enrolled', unit: '', rangeScoped: false, icon: Users, iconShell: WORKSPACE_KPI_ICON_SHELL.sky },
-  { valueKey: 'avg_completion', deltaKey: 'completion', unit: '%', rangeScoped: false, icon: PieChart, iconShell: WORKSPACE_KPI_ICON_SHELL.violet },
-  { valueKey: 'sessions', deltaKey: 'sessions', unit: '', rangeScoped: true, icon: Activity, iconShell: WORKSPACE_KPI_ICON_SHELL.orange },
-  { valueKey: 'graduated', deltaKey: 'graduated', unit: '', rangeScoped: false, icon: GraduationCap, iconShell: WORKSPACE_KPI_ICON_SHELL.yellow },
+  { valueKey: 'enrolled', deltaKey: 'enrolled', unit: '', rangeScoped: false },
+  { valueKey: 'avg_completion', deltaKey: 'completion', unit: '%', rangeScoped: false },
+  { valueKey: 'sessions', deltaKey: 'sessions', unit: '', rangeScoped: true },
+  { valueKey: 'graduated', deltaKey: 'graduated', unit: '', rangeScoped: false },
 ];
 
 function cardLabel(valueKey: ValueKey, audience: ReturnType<typeof audienceFromRole>): string {
@@ -156,20 +153,31 @@ function buildLegacyKpi(
   };
 }
 
-function formatValue(value: number, unit: CardDef['unit']): string {
-  return unit === '%' ? `${value}%` : value.toLocaleString();
+function deltaTone(delta: number | null): 'up' | 'down' | 'neutral' {
+  if (delta == null || !Number.isFinite(delta) || delta === 0) return 'neutral';
+  return delta > 0 ? 'up' : 'down';
 }
 
-function deltaParts(delta: number | null, unit: CardDef['unit']): { label?: string; tone: WorkspaceKpiStatisticTone } {
-  if (delta == null || !Number.isFinite(delta)) return { tone: 'neutral' };
+function deltaDisplay(delta: number | null): string | undefined {
+  if (delta == null || !Number.isFinite(delta)) return undefined;
+  if (delta === 0) return '0%';
   const rounded = Math.round(delta * 10) / 10;
-  if (rounded === 0) return { label: 'No change', tone: 'neutral' };
-  const abs = Math.abs(rounded).toLocaleString();
-  return {
-    label: `${rounded > 0 ? '+' : '−'}${abs}${unit === '%' ? ' pts' : ''}`,
-    tone: rounded > 0 ? 'up' : 'down',
-  };
+  return `${rounded > 0 ? '+' : ''}${rounded}%`;
 }
+
+const KPI_ICONS = {
+  enrolled: Users,
+  avg_completion: Target,
+  sessions: Zap,
+  graduated: GraduationCap,
+} as const;
+
+const KPI_SHELLS = {
+  enrolled: WORKSPACE_KPI_ICON_SHELL.sky,
+  avg_completion: WORKSPACE_KPI_ICON_SHELL.emerald,
+  sessions: WORKSPACE_KPI_ICON_SHELL.blue,
+  graduated: WORKSPACE_KPI_ICON_SHELL.amber,
+} as const;
 
 function repName(row: HatchRepProgressRow): string {
   return (row.full_name || '').trim() || (row.email || '').split('@')[0] || 'Rep';
@@ -271,32 +279,35 @@ export function KPICards({ dateRange, dashboard, cc, teamAnalytics, enrolledProg
   const rangeScoped = Boolean(teamAnalytics?.workspace_kpis);
   const periodLabel = analyticsRangePeriodLabel(dateRange);
   const reps = enrolledProgressReps ?? [];
-  const completionTrend = (teamAnalytics?.completion_over_time ?? []).map((p) => p.completion_pct);
 
   return (
     <section aria-label="Key metrics" className="shrink-0">
       <p className="mb-2.5 text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
         Key metrics · {analyticsRangeMetricsCaption(dateRange)}
       </p>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
-        {CARDS.map((card) => {
+      <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-4">
+        {CARDS.map((card, i) => {
           const value = kpi[card.valueKey];
-          const { label, tone } = deltaParts(kpi.deltas[card.deltaKey], card.unit);
+          const delta = kpi.deltas[card.deltaKey];
+          const tone = deltaTone(delta);
           const base = cardLabel(card.valueKey, audience);
           const title = rangeScoped && card.rangeScoped ? `${base} · ${periodLabel}` : base;
+          const display =
+            card.unit === '%'
+              ? `${Math.round(value)}%`
+              : Math.round(value).toLocaleString();
           return (
             <WorkspaceKpiStatisticCard
               key={card.valueKey}
               loading={loading}
               title={title}
-              valueDisplay={formatValue(value, card.unit)}
-              deltaDisplay={label}
+              valueDisplay={display}
+              deltaDisplay={deltaDisplay(delta)}
               tone={tone}
-              priorDisplay={label && label !== 'No change' ? 'vs previous period' : undefined}
-              priorMuted
-              trend={card.valueKey === 'avg_completion' ? completionTrend : undefined}
-              headerIcon={card.icon}
-              headerIconShellClassName={card.iconShell}
+              priorDisplay="vs previous period"
+              headerIcon={KPI_ICONS[card.valueKey]}
+              headerIconShellClassName={KPI_SHELLS[card.valueKey]}
+              motionDelayMs={i * 40}
               explain={buildExplain({ valueKey: card.valueKey, kpi, reps, dashboard, periodLabel })}
             />
           );

@@ -146,18 +146,14 @@
 
 .sn-sidebar__section-label {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.07em;
   color: var(--t2);
   padding: 0 10px;
-  margin: 14px 0 4px;
+  margin: 20px 0 4px;
   white-space: nowrap;
   overflow: hidden;
-}
-
-.sn-sidebar__section-label:first-of-type {
-  margin-top: 10px;
 }
 
 .sn-sidebar__section-toggle {

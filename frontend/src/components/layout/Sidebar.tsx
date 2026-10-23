@@ -73,15 +73,88 @@ import { SidebarProfileMenu } from '@/components/layout/SidebarProfileMenu';
 import { SalesNestLogo } from '@/components/layout/SalesNestLogo';
 const LS_COLLAPSED = 'sb-collapsed';
 const LS_LEGACY_EXPANDED = 'sn-sidebar';
-const LS_OWNER_NAV_GROUPS = 'sb-owner-nav-groups';
+const LS_NAV_GROUPS = 'sb-nav-groups';
+/** @deprecated read once for migration from owner-only storage */
+const LS_OWNER_NAV_GROUPS_LEGACY = 'sb-owner-nav-groups';
 
-type OwnerNavGroupId = 'executive' | 'analysis' | 'operations';
+type NavGroupId =
+  | 'executive'
+  | 'analysis'
+  | 'operations'
+  | 'admin-build'
+  | 'admin-practice'
+  | 'admin-team'
+  | 'admin-account';
 
-const OWNER_NAV_GROUP_DEFAULTS: Record<OwnerNavGroupId, boolean> = {
+const NAV_GROUP_DEFAULTS: Record<NavGroupId, boolean> = {
   executive: true,
   analysis: true,
   operations: true,
+  'admin-build': true,
+  'admin-practice': true,
+  'admin-team': true,
+  'admin-account': true,
 };
+
+function readStoredNavGroups(): Record<NavGroupId, boolean> {
+  if (typeof window === 'undefined') return { ...NAV_GROUP_DEFAULTS };
+  try {
+    const raw =
+      localStorage.getItem(LS_NAV_GROUPS) ?? localStorage.getItem(LS_OWNER_NAV_GROUPS_LEGACY);
+    if (!raw) return { ...NAV_GROUP_DEFAULTS };
+    const parsed = JSON.parse(raw) as Partial<Record<NavGroupId, boolean>>;
+    return {
+      executive: parsed.executive ?? NAV_GROUP_DEFAULTS.executive,
+      analysis: parsed.analysis ?? NAV_GROUP_DEFAULTS.analysis,
+      operations: parsed.operations ?? NAV_GROUP_DEFAULTS.operations,
+      'admin-build': parsed['admin-build'] ?? NAV_GROUP_DEFAULTS['admin-build'],
+      'admin-practice': parsed['admin-practice'] ?? NAV_GROUP_DEFAULTS['admin-practice'],
+      'admin-team': parsed['admin-team'] ?? NAV_GROUP_DEFAULTS['admin-team'],
+      'admin-account': parsed['admin-account'] ?? NAV_GROUP_DEFAULTS['admin-account'],
+    };
+  } catch {
+    return { ...NAV_GROUP_DEFAULTS };
+  }
+}
+
+function pathnameMatchesGroup(pathname: string, groupId: NavGroupId): boolean {
+  const starts = (base: string) => pathname === base || pathname.startsWith(`${base}/`);
+  switch (groupId) {
+    case 'executive':
+      return (
+        pathname === '/owner' ||
+        pathname === '/owner/' ||
+        starts('/owner/locations') ||
+        starts('/owner/briefing') ||
+        starts('/owner/training-dna')
+      );
+    case 'analysis':
+      return (
+        starts('/owner/people') ||
+        starts('/owner/benchmarking') ||
+        starts('/owner/leaderboards') ||
+        starts('/owner/coaching') ||
+        starts('/owner/cost-analysis')
+      );
+    case 'operations':
+      return (
+        starts('/owner/managers') ||
+        starts('/library') ||
+        starts('/companydna') ||
+        starts('/billing')
+      );
+    case 'admin-build':
+      return starts('/companydna') || (starts('/library') && !starts('/library/create'));
+    case 'admin-practice':
+      return starts('/training') || starts('/open-house');
+    case 'admin-team':
+      return starts('/team') || starts('/analytics') || starts('/flock');
+    case 'admin-account':
+      return starts('/settings/integrations') || starts('/billing');
+    default:
+      return false;
+  }
+}
 
 function IconWorkspaceGrid({ className }: { className?: string }) {
   return (
@@ -152,12 +225,27 @@ function NavIconRenderer({ kind, className }: { kind: NavIcon; className?: strin
 function SidebarNavSection({
   label,
   collapsed,
+  id,
 }: {
   label: string;
   collapsed: boolean;
+  id?: string;
 }) {
-  if (collapsed) return <div className="mx-auto my-1.5 h-px w-8 bg-[color:var(--line2)]" />;
-  return <p className="sn-sidebar__section-label">{label}</p>;
+  if (collapsed) {
+    return (
+      <div className="mx-auto my-2 flex w-full flex-col items-center" role="presentation">
+        <span id={id} className="sr-only">
+          {label}
+        </span>
+        <div className="h-px w-8 bg-[color:var(--line2)]" aria-hidden />
+      </div>
+    );
+  }
+  return (
+    <p id={id} className="sn-sidebar__section-label">
+      {label}
+    </p>
+  );
 }
 
 function SidebarNavGroupHeader({
@@ -273,82 +361,32 @@ export function Sidebar() {
     }
   }, [collapsed]);
 
-  const [ownerNavGroups, setOwnerNavGroups] = useState<Record<OwnerNavGroupId, boolean>>(() => {
-    if (typeof window === 'undefined') return { ...OWNER_NAV_GROUP_DEFAULTS };
-    try {
-      const raw = localStorage.getItem(LS_OWNER_NAV_GROUPS);
-      if (!raw) return { ...OWNER_NAV_GROUP_DEFAULTS };
-      const parsed = JSON.parse(raw) as Partial<Record<OwnerNavGroupId, boolean>>;
-      return {
-        executive: parsed.executive ?? OWNER_NAV_GROUP_DEFAULTS.executive,
-        analysis: parsed.analysis ?? OWNER_NAV_GROUP_DEFAULTS.analysis,
-        operations: parsed.operations ?? OWNER_NAV_GROUP_DEFAULTS.operations,
-      };
-    } catch {
-      return { ...OWNER_NAV_GROUP_DEFAULTS };
-    }
-  });
+  const [navGroups, setNavGroups] = useState<Record<NavGroupId, boolean>>(readStoredNavGroups);
 
   useEffect(() => {
     try {
-      localStorage.setItem(LS_OWNER_NAV_GROUPS, JSON.stringify(ownerNavGroups));
+      localStorage.setItem(LS_NAV_GROUPS, JSON.stringify(navGroups));
     } catch {
       /* ignore */
     }
-  }, [ownerNavGroups]);
+  }, [navGroups]);
 
-  const toggleOwnerNavGroup = useCallback((id: OwnerNavGroupId) => {
-    setOwnerNavGroups((prev) => ({ ...prev, [id]: !prev[id] }));
+  const toggleNavGroup = useCallback((id: NavGroupId) => {
+    setNavGroups((prev) => ({ ...prev, [id]: !prev[id] }));
   }, []);
 
   /** Keep the active route's group open so deep links don't land in a hidden section. */
   useEffect(() => {
     if (!pathname) return;
-    const executiveActive =
-      pathname === '/owner' ||
-      pathname === '/owner/' ||
-      pathname === '/owner/locations' ||
-      pathname.startsWith('/owner/locations/') ||
-      pathname === '/owner/briefing' ||
-      pathname.startsWith('/owner/briefing/') ||
-      pathname === '/owner/training-dna' ||
-      pathname.startsWith('/owner/training-dna/');
-    const analysisActive =
-      pathname === '/owner/people' ||
-      pathname.startsWith('/owner/people/') ||
-      pathname === '/owner/benchmarking' ||
-      pathname.startsWith('/owner/benchmarking/') ||
-      pathname === '/owner/leaderboards' ||
-      pathname.startsWith('/owner/leaderboards/') ||
-      pathname === '/owner/coaching' ||
-      pathname.startsWith('/owner/coaching/') ||
-      pathname === '/owner/cost-analysis' ||
-      pathname.startsWith('/owner/cost-analysis/');
-    const operationsActive =
-      pathname === '/owner/managers' ||
-      pathname.startsWith('/owner/managers/') ||
-      pathname === '/library' ||
-      pathname.startsWith('/library/') ||
-      pathname === '/companydna' ||
-      pathname.startsWith('/companydna/') ||
-      pathname === '/billing' ||
-      pathname.startsWith('/billing/');
-    if (!executiveActive && !analysisActive && !operationsActive) return;
-    setOwnerNavGroups((prev) => {
+    setNavGroups((prev) => {
       const next = { ...prev };
       let changed = false;
-      if (executiveActive && !next.executive) {
-        next.executive = true;
-        changed = true;
-      }
-      if (analysisActive && !next.analysis) {
-        next.analysis = true;
-        changed = true;
-      }
-      if (operationsActive && !next.operations) {
-        next.operations = true;
-        changed = true;
-      }
+      (Object.keys(NAV_GROUP_DEFAULTS) as NavGroupId[]).forEach((id) => {
+        if (pathnameMatchesGroup(pathname, id) && !next[id]) {
+          next[id] = true;
+          changed = true;
+        }
+      });
       return changed ? next : prev;
     });
   }, [pathname]);
@@ -612,7 +650,7 @@ export function Sidebar() {
     | { kind: 'section'; label: string }
     | {
         kind: 'group';
-        id: OwnerNavGroupId;
+        id: NavGroupId;
         label: string;
         items: NavLinkItem[];
       };
@@ -692,30 +730,63 @@ export function Sidebar() {
     }
 
     // ── Admin nav ─────────────────────────────────────────────────────────
+    // Grouping rationale (labels/hrefs/icons unchanged aside from Overview rename):
+    // - Build = set up what reps learn from (Company Information generates courses in Library).
+    // - Practice = before, during, after a call: Training Hub + Practice desk, then Practice history.
+    // - Team = people and how they are doing.
+    // - Account = rarely used, high stakes.
     const items: NavItem[] = [];
     if (canCreateModules) {
       items.push({ label: 'New Course', href: '/library/create', icon: Plus, variant: 'cta' as const });
     }
     items.push(
-      { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
-      { label: 'Team', href: '/team', icon: Users },
-      { label: 'Flock', href: '/flock', icon: MessageSquare },
-      { label: 'Practice desk', href: '/open-house', icon: DoorOpen },
-      { label: 'Company Information', href: '/companydna', icon: Dna },
+      { label: 'Overview', href: workspaceHref, icon: 'workspaceGrid' as const },
       {
-        label: 'Library',
-        href: '/library',
-        icon: 'modulesLines' as const,
-        badge: libraryCourseCount > 0 ? libraryCourseCount : undefined,
+        kind: 'group',
+        id: 'admin-build',
+        label: 'Build',
+        items: [
+          { label: 'Company Information', href: '/companydna', icon: Dna },
+          {
+            label: 'Library',
+            href: '/library',
+            icon: 'modulesLines' as const,
+            badge: libraryCourseCount > 0 ? libraryCourseCount : undefined,
+          },
+        ],
       },
-      { label: 'Training Hub', href: '/training', icon: Phone },
-      { label: 'Analytics', href: '/analytics', icon: BarChart3 },
-      { label: 'Integrations', href: '/settings/integrations', icon: Plug },
-      { label: 'Practice history', href: '/training/history', icon: History },
-      { label: 'Billing', href: '/billing', icon: CreditCard },
+      {
+        kind: 'group',
+        id: 'admin-practice',
+        label: 'Practice',
+        items: [
+          { label: 'Training Hub', href: '/training', icon: Phone },
+          { label: 'Practice desk', href: '/open-house', icon: DoorOpen },
+          { label: 'Practice history', href: '/training/history', icon: History },
+        ],
+      },
+      {
+        kind: 'group',
+        id: 'admin-team',
+        label: 'Team',
+        items: [
+          { label: 'Team', href: '/team', icon: Users },
+          { label: 'Analytics', href: '/analytics', icon: BarChart3 },
+          { label: 'Flock', href: '/flock', icon: MessageSquare },
+        ],
+      },
+      {
+        kind: 'group',
+        id: 'admin-account',
+        label: 'Account',
+        items: [
+          { label: 'Integrations', href: '/settings/integrations', icon: Plug },
+          { label: 'Billing', href: '/billing', icon: CreditCard },
+        ],
+      },
     );
     return items;
-  }, [workspaceHref, workspaceLabel, role, libraryCourseCount, canCreateModules, briefingUnreadCount]);
+  }, [workspaceHref, role, libraryCourseCount, canCreateModules, briefingUnreadCount]);
 
   const desktopWidth = effectiveCollapsed ? 72 : 240;
 
@@ -867,39 +938,40 @@ export function Sidebar() {
               }
 
               if (item.kind === 'group') {
-                const open = effectiveCollapsed || ownerNavGroups[item.id];
+                const open = effectiveCollapsed || Boolean(navGroups[item.id]);
+                const links = open
+                  ? item.items.map((linkItem) => (
+                      <SidebarNavLink
+                        key={linkItem.href}
+                        href={linkItem.href}
+                        label={linkItem.label}
+                        icon={linkItem.icon}
+                        active={isActiveHref(linkItem.href)}
+                        collapsed={effectiveCollapsed}
+                        onNavigate={isMobile ? closeMobileMenu : undefined}
+                        badge={
+                          'badge' in linkItem && typeof linkItem.badge === 'number'
+                            ? linkItem.badge
+                            : undefined
+                        }
+                        badgeVariant={
+                          'badgeVariant' in linkItem ? linkItem.badgeVariant : undefined
+                        }
+                        variant={'variant' in linkItem ? linkItem.variant : undefined}
+                        onPrefetch={() => navPrefetchForHref(linkItem.href)}
+                        tourId={tourIdForNavItem(linkItem.href, linkItem.label)}
+                      />
+                    ))
+                  : null;
                 return (
                   <Fragment key={`group-${item.id}`}>
                     <SidebarNavGroupHeader
                       label={item.label}
                       open={open}
                       collapsed={effectiveCollapsed}
-                      onToggle={() => toggleOwnerNavGroup(item.id)}
+                      onToggle={() => toggleNavGroup(item.id)}
                     />
-                    {open
-                      ? item.items.map((linkItem) => (
-                          <SidebarNavLink
-                            key={linkItem.href}
-                            href={linkItem.href}
-                            label={linkItem.label}
-                            icon={linkItem.icon}
-                            active={isActiveHref(linkItem.href)}
-                            collapsed={effectiveCollapsed}
-                            onNavigate={isMobile ? closeMobileMenu : undefined}
-                            badge={
-                              'badge' in linkItem && typeof linkItem.badge === 'number'
-                                ? linkItem.badge
-                                : undefined
-                            }
-                            badgeVariant={
-                              'badgeVariant' in linkItem ? linkItem.badgeVariant : undefined
-                            }
-                            variant={'variant' in linkItem ? linkItem.variant : undefined}
-                            onPrefetch={() => navPrefetchForHref(linkItem.href)}
-                            tourId={tourIdForNavItem(linkItem.href, linkItem.label)}
-                          />
-                        ))
-                      : null}
+                    {links}
                   </Fragment>
                 );
               }

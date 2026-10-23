@@ -51,20 +51,25 @@ export function VoiceLiveAnalyticsSection({
   const [gapFocus, setGapFocus] = useState<VoiceHubGap | null>(null);
 
   const orgSummary = useMemo(
-    () => (data.summary ? mapVoiceSummaryFromApi(data.summary) : null),
-    [data.summary],
+    () =>
+      data.summary
+        ? mapVoiceSummaryFromApi(data.summary as unknown as Record<string, unknown>)
+        : buildVoiceScope(data, 'all').summary,
+    [data],
   );
   const reps = useMemo(() => buildRepRows(data), [data]);
   const performance = useMemo(() => buildRepPerformance(data), [data]);
   const gaps = useMemo(() => buildHubGaps(data, performance), [data, performance]);
   const scoped = useMemo(() => buildVoiceScope(data, 'all'), [data]);
+  /** Prefer server org summary for headline KPIs — keeps counts accurate end-to-end. */
+  const teamSummary = orgSummary ?? scoped.summary;
   const coachingCommand = useMemo(() => buildVoiceCoachingCommand(data), [data]);
 
   const coachingCount = useMemo(() => {
     const fromQueue = coachingCommand.priorityQueue.length;
     const fromGaps = gaps.filter((g) => g.severity === 'critical').reduce((n, g) => n + g.count, 0);
-    return Math.max(fromQueue, fromGaps, scoped.summary.needsCoachingReps);
-  }, [coachingCommand.priorityQueue.length, gaps, scoped.summary.needsCoachingReps]);
+    return Math.max(fromQueue, fromGaps, teamSummary.needsCoachingReps);
+  }, [coachingCommand.priorityQueue.length, gaps, teamSummary.needsCoachingReps]);
 
   const detailPayload = detailRep ? findRepPayload(data, detailRep.userId) : null;
 
@@ -84,21 +89,19 @@ export function VoiceLiveAnalyticsSection({
     });
   };
 
-  if (!orgSummary) return null;
-
   if (data.practice_sessions === 0 && reps.length === 0) {
     return (
       <ViewMotion>
         <VoiceAnalyticsHeader
-          summary={orgSummary}
+          summary={teamSummary}
           dateRange={dateRange}
           view={view}
           onViewChange={setView}
           coachingCount={0}
         />
         <EmptyPanel
-          title="No voice training yet"
-          hint="Have reps run voice or text practice in the training hub — scores, funnels, and coaching queues will populate automatically."
+          title="No voice practice yet"
+          hint="When reps run Training Hub voice or text practice, whole-team session counts, scores, and coaching queues show up here."
         />
       </ViewMotion>
     );
@@ -107,7 +110,7 @@ export function VoiceLiveAnalyticsSection({
   return (
     <ViewMotion>
       <VoiceAnalyticsHeader
-        summary={scoped.summary}
+        summary={teamSummary}
         dateRange={dateRange}
         view={view}
         onViewChange={(v) => {
@@ -123,50 +126,12 @@ export function VoiceLiveAnalyticsSection({
               }
             : null
         }
+        practicingRepCount={performance.length}
+        scoredRepCount={performance.filter((r) => r.avgScore != null).length}
       />
 
       {view === 'overview' ? (
         <div className={cn('space-y-4', ADMIN_DENSE_GAP)}>
-          <div className={ADMIN_TWO_COL_GRID}>
-            <VoiceTrainingHubInsightsPanel
-              gaps={gaps}
-              onGapClick={onGapClick}
-              onOpenCoaching={() => setView('coaching')}
-            />
-            <div className="min-h-[280px] [&_>div]:h-full">
-              <VoiceSessionFunnelChart
-                steps={scoped.funnel}
-                abandoned={scoped.summary.abandonedSessions}
-                inProgress={scoped.summary.inProgressSessions}
-                dropped={scoped.summary.droppedSessions}
-                droppedRatePct={scoped.summary.droppedRatePct}
-              />
-            </div>
-          </div>
-
-          <div className="min-h-[280px] [&_>div]:h-full">
-            <VoicePracticeTrendChart series={scoped.volume} />
-          </div>
-
-          <ChartCard title="Leaderboard" subtitle="Highest average score in this range.">
-            <Leaderboard
-              rows={[...performance]
-                .filter((row) => row.avgScore != null)
-                .sort((a, b) => (b.avgScore ?? 0) - (a.avgScore ?? 0))
-                .slice(0, 6)
-                .map((row) => ({
-                  id: row.userId,
-                  name: row.name,
-                  pct: Math.round(row.avgScore ?? 0),
-                  valueLabel: row.avgScore == null ? '—' : String(Math.round(row.avgScore)),
-                  meta: row.statusLabel,
-                }))}
-              onSelect={openRep}
-              emptyTitle="No scored reps yet"
-              emptyHint="Scores appear after practice conversations are graded."
-            />
-          </ChartCard>
-
           <div id="voice-rep-performance">
             <VoicePerformanceBoard
               rows={performance}
@@ -176,6 +141,49 @@ export function VoiceLiveAnalyticsSection({
               onClearFocus={() => setGapFocus(null)}
             />
           </div>
+
+          <div className={ADMIN_TWO_COL_GRID}>
+            <VoiceTrainingHubInsightsPanel
+              gaps={gaps}
+              onGapClick={onGapClick}
+              onOpenCoaching={() => setView('coaching')}
+            />
+            <div className="min-h-[280px] [&_>div]:h-full">
+              <VoiceSessionFunnelChart
+                steps={scoped.funnel}
+                abandoned={teamSummary.abandonedSessions}
+                inProgress={teamSummary.inProgressSessions}
+                dropped={teamSummary.droppedSessions}
+                droppedRatePct={teamSummary.droppedRatePct}
+              />
+            </div>
+          </div>
+
+          <div className="min-h-[280px] [&_>div]:h-full">
+            <VoicePracticeTrendChart series={scoped.volume} />
+          </div>
+
+          <ChartCard
+            title="Top scored reps"
+            subtitle={`${performance.filter((r) => r.avgScore != null).length} scored · full team table above.`}
+          >
+            <Leaderboard
+              rows={[...performance]
+                .filter((row) => row.avgScore != null)
+                .sort((a, b) => (b.avgScore ?? 0) - (a.avgScore ?? 0))
+                .slice(0, 8)
+                .map((row) => ({
+                  id: row.userId,
+                  name: row.name,
+                  pct: Math.round(row.avgScore ?? 0),
+                  valueLabel: row.avgScore == null ? '—' : String(Math.round(row.avgScore)),
+                  meta: `${row.sessionCount} sessions · ${row.statusLabel}`,
+                }))}
+              onSelect={openRep}
+              emptyTitle="No scored reps yet"
+              emptyHint="Scores appear after practice conversations are graded."
+            />
+          </ChartCard>
         </div>
       ) : null}
 

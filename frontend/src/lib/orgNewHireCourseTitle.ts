@@ -82,6 +82,22 @@ export function orgDisplayNameFromProfile(
   return null;
 }
 
+/**
+ * Display casing for company names: first letter of each whitespace-separated
+ * word is uppercase (e.g. `salesnest` → `Salesnest`, `sales nest` → `Sales Nest`).
+ */
+export function titleCaseCompanyName(name: string): string {
+  const trimmed = name.trim();
+  if (!trimmed) return trimmed;
+  return trimmed
+    .split(/\s+/)
+    .map((word) => {
+      if (!word) return word;
+      return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+    })
+    .join(' ');
+}
+
 export function resolveOrgDisplayName(input: {
   organizationName?: string | null;
   profile?: { onboarding_data?: unknown; full_name?: string | null } | null;
@@ -99,5 +115,5 @@ export function resolveOrgDisplayName(input: {
     ? [dna, profileName, org]
     : [profileName, org, dna];
 
-  return pickBestOrgDisplayName(ordered) || fallback;
+  return titleCaseCompanyName(pickBestOrgDisplayName(ordered) || fallback);
 }

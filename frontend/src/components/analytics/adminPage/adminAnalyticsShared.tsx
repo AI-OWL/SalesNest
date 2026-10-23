@@ -23,6 +23,7 @@ import {
   type AnalyticsTone,
 } from '@/components/analytics/analyticsUi';
 import { AnalyticsKpiDrawer, type AnalyticsKpiPart } from '@/components/analytics/adminPage/AnalyticsKpiDrawer';
+import { AnalyticsInlineEmpty } from '@/components/analytics/analyticsUi';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
 import { KpiGrid, kpiColumnsFor } from '@/components/analytics/ui/KpiGrid';
@@ -60,10 +61,10 @@ export const ADMIN_MICRO_LABEL =
   'text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]';
 export const ADMIN_MUTED = 'text-[color:var(--t2)]';
 export const ADMIN_BODY =
-  'text-sn-sm leading-relaxed text-[color:color-mix(in_oklab,var(--t1)_84%,var(--t2))]';
+  'text-sn-sm leading-relaxed text-[color:color-mix(in_oklab,var(--t1)_84%,var(--t2))] [hyphens:none]';
 export const ADMIN_CHART_TICK = 'var(--t2)';
 export const ADMIN_SECTION_TITLE =
-  'text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)]';
+  'text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)] [hyphens:none]';
 
 /**
  * Admin analytics table — Origin / 21st.dev data-grid language:
@@ -678,13 +679,11 @@ export function AdminDetailTable({
         )}
       >
       {filteredRows.length === 0 ? (
-        <div className="flex min-h-[7.5rem] flex-1 flex-col items-center justify-center gap-1 px-5 py-10 text-center">
-          <p className="text-sm font-medium tracking-[-0.01em] text-[color:var(--t1)]">
-            No results.
-          </p>
-          <p className="max-w-[40ch] text-sm leading-relaxed text-muted-foreground">
-            {rows.length === 0 ? empty : 'No results.'}
-          </p>
+        <div className="flex min-h-[7.5rem] flex-1 flex-col items-center justify-center px-5 py-10">
+          <AnalyticsInlineEmpty
+            title={rows.length === 0 ? empty : 'No matches'}
+            hint={rows.length === 0 ? undefined : 'Try another filter.'}
+          />
         </div>
       ) : (
         <div

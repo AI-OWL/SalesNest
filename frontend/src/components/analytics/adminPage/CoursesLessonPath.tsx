@@ -23,7 +23,7 @@ export function CoursesLessonPath({ steps, courseTitle, onSelectLesson }: Props)
     return (
       <AnalyticsCard>
         <CardHeading title="Lesson path" subtitle={courseTitle} />
-        <EmptyPanel title="No lessons yet" hint="Lessons appear once a course is published." minHeight={0} />
+        <EmptyPanel title="No lessons yet" hint="Publish a course first." minHeight={0} />
       </AnalyticsCard>
     );
   }
@@ -33,7 +33,7 @@ export function CoursesLessonPath({ steps, courseTitle, onSelectLesson }: Props)
       <div className="border-b border-[color:var(--line2)] px-5 py-4 sm:px-6">
         <CardHeading
           title="Lesson path"
-          subtitle={`${courseTitle}. Share of reps who start and pass each lesson, in order.`}
+          subtitle={courseTitle}
         />
       </div>
       <ol className="divide-y divide-[color:var(--line2)]">

@@ -75,7 +75,7 @@ export function CoursesLessonsCharts({ lessons, courseTitle, onSelectLesson }: P
     return (
       <EmptyPanel
         title="No lesson charts yet"
-        hint="Pick a published course with lessons to see funnel, health, and friction."
+        hint="Pick a course with lessons."
       />
     );
   }
@@ -106,7 +106,6 @@ export function CoursesLessonsCharts({ lessons, courseTitle, onSelectLesson }: P
           {attempts.length > 0 ? (
             <AdminChartCard
               title="Tries before pass"
-              subtitle="High attempts = lesson may be too hard or unclear."
               height="md"
             >
               <AdminHBarChart
@@ -132,7 +131,6 @@ export function CoursesLessonsCharts({ lessons, courseTitle, onSelectLesson }: P
           {timeSpent.length > 0 ? (
             <AdminChartCard
               title="Time in lesson"
-              subtitle="Amber = longer than usual for your org."
               legend={[
                 { label: 'Typical', color: 'var(--blue)' },
                 { label: 'Longer than usual', color: 'var(--a)' },

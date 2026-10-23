@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import {
   A_FOCUS,
+  AnalyticsInlineEmpty,
   ToneChip,
 } from '@/components/analytics/analyticsUi';
 import {
@@ -111,7 +112,7 @@ export function VoiceCoachingLoadPanel({ command, onRepClick }: Props) {
           { label: 'Score', align: 'right' },
           { label: 'Last scored', align: 'right' },
         ]}
-        empty={filter !== 'all' ? 'No reps in this filter.' : 'No one flagged for coaching.'}
+        empty={filter !== 'all' ? 'No matches' : 'No one flagged yet'}
         rows={queue.map((row) => ({
           key: row.userId,
           onClick: () => onRepClick?.(row.userId),
@@ -173,7 +174,10 @@ export function VoiceCoachingEffectivenessPanel({ rows, onRepClick }: Effectiven
       <div className={cn(VOICE_COACHING_PANEL_SHELL, 'h-full')}>
         {rows.length === 0 ? (
           <div className="flex flex-1 items-center justify-center px-4 py-5">
-            <p className="text-sn-sm text-[color:var(--t2)]">Need two or more scored sessions per rep.</p>
+            <AnalyticsInlineEmpty
+              title="Not enough history yet"
+              hint="Need two scored sessions per rep."
+            />
           </div>
         ) : (
           <AdminDetailTable
@@ -191,7 +195,7 @@ export function VoiceCoachingEffectivenessPanel({ rows, onRepClick }: Effectiven
               { label: 'Delta', align: 'right' },
               { label: 'Days since', align: 'right' },
             ]}
-            empty="Not enough scored history yet."
+            empty="Not enough history yet"
             rows={rows.map((row) => ({
               key: `${row.userId}-${row.detail}`,
               onClick: () => onRepClick?.(row.userId),

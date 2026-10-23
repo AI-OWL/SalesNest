@@ -41,10 +41,9 @@ export function VoiceTrainingHubInsightsPanel({ gaps, onGapClick, onOpenCoaching
         icon={AlertTriangle}
         iconShell={WORKSPACE_KPI_ICON_SHELL.emerald}
         title="Training hub health"
-        subtitle="Looks healthy for this period."
       >
-        <p className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)]/30 px-4 py-5 text-sn-sm text-[color:var(--t2)]">
-          No critical gaps. Use the roster below for individual follow-up.
+        <p className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)]/30 px-4 py-5 text-center text-sn-sm text-[color:var(--t2)]">
+          No critical gaps
         </p>
       </AdminSurfacePanel>
     );
@@ -59,7 +58,6 @@ export function VoiceTrainingHubInsightsPanel({ gaps, onGapClick, onOpenCoaching
         critical > 0 ? WORKSPACE_KPI_ICON_SHELL.orange : WORKSPACE_KPI_ICON_SHELL.violet
       }
       title="Gaps to address"
-      subtitle="Tap to filter roster"
       action={
         onOpenCoaching ? (
           <button

@@ -12,14 +12,14 @@ import {
 } from '@/components/layout/enterprisePageChrome';
 import { AnalyticsDateRangeControl } from '@/components/analytics/AnalyticsDateRangeControl';
 import { SELECT_TRIGGER_COMPACT } from '@/components/analytics/adminPage/adminAnalyticsShared';
-import { AnalyticsReportReading, mapReportConversations, readingForSection } from '@/components/analytics/adminPage/AnalyticsReportReading';
+import { AnalyticsReportReading, mapReportConversations } from '@/components/analytics/adminPage/AnalyticsReportReading';
 import { AnalyticsSuite } from '@/features/analytics/suite/AnalyticsSuite';
 import { TeamAnalyticsSection } from '@/components/analytics/adminPage/TeamAnalyticsSection';
 import { CoursesAnalyticsSection } from '@/components/analytics/adminPage/CoursesAnalyticsSection';
 import { VoiceLiveAnalyticsSection } from '@/components/analytics/adminPage/VoiceLiveAnalyticsSection';
 import { CrmIntegrationsAnalyticsSection } from '@/components/analytics/adminPage/CrmIntegrationsAnalyticsSection';
 import { OnboardingDnaAnalyticsSection } from '@/components/analytics/adminPage/OnboardingDnaAnalyticsSection';
-import { A_FOCUS } from '@/components/analytics/analyticsUi';
+import { A_FOCUS, ANALYTICS_PAGE_ROOT_CLASS } from '@/components/analytics/analyticsUi';
 import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
 import {
   Select,
@@ -30,7 +30,6 @@ import {
 } from '@/components/ui/select';
 import {
   fetchAdminCohorts,
-  fetchAdminSectionInsights,
   fetchAnalyticsOverview,
   fetchAnalyticsSearchableMembers,
   fetchCoursesSection,
@@ -45,7 +44,6 @@ import {
 import { analyticsRangeMetricsCaption, analyticsRangeQueryKey, DEFAULT_ANALYTICS_DATE_RANGE, type AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
 import {
   mapManagerBriefFromApi,
-  mapSectionInsightFromApi,
 } from '@/lib/analytics/mapAdminAnalyticsApi';
 import { wording } from '@/lib/wording/wording';
 import { cn } from '@/lib/utils';
@@ -236,20 +234,6 @@ export default function AdminAnalyticsPage() {
     enabled: section === 'team',
   });
 
-  const sectionInsightQuery = useQuery({
-    queryKey: ['admin-analytics-section-insights', section, rangeKey, selectedTeamId],
-    queryFn: async () => {
-      const res = await fetchAdminSectionInsights(section, dateRange, {
-        teamId: selectedTeamId,
-      });
-      if (res.error || !res.data) throw new Error(res.error ?? 'Failed to load section insights');
-      return mapSectionInsightFromApi(res.data);
-    },
-    staleTime: 60_000,
-    placeholderData: keepPreviousData,
-    enabled: section === 'team',
-  });
-
   const repsAll = useMemo(() => {
     const base = progressQuery.data?.reps ?? overviewQuery.data?.reps ?? [];
     const names = new Map(
@@ -284,29 +268,6 @@ export default function AdminAnalyticsPage() {
   }, [heatmap, selectedTeamId, teamFiltered]);
 
   const sectionMeta = ADMIN_ANALYTICS_SECTIONS.find((s) => s.id === section);
-
-  const sectionInsight = useMemo(() => {
-    if (section === 'voice' && voiceQuery.data?.section_insight) {
-      return mapSectionInsightFromApi(voiceQuery.data.section_insight);
-    }
-    if (section === 'crm' && crmQuery.data?.section_insight) {
-      return mapSectionInsightFromApi(crmQuery.data.section_insight);
-    }
-    if (section === 'onboarding' && gapsQuery.data?.section_insight) {
-      return mapSectionInsightFromApi(gapsQuery.data.section_insight);
-    }
-    if (section === 'courses' && coursesSectionQuery.data?.section_insight) {
-      return mapSectionInsightFromApi(coursesSectionQuery.data.section_insight);
-    }
-    return sectionInsightQuery.data ?? null;
-  }, [
-    section,
-    voiceQuery.data,
-    crmQuery.data,
-    gapsQuery.data,
-    coursesSectionQuery.data,
-    sectionInsightQuery.data,
-  ]);
 
   const sectionLoading =
     (section === 'team' &&
@@ -386,22 +347,18 @@ export default function AdminAnalyticsPage() {
     }
   }, [conversationId, conversations]);
 
-  const combinedReading = useMemo(
-    () =>
-      readingForSection({
-        section,
-        dateRange,
-        insight: sectionInsight,
-        voice: voiceQuery.data ?? null,
-      }),
-    [section, dateRange, sectionInsight, voiceQuery.data],
-  );
   const showDateRange = true;
   const showTeamFilter = section === 'team';
 
   return (
     <AnalyticsMotionProvider sequence={sequence} quickActive={quickActive}>
-    <div className={cn('w-full min-w-0 overflow-x-clip bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
+    <div
+      className={cn(
+        'w-full min-w-0 overflow-x-clip bg-[color:var(--bg)]',
+        ENTERPRISE_PAGE_TYPOGRAPHY,
+        ANALYTICS_PAGE_ROOT_CLASS,
+      )}
+    >
       <div className={ENTERPRISE_MAIN_SCROLL_CLASS}>
         <header className="flex flex-col gap-5">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
@@ -422,11 +379,6 @@ export default function AdminAnalyticsPage() {
                           ? 'Onboarding and DNA'
                           : (sectionMeta?.label ?? 'Analytics')}
               </h1>
-              {section === 'courses' ? (
-                <p className="mt-1.5 max-w-[52ch] text-sn-sm leading-relaxed text-[color:var(--t2)]">
-                  Enrollment, lesson pass rates, and per rep progress for the selected course.
-                </p>
-              ) : null}
             </Reveal>
 
             <Reveal delay={TIMELINE.headerControls} className="flex w-full shrink-0 flex-col items-stretch gap-2.5 sm:w-auto sm:flex-row sm:items-center">
@@ -507,11 +459,9 @@ export default function AdminAnalyticsPage() {
                     <>
                       <Reveal delay={TIMELINE.infoRow}>
                         <AnalyticsReportReading
-                          combined={combinedReading}
                           conversations={conversations}
                           selectedId={selectedConversation?.id ?? null}
                           onSelect={setConversationId}
-                          periodLabel={analyticsRangeMetricsCaption(dateRange)}
                         />
                       </Reveal>
                       <TeamAnalyticsSection

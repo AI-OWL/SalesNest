@@ -412,10 +412,11 @@ function CourseCharts({ modules }: { modules: ModuleScoreItem[] }) {
           </div>
         ) : (
           <RepAnalyticsEmptyState
-            message={
+            message="No module scores yet"
+            hint={
               completedWithoutScores
-                ? `${completedWithoutScores} completed module${completedWithoutScores === 1 ? '' : 's'} ha${completedWithoutScores === 1 ? 's' : 've'} no scored assessment. Module performance appears after a quiz, activity, or voice score is saved.`
-                : 'Complete an assessment to unlock module performance.'
+                ? 'Finish a quiz or voice check.'
+                : 'Complete an assessment first.'
             }
           />
         )}
@@ -442,11 +443,8 @@ function CourseCharts({ modules }: { modules: ModuleScoreItem[] }) {
           </div>
         ) : (
           <RepAnalyticsEmptyState
-            message={
-              completedWithoutScores
-                ? `${completedWithoutScores} module${completedWithoutScores === 1 ? ' is' : 's are'} complete, but no assessment scores were saved for ${completedWithoutScores === 1 ? 'it' : 'them'}.`
-                : 'No assessment scores yet.'
-            }
+            message="No assessment scores yet"
+            hint={completedWithoutScores ? 'Scores save after a quiz or voice check.' : undefined}
           />
         )}
       </div>

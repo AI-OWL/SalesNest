@@ -176,7 +176,7 @@ export function ConsistencyHeatmapCard({
           </div>
         </div>
       ) : (
-        <RepAnalyticsEmptyState message="No practice days yet." />
+        <RepAnalyticsEmptyState message="No practice days yet" />
       )}
     </div>
   );
@@ -280,7 +280,7 @@ export function ModuleBreakdownCard({
           </Link>
         </div>
       ) : (
-        <RepAnalyticsEmptyState message="No course scores yet." />
+        <RepAnalyticsEmptyState message="No course scores yet" />
       )}
       <AnalyticsNumberBreakdown open={panel != null} onClose={() => setOpenModule(null)} panel={panel} />
     </div>

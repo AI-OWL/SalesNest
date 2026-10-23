@@ -98,7 +98,7 @@ export function VoiceLiveAnalyticsSection({
           onViewChange={setView}
           coachingCount={0}
         />
-        <EmptyPanel title="No voice practice yet" hint="Data appears after reps use the Training Hub." />
+        <EmptyPanel title="No voice practice yet" hint="Shows up after reps train." />
       </ViewMotion>
     );
   }

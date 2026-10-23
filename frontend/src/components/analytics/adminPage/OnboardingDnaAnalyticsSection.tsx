@@ -109,17 +109,11 @@ function freshnessLabel(freshness: DnaFreshnessPayload | null): string | null {
 
 function FixNextSection({ quality }: { quality: DnaQualityPayload }) {
   return (
-    <AdminBlock
-      title="Fix next"
-      subtitle="Highest impact gaps to raise training readiness."
-    >
+    <AdminBlock title="Fix next">
       <div className={cn(SURFACE, 'px-4 py-1 sm:px-5')}>
         {quality.fix_next.length === 0 ? (
           <div className="py-4">
             <p className="text-sn-sm font-semibold text-[color:var(--t1)]">DNA looks solid</p>
-            <p className={cn('mt-1 max-w-[48ch]', A_META)}>
-              Keep refreshing from CRM sync and field feedback so quality stays current.
-            </p>
           </div>
         ) : (
           <ol className="divide-y divide-[color:var(--line2)]/60">
@@ -148,10 +142,7 @@ function FixNextSection({ quality }: { quality: DnaQualityPayload }) {
 
 function DnaQualitySection({ quality }: { quality: DnaQualityPayload }) {
   return (
-    <AdminBlock
-      title="DNA quality by area"
-      subtitle="Completeness (fields filled) and quality (content depth)."
-    >
+    <AdminBlock title="DNA quality by area">
       <AdminDetailTable
         density="tight"
         columns={[
@@ -160,7 +151,7 @@ function DnaQualitySection({ quality }: { quality: DnaQualityPayload }) {
           { label: 'Quality', align: 'left', className: 'min w-[6.5rem] w-[22%]' },
           { label: '', align: 'left', className: 'whitespace nowrap w-[16%]' },
         ]}
-        empty="No DNA areas scored yet."
+        empty="No DNA scores yet"
         rows={quality.areas.map((area) => ({
           key: area.key,
           cells: [
@@ -202,10 +193,7 @@ function DnaQualitySection({ quality }: { quality: DnaQualityPayload }) {
 
 function DnaPerformanceSection({ performance }: { performance: DnaPerformancePayload }) {
   return (
-    <AdminBlock
-      title="DNA vs rep performance"
-      subtitle="Where DNA is strong but scores lag — or reps outpace what DNA captures."
-    >
+    <AdminBlock title="DNA vs rep performance">
       {performance.mismatches.length > 0 ? (
         <ul className="mb-4 space-y-1.5">
           {performance.mismatches.slice(0, 3).map((m) => (
@@ -228,7 +216,7 @@ function DnaPerformanceSection({ performance }: { performance: DnaPerformancePay
           { label: 'Sessions', align: 'right' },
           { label: 'Status', align: 'left' },
         ]}
-        empty="No performance rows."
+        empty="No performance yet"
         rows={performance.areas.map((a) => ({
           key: a.key,
           cells: [
@@ -310,7 +298,6 @@ function SetupChecklistSection({
   return (
     <AdminBlock
       title="Setup checklist"
-      subtitle="Gates before reps can train on live DNA."
       className="h-full min-h-0"
       action={
         first ? (
@@ -396,7 +383,7 @@ export function OnboardingDnaAnalyticsSection({ sectionData }: Props) {
       <ViewMotion>
         <EmptyPanel
           title="Company Information not started"
-          hint="Build Company Information to see quality, coverage, and setup readiness for training."
+          hint="Start Company Information to see DNA here."
         />
       </ViewMotion>
     );
@@ -416,7 +403,7 @@ export function OnboardingDnaAnalyticsSection({ sectionData }: Props) {
       ) : (
         <EmptyPanel
           title="DNA quality unavailable"
-          hint="Quality scoring needs a Company Information record."
+          hint="Add Company Information first."
           minHeight={0}
           className="py-4"
         />
@@ -440,13 +427,12 @@ export function OnboardingDnaAnalyticsSection({ sectionData }: Props) {
             ) : (
               <AdminBlock
                 title="Coverage"
-                subtitle="Appears once DNA maps into courses or Training Hub scenarios."
                 className="h-full"
               >
                 <div className={cn(SURFACE, 'flex flex-1 flex-col justify-center px-4 py-5 sm:px-5')}>
                   <EmptyPanel
                     title="No coverage signal yet"
-                    hint="Publish a course or create scenarios from DNA to populate this view."
+                    hint="Publish a course or add scenarios."
                     minHeight={0}
                   />
                 </div>

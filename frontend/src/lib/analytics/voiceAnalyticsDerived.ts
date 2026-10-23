@@ -678,7 +678,7 @@ export function buildHubGaps(
   push(
     'needs_coaching',
     'Below coaching threshold',
-    'Avg score under 60 — schedule 1:1s and assign spoken drills.',
+    'Avg score under 60. Schedule 1:1s and assign spoken drills.',
     'critical',
     perf.filter((r) => r.status === 'needs_coaching').map((r) => r.userId),
   );
@@ -694,7 +694,7 @@ export function buildHubGaps(
   push(
     'stale',
     'Idle in Training Hub',
-    'No practice in 5+ days — re-engage before skills decay.',
+    'No practice in 5+ days. Engage again before skills decay.',
     'watch',
     perf.filter((r) => (r.idleDays ?? 0) >= 5).map((r) => r.userId),
   );
@@ -702,15 +702,15 @@ export function buildHubGaps(
   push(
     'abandon',
     'High abandon / drop',
-    '≥30% of sessions abandoned or dropped — shorten scenarios or coach finish habits.',
+    '≥30% of sessions abandoned or dropped. Shorten scenarios or coach finish habits.',
     'watch',
     perf.filter((r) => (r.abandonPct ?? 0) >= 30 && r.sessionCount >= 2).map((r) => r.userId),
   );
 
   push(
     'text_heavy',
-    'Text-heavy practice',
-    'Under 30% voice share — delivery skills (tonality, pacing) stay under-trained.',
+    'Text heavy practice',
+    'Under 30% voice share. Delivery skills (tonality, pacing) stay under trained.',
     'watch',
     perf
       .filter((r) => (r.voiceSharePct ?? 100) < 30 && r.sessionCount >= 3)
@@ -720,7 +720,7 @@ export function buildHubGaps(
   push(
     'weak_skill',
     'Weak skill dimension',
-    'At least one graded skill under 60 — use the skill matrix to target drills.',
+    'At least one graded skill under 60. Use the skill matrix to target drills.',
     'watch',
     perf.filter((r) => r.status === 'weak_skill' || (r.weakestScore != null && r.weakestScore < 60)).map((r) => r.userId),
   );
@@ -728,7 +728,7 @@ export function buildHubGaps(
   push(
     'unscored',
     'Practice without scores',
-    'Sessions started but nothing graded — coaching queue stays empty.',
+    'Sessions started but nothing graded. Coaching queue stays empty.',
     'info',
     perf.filter((r) => r.sessionCount > 0 && r.avgScore == null).map((r) => r.userId),
   );
@@ -739,7 +739,7 @@ export function buildHubGaps(
   push(
     'not_started',
     'Assignments not started',
-    'Assigned Training Hub scenarios with zero sessions — nudge or reassign.',
+    'Assigned Training Hub scenarios with zero sessions. Nudge or reassign.',
     'watch',
     notStartedIds,
   );

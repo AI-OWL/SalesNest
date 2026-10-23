@@ -135,7 +135,7 @@ export function VoiceRepCoachingQueuePanel({ perRep, onRepClick }: Props) {
     return (
       <EmptyPanel
         title="No rep activity"
-        hint="When reps practice in the Training Hub, the coaching queue will populate here."
+        hint="Shows up after reps practice."
       />
     );
   }
@@ -205,11 +205,7 @@ export function VoiceRepCoachingQueuePanel({ perRep, onRepClick }: Props) {
           'Recommended drill',
           { label: '', className: 'w-[88px]' },
         ]}
-        empty={
-          query.trim() || priorityFilter !== 'all'
-            ? 'No reps match this filter.'
-            : 'No reps flagged for coaching in this window.'
-        }
+        empty={query.trim() || priorityFilter !== 'all' ? 'No matches' : 'No one flagged yet'}
         rows={filtered.map((row, index) => {
           const priority = priorityMeta(row.severity);
           const drillLabel = row.alreadyAssigned && row.assignedScenarioTitle

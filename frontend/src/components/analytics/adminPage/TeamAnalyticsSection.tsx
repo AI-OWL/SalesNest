@@ -221,7 +221,7 @@ function readinessKpiCaption(
   }
   const hint = tile.hint.trim();
   const period = hint.match(/^Last (\d+) days$/);
-  if (period) return `${period[1]}-day avg`;
+  if (period) return `${period[1]} day avg`;
   return hint;
 }
 
@@ -913,10 +913,7 @@ export function TeamAnalyticsSection({
       {/* Certification blockers — owner-critical lagging modules */}
       {(brief.lackingCourses?.length ?? 0) > 0 ? (
         <Reveal delay={MOTION.delayTables}>
-        <AdminBlock
-          title="Certification blockers"
-          subtitle="Modules with the most reps stuck — fix content or coach these first"
-        >
+        <AdminBlock title="Certification blockers">
           <AdminDetailTable
             density="compact"
             columns={[
@@ -968,14 +965,11 @@ export function TeamAnalyticsSection({
           icon={Target}
           iconShell={WORKSPACE_KPI_ICON_SHELL.blue}
           title="Skill mix"
-          subtitle={
-            brief.skillLeak?.sentence ??
-            'Training Hub call scores plus Hatch module averages.'
-          }
+          subtitle={brief.skillLeak?.sentence ?? undefined}
           className={cn('h-full min-h-[360px]', analyticsAccentPanel('amber'))}
         >
           {skillBars.length === 0 ? (
-            <EmptyState title="No skill mix yet" hint="Training Hub calls and Hatch modules fill this chart." />
+            <EmptyState title="No skill mix yet" hint="Practice and lessons fill this chart." />
           ) : (
             <>
               <div className="h-[260px] w-full">
@@ -984,7 +978,7 @@ export function TeamAnalyticsSection({
                     name: b.name,
                     full: `${b.name} · ${b.tone}`,
                     score: b.score,
-                    extraLines: ['Click for full details'],
+                    extraLines: [],
                   }))}
                   xDomain={[0, 100]}
                   yWidth={88}
@@ -1016,7 +1010,6 @@ export function TeamAnalyticsSection({
                   </Bar>
                 </AdminHBarChart>
               </div>
-              <p className={cn('mt-3', A_META)}>Click a bar for the full breakdown.</p>
               <SkillMixDetailDialog bar={focusedSkill} onClose={() => setSkillFocus(null)} />
             </>
           )}
@@ -1026,15 +1019,14 @@ export function TeamAnalyticsSection({
           icon={TrendingUp}
           iconShell={WORKSPACE_KPI_ICON_SHELL.blue}
           title="Ramp completion"
-          subtitle="Solid line is completion so far. Dashed line is if this pace holds."
           className={cn('h-full min-h-[320px]', analyticsAccentPanel('sky'))}
         >
           {trend.length === 0 ? (
-            <EmptyState title="No ramp yet" hint="Completion shows after reps start modules." />
+            <EmptyState title="No ramp yet" hint="Shows up after reps start modules." />
           ) : trend.length < CHART_SPARSE_MIN_POINTS ? (
             <SparseChartSummary
-              title="Not enough days for a trend chart yet"
-              hint={`Full chart at ${CHART_SPARSE_MIN_POINTS}+ days.`}
+              title="Not enough days for a chart"
+              hint={`Need ${CHART_SPARSE_MIN_POINTS}+ days of data.`}
               rows={[
                 {
                   label: 'Latest completion',
@@ -1130,11 +1122,10 @@ export function TeamAnalyticsSection({
           icon={BarChart3}
           iconShell={WORKSPACE_KPI_ICON_SHELL.blue}
           title="Score distribution"
-          subtitle="How team call scores cluster"
           className={cn('h-full min-h-[320px]', analyticsAccentPanel('violet'))}
         >
           {scoreDistChart.every((b) => b.count === 0) || scoreDistChart.length === 0 ? (
-            <EmptyState title="No scores yet" hint="Scored practice fills this distribution." />
+            <EmptyState title="No scores yet" hint="Scores appear after practice." />
           ) : (
             <div className="h-[220px] w-full">
               <AdminHBarChart data={scoreDistChart} yWidth={64} tooltipValueLabel="Reps" xAllowDecimals={false}>
@@ -1169,11 +1160,10 @@ export function TeamAnalyticsSection({
           icon={Clock}
           iconShell={WORKSPACE_KPI_ICON_SHELL.neutral}
           title="Ramp time"
-          subtitle="Days enroll → certify"
           className={cn('h-full min-h-[320px]', analyticsAccentPanel('emerald'))}
         >
           {rampDistChart.every((b) => b.count === 0) ? (
-            <EmptyState title="No graduates yet" hint="Buckets fill after reps certify." />
+            <EmptyState title="No graduates yet" hint="Shows up after reps certify." />
           ) : (
             <div className="h-[220px] w-full">
               <AdminHBarChart data={rampDistChart} yWidth={52} tooltipValueLabel="Reps">
@@ -1201,21 +1191,19 @@ export function TeamAnalyticsSection({
           <Reveal delay={TIMELINE.chartsRow2Start}>
           <ChartCard
             title="Call score"
-            subtitle="Daily average for this range. A previous-period line appears when the report includes a prior window."
           >
             <TrendChart
               cardDelaySeconds={TIMELINE.chartsRow2Start}
               points={kpiMeta.live_score.series}
               currentLabel="This period"
               emptyTitle="No scored days yet"
-              emptyHint="Call scores show up after reps finish practice in this range."
+              emptyHint="Scores appear after practice."
             />
           </ChartCard>
           </Reveal>
           <Reveal delay={staggerDelay(TIMELINE.chartsRow2Start, 1, TIMELINE.chartsRow2Stagger)}>
           <ChartCard
             title="Certification funnel"
-            subtitle="Assigned, started, completed, then certified."
           >
             <FunnelBars
               cardDelaySeconds={staggerDelay(TIMELINE.chartsRow2Start, 1, TIMELINE.chartsRow2Stagger)}
@@ -1230,7 +1218,7 @@ export function TeamAnalyticsSection({
                 ];
               })()}
               emptyTitle="No one assigned yet"
-              emptyHint="The funnel fills once reps are enrolled."
+              emptyHint="Shows up after enrollment."
             />
           </ChartCard>
           </Reveal>
@@ -1240,7 +1228,6 @@ export function TeamAnalyticsSection({
       <Reveal delay={TIMELINE.rosterCard}>
       <AdminBlock
         title="Roster"
-        subtitle="Attention first · progress, pending drills, stuck modules"
       >
         <AdminDetailTable
           density="compact"
@@ -1304,7 +1291,7 @@ export function TeamAnalyticsSection({
             'Stuck on',
             { label: 'Active', align: 'right' },
           ]}
-          empty="No reps match that filter."
+          empty="No matches"
           rows={roster.map((r, index) => {
             const needs = attentionIds.has(r.user_id);
             const trendRow = trendByUser.get(r.user_id);

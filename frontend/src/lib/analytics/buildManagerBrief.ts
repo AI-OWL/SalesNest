@@ -663,10 +663,10 @@ function rampDays(r: HatchRepProgressRow): number | null {
 
 function rampDistributionFromReps(reps: HatchRepProgressRow[]): RampBucket[] {
   const buckets: { label: string; lo: number; hi: number | null; count: number }[] = [
-    { label: '0-7d', lo: 0, hi: 7, count: 0 },
-    { label: '8-14d', lo: 8, hi: 14, count: 0 },
-    { label: '15-30d', lo: 15, hi: 30, count: 0 },
-    { label: '31-45d', lo: 31, hi: 45, count: 0 },
+    { label: '0 to 7d', lo: 0, hi: 7, count: 0 },
+    { label: '8 to 14d', lo: 8, hi: 14, count: 0 },
+    { label: '15 to 30d', lo: 15, hi: 30, count: 0 },
+    { label: '31 to 45d', lo: 31, hi: 45, count: 0 },
     { label: '46d+', lo: 46, hi: null, count: 0 },
   ];
   for (const r of reps) {

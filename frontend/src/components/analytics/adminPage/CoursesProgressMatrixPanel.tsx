@@ -52,14 +52,14 @@ export function CoursesProgressMatrixPanel({
       title="Rep × lesson matrix"
       subtitle={
         truncated
-          ? `${courseTitle} · showing first ${MAX_MODULES} lessons × ${MAX_REPS} reps (sorted A–Z).`
-          : `${courseTitle} · pass / in-progress / fail at a glance.`
+          ? `${courseTitle} · first ${MAX_MODULES} lessons × ${MAX_REPS} reps`
+          : courseTitle
       }
     >
       {modules.length === 0 || reps.length === 0 ? (
         <EmptyPanel
           title="No progress matrix yet"
-          hint="Enroll reps and start lessons — cells fill as status and scores arrive."
+          hint="Enroll reps and start lessons."
           minHeight={0}
         />
       ) : (
@@ -77,7 +77,7 @@ export function CoursesProgressMatrixPanel({
                       className="min-w-[4.75rem] max-w-[7rem] px-1.5 py-2 align-bottom text-center font-medium text-[color:var(--t2)]"
                     >
                       <span
-                        className="mx-auto block text-[10px] font-medium leading-[1.2] [overflow-wrap:anywhere] [hyphens:auto]"
+                        className="mx-auto block text-[10px] font-medium leading-[1.2] [overflow-wrap:anywhere] [hyphens:none]"
                         title={r.name}
                       >
                         {r.name}

@@ -121,7 +121,7 @@ export function ManagerPerformanceView({ reps, heatmap, completion, onOpenRep }:
           {trend.length === 0 ? (
             <EmptyPanel
               title="No trend in this date range"
-              hint="Widen the date range or wait for the first completions to land."
+              hint="Try a wider date range."
               icon={LineChartIcon}
               minHeight={0}
             />
@@ -173,7 +173,7 @@ export function ManagerPerformanceView({ reps, heatmap, completion, onOpenRep }:
             {skillBars.length === 0 ? (
               <EmptyPanel
                 title="Run mocks to populate skills"
-                hint="Skill scores come from scored quizzes and voice practice."
+                hint="Scores appear after practice."
                 minHeight={0}
               />
             ) : (
@@ -216,7 +216,7 @@ export function ManagerPerformanceView({ reps, heatmap, completion, onOpenRep }:
             {qualityRows.length === 0 ? (
               <EmptyPanel
                 title="No scored reps in this range"
-                hint="Scores appear once reps finish a graded quiz or voice call."
+                hint="Scores appear after practice."
                 minHeight={0}
               />
             ) : (

@@ -107,7 +107,7 @@ const AREA_COPY: Record<string, { about: string; checklist: string[] }> = {
     checklist: [
       'Define the primary buyer role',
       'Add at least 2 specific pain points',
-      'Avoid vague mid-market blurbs — be concrete',
+      'Avoid vague mid market blurbs. Be concrete',
     ],
   },
   competitors: {

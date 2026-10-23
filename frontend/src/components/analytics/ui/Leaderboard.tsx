@@ -104,7 +104,7 @@ function LeaderboardRowItem({
 export function Leaderboard({
   rows,
   emptyTitle = 'No ranking yet',
-  emptyHint = 'Names show up once someone has a score or progress.',
+  emptyHint = 'Shows up when reps have scores.',
   onSelect,
   blockDelaySeconds = TIMELINE.chartsRow2Start,
 }: {

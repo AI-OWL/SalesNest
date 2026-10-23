@@ -53,12 +53,11 @@ export function VoiceSessionFunnelChart({
         icon={Filter}
         iconShell={WORKSPACE_KPI_ICON_SHELL.blue}
         title="Session funnel"
-        subtitle="Started to completed to scored"
         className="h-full"
       >
         <EmptyPanel
           title="No practice yet"
-          hint="When reps start voice or text training, this funnel fills."
+          hint="Shows up after reps train."
           minHeight={0}
         />
       </AdminSurfacePanel>

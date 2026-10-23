@@ -25,36 +25,36 @@ export function readinessKpiDetail(
   switch (tile.id) {
     case 'at_risk':
       return {
-        why: 'Reps who need you today. This is not a team average.',
+        why: '',
         parts,
         ramp: tile.people[0] ? `Open ${tile.people[0].name}.` : '',
       };
     case 'ready':
       return {
-        why: 'Reps who finished Hatch and can take live work.',
+        why: '',
         parts,
         ramp: tile.people[0] ? `Give live work to ${tile.people[0].name}.` : '',
       };
     case 'live_score':
       return {
-        why: 'Average of scored Practice. Hatch completion is separate.',
+        why: '',
         parts,
         ramp: tile.people[0] ? `Open ${tile.people[0].name} before the next conversation.` : '',
       };
     case 'ramp':
       return {
-        why: 'Share of new hires who are on the plan.',
+        why: '',
         parts,
         ramp: tile.people[0] ? `Move ${tile.people[0].name} to the next lesson.` : '',
       };
     case 'coaching':
       return {
-        why: 'Coaching assigned last week versus what was finished.',
+        why: '',
         parts,
         ramp: tile.people[0] ? `Close last week with ${tile.people[0].name} before you assign more.` : '',
       };
     default:
-      return { why: tile.hint, parts, ramp: tile.actionHint };
+      return { why: '', parts, ramp: tile.actionHint };
   }
 }
 
@@ -134,9 +134,6 @@ export function AnalyticsKpiDrawer({
         showOutlook ? (
           <section>
             <h3 className="text-sn-sm font-semibold text-[color:var(--t1)]">If this pace holds</h3>
-            <p className="mt-1 text-sn-xs leading-relaxed text-[color:var(--t2)]">
-              Dashed line continues the recent points. The band is how much those points already moved.
-            </p>
             <div className="mt-3">
               <ForecastOutlookChart points={outlook} height={180} />
             </div>

@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { A_CARD_TITLE, A_META, IconWell } from '@/components/analytics/analyticsUi';
+import { A_CARD_TITLE, A_META, AnalyticsInlineEmpty, IconWell } from '@/components/analytics/analyticsUi';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
 import { scoreVibe, skillMeta } from './repAnalyticsCopy';
@@ -91,11 +91,17 @@ export function RepAnalyticsCardHeader({
   );
 }
 
-export function RepAnalyticsEmptyState({ message }: { message: string }) {
+export function RepAnalyticsEmptyState({
+  message,
+  hint,
+}: {
+  message: string;
+  hint?: string;
+}) {
   return (
-    <p className="rounded-lg border border-dashed border-[color:var(--line2)] px-4 py-8 text-center text-sn-sm leading-relaxed text-[color:var(--t2)]">
-      {message}
-    </p>
+    <div className="flex min-h-[8rem] items-center justify-center rounded-lg border border-dashed border-[color:var(--line2)] bg-[color:var(--s2)]/20 px-4 py-8">
+      <AnalyticsInlineEmpty title={message} hint={hint} />
+    </div>
   );
 }
 

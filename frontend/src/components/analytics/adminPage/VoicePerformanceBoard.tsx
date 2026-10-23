@@ -1,8 +1,8 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { ArrowRight, Minus, Search, TrendingDown, TrendingUp } from 'lucide-react';
-import { A_FOCUS, EmptyPanel } from '@/components/analytics/analyticsUi';
+import { A_FOCUS, AnalyticsInlineEmpty, EmptyPanel } from '@/components/analytics/analyticsUi';
 import {
   ADMIN_EMPTY,
   AdminBlock,
@@ -122,6 +122,46 @@ function MetricStack({
   );
 }
 
+const STANDOUT_COLUMN_MIN_H = 'min-h-[12.5rem]';
+
+const STANDOUT_LIST_SHELL = cn(
+  'flex flex-1 flex-col overflow-hidden rounded-[12px] border border-[color:var(--line2)]',
+  'bg-[color:var(--s2)]/30',
+  STANDOUT_COLUMN_MIN_H,
+);
+
+function StandoutEmpty({ title, hint }: { title: string; hint: string }) {
+  return (
+    <li className="flex flex-1 flex-col items-center justify-center px-5 py-8">
+      <AnalyticsInlineEmpty title={title} hint={hint} />
+    </li>
+  );
+}
+
+function StandoutColumn({
+  label,
+  emptyTitle,
+  emptyHint,
+  children,
+}: {
+  label: string;
+  emptyTitle: string;
+  emptyHint: string;
+  children: ReactNode;
+}) {
+  const empty = !children;
+  return (
+    <div className={cn('flex min-h-0 flex-col', STANDOUT_COLUMN_MIN_H)}>
+      <p className="mb-2 text-sn-xs font-medium uppercase tracking-[0.05em] text-[color:var(--t3)]">
+        {label}
+      </p>
+      <ul className={cn(STANDOUT_LIST_SHELL, empty ? 'divide-y-0' : 'divide-y divide-[color:var(--line)]')}>
+        {empty ? <StandoutEmpty title={emptyTitle} hint={emptyHint} /> : children}
+      </ul>
+    </div>
+  );
+}
+
 export function VoicePerformanceBoard({
   rows,
   focusUserIds,
@@ -203,28 +243,23 @@ export function VoicePerformanceBoard({
         title="Rep performance"
         subtitle="No sessions in range"
       >
-        <EmptyPanel
-          title="No practice yet"
-          hint="Sessions will appear here after reps use the Training Hub."
-          minHeight={0}
-        />
+        <EmptyPanel title="No practice yet" hint="Shows up after reps train." minHeight={0} />
       </AdminBlock>
     );
   }
 
   return (
     <div className="space-y-4">
-      <AdminBlock title="Standouts" subtitle="Lowest and highest averages">
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <div>
-            <p className="mb-2 text-sn-xs font-medium uppercase tracking-[0.05em] text-[color:var(--t3)]">
-              Coach first
-            </p>
-            <ul className="divide-y divide-[color:var(--line)] overflow-hidden rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)]/30">
-              {bottom.length === 0 ? (
-                <li className="px-3.5 py-4 text-sn-sm text-[color:var(--t3)]">No scored reps yet.</li>
-              ) : (
-                bottom.map((r, i) => (
+      <AdminBlock title="Standouts">
+        <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
+          <StandoutColumn
+            label="Coach first"
+            emptyTitle="No one to coach yet"
+            emptyHint="Scores appear after practice."
+          >
+            {bottom.length === 0
+              ? null
+              : bottom.map((r, i) => (
                   <li key={r.userId}>
                     <button
                       type="button"
@@ -244,19 +279,16 @@ export function VoicePerformanceBoard({
                       <ArrowRight className="size-3.5 shrink-0 text-[color:var(--t3)]" aria-hidden />
                     </button>
                   </li>
-                ))
-              )}
-            </ul>
-          </div>
-          <div>
-            <p className="mb-2 text-sn-xs font-medium uppercase tracking-[0.05em] text-[color:var(--t3)]">
-              Peer models
-            </p>
-            <ul className="divide-y divide-[color:var(--line)] overflow-hidden rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)]/30">
-              {top.length === 0 ? (
-                <li className="px-3.5 py-4 text-sn-sm text-[color:var(--t3)]">No scored reps yet.</li>
-              ) : (
-                top.map((r, i) => (
+                ))}
+          </StandoutColumn>
+          <StandoutColumn
+            label="Peer models"
+            emptyTitle="No top performers yet"
+            emptyHint="Scores appear after practice."
+          >
+            {top.length === 0
+              ? null
+              : top.map((r, i) => (
                   <li key={r.userId}>
                     <button
                       type="button"
@@ -282,10 +314,8 @@ export function VoicePerformanceBoard({
                       <ArrowRight className="size-3.5 shrink-0 text-[color:var(--t3)]" aria-hidden />
                     </button>
                   </li>
-                ))
-              )}
-            </ul>
-          </div>
+                ))}
+          </StandoutColumn>
         </div>
       </AdminBlock>
 
@@ -349,7 +379,7 @@ export function VoicePerformanceBoard({
             </div>
           }
           footerLabel={`${filtered.length} of ${rows.length} reps`}
-          empty="No reps match this filter."
+          empty="No matches"
           columns={[
             { label: '#', className: 'w-10' },
             { label: 'Rep', className: ADMIN_TABLE_MEMBER_COLUMN },

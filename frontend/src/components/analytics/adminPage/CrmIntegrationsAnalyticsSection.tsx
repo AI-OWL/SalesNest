@@ -105,7 +105,7 @@ function CrmConnectionsSection({ connections }: { connections: Conn[] }) {
   const crm = connections.filter((c) => c.kind === 'crm');
 
   return (
-    <AdminBlock title="CRM connections" subtitle="Connected providers and last deal sync.">
+    <AdminBlock title="CRM connections">
       {crm.length === 0 ? (
         <p className={cn('max-w-[48ch]', A_META)}>
           No CRM connected.{' '}
@@ -211,7 +211,7 @@ function EnrichmentStatusSection({ data }: { data: CrmIntegrationsAnalyticsPaylo
     data.field_intelligence?.objections?.filter((o) => o.scenario_exists).length ?? 0;
 
   return (
-    <AdminBlock title="CRM details" subtitle="How recent the deal notes in Company Information are.">
+    <AdminBlock title="CRM details">
       <div
         className={cn(
           'rounded-[12px] border px-4 py-4',
@@ -283,10 +283,7 @@ function WorkspaceToolsSection({ data }: { data: CrmIntegrationsAnalyticsPayload
   }, [data.sync_history]);
 
   return (
-    <AdminBlock
-      title="Workspace tools"
-      subtitle="Slack, Drive, Gmail, Calendar — connection and last sync."
-    >
+    <AdminBlock title="Workspace tools">
       {ws.length === 0 ? (
         <p className={cn('max-w-[48ch]', A_META)}>
           No workspace tools connected.{' '}
@@ -306,7 +303,7 @@ function WorkspaceToolsSection({ data }: { data: CrmIntegrationsAnalyticsPayload
             { label: 'Last sync', align: 'left' },
             { label: 'Events', align: 'right' },
           ]}
-          empty="No workspace tools connected."
+          empty="No tools connected yet"
           rows={ws.map((c, i) => {
             const ok = isHealthy(c);
             const key = providerKey(c.provider);

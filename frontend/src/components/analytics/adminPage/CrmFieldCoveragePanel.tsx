@@ -71,7 +71,6 @@ export function CrmFieldCoveragePanel({ objections, connectedCrms, className }: 
   return (
     <AdminBlock
       title="Field → training coverage"
-      subtitle="How CRM objections map into Training Hub scenarios — coverage first, not a coaching roster."
       className={cn('h-full', className)}
       action={
         objections.length > 0 ? (
@@ -91,8 +90,8 @@ export function CrmFieldCoveragePanel({ objections, connectedCrms, className }: 
               </p>
               <p className={cn('mt-1.5 max-w-[52ch]', A_META)}>
                 {connectedCrms > 0
-                  ? 'Run a deal sync so objections land in Company Information — coverage % appears here once texts exist.'
-                  : 'Connect a CRM and sync deals to measure training coverage against real field pushback.'}
+                  ? 'Run a deal sync to load objections.'
+                  : 'Connect a CRM and sync deals.'}
               </p>
             </div>
           </div>

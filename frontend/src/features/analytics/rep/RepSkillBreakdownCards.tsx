@@ -134,7 +134,7 @@ export function RepSkillFocusCard({
           title="Skill focus"
           subtitle="Pick a skill on the left."
         />
-        <RepAnalyticsEmptyState message="No skill selected." />
+        <RepAnalyticsEmptyState message="No skill selected" />
       </div>
     );
   }

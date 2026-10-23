@@ -120,7 +120,7 @@ export function RepPracticeInsights({
             })}
           </ul>
         ) : (
-          <RepAnalyticsEmptyState message="No scored calls in this range yet." />
+          <RepAnalyticsEmptyState message="No scored calls yet" />
         )}
         <Link
           href="/hatch/learn/history"
@@ -159,7 +159,7 @@ export function RepPracticeInsights({
             ))}
           </ul>
         ) : (
-          <RepAnalyticsEmptyState message="Practice with more buyer styles to compare them." />
+          <RepAnalyticsEmptyState message="Try more buyer styles" hint="Then you can compare them." />
         )}
       </div>
 
@@ -185,7 +185,7 @@ export function RepPracticeInsights({
             ))}
           </ul>
         ) : (
-          <RepAnalyticsEmptyState message="No repeating objections in this range yet." />
+          <RepAnalyticsEmptyState message="No repeating objections yet" />
         )}
       </div>
     </section>

@@ -14,17 +14,27 @@ import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
    Every admin analytics surface draws from these six steps. Add a step here
    rather than introducing a one-off size inside a view. */
 
+/** No automatic line-break hyphenation on analytics copy. */
+export const ANALYTICS_HYPHENS_NONE = '[hyphens:none]';
+
+/** Root wrapper for workspace analytics routes. */
+export const ANALYTICS_PAGE_ROOT_CLASS = cn(
+  ANALYTICS_HYPHENS_NONE,
+  '[&_*]:[hyphens:none]',
+);
+
 export const A_EYEBROW =
-  'text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]';
+  'text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)] [hyphens:none]';
 export const A_VIEW_TITLE =
-  'text-sn-lg font-semibold leading-[1.25] tracking-[-0.025em] text-[color:var(--t1)]';
+  'text-sn-lg font-semibold leading-[1.25] tracking-[-0.025em] text-[color:var(--t1)] [hyphens:none]';
 export const A_CARD_TITLE =
-  'text-sn-base font-semibold leading-[1.35] tracking-[-0.02em] text-[color:var(--t1)]';
+  'text-sn-base font-semibold leading-[1.35] tracking-[-0.02em] text-[color:var(--t1)] [hyphens:none]';
 export const A_BODY =
-  'text-sn-sm leading-[1.55] text-[color:color-mix(in_oklab,var(--t1)_84%,var(--t2))]';
+  'text-sn-sm leading-[1.55] text-[color:color-mix(in_oklab,var(--t1)_84%,var(--t2))] [hyphens:none]';
 export const A_META =
-  'text-sn-xs leading-[1.5] text-[color:color-mix(in_oklab,var(--t1)_32%,var(--t2))]';
-export const A_NUM = 'font-semibold tabular-nums tracking-[-0.03em] text-[color:var(--t1)]';
+  'text-sn-xs leading-[1.5] text-[color:color-mix(in_oklab,var(--t1)_32%,var(--t2))] [hyphens:none]';
+export const A_NUM =
+  'font-semibold tabular-nums tracking-[-0.03em] text-[color:var(--t1)] [hyphens:none]';
 
 export const A_FOCUS =
   'outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--bg)]';
@@ -497,6 +507,31 @@ export function ProgressBar({
 
 /* ── Empty states ────────────────────────────────────────────────────────── */
 
+/** Centered title + optional short hint for analytics empty regions. */
+export function AnalyticsInlineEmpty({
+  title,
+  hint,
+  className,
+}: {
+  title: string;
+  hint?: string;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        'flex w-full flex-col items-center justify-center text-center [hyphens:none]',
+        className,
+      )}
+    >
+      <p className="text-sn-sm font-medium text-[color:var(--t1)]">{title}</p>
+      {hint ? (
+        <p className="mt-1.5 max-w-[16rem] text-sn-xs leading-snug text-[color:var(--t3)]">{hint}</p>
+      ) : null}
+    </div>
+  );
+}
+
 /**
  * "Nothing to do here" result. A positive outcome does not deserve the same
  * dashed placeholder weight as missing data, so it stays a single line.
@@ -528,13 +563,12 @@ export function EmptyPanel({
       style={{ minHeight }}
       className={cn(
         'flex h-full flex-col items-center justify-center gap-1 rounded-[12px]',
-        'border border-dashed border-[color:var(--line2)] bg-[color:var(--s2)]/30 px-5 py-6 text-center',
+        'border border-dashed border-[color:var(--line2)] bg-[color:var(--s2)]/30 px-5 py-6 text-center [hyphens:none]',
         className,
       )}
     >
-      {Icon ? <Icon className="mb-0.5 size-4 text-[color:var(--t2)]" aria-hidden /> : null}
-      <p className="text-sn-sm font-semibold tracking-[-0.01em] text-[color:var(--t1)]">{title}</p>
-      {hint ? <p className={cn('max-w-[42ch]', A_META)}>{hint}</p> : null}
+      {Icon ? <Icon className="mb-1 size-4 text-[color:var(--t2)]" aria-hidden /> : null}
+      <AnalyticsInlineEmpty title={title} hint={hint} />
     </div>
   );
 }
@@ -681,11 +715,8 @@ export function SparseChartSummary({
   rows: { label: string; value: string }[];
 }) {
   return (
-    <div className="flex h-full min-h-[120px] flex-col justify-center gap-3 rounded-[10px] border border-dashed border-[color:var(--line2)] bg-[color:var(--s2)]/20 px-4 py-5">
-      <div>
-        <p className="text-sn-sm font-semibold text-[color:var(--t1)]">{title}</p>
-        {hint ? <p className="mt-1 text-sn-xs leading-relaxed text-[color:var(--t2)]">{hint}</p> : null}
-      </div>
+    <div className="flex h-full min-h-[120px] flex-col items-center justify-center gap-3 rounded-[10px] border border-dashed border-[color:var(--line2)] bg-[color:var(--s2)]/20 px-4 py-5 text-center [hyphens:none]">
+      <AnalyticsInlineEmpty title={title} hint={hint} />
       {rows.length > 0 ? (
         <ul className="space-y-2">
           {rows.map((r) => (

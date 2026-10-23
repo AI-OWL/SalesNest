@@ -220,7 +220,7 @@ export function CoursesAnalyticsSection({
     return (
       <EmptyPanel
         title="No courses published yet"
-        hint="Publish a Hatch course and enroll reps — lesson funnel, pass rates, and at risk modules will appear here."
+        hint="Publish a course and enroll reps."
       />
     );
   }
@@ -254,7 +254,7 @@ export function CoursesAnalyticsSection({
 
       <div className={cn('grid grid-cols-1 xl:grid-cols-2', ADMIN_DENSE_GAP)}>
         <ChartCard
-          title="Whole-team certification funnel"
+          title="Whole team certification funnel"
           subtitle={`${teamRollup.enrolled} enrolled · ${teamRollup.started} started · ${teamRollup.certified} certified`}
         >
           <FunnelBars
@@ -272,12 +272,12 @@ export function CoursesAnalyticsSection({
               ];
             })()}
             emptyTitle="No one enrolled yet"
-            emptyHint="Assign this course to see the funnel."
+            emptyHint="Shows up after enrollment."
           />
         </ChartCard>
         <ChartCard
           title="Team leaderboard"
-          subtitle={`${teamRollup.scoredCount} scored · ranked by score, then progress`}
+          subtitle={`${teamRollup.scoredCount} scored`}
         >
           <Leaderboard
             rows={[...repRows]
@@ -291,7 +291,7 @@ export function CoursesAnalyticsSection({
                 meta: `${REP_STATUS[row.status]?.label ?? row.status}${row.currentModule ? ` · ${row.currentModule}` : ''}`,
               }))}
             emptyTitle="No reps yet"
-            emptyHint="Rankings appear after someone is enrolled."
+            emptyHint="Shows up after enrollment."
           />
         </ChartCard>
       </div>
@@ -322,12 +322,11 @@ export function CoursesAnalyticsSection({
           <AdminBlock
             className="h-full"
             title="Lesson dropoff"
-            subtitle="Started here vs passed the previous lesson — where the path leaks."
           >
             {dropoffRows.length === 0 ? (
               <EmptyPanel
                 title="No dropoff signal yet"
-                hint="Needs consecutive lessons with enrollments and completions."
+                hint="Needs more lesson completions."
                 minHeight={280}
                 className="h-full"
               />
@@ -400,12 +399,11 @@ export function CoursesAnalyticsSection({
           <AdminBlock
             className="h-full"
             title="Time outliers"
-            subtitle="Lessons taking >1.5× typical time — rewrite or coach candidates."
           >
             {timeOutliers.length === 0 ? (
               <EmptyPanel
                 title="No time outliers"
-                hint="When a lesson runs long vs peers, it shows up here."
+                hint="Shows up when a lesson runs long."
                 minHeight={280}
                 className="h-full"
               />
@@ -483,7 +481,7 @@ export function CoursesAnalyticsSection({
               { label: 'Avg time', align: 'right' },
               'Status',
             ]}
-            empty={q ? 'No lessons match that search.' : 'No lessons in this course.'}
+            empty={q ? 'No matches' : 'No lessons yet'}
             rows={filteredLessons.map((lesson) => {
               const health = LESSON_HEALTH[lesson.health];
               const started = startedPct(lesson);
@@ -579,7 +577,7 @@ export function CoursesAnalyticsSection({
               'Last active',
               'Status',
             ]}
-            empty={q ? 'No reps match that search.' : 'No reps enrolled in this course.'}
+            empty={q ? 'No matches' : 'No reps enrolled yet'}
             rows={filteredReps.map((r) => {
               const st = REP_STATUS[r.status] ?? REP_STATUS.not_started!;
               return {

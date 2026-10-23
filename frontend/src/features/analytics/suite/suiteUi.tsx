@@ -58,7 +58,13 @@ export function TrendDelta({
 }
 
 export function SuiteQuietEmpty({ message }: { message: string }) {
-  return <p className="text-sn-sm leading-relaxed text-[color:var(--t3)]">{message}</p>;
+  return (
+    <div className="flex min-h-[5rem] flex-col items-center justify-center px-4 py-6 text-center">
+      <p className="max-w-[16rem] text-sn-sm font-medium leading-snug text-[color:var(--t1)] [hyphens:none]">
+        {message}
+      </p>
+    </div>
+  );
 }
 
 export function SuiteCardShell({

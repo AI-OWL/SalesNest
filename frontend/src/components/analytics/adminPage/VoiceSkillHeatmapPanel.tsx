@@ -4,6 +4,7 @@ import { Fragment, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import {
   A_FOCUS,
+  AnalyticsInlineEmpty,
   ToneChip,
   TrendSparkline,
   type AnalyticsTone,
@@ -67,10 +68,7 @@ export function VoiceSkillHeatmapPanel({ skills, onRepClick }: Props) {
             'flex h-full flex-col items-center justify-center px-6 py-8 text-center',
           )}
         >
-          <p className="text-sn-sm font-medium text-[color:var(--t1)]">No skill scores yet</p>
-          <p className="mt-1 max-w-[16rem] text-sn-xs leading-snug text-[color:var(--t3)]">
-            Scores appear after reps finish scored practice.
-          </p>
+          <AnalyticsInlineEmpty title="No skill scores yet" hint="Scores appear after practice." />
         </div>
       </AdminBlock>
     );

@@ -59,14 +59,14 @@ export function IntegrationsSyncActivityChart({
       {!hasRuns ? (
         <EmptyPanel
           title="No updates in this period"
-          hint="Connect Slack, Google Drive, or Gmail. Updates will show here."
+          hint="Connect Slack, Drive, or Gmail."
           minHeight={0}
         />
       ) : activeDays.length < CHART_SPARSE_MIN_POINTS ? (
         <div className="mt-4">
           <SparseChartSummary
-            title="Not enough days for a trend yet"
-            hint={`Only ${activeDays.length} day${activeDays.length === 1 ? '' : 's'} with updates. The chart appears after ${CHART_SPARSE_MIN_POINTS} days.`}
+            title="Not enough days for a chart"
+            hint={`Need ${CHART_SPARSE_MIN_POINTS}+ days. You have ${activeDays.length}.`}
             rows={[
               { label: 'Updates', value: totalRuns.toLocaleString() },
               { label: 'Failed updates', value: totalFailures.toLocaleString() },

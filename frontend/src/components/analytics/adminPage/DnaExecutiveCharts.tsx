@@ -310,9 +310,7 @@ export function CoverageHeatmap({ coverage }: { coverage: DnaCoveragePayload }) 
   return (
     <AdminBlock
       title="Coverage"
-      subtitle={
-        coverage.highlights[0] ?? 'DNA assets mapped to courses, scenarios, and voice.'
-      }
+      subtitle={coverage.highlights[0] ?? undefined}
       className="h-full min-h-0"
     >
       <div
@@ -416,11 +414,9 @@ export function RampToReadyFunnel({
     <AdminBlock
       title="Ramp to ready"
       subtitle={
-        !hasSignal
-          ? 'Invite the team to see where go-live converts — or stalls.'
-          : worstDrop
-            ? `Largest drop before ${worstDrop.label} (−${worstDrop.drop}%).`
-            : 'Conversion is holding — safe to scale invites.'
+        hasSignal && worstDrop
+          ? `Largest drop: ${worstDrop.label} (−${worstDrop.drop}%)`
+          : undefined
       }
       className="h-full min-h-0"
     >
@@ -434,7 +430,7 @@ export function RampToReadyFunnel({
         {!hasSignal ? (
           <EmptyPanel
             title="No ramp yet"
-            hint="Once invites go out, this funnel shows accept → enroll → first module."
+            hint="Shows up after invites go out."
             minHeight={0}
           />
         ) : (
@@ -445,7 +441,7 @@ export function RampToReadyFunnel({
               pct: step.reachPct,
             }))}
             emptyTitle="No ramp yet"
-            emptyHint="Once invites go out, this funnel shows accept, enroll, then the first module."
+            emptyHint="Shows up after invites go out."
           />
         )}
       </div>

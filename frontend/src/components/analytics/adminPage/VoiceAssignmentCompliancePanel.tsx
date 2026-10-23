@@ -41,14 +41,13 @@ export function VoiceAssignmentCompliancePanel({ compliance, onRepClick }: Props
       <div className="flex h-full min-h-[360px] flex-col">
         <AdminChartCard
           title="Assignments"
-          subtitle="Track whether assigned Training Hub scenarios get finished."
           icon={ClipboardCheck}
           iconShell={WORKSPACE_KPI_ICON_SHELL.sky}
           height="md"
         >
           <EmptyPanel
             title="No assignments"
-            hint="Assign scenarios from the coaching queue to measure completion here."
+            hint="Assign drills from the coaching queue."
             minHeight={0}
           />
         </AdminChartCard>

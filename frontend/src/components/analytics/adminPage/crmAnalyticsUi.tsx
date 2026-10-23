@@ -49,7 +49,7 @@ export function buildCrmMetrics(data: CrmIntegrationsAnalyticsPayload): AdminMet
           ? WORKSPACE_KPI_ICON_SHELL.emerald
           : WORKSPACE_KPI_ICON_SHELL.orange,
       report: {
-        why: 'CRMs linked to this workspace.',
+        why: '',
         parts: [
           { label: 'CRMs', value: String(summary.connectedCrms) },
           { label: 'Other tools', value: String(data.connected_workspaces) },
@@ -73,7 +73,7 @@ export function buildCrmMetrics(data: CrmIntegrationsAnalyticsPayload): AdminMet
           ? WORKSPACE_KPI_ICON_SHELL.sky
           : WORKSPACE_KPI_ICON_SHELL.neutral,
       report: {
-        why: 'Deals brought into company knowledge.',
+        why: '',
         parts: [{ label: 'Deals', value: summary.dealsInDna.toLocaleString() }],
         ramp:
           summary.dealsInDna > 0
@@ -98,7 +98,7 @@ export function buildCrmMetrics(data: CrmIntegrationsAnalyticsPayload): AdminMet
             ? WORKSPACE_KPI_ICON_SHELL.violet
             : WORKSPACE_KPI_ICON_SHELL.neutral,
       report: {
-        why: 'Objections taken from deal notes.',
+        why: '',
         parts: [
           { label: 'Objections', value: String(fieldObjs) },
           { label: 'No scenario yet', value: String(uncovered) },
@@ -129,7 +129,7 @@ export function buildCrmMetrics(data: CrmIntegrationsAnalyticsPayload): AdminMet
             ? WORKSPACE_KPI_ICON_SHELL.emerald
             : WORKSPACE_KPI_ICON_SHELL.amber,
       report: {
-        why: 'Share of CRM updates that finished.',
+        why: '',
         parts: [
           {
             label: 'Landed',

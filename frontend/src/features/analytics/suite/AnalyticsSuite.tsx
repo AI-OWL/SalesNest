@@ -455,7 +455,6 @@ export function AnalyticsSuite({
               icon={Layers}
               iconTone="sky"
               title="Hire to Ready"
-              subtitle="New hire training pipeline"
               defaultOpen
             >
               {funnelQ.data?.empty_message ? (
@@ -472,7 +471,6 @@ export function AnalyticsSuite({
               icon={Users}
               iconTone="emerald"
               title="Team status mix"
-              subtitle="At risk, ramping, and on track"
               defaultOpen
             >
               <SuitePieChart
@@ -487,7 +485,6 @@ export function AnalyticsSuite({
               icon={Users}
               iconTone="blue"
               title="Team performance"
-              subtitle="Roster by risk and score trend"
               defaultOpen
             >
               {teamQ.data?.empty_message ? (
@@ -556,7 +553,6 @@ export function AnalyticsSuite({
               icon={Gauge}
               iconTone="amber"
               title="Ramping"
-              subtitle="Ramp speed trend and active new hires"
               defaultOpen={!rampQ.data?.hidden}
               hidden={rampQ.data?.hidden === true}
             >
@@ -609,7 +605,6 @@ export function AnalyticsSuite({
               icon={Target}
               iconTone="orange"
               title="Skill gaps"
-              subtitle="Where scored practice is below target"
             >
               {skillsQ.data?.empty_message ? (
                 <SuiteQuietEmpty message={skillsQ.data.empty_message} />
@@ -625,7 +620,6 @@ export function AnalyticsSuite({
               icon={MapPin}
               iconTone="sky"
               title="Location comparison"
-              subtitle="Multi location momentum"
               hidden={locationHidden}
             >
               <ul className="divide-y divide-[color:var(--line2)]">
@@ -656,7 +650,6 @@ export function AnalyticsSuite({
               icon={Layers}
               iconTone="sky"
               title="Course pipeline"
-              subtitle="Enrollment through certification"
               defaultOpen
             >
               {funnelQ.data?.empty_message ? (
@@ -672,7 +665,6 @@ export function AnalyticsSuite({
               icon={Gauge}
               iconTone="amber"
               title="Ramp speed"
-              subtitle="Weeks to ready over time"
               defaultOpen
             >
               <SuiteLineChart
@@ -686,7 +678,6 @@ export function AnalyticsSuite({
             icon={ClipboardList}
             iconTone="blue"
             title="Assignment tracking"
-            subtitle="Active Practice Desk work"
             defaultOpen
           >
             {assignQ.data?.empty_message ? (
@@ -723,7 +714,6 @@ export function AnalyticsSuite({
               icon={Activity}
               iconTone="blue"
               title="Scenario mix"
-              subtitle="Which practice personas get used"
               defaultOpen
             >
               {throughputQ.data?.empty_message ? (
@@ -739,7 +729,6 @@ export function AnalyticsSuite({
               icon={Target}
               iconTone="orange"
               title="Skill gaps"
-              subtitle="Dimensions with the most reps below target"
               defaultOpen
             >
               {skillsQ.data?.empty_message ? (
@@ -756,7 +745,6 @@ export function AnalyticsSuite({
             icon={Activity}
             iconTone="emerald"
             title="Busy practice times"
-            subtitle="When the team actually trains"
           >
             {throughputQ.data?.empty_message ? (
               <SuiteQuietEmpty message={throughputQ.data.empty_message} />
@@ -795,7 +783,6 @@ export function AnalyticsSuite({
               icon={BookOpen}
               iconTone="sky"
               title="Floor engagement"
-              subtitle="Drops and network density"
               defaultOpen
             >
               {engagementQ.data?.empty_message ? (
@@ -843,7 +830,6 @@ export function AnalyticsSuite({
               icon={Target}
               iconTone="emerald"
               title="Outcome proof"
-              subtitle="Close rate with practice before the call vs without"
               defaultOpen
             >
               {!outcomeQ.data?.ready || outcomeQ.data.empty_message ? (
@@ -882,7 +868,6 @@ export function AnalyticsSuite({
               icon={Building2}
               iconTone="blue"
               title="Content health"
-              subtitle="Company Information freshness"
               defaultOpen
             >
               {contentQ.data?.all_current ? (
@@ -898,7 +883,6 @@ export function AnalyticsSuite({
               icon={ClipboardList}
               iconTone="amber"
               title="Flagged fields"
-              subtitle="Review these in Company Information"
               defaultOpen
             >
               {(contentQ.data?.flagged.length ?? 0) === 0 ? (

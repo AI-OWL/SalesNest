@@ -94,7 +94,7 @@ export function buildCourseMetrics(
       icon: Users,
       iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
       report: {
-        why: 'Every rep assigned to this course — whole-team enrollment for the selected training.',
+        why: '',
         parts: [
           { label: 'Enrolled', value: String(enrolled) },
           { label: 'Started', value: started != null ? String(started) : ADMIN_EMPTY },
@@ -117,7 +117,7 @@ export function buildCourseMetrics(
       icon: GraduationCap,
       iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
       report: {
-        why: 'Average lesson/module score across enrolled reps who have a score in this course.',
+        why: '',
         parts: [
           { label: 'Team avg score', value: avgScore == null ? ADMIN_EMPTY : String(avgScore) },
           { label: 'Course completion', value: `${summary.courseCompletionPct}%` },
@@ -125,7 +125,7 @@ export function buildCourseMetrics(
         ],
         ramp:
           avgScore != null && avgScore < 70
-            ? 'Open the lowest-scoring reps and coach the lesson they are on.'
+            ? 'Open the lowest scoring reps and coach the lesson they are on.'
             : 'Scores look healthy. Watch pass rates on hard lessons.',
       },
     },
@@ -136,7 +136,7 @@ export function buildCourseMetrics(
       icon: Percent,
       iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
       report: {
-        why: 'Share of scored lesson attempts that were passed across this course.',
+        why: '',
         parts: [
           {
             label: 'Pass rate',
@@ -161,10 +161,7 @@ export function buildCourseMetrics(
           ? WORKSPACE_KPI_ICON_SHELL.orange
           : WORKSPACE_KPI_ICON_SHELL.emerald,
       report: {
-        why:
-          atRiskLessons > 0
-            ? 'Lessons that need attention. Tap a lesson for scores and activity.'
-            : 'No lessons are behind or at risk right now.',
+        why: '',
         parts: lessonParts.length > 0 ? [...lessonParts, ...summaryParts] : summaryParts,
         ramp:
           atRiskLessons > 0 && onLesson

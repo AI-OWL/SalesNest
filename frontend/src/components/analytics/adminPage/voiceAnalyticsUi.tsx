@@ -36,7 +36,7 @@ export function buildVoiceMetrics(summary: VoiceSummary): AdminMetric[] {
       icon: Users,
       iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
       report: {
-        why: 'Reps on your team who ran at least one Training Hub practice in this period.',
+        why: '',
         parts: [
           { label: 'Practicing reps', value: summary.activeReps.toLocaleString() },
           { label: 'Total sessions', value: summary.practiceSessions.toLocaleString() },
@@ -59,7 +59,7 @@ export function buildVoiceMetrics(summary: VoiceSummary): AdminMetric[] {
       icon: Star,
       iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
       report: {
-        why: 'Average of scored conversations across the whole team. Unscored sessions are excluded.',
+        why: '',
         parts: [
           { label: 'Team avg', value: summary.avgScore == null ? ADMIN_EMPTY : String(summary.avgScore) },
           { label: 'Scored sessions', value: summary.scoredSessions.toLocaleString() },
@@ -84,7 +84,7 @@ export function buildVoiceMetrics(summary: VoiceSummary): AdminMetric[] {
       icon: Radio,
       iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
       report: {
-        why: 'Share of started practices that reached a completed status in this period.',
+        why: '',
         parts: [
           { label: 'Started', value: summary.practiceSessions.toLocaleString() },
           { label: 'Completed', value: summary.completedSessions.toLocaleString() },
@@ -111,7 +111,7 @@ export function buildVoiceMetrics(summary: VoiceSummary): AdminMetric[] {
           ? WORKSPACE_KPI_ICON_SHELL.orange
           : WORKSPACE_KPI_ICON_SHELL.emerald,
       report: {
-        why: 'Reps whose average scored practice is under 60 in this period.',
+        why: '',
         parts: [
           { label: 'Reps under 60', value: String(summary.needsCoachingReps) },
           { label: 'Weakest skill', value: weak },
@@ -157,7 +157,7 @@ export function VoiceAnalyticsHeader({
           icon: Radio,
           iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
           report: {
-            why: 'One conversation. Team charts below stay combined for the period.',
+            why: '',
             parts: [{ label: 'Conversation', value: focus.label }],
             ramp: 'Review this conversation, then run it again.',
           },
@@ -169,7 +169,7 @@ export function VoiceAnalyticsHeader({
           icon: Star,
           iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
           report: {
-            why: 'Team average for the selected period (this conversation excluded from charts).',
+            why: '',
             parts: [
               {
                 label: 'This score',

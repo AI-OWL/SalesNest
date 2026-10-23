@@ -49,6 +49,7 @@ import {
   ADMIN_SECTION_TITLE,
   AdminBlock,
   AdminDenseDelta,
+  AdminDenseKpi,
   AdminDetailTable,
   ADMIN_TABLE_MEMBER_COLUMN,
   AdminHBarChart,
@@ -100,10 +101,9 @@ import { ChartCard } from '@/components/analytics/ui/ChartCard';
 import { useChartMotion } from '@/components/analytics/ui/chartMotion';
 import { EmptyState } from '@/components/analytics/ui/EmptyState';
 import { FunnelBars } from '@/components/analytics/ui/FunnelBars';
-import { KpiGrid } from '@/components/analytics/ui/KpiGrid';
+import { analyticsKpiGridClass } from '@/components/analytics/ui/workspaceMetricStrip';
 import { MOTION, staggerDelay, TIMELINE } from '@/components/analytics/ui/motion';
 import { Reveal } from '@/components/analytics/ui/Reveal';
-import { StatCard } from '@/components/analytics/ui/StatCard';
 import { TrendChart } from '@/components/analytics/ui/TrendChart';
 
 const KPI_TILE_IDS = ['at_risk', 'ready', 'live_score', 'ramp', 'coaching'] as const;
@@ -112,11 +112,11 @@ const KPI_META: Record<
   (typeof KPI_TILE_IDS)[number],
   { icon: LucideIcon; shell: string }
 > = {
-  at_risk: { icon: AlertTriangle, shell: WORKSPACE_KPI_ICON_SHELL.neutral },
-  ready: { icon: GraduationCap, shell: WORKSPACE_KPI_ICON_SHELL.blue },
-  live_score: { icon: Gauge, shell: WORKSPACE_KPI_ICON_SHELL.blue },
-  ramp: { icon: UserPlus, shell: WORKSPACE_KPI_ICON_SHELL.neutral },
-  coaching: { icon: Target, shell: WORKSPACE_KPI_ICON_SHELL.neutral },
+  at_risk: { icon: AlertTriangle, shell: WORKSPACE_KPI_ICON_SHELL.orange },
+  ready: { icon: GraduationCap, shell: WORKSPACE_KPI_ICON_SHELL.emerald },
+  live_score: { icon: Gauge, shell: WORKSPACE_KPI_ICON_SHELL.sky },
+  ramp: { icon: UserPlus, shell: WORKSPACE_KPI_ICON_SHELL.violet },
+  coaching: { icon: Target, shell: WORKSPACE_KPI_ICON_SHELL.amber },
 };
 
 const STATUS_LABEL: Record<string, string> = {
@@ -208,6 +208,21 @@ function certificationSnapshot(reps: HatchRepProgressRow[]) {
     status += pending === assigned ? ' · none started yet' : ` · ${pending} pending`;
   }
   return { assigned, started, completed, certified, progress, status };
+}
+
+/** Muted caption under readiness KPI values — keep to a few words like overview tiles. */
+function readinessKpiCaption(
+  tile: TrafficTile,
+  ready: ReturnType<typeof certificationSnapshot> | null,
+): string {
+  if (tile.id === 'ready' && ready) {
+    if (ready.assigned === 0) return 'None assigned';
+    return `${ready.certified}/${ready.assigned}`;
+  }
+  const hint = tile.hint.trim();
+  const period = hint.match(/^Last (\d+) days$/);
+  if (period) return `${period[1]}-day avg`;
+  return hint;
 }
 
 function skillDetailsFromHeatmap(
@@ -852,40 +867,31 @@ export function TeamAnalyticsSection({
           <p className={A_META}>Open a card for the breakdown</p>
         </Reveal>
 
-        <KpiGrid columns={5} label="Readiness">
+        <div className={analyticsKpiGridClass(kpiTiles.length)} aria-label="Readiness">
           {kpiTiles.map((tile, index) => {
             const meta = kpiMeta[tile.id as keyof typeof kpiMeta];
             const visual = KPI_META[tile.id as keyof typeof KPI_META];
-            const tone =
-              tile.tone === 'red' ? 'risk' : tile.tone === 'yellow' ? 'watch' : 'default';
             const ready = tile.id === 'ready' ? certificationSnapshot(reps) : null;
+            const delay = staggerDelay(TIMELINE.kpiCardsStart, index, TIMELINE.kpiCardStagger);
             return (
-              <Reveal
-                key={tile.id}
-                delay={staggerDelay(TIMELINE.kpiCardsStart, index, TIMELINE.kpiCardStagger)}
-                stretch
-              >
-              <StatCard
-                cardDelaySeconds={staggerDelay(TIMELINE.kpiCardsStart, index, TIMELINE.kpiCardStagger)}
-                title={tile.label}
-                value={tile.value}
-                hint={ready?.status ?? tile.hint}
-                delta={meta?.delta}
-                deltaSuffix={meta && 'deltaSuffix' in meta ? meta.deltaSuffix : undefined}
-                invertDelta={meta?.invert}
-                spark={meta?.spark}
-                showSpark
-                highlight={tile.id === 'ready'}
-                progress={ready?.progress}
-                icon={visual?.icon}
-                tone={tone}
-                active={openTile === tile.id}
-                onClick={() => setOpenTile((cur) => (cur === tile.id ? null : tile.id))}
-              />
+              <Reveal key={tile.id} delay={delay} stretch>
+                <AdminDenseKpi
+                  label={tile.label}
+                  value={tile.value}
+                  caption={readinessKpiCaption(tile, ready)}
+                  hint={tile.hint}
+                  delta={meta?.delta}
+                  deltaSuffix={meta && 'deltaSuffix' in meta ? meta.deltaSuffix : undefined}
+                  invertDelta={meta?.invert}
+                  icon={visual?.icon}
+                  iconShell={visual?.shell}
+                  active={openTile === tile.id}
+                  onClick={() => setOpenTile((cur) => (cur === tile.id ? null : tile.id))}
+                />
               </Reveal>
             );
           })}
-        </KpiGrid>
+        </div>
         <AnalyticsKpiDrawer
           open={activeDetail != null}
           onClose={() => setOpenTile(null)}

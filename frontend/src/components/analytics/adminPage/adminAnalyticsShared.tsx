@@ -22,7 +22,6 @@ import {
   ToneChip,
   type AnalyticsTone,
 } from '@/components/analytics/analyticsUi';
-import { accentFromIconShell } from '@/components/analytics/analyticsAccent';
 import { AnalyticsKpiDrawer, type AnalyticsKpiPart } from '@/components/analytics/adminPage/AnalyticsKpiDrawer';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
@@ -37,10 +36,6 @@ import {
   useAnalyticsMotion,
   useReducedMotionPref,
 } from '@/components/analytics/ui/motion';
-import {
-  WorkspaceKpiStatisticCard,
-  type WorkspaceKpiStatisticTone,
-} from '@/components/ui/statistics-card-1';
 import { DataTablePagination } from '@/components/ui/data-table-pagination';
 import { DataTableToolbar } from '@/components/ui/data-table-toolbar';
 import { cn } from '@/lib/utils';
@@ -309,22 +304,6 @@ export type AdminMetric = {
   report?: AdminMetricReport;
 };
 
-function metricDeltaTone(
-  delta: number | null | undefined,
-  invert?: boolean,
-): WorkspaceKpiStatisticTone {
-  if (delta == null || Number.isNaN(delta) || delta === 0) return 'neutral';
-  const up = delta > 0;
-  const good = invert ? !up : up;
-  return good ? 'up' : 'down';
-}
-
-function formatMetricDelta(delta: number | null | undefined, suffix = ''): string | undefined {
-  if (delta == null || Number.isNaN(delta)) return undefined;
-  if (delta === 0) return `0${suffix}`;
-  return `${delta > 0 ? '+' : ''}${delta}${suffix}`;
-}
-
 /** Executive KPI strip — shared by all five analytics sections. */
 export function AdminMetricRow({ metrics }: { metrics: AdminMetric[] }) {
   const [openTitle, setOpenTitle] = useState<string | null>(null);
@@ -522,12 +501,14 @@ export function AdminBlock({
   title,
   subtitle,
   action,
+  actionClassName,
   children,
   className,
 }: {
   title: string;
   subtitle?: string;
   action?: ReactNode;
+  actionClassName?: string;
   children: ReactNode;
   className?: string;
 }) {
@@ -536,9 +517,19 @@ export function AdminBlock({
       <div className="flex shrink-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
         <div className="min-w-0 flex-1">
           <h2 className={ADMIN_SECTION_TITLE}>{title}</h2>
+          {subtitle ? (
+            <p className="mt-1 text-sn-xs text-[color:var(--t3)]">{subtitle}</p>
+          ) : null}
         </div>
         {action ? (
-          <div className="w-full shrink-0 sm:w-auto sm:max-w-[280px] sm:pt-0.5">{action}</div>
+          <div
+            className={cn(
+              'w-full shrink-0 sm:w-auto sm:max-w-[280px] sm:pt-0.5',
+              actionClassName,
+            )}
+          >
+            {action}
+          </div>
         ) : null}
       </div>
       <div className="flex min-h-0 flex-1 flex-col">{children}</div>
@@ -599,6 +590,7 @@ export function AdminDetailTable({
   variant = 'default',
   bareToolbar = false,
   builtinSearch = true,
+  disableDataToolbar = false,
   rowEntranceDelay = MOTION.delayTables,
 }: {
   columns: AdminTableColumn[];
@@ -616,6 +608,8 @@ export function AdminDetailTable({
   bareToolbar?: boolean;
   /** Shared “Search...” field above a custom toolbar. Off when the table has its own search. */
   builtinSearch?: boolean;
+  /** Hide page-size + built-in search (use custom toolbar or a short scrollable list). */
+  disableDataToolbar?: boolean;
   /** Base delay for staggered row entrance */
   rowEntranceDelay?: number;
   /** Override footer copy; defaults to “N rows”. */
@@ -644,16 +638,19 @@ export function AdminDetailTable({
   const reduceMotion = useReducedMotionPref();
 
   const filteredRows = useMemo(() => {
+    if (disableDataToolbar) return rows;
     const needle = query.trim().toLowerCase();
     if (!needle) return rows;
     return rows.filter((row) =>
       row.cells.some((cell) => adminCellText(cell).toLowerCase().includes(needle)),
     );
-  }, [query, rows]);
+  }, [disableDataToolbar, query, rows]);
 
   const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize) || 1);
   const safePage = Math.min(Math.max(1, page), totalPages);
-  const pageRows = filteredRows.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const pageRows = disableDataToolbar
+    ? filteredRows
+    : filteredRows.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   useEffect(() => {
     setPage(1);
@@ -661,13 +658,15 @@ export function AdminDetailTable({
 
   return (
     <div className={cn('space-y-4', fillHeight && 'flex h-full min-h-[280px] flex-col', className)}>
-      <DataTableToolbar
-        onPageSizeChange={setPageSize}
-        onSearchChange={builtinSearch ? setQuery : undefined}
-        pageSize={pageSize}
-        search={query}
-        searchPlaceholder="Search..."
-      />
+      {!disableDataToolbar ? (
+        <DataTableToolbar
+          onPageSizeChange={setPageSize}
+          onSearchChange={builtinSearch ? setQuery : undefined}
+          pageSize={pageSize}
+          search={query}
+          searchPlaceholder="Search..."
+        />
+      ) : null}
       {toolbar ? (
         <div className={bareToolbar ? ADMIN_TABLE_TOOLBAR_BARE : ADMIN_TABLE_TOOLBAR}>{toolbar}</div>
       ) : null}
@@ -790,14 +789,18 @@ export function AdminDetailTable({
           </div>
       )}
       </div>
-      <DataTablePagination
-        currentPage={safePage}
-        itemsPerPage={pageSize}
-        onPageChange={setPage}
-        showWhenEmpty={rows.length === 0}
-        totalItems={filteredRows.length}
-        totalPages={totalPages}
-      />
+      {!disableDataToolbar ? (
+        <DataTablePagination
+          currentPage={safePage}
+          itemsPerPage={pageSize}
+          onPageChange={setPage}
+          showWhenEmpty={rows.length === 0}
+          totalItems={filteredRows.length}
+          totalPages={totalPages}
+        />
+      ) : footerLabel ? (
+        <p className="text-sn-xs tabular-nums text-[color:var(--t3)]">{footerLabel}</p>
+      ) : null}
     </div>
   );
 }
@@ -943,54 +946,7 @@ export function AdminDenseDelta({
   );
 }
 
-export function AdminDenseKpi({
-  label,
-  value,
-  caption,
-  captionWrap: _captionWrap,
-  delta,
-  deltaSuffix,
-  invertDelta,
-  spark: _spark,
-  sparkStroke: _sparkStroke,
-  active,
-  onClick,
-  hint,
-  icon,
-  iconShell,
-}: {
-  label: string;
-  value: string;
-  caption?: string;
-  captionWrap?: boolean;
-  delta?: number | null;
-  deltaSuffix?: string;
-  invertDelta?: boolean;
-  spark?: Array<number | null | undefined>;
-  sparkStroke?: string;
-  active?: boolean;
-  onClick?: () => void;
-  hint?: string;
-  icon?: LucideIcon;
-  iconShell?: string;
-}) {
-  return (
-    <WorkspaceKpiStatisticCard
-      title={label}
-      valueDisplay={value}
-      deltaDisplay={formatMetricDelta(delta, deltaSuffix)}
-      tone={metricDeltaTone(delta, invertDelta)}
-      priorDisplay={caption ?? hint ?? ''}
-      priorMuted
-      headerIcon={icon ?? BarChart2}
-      headerIconShellClassName={iconShell ?? WORKSPACE_KPI_ICON_SHELL.neutral}
-      accent={accentFromIconShell(iconShell)}
-      selected={active}
-      onClick={onClick}
-      ariaLabel={hint ? `${label}: ${value}. ${hint}` : `${label}: ${value}`}
-    />
-  );
-}
+export { AdminDenseKpi } from '@/components/analytics/ui/AdminDenseKpi';
 
 function KpiSkeleton() {
   return (

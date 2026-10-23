@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { ArrowDown, ArrowRight, ArrowUp, Minus, Search, TrendingDown, TrendingUp } from 'lucide-react';
+import { ArrowRight, Minus, Search, TrendingDown, TrendingUp } from 'lucide-react';
 import { A_FOCUS, EmptyPanel } from '@/components/analytics/analyticsUi';
 import {
   ADMIN_EMPTY,
@@ -200,12 +200,12 @@ export function VoicePerformanceBoard({
   if (rows.length === 0) {
     return (
       <AdminBlock
-        title="Whole-team rep performance"
-        subtitle={`${rows.length} practicing · scores, consistency, and trajectory from Training Hub.`}
+        title="Rep performance"
+        subtitle="No sessions in range"
       >
         <EmptyPanel
           title="No practice yet"
-          hint="When reps run Training Hub sessions, this board fills with scores and trends."
+          hint="Sessions will appear here after reps use the Training Hub."
           minHeight={0}
         />
       </AdminBlock>
@@ -214,73 +214,84 @@ export function VoicePerformanceBoard({
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <AdminBlock title="Bottom performers" subtitle="Lowest avg scores — coach these first.">
-          <ul className="divide-y divide-[color:var(--line)] overflow-hidden rounded-[14px] border border-[color:var(--line2)] bg-[color:var(--s3)]">
-            {bottom.map((r, i) => (
-              <li key={r.userId}>
-                <button
-                  type="button"
-                  onClick={() => onRepClick?.(r.userId)}
-                  className={cn(
-                    'flex w-full items-center gap-3 px-3.5 py-2.5 text-left hover:bg-[color:var(--s2)]/45',
-                    A_FOCUS,
-                  )}
-                >
-                  <AdminIndexCell value={i + 1} />
-                  <AnalyticsMemberName
-                    className="flex-1"
-                    name={r.name}
-                    meta={r.weakestSkill ? r.weakestSkill : `${r.sessionCount} sessions`}
-                  />
-                  <ScoreText value={r.avgScore} />
-                  <ArrowRight className="size-3.5 shrink-0 text-[color:var(--t3)]" aria-hidden />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </AdminBlock>
-
-        <AdminBlock title="Top performers" subtitle="Peer models for drills and pairing.">
-          <ul className="divide-y divide-[color:var(--line)] overflow-hidden rounded-[14px] border border-[color:var(--line2)] bg-[color:var(--s3)]">
-            {top.map((r, i) => (
-              <li key={r.userId}>
-                <button
-                  type="button"
-                  onClick={() => onRepClick?.(r.userId)}
-                  className={cn(
-                    'flex w-full items-center gap-3 px-3.5 py-2.5 text-left hover:bg-[color:var(--s2)]/45',
-                    A_FOCUS,
-                  )}
-                >
-                  <AdminIndexCell value={i + 1} />
-                  <div className="min-w-0 flex-1">
-                    <p
-                      className="text-sn-sm font-semibold leading-snug text-[color:var(--t1)] [overflow-wrap:anywhere]"
-                      title={r.name}
+      <AdminBlock title="Standouts" subtitle="Lowest and highest averages">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div>
+            <p className="mb-2 text-sn-xs font-medium uppercase tracking-[0.05em] text-[color:var(--t3)]">
+              Coach first
+            </p>
+            <ul className="divide-y divide-[color:var(--line)] overflow-hidden rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)]/30">
+              {bottom.length === 0 ? (
+                <li className="px-3.5 py-4 text-sn-sm text-[color:var(--t3)]">No scored reps yet.</li>
+              ) : (
+                bottom.map((r, i) => (
+                  <li key={r.userId}>
+                    <button
+                      type="button"
+                      onClick={() => onRepClick?.(r.userId)}
+                      className={cn(
+                        'flex w-full items-center gap-3 px-3.5 py-2.5 text-left hover:bg-[color:var(--s2)]/55',
+                        A_FOCUS,
+                      )}
                     >
-                      {r.name}
-                    </p>
-                    <p className="mt-0.5 text-sn-xs text-[color:var(--t2)]">
-                      <TrajectoryCell trajectory={r.trajectory} delta={r.scoreDelta} />
-                    </p>
-                  </div>
-                  <ScoreText value={r.avgScore} />
-                  <ArrowRight className="size-3.5 shrink-0 text-[color:var(--t3)]" aria-hidden />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </AdminBlock>
-      </div>
+                      <AdminIndexCell value={i + 1} />
+                      <AnalyticsMemberName
+                        className="flex-1"
+                        name={r.name}
+                        meta={r.weakestSkill ?? `${r.sessionCount} sessions`}
+                      />
+                      <ScoreText value={r.avgScore} />
+                      <ArrowRight className="size-3.5 shrink-0 text-[color:var(--t3)]" aria-hidden />
+                    </button>
+                  </li>
+                ))
+              )}
+            </ul>
+          </div>
+          <div>
+            <p className="mb-2 text-sn-xs font-medium uppercase tracking-[0.05em] text-[color:var(--t3)]">
+              Peer models
+            </p>
+            <ul className="divide-y divide-[color:var(--line)] overflow-hidden rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)]/30">
+              {top.length === 0 ? (
+                <li className="px-3.5 py-4 text-sn-sm text-[color:var(--t3)]">No scored reps yet.</li>
+              ) : (
+                top.map((r, i) => (
+                  <li key={r.userId}>
+                    <button
+                      type="button"
+                      onClick={() => onRepClick?.(r.userId)}
+                      className={cn(
+                        'flex w-full items-center gap-3 px-3.5 py-2.5 text-left hover:bg-[color:var(--s2)]/55',
+                        A_FOCUS,
+                      )}
+                    >
+                      <AdminIndexCell value={i + 1} />
+                      <div className="min-w-0 flex-1">
+                        <p
+                          className="text-sn-sm font-semibold leading-snug text-[color:var(--t1)] [overflow-wrap:anywhere]"
+                          title={r.name}
+                        >
+                          {r.name}
+                        </p>
+                        <p className="mt-0.5 text-sn-xs text-[color:var(--t2)]">
+                          <TrajectoryCell trajectory={r.trajectory} delta={r.scoreDelta} />
+                        </p>
+                      </div>
+                      <ScoreText value={r.avgScore} />
+                      <ArrowRight className="size-3.5 shrink-0 text-[color:var(--t3)]" aria-hidden />
+                    </button>
+                  </li>
+                ))
+              )}
+            </ul>
+          </div>
+        </div>
+      </AdminBlock>
 
       <AdminBlock
         title="Rep roster"
-        subtitle={
-          focusLabel
-            ? `Focused on: ${focusLabel}`
-            : 'Trend, activity, and mix — ordered for coaching scan.'
-        }
+        subtitle={focusLabel ? focusLabel : `${rows.length} reps`}
         action={
           focusSet ? (
             <button
@@ -298,6 +309,8 @@ export function VoicePerformanceBoard({
           scrollable
           primaryColumn={1}
           bareToolbar
+          disableDataToolbar
+          builtinSearch={false}
           toolbar={
             <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-wrap items-center gap-1">
@@ -335,7 +348,7 @@ export function VoicePerformanceBoard({
               </div>
             </div>
           }
-          footerLabel={`${filtered.length} of ${rows.length} reps · click row for detail`}
+          footerLabel={`${filtered.length} of ${rows.length} reps`}
           empty="No reps match this filter."
           columns={[
             { label: '#', className: 'w-10' },
@@ -418,14 +431,6 @@ export function VoicePerformanceBoard({
             ],
           }))}
         />
-        <p className="mt-2 flex flex-wrap items-center gap-3 text-sn-xs text-[color:var(--t3)]">
-          <span className="inline-flex items-center gap-1">
-            <ArrowUp className="size-3" aria-hidden /> improving ≥+4
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <ArrowDown className="size-3" aria-hidden /> declining ≤−4
-          </span>
-        </p>
       </AdminBlock>
     </div>
   );

@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertTriangle, Mic, Percent, Radio, Star, Users } from 'lucide-react';
+import { AlertTriangle, Radio, Star, Users } from 'lucide-react';
 import {
   ADMIN_DENSE_STACK,
   AdminMetricRow,
@@ -17,22 +17,22 @@ import { analyticsRangeMetricsCaption, type AnalyticsDateRange } from '@/lib/ana
 
 export type VoiceView = 'overview' | 'coaching';
 
+/** Four headline KPIs — short grey captions like Team overview. */
 export function buildVoiceMetrics(summary: VoiceSummary): AdminMetric[] {
-  const unscored = Math.max(0, summary.practiceSessions - summary.scoredSessions);
   const weak =
     summary.weakestSkill != null
       ? `${summary.weakestSkill}${summary.weakestSkillScore != null ? ` ${summary.weakestSkillScore}` : ''}`
       : 'None yet';
   const finish = summary.completionPct;
-  const scoredPct = summary.scoredPct;
+
   return [
     {
       title: 'Practicing reps',
       value: summary.activeReps.toLocaleString(),
       caption:
         summary.practiceSessions > 0
-          ? `${summary.practiceSessions.toLocaleString()} sessions in range`
-          : 'No sessions in range',
+          ? `${summary.practiceSessions.toLocaleString()} sessions`
+          : 'None in range',
       icon: Users,
       iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
       report: {
@@ -54,10 +54,8 @@ export function buildVoiceMetrics(summary: VoiceSummary): AdminMetric[] {
       value: summary.avgScore == null ? ADMIN_EMPTY : String(Math.round(summary.avgScore)),
       caption:
         summary.scoredSessions > 0
-          ? `${summary.scoredSessions} scored · ${unscored} unscored${
-              scoredPct != null ? ` · ${scoredPct}% scored` : ''
-            }`
-          : 'No scored sessions yet',
+          ? `${summary.scoredSessions} scored`
+          : 'No scores yet',
       icon: Star,
       iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
       report: {
@@ -65,7 +63,10 @@ export function buildVoiceMetrics(summary: VoiceSummary): AdminMetric[] {
         parts: [
           { label: 'Team avg', value: summary.avgScore == null ? ADMIN_EMPTY : String(summary.avgScore) },
           { label: 'Scored sessions', value: summary.scoredSessions.toLocaleString() },
-          { label: 'Not scored', value: unscored.toLocaleString() },
+          {
+            label: 'Not scored',
+            value: Math.max(0, summary.practiceSessions - summary.scoredSessions).toLocaleString(),
+          },
           { label: 'Weakest skill', value: weak },
         ],
         ramp: summary.weakestSkill
@@ -78,8 +79,8 @@ export function buildVoiceMetrics(summary: VoiceSummary): AdminMetric[] {
       value: finish == null ? ADMIN_EMPTY : `${finish}%`,
       caption:
         finish == null
-          ? `${formatDuration(summary.avgDurationSeconds)} avg`
-          : `${summary.completedSessions.toLocaleString()} completed · ${formatDuration(summary.avgDurationSeconds)}`,
+          ? formatDuration(summary.avgDurationSeconds)
+          : `${summary.completedSessions.toLocaleString()} completed`,
       icon: Radio,
       iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
       report: {
@@ -88,6 +89,7 @@ export function buildVoiceMetrics(summary: VoiceSummary): AdminMetric[] {
           { label: 'Started', value: summary.practiceSessions.toLocaleString() },
           { label: 'Completed', value: summary.completedSessions.toLocaleString() },
           { label: 'In progress', value: summary.inProgressSessions.toLocaleString() },
+          { label: 'Dropped / abandon', value: `${summary.droppedSessions + summary.abandonedSessions}` },
           { label: 'Average length', value: formatDuration(summary.avgDurationSeconds) },
         ],
         ramp:
@@ -97,43 +99,12 @@ export function buildVoiceMetrics(summary: VoiceSummary): AdminMetric[] {
       },
     },
     {
-      title: 'Drop / abandon',
-      value:
-        summary.droppedRatePct == null && summary.abandonedSessions === 0
-          ? ADMIN_EMPTY
-          : `${summary.droppedRatePct ?? 0}%`,
-      caption:
-        summary.droppedSessions + summary.abandonedSessions > 0
-          ? `${summary.droppedSessions + summary.abandonedSessions} drop/abandon of ${summary.practiceSessions}`
-          : 'No drops in range',
-      icon: Percent,
-      iconShell:
-        (summary.droppedRatePct ?? 0) >= 25
-          ? WORKSPACE_KPI_ICON_SHELL.orange
-          : WORKSPACE_KPI_ICON_SHELL.violet,
-      report: {
-        why: 'Share of conversations that stopped before a reliable score.',
-        parts: [
-          { label: 'Dropped', value: summary.droppedSessions.toLocaleString() },
-          { label: 'Left early', value: summary.abandonedSessions.toLocaleString() },
-          { label: 'Started', value: summary.practiceSessions.toLocaleString() },
-        ],
-        ramp:
-          (summary.droppedRatePct ?? 0) >= 25
-            ? 'Shorten the first practice so reps stay to the end.'
-            : 'Few conversations are dropping. Keep the current length.',
-      },
-    },
-    {
       title: 'Needs coaching',
       value: String(summary.needsCoachingReps),
       caption:
         summary.weakestSkill != null
-          ? `Weakest: ${summary.weakestSkill}${
-              summary.weakestSkillScore != null ? ` · ${summary.weakestSkillScore}` : ''
-            }`
-          : 'Reps averaging below 60',
-      captionWrap: true,
+          ? summary.weakestSkill
+          : 'Under 60 avg',
       icon: AlertTriangle,
       iconShell:
         summary.needsCoachingReps > 0
@@ -144,6 +115,11 @@ export function buildVoiceMetrics(summary: VoiceSummary): AdminMetric[] {
         parts: [
           { label: 'Reps under 60', value: String(summary.needsCoachingReps) },
           { label: 'Weakest skill', value: weak },
+          {
+            label: 'Drop rate',
+            value:
+              summary.droppedRatePct == null ? ADMIN_EMPTY : `${summary.droppedRatePct}%`,
+          },
         ],
         ramp:
           summary.needsCoachingReps > 0
@@ -161,8 +137,6 @@ export function VoiceAnalyticsHeader({
   onViewChange,
   coachingCount,
   focus,
-  practicingRepCount,
-  scoredRepCount,
 }: {
   summary: VoiceSummary;
   dateRange: AnalyticsDateRange;
@@ -178,9 +152,8 @@ export function VoiceAnalyticsHeader({
     ? [
         {
           title: 'This conversation',
-          value: '1',
-          caption: focus.label,
-          captionWrap: true,
+          value: focus.score == null ? ADMIN_EMPTY : String(focus.score),
+          caption: 'Selected session',
           icon: Radio,
           iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
           report: {
@@ -190,14 +163,19 @@ export function VoiceAnalyticsHeader({
           },
         },
         {
-          title: 'Score',
-          value: focus.score == null ? ADMIN_EMPTY : String(focus.score),
-          caption: 'This conversation only',
+          title: 'Team avg',
+          value: summary.avgScore == null ? ADMIN_EMPTY : String(Math.round(summary.avgScore)),
+          caption: period,
           icon: Star,
           iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
           report: {
-            why: 'The score on this conversation, not the team average.',
-            parts: [{ label: 'Score', value: focus.score == null ? ADMIN_EMPTY : String(focus.score) }],
+            why: 'Team average for the selected period (this conversation excluded from charts).',
+            parts: [
+              {
+                label: 'This score',
+                value: focus.score == null ? ADMIN_EMPTY : String(focus.score),
+              },
+            ],
             ramp:
               focus.score != null && focus.score < 60
                 ? 'Practice the weak skill, then rerun this conversation.'
@@ -207,48 +185,28 @@ export function VoiceAnalyticsHeader({
       ]
     : buildVoiceMetrics(summary);
   const tabs = [
-    { id: 'overview' as const, label: 'Team overview' },
+    { id: 'overview' as const, label: 'Overview' },
     { id: 'coaching' as const, label: 'Coaching', count: coachingCount },
   ];
 
-  const practicing = practicingRepCount ?? summary.activeReps;
-  const scored = scoredRepCount ?? null;
-  const microBits = [
-    `${practicing} practicing`,
-    scored != null ? `${scored} scored` : null,
-    `${summary.voiceSessions.toLocaleString()} voice`,
-    `${summary.textSessions.toLocaleString()} text`,
-    summary.droppedSessions > 0
-      ? `${summary.droppedSessions} dropped${
-          summary.droppedRatePct != null ? ` (${summary.droppedRatePct}%)` : ''
-        }`
-      : null,
-  ].filter(Boolean);
-
   return (
     <div className={ADMIN_DENSE_STACK}>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         <div className="min-w-0">
-          <p className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
-            Whole team · Voice practice
-          </p>
-          <p className="mt-1 text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
-            Training Hub performance ·{' '}
-            <span className="font-medium text-[color:var(--t2)]">
-              {focus ? 'This conversation' : period}
-            </span>
-          </p>
-          <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sn-sm text-[color:var(--t2)]">
-            <Mic className="size-3.5 shrink-0" aria-hidden />
-            {focus
-              ? focus.label
-              : microBits.map((bit, i) => (
-                  <span key={`${bit}-${i}`} className="inline-flex items-center gap-2">
-                    {i > 0 ? <span aria-hidden>·</span> : null}
-                    {bit}
-                  </span>
-                ))}
-          </p>
+          {focus ? (
+            <p className="text-sn-sm text-[color:var(--t2)] [overflow-wrap:anywhere]">
+              <span className="font-medium text-[color:var(--t1)]">Focus · </span>
+              {focus.label}
+            </p>
+          ) : (
+            <p className="text-sn-sm text-[color:var(--t2)]">
+              {period}
+              <span className="text-[color:var(--t3)]">
+                {' '}
+                · {summary.voiceSessions.toLocaleString()} voice · {summary.textSessions.toLocaleString()} text
+              </span>
+            </p>
+          )}
         </div>
         <AdminSectionTabList
           label="Voice analytics view"
@@ -257,7 +215,7 @@ export function VoiceAnalyticsHeader({
           onChange={(id) => onViewChange(id as VoiceView)}
         />
       </div>
-      {view === 'overview' ? <AdminMetricRow metrics={metrics} /> : null}
+      <AdminMetricRow metrics={metrics} />
     </div>
   );
 }

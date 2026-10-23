@@ -14,10 +14,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { KpiGrid } from '@/components/analytics/ui/KpiGrid';
-import { Reveal } from '@/components/analytics/ui/Reveal';
-import { StatCard } from '@/components/analytics/ui/StatCard';
-import { staggerDelay, TIMELINE } from '@/components/analytics/ui/motion';
+import { WorkspaceKpiMetricStrip } from '@/components/analytics/ui/workspaceMetricStrip';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { REP_HOME_PROGRAMS_PATH } from '@/features/home/repHomeProgramsConstants';
 import { cn } from '@/lib/utils';
@@ -312,54 +309,52 @@ function CourseKpis({
       id: 'completion',
       title: 'Course progress',
       value: `${completion}%`,
-      prior: `${completed} of ${total} modules complete`,
+      prior: total ? `${completed}/${total} modules` : 'No modules',
       icon: CheckCircle2,
     },
     {
       id: 'progress',
       title: 'In progress',
       value: String(inProgress),
-      prior: inProgress ? 'Started and not finished' : 'Nothing currently open',
+      prior: inProgress ? 'Open now' : 'None open',
       icon: Play,
     },
     {
       id: 'knowledge',
       title: 'Knowledge average',
       value: quizAverage != null ? String(quizAverage) : '—',
-      prior: quizAverage != null ? 'Quiz and knowledge checks' : 'No quiz scores yet',
+      prior: quizAverage != null ? 'Quizzes' : 'No scores',
       icon: GraduationCap,
     },
     {
       id: 'voice',
       title: 'Voice average',
       value: voiceAverage != null ? String(voiceAverage) : '—',
-      prior: voiceAverage != null ? 'Module voice assessments' : 'No voice assessments yet',
+      prior: voiceAverage != null ? 'Voice checks' : 'No scores',
       icon: Award,
     },
   ];
 
+  const shells: Record<CourseKpiId, string> = {
+    completion: WORKSPACE_KPI_ICON_SHELL.emerald,
+    progress: WORKSPACE_KPI_ICON_SHELL.sky,
+    knowledge: WORKSPACE_KPI_ICON_SHELL.blue,
+    voice: WORKSPACE_KPI_ICON_SHELL.violet,
+  };
+
   return (
     <section aria-label="Course summary metrics">
-      <KpiGrid columns={4} label="Course summary metrics">
-        {cards.map((card, index) => (
-          <Reveal
-            key={card.id}
-            delay={staggerDelay(TIMELINE.kpiCardsStart, index, TIMELINE.kpiCardStagger)}
-            stretch
-          >
-            <StatCard
-              cardDelaySeconds={staggerDelay(TIMELINE.kpiCardsStart, index, TIMELINE.kpiCardStagger)}
-              title={card.title}
-              value={card.value}
-              hint={card.prior}
-              icon={card.icon}
-              progress={card.id === 'completion' ? completion : undefined}
-              active={openId === card.id}
-              onClick={() => setOpenId(card.id)}
-            />
-          </Reveal>
-        ))}
-      </KpiGrid>
+      <WorkspaceKpiMetricStrip
+        metrics={cards.map((card) => ({
+          title: card.title,
+          value: card.value,
+          caption: card.prior,
+          icon: card.icon,
+          iconShell: shells[card.id],
+          active: openId === card.id,
+          onClick: () => setOpenId(card.id),
+        }))}
+      />
       <CourseKpiPanel
         id={openId}
         modules={modules}

@@ -10,6 +10,7 @@ import {
   Zap,
 } from 'lucide-react';
 
+import { analyticsKpiGridClass } from '@/components/analytics/ui/workspaceMetricStrip';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
 import { cn } from '@/lib/utils';
@@ -57,7 +58,7 @@ export function SuiteKpiStrip({
   if (loading) {
     return (
       <div
-        className={cn('grid grid-cols-2 gap-3 lg:grid-cols-4', className)}
+        className={cn(analyticsKpiGridClass(4), className)}
         aria-busy="true"
         aria-label="Loading metrics"
       >
@@ -72,7 +73,7 @@ export function SuiteKpiStrip({
   }
 
   return (
-    <div className={cn('grid grid-cols-2 gap-3 lg:grid-cols-4', className)}>
+    <div className={cn(analyticsKpiGridClass(items.length), className)}>
       {items.map((item, i) => {
         const Icon = item.icon ?? DEFAULT_ICONS[i % DEFAULT_ICONS.length]!;
         const shell = item.iconShell ?? DEFAULT_SHELLS[i % DEFAULT_SHELLS.length]!;

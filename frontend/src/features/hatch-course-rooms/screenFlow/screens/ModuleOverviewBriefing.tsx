@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { ThemeToggleButton } from '@/components/theme/ThemeToggleButton'
+import { useManagerWorkspaceLightThemeOnly } from '@/components/theme/AdminWorkspaceLightTheme'
 import { useHatchLearnerPreferencesStore } from '@/store/hatchLearnerPreferencesStore'
 import { CoachPillToggle } from '../tutorShell/coach/CoachPillToggle'
 
@@ -89,6 +90,7 @@ export function ModuleOverviewBriefing({
   onBack,
   backLabel = 'Back to course',
 }: ModuleOverviewBriefingProps) {
+  const managerLightOnly = useManagerWorkspaceLightThemeOnly()
   const displayTitle = humanizeTitle((() => {
     const primary = title.trim()
     const accent = (titleAccent ?? '').trim()
@@ -169,10 +171,12 @@ export function ModuleOverviewBriefing({
                 {pct}%
               </span>
             </div>
-            <ThemeToggleButton
-              className="size-9 rounded-full text-[color:var(--t3)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
-              iconClassName="size-4"
-            />
+            {!managerLightOnly ? (
+              <ThemeToggleButton
+                className="size-9 rounded-full text-[color:var(--t3)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
+                iconClassName="size-4"
+              />
+            ) : null}
           </div>
         </header>
 

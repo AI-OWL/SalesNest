@@ -422,11 +422,9 @@ export default function AdminAnalyticsPage() {
                           ? 'Onboarding and DNA'
                           : (sectionMeta?.label ?? 'Analytics')}
               </h1>
-              {section === 'voice' || section === 'courses' ? (
+              {section === 'courses' ? (
                 <p className="mt-1.5 max-w-[52ch] text-sn-sm leading-relaxed text-[color:var(--t2)]">
-                  {section === 'voice'
-                    ? 'Practice volume, scores, drop offs, and coaching needs for every practicing rep.'
-                    : 'Enrollment, lesson pass rates, and per rep progress for the selected course.'}
+                  Enrollment, lesson pass rates, and per rep progress for the selected course.
                 </p>
               ) : null}
             </Reveal>

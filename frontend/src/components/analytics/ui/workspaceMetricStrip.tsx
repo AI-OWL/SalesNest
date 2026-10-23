@@ -1,10 +1,12 @@
 'use client';
 
 import type { LucideIcon } from 'lucide-react';
-import { KpiGrid, kpiColumnsFor } from '@/components/analytics/ui/KpiGrid';
+
+import { AdminDenseKpi } from '@/components/analytics/ui/AdminDenseKpi';
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { Reveal } from '@/components/analytics/ui/Reveal';
-import { StatCard, type StatTone } from '@/components/analytics/ui/StatCard';
 import { MOTION, staggerDelay } from '@/components/analytics/ui/motion';
+import { cn } from '@/lib/utils';
 
 export type WorkspaceKpiMetric = {
   title: string;
@@ -19,79 +21,48 @@ export type WorkspaceKpiMetric = {
   active?: boolean;
 };
 
-function metricAttention(shell?: string): StatTone {
-  const value = shell ?? '';
-  if (value.includes('red')) return 'risk';
-  if (value.includes('orange') || value.includes('amber') || value.includes('yellow')) return 'watch';
-  return 'default';
+const DEFAULT_SHELLS = [
+  WORKSPACE_KPI_ICON_SHELL.sky,
+  WORKSPACE_KPI_ICON_SHELL.blue,
+  WORKSPACE_KPI_ICON_SHELL.emerald,
+  WORKSPACE_KPI_ICON_SHELL.amber,
+  WORKSPACE_KPI_ICON_SHELL.orange,
+  WORKSPACE_KPI_ICON_SHELL.violet,
+];
+
+/** Responsive grid for analytics KPI rows (overview suite + section strips). */
+export function analyticsKpiGridClass(count: number): string {
+  const base =
+    'grid w-full auto-rows-fr grid-cols-1 items-stretch gap-3 sm:grid-cols-2 sm:gap-4 [&>*]:h-full [&>*]:min-w-0 [&>*]:w-full';
+  if (count >= 5) return cn(base, 'lg:grid-cols-3 xl:grid-cols-5');
+  if (count === 3) return cn(base, 'lg:grid-cols-3');
+  if (count === 2) return cn(base, 'sm:max-w-2xl sm:grid-cols-2');
+  return cn(base, 'lg:grid-cols-4');
 }
 
-function heroProgress(metric: WorkspaceKpiMetric): number {
-  const pct = metric.value.match(/(\d+(?:\.\d+)?)\s*%/);
-  if (pct) return Math.max(0, Math.min(100, Number(pct[1])));
-  const ratio = metric.value.match(/(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/);
-  if (ratio) {
-    const den = Number(ratio[2]);
-    if (!den) return 0;
-    return Math.max(0, Math.min(100, Math.round((Number(ratio[1]) / den) * 100)));
-  }
-  const plain = Number(metric.value.replace(/,/g, ''));
-  if (Number.isFinite(plain) && plain >= 0 && plain <= 100 && /score|health/i.test(metric.title)) {
-    return plain;
-  }
-  return 0;
-}
-
-function heroIndexFor(metrics: WorkspaceKpiMetric[]) {
-  const match = metrics.findIndex((metric) => {
-    const title = metric.title.toLowerCase();
-    if (title.includes('drop') || title.includes('at risk') || title.includes('gap')) return false;
-    return /%/.test(metric.value) || /health|score|success/.test(title);
-  });
-  return match >= 0 ? match : 0;
-}
-
-function heroStatus(metric: WorkspaceKpiMetric, progress: number) {
-  if (metric.value.trim() === '0' || metric.value.trim() === '0%') {
-    return metric.caption || 'none yet';
-  }
-  if (progress === 0 && /%/.test(metric.value)) return metric.caption || 'none started yet';
-  return metric.caption;
-}
-
-/** Workspace admin analytics KPI strip (StatCard + KpiGrid). Drawer is owned by the parent. */
+/** Workspace analytics KPI strip — same tiles as overview (Enrolled reps, Practice sessions, …). */
 export function WorkspaceKpiMetricStrip({ metrics }: { metrics: WorkspaceKpiMetric[] }) {
-  const heroIndex = heroIndexFor(metrics);
-
   return (
     <section aria-label="Key metrics" className="w-full min-w-0">
-      <KpiGrid columns={kpiColumnsFor(metrics.length)} label="Key metrics">
-        {metrics.map((m, i) => {
-          const featured = i === heroIndex;
-          const progress = featured ? heroProgress(m) : null;
-          const hint = featured && progress != null ? heroStatus(m, progress) : m.caption;
-
-          return (
-            <Reveal key={m.title} delay={staggerDelay(MOTION.delayKpi, i, MOTION.staggerKpi)} stretch>
-              <StatCard
-                cardDelaySeconds={staggerDelay(MOTION.delayKpi, i, MOTION.staggerKpi)}
-                title={m.title}
-                value={m.value}
-                hint={hint}
-                delta={m.delta}
-                deltaSuffix={m.deltaSuffix}
-                invertDelta={m.invertDelta}
-                icon={m.icon}
-                tone={metricAttention(m.iconShell)}
-                highlight={featured}
-                progress={progress}
-                active={m.active}
-                onClick={m.onClick}
-              />
-            </Reveal>
-          );
-        })}
-      </KpiGrid>
+      <div className={analyticsKpiGridClass(metrics.length)}>
+        {metrics.map((m, i) => (
+          <Reveal key={m.title} delay={staggerDelay(MOTION.delayKpi, i, MOTION.staggerKpi)} stretch>
+            <AdminDenseKpi
+              label={m.title}
+              value={m.value}
+              caption={m.caption}
+              hint={m.caption}
+              delta={m.delta}
+              deltaSuffix={m.deltaSuffix}
+              invertDelta={m.invertDelta}
+              icon={m.icon}
+              iconShell={m.iconShell ?? DEFAULT_SHELLS[i % DEFAULT_SHELLS.length]}
+              active={m.active}
+              onClick={m.onClick}
+            />
+          </Reveal>
+        ))}
+      </div>
     </section>
   );
 }

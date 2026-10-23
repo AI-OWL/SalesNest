@@ -1,15 +1,17 @@
 import type { LucideIcon } from 'lucide-react';
-import { StatCard, type StatTone } from '@/components/analytics/ui/StatCard';
 
-/** Rep skill row — same shell as admin analytics KPIs. */
+import { AdminDenseKpi } from '@/components/analytics/ui/AdminDenseKpi';
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
+
+/** Rep skill row — same shell as workspace analytics KPIs. */
 export function RepKpiCard({
   label,
   value,
   change,
   icon,
+  iconShell,
   onClick,
   selected,
-  tone = 'default',
 }: {
   label: string;
   value: string;
@@ -21,15 +23,16 @@ export function RepKpiCard({
   selected?: boolean;
   accent?: string;
   changeClassName?: string;
-  tone?: StatTone;
+  tone?: string;
 }) {
   return (
-    <StatCard
-      title={label}
+    <AdminDenseKpi
+      label={label}
       value={value}
+      caption={change}
       hint={change}
       icon={icon}
-      tone={tone}
+      iconShell={iconShell ?? WORKSPACE_KPI_ICON_SHELL.neutral}
       active={selected}
       onClick={onClick}
     />

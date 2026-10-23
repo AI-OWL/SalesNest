@@ -13,6 +13,7 @@ import {
   AdminBlock,
   AdminPill,
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
+import { VOICE_COACHING_PANEL_SHELL } from '@/components/analytics/adminPage/voiceCoachingLayout';
 import {
   formatPracticeDate,
   type VoiceTrajectory,
@@ -59,20 +60,16 @@ export function VoiceSkillHeatmapPanel({ skills, onRepClick }: Props) {
 
   if (rows.length === 0) {
     return (
-      <AdminBlock
-        title="Skill gaps"
-        subtitle="Worst skills first — tap a row for who scored what."
-        className="h-full"
-      >
+      <AdminBlock title="Skill gaps" className="flex h-full min-h-0 flex-col">
         <div
           className={cn(
-            'flex min-h-0 flex-1 flex-col justify-center overflow-hidden rounded-[12px] px-4 py-5',
-            'border border-[color:var(--line2)]',
-            'bg-[color:var(--s3)]',
+            VOICE_COACHING_PANEL_SHELL,
+            'flex h-full flex-col items-center justify-center px-6 py-8 text-center',
           )}
         >
-          <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
-            No skill samples yet. After scored practice, gaps and actions appear here.
+          <p className="text-sn-sm font-medium text-[color:var(--t1)]">No skill scores yet</p>
+          <p className="mt-1 max-w-[16rem] text-sn-xs leading-snug text-[color:var(--t3)]">
+            Scores appear after reps finish scored practice.
           </p>
         </div>
       </AdminBlock>
@@ -80,19 +77,9 @@ export function VoiceSkillHeatmapPanel({ skills, onRepClick }: Props) {
   }
 
   return (
-    <AdminBlock
-      title="Skill gaps"
-      subtitle="Worst first — expand a row for reps. Do next is in Action."
-      className="h-full"
-    >
-      <div
-        className={cn(
-          'min-h-0 flex-1 overflow-hidden rounded-[12px]',
-          'border border-[color:var(--line2)]',
-          'bg-[color:var(--s3)]',
-        )}
-      >
-        <div className="overflow-x-auto">
+    <AdminBlock title="Skill gaps" className="flex h-full min-h-0 flex-col">
+      <div className={cn(VOICE_COACHING_PANEL_SHELL, 'h-full')}>
+        <div className="min-h-0 flex-1 overflow-auto">
           <table className="w-full min-w-[520px] border-collapse text-left">
             <thead
               className={cn(

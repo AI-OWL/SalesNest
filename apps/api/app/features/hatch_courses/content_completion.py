@@ -73,25 +73,89 @@ def block_content_is_populated(content: Any) -> bool:
     if not isinstance(content, dict):
         return True
 
-    meaningful = {k: v for k, v in content.items() if not str(k).startswith("__")}
+    meta_keys = frozenset(
+        {"library_admin_context", "library_hatch_notes", "postReadCheck"},
+    )
+    title_only_keys = frozenset(
+        {"title", "subtitle", "heading", "label", "name", "topic"},
+    )
+    meaningful = {
+        k: v
+        for k, v in content.items()
+        if not str(k).startswith("__") and k not in meta_keys
+    }
     if not meaningful:
         return False
 
-    # Prefer body fields — a title alone must not mask placeholder moments.
-    body_present = [k for k in _BODY_KEYS if k in meaningful]
-    if body_present:
-        return any(block_content_is_populated(meaningful[k]) for k in body_present)
+    non_title = [(k, v) for k, v in meaningful.items() if k not in title_only_keys]
+    if non_title:
+        return any(block_content_is_populated(v) for _, v in non_title)
 
-    for value in meaningful.values():
-        if isinstance(value, str):
-            if value.strip() and not text_is_placeholder(value):
-                return True
-            continue
-        if isinstance(value, (list, dict)) and block_content_is_populated(value):
-            return True
-        if value not in (None, "", [], {}) and not isinstance(value, (str, list, dict)):
-            return True
     return False
+
+
+def resolve_block_flow_for_module(module: Any) -> Optional[list[str]]:
+    """block_flow column, else module_metadata content_types (new-hire scaffold)."""
+    flow = getattr(module, "block_flow", None)
+    if isinstance(flow, list) and flow:
+        return [str(x) for x in flow if x]
+    meta = getattr(module, "module_metadata", None) or {}
+    if isinstance(meta, dict):
+        for key in ("content_types", "default_content_types", "block_flow"):
+            raw = meta.get(key)
+            if isinstance(raw, list) and raw:
+                return [str(x) for x in raw if x]
+    order = getattr(module, "order_index", None)
+    if order is not None:
+        from app.features.hatch_courses.new_hire_course import NEW_HIRE_MODULE_SPECS
+
+        ramp_order = int(order)
+        if ramp_order == 0:
+            ramp_order = 1
+        elif 0 < ramp_order <= 12 and ramp_order not in {s.get("order_index") for s in NEW_HIRE_MODULE_SPECS}:
+            ramp_order = ramp_order + 1
+        for spec in NEW_HIRE_MODULE_SPECS:
+            if spec.get("order_index") in (order, ramp_order):
+                return list(spec["default_content_types"])
+    title = str(getattr(module, "title", "") or "").strip()
+    if title:
+        from app.features.hatch_courses.new_hire_course import default_content_types_for_title
+
+        inferred = default_content_types_for_title(title)
+        if inferred:
+            return list(inferred)
+    return None
+
+
+def module_needs_lessons_for_library(module: Any) -> bool:
+    """Library card + module list: missing blocks or placeholder/stub lesson copy."""
+    blocks = list(getattr(module, "content_blocks", None) or [])
+    rows = pedagogical_content_blocks(blocks)
+    if not rows:
+        return True
+    if any(
+        not block_content_is_populated(getattr(b, "content", None)) for b in rows
+    ):
+        return True
+    flow = resolve_block_flow_for_module(module)
+    if not flow:
+        return False
+    return not module_blocks_have_complete_content(blocks, flow)
+
+
+def module_needs_lesson_content(blocks: Sequence[Any], block_flow: Optional[Sequence[str]]) -> bool:
+    return not module_blocks_have_complete_content(blocks, block_flow)
+
+
+def pedagogical_content_blocks(blocks: Sequence[Any]) -> list[Any]:
+    """Drop async pipeline slots (e.g. lesson_video) so rows align with block_flow."""
+    out: list[Any] = []
+    for block in blocks or []:
+        bt = str(getattr(block, "block_type", None) or "").strip().lower()
+        if bt in _ASYNC_PIPELINE_BLOCK_TYPES:
+            continue
+        out.append(block)
+    return out
 
 
 def module_blocks_have_complete_content(
@@ -104,10 +168,14 @@ def module_blocks_have_complete_content(
     sequential indexes). Match pedagogical flow slots by sorted order, not by
     assuming ``order_index == enumerate(block_flow)``.
     """
+    rows = pedagogical_content_blocks(blocks)
     expected = expected_block_count(block_flow)
     if expected == 0:
-        return False
-    rows = list(blocks or [])
+        if not rows:
+            return False
+        return all(
+            block_content_is_populated(getattr(b, "content", None)) for b in rows
+        )
     if len(rows) < expected:
         return False
 
@@ -157,7 +225,7 @@ def module_has_complete_content(
     pipeline after text generation and must not block library job success.
     """
     del min_ratio  # full coverage required
-    flow = list(getattr(module, "block_flow", None) or [])
+    flow = resolve_block_flow_for_module(module)
     blocks = (
         db.query(HatchModuleContentBlock)
         .filter(

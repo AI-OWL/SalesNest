@@ -51,6 +51,9 @@ type HatchCourseWire = {
     order_index?: number
     status?: string
     dna_stale?: boolean
+    block_flow?: string[] | null
+    needs_lessons?: boolean
+    module_metadata?: Record<string, unknown> | null
     content_blocks?: {
       id: string
       block_type: string
@@ -73,6 +76,10 @@ function normalizeModules(raw: HatchCourseWire['modules']): CurriculumModule[] {
     order_index: m.order_index ?? 0,
     status: m.status ?? 'draft',
     dna_stale: Boolean(m.dna_stale),
+    block_flow: Array.isArray(m.block_flow) ? m.block_flow : null,
+    needs_lessons: typeof m.needs_lessons === 'boolean' ? m.needs_lessons : undefined,
+    module_metadata:
+      m.module_metadata && typeof m.module_metadata === 'object' ? m.module_metadata : null,
     content_blocks: [...(m.content_blocks ?? [])].sort(
       (a, b) => a.order_index - b.order_index,
     ),

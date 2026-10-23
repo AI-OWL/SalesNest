@@ -61,7 +61,15 @@ export function prefetchLibraryCourseNav(courseId: string): void {
       title: string
       status?: string
       order_index?: number
-      content_blocks?: { id: string; block_type: string; order_index: number }[]
+      block_flow?: string[] | null
+      needs_lessons?: boolean
+      module_metadata?: Record<string, unknown> | null
+      content_blocks?: {
+        id: string
+        block_type: string
+        order_index: number
+        content?: unknown
+      }[]
     }[]
   }>(id).then((res) => {
     if (!res.data) return
@@ -69,11 +77,16 @@ export function prefetchLibraryCourseNav(courseId: string): void {
       id: res.data.id,
       title: res.data.title,
       status: res.data.status,
+      library_audience: (res.data as { library_audience?: string | null }).library_audience ?? null,
       modules: (res.data.modules ?? []).map((m, i) => ({
         id: m.id,
         title: m.title,
         order_index: m.order_index ?? i,
         status: m.status ?? 'draft',
+        block_flow: Array.isArray(m.block_flow) ? m.block_flow : null,
+        needs_lessons: typeof m.needs_lessons === 'boolean' ? m.needs_lessons : undefined,
+        module_metadata:
+          m.module_metadata && typeof m.module_metadata === 'object' ? m.module_metadata : null,
         content_blocks: m.content_blocks ?? [],
       })),
     })

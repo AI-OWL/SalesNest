@@ -109,7 +109,7 @@ export function hatchCourseListRowsToLibraryCourses(rows: unknown): LibraryCours
       course_source: 'hatch',
       hatch_module_outline: outline.length > 0 ? outline : undefined,
       library_audience: la,
-      dna_stale: Boolean((r as HatchCourseListRow).dna_stale),
+      dna_stale: false,
       stale_module_count:
         typeof (r as HatchCourseListRow).stale_module_count === 'number'
           ? (r as HatchCourseListRow).stale_module_count
@@ -281,7 +281,6 @@ function hatchStatusToModuleStatus(raw: string): TrainingModule['status'] {
 /** Map a Hatch course detail row to legacy `TrainingModule` for `/library/[id]` pages. */
 export function hatchCourseDetailToTrainingModule(course: HatchCourseDetailWire): TrainingModule {
   const mods = course.modules ?? []
-  const staleMods = mods.filter((m) => m.dna_stale)
   const builtFrom =
     mods.map((m) => m.built_from_dna_at).find((t) => typeof t === 'string' && t) ?? undefined
   const lessons: ModuleLesson[] = mods.flatMap((m, mi) =>
@@ -310,6 +309,6 @@ export function hatchCourseDetailToTrainingModule(course: HatchCourseDetailWire)
     updated_at: course.updated_at || new Date().toISOString(),
     course_id: course.id,
     built_from_dna_at: builtFrom,
-    dna_stale: staleMods.length > 0 || Boolean(course.dna_stale),
+    dna_stale: false,
   }
 }

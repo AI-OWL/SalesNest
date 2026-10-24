@@ -1,7 +1,7 @@
 'use client'
 
 import { forwardRef, useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowRight, Sparkles } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   SiGmail,
@@ -150,12 +150,9 @@ function IntegrationBeam() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.98 }}
             transition={{ duration: 0.35 }}
-            className="flex items-center gap-3 rounded-full border border-red-300/80 bg-white px-4 py-3 shadow-[0_0_0_4px_rgba(248,113,113,0.1),0_0_24px_rgba(239,68,68,0.18)]"
+            className="rounded-full border border-red-300/80 bg-white px-4 py-3 shadow-[0_0_0_4px_rgba(248,113,113,0.1),0_0_24px_rgba(239,68,68,0.18)]"
           >
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#4f8ef7]/12 text-[#4f8ef7]">
-              <Sparkles className="size-4" aria-hidden />
-            </span>
-            <p className="text-[0.9rem] font-semibold leading-snug text-slate-900 sm:text-[0.95rem]">
+            <p className="text-center text-[0.9rem] font-semibold leading-snug text-slate-900 sm:text-[0.95rem]">
               {ALERTS[alertIndex]}
             </p>
           </motion.div>

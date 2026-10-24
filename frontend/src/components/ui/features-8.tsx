@@ -1,6 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import {
   Banknote,
   BookOpen,
@@ -57,100 +58,118 @@ type PainSlide = {
   insights: [InsightCard, InsightCard]
 }
 
+const CARD_BASE =
+  'group relative z-0 overflow-hidden rounded-2xl border border-slate-200/55 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_20px_-10px_rgba(15,23,42,0.1)] transition-[transform,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.19,1,0.22,1)] hover:z-10 hover:-translate-y-2 hover:scale-[1.025] hover:border-slate-300/65 hover:shadow-[0_22px_50px_-18px_rgba(15,23,42,0.2),0_10px_24px_-12px_rgba(79,142,247,0.14)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:scale-100'
+
+const CARD_ICON =
+  'transition-transform duration-300 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:scale-110 motion-reduce:group-hover:scale-100'
+
 const TONE: Record<
   Tone,
   { card: string; metric: string; title: string; body: string; role: string; icon: string; chip: string }
 > = {
   orange: {
-    card: 'border-orange-300/70 bg-orange-100',
+    card: CARD_BASE,
     metric: 'text-orange-600',
-    title: 'text-orange-950',
-    body: 'text-orange-900/75',
+    title: 'text-slate-900',
+    body: 'text-slate-600',
     role: 'text-orange-600',
     icon: 'text-orange-600',
-    chip: 'bg-orange-200/80 text-orange-700',
+    chip: 'bg-orange-50 text-orange-700 ring-1 ring-orange-200/80',
   },
   rose: {
-    card: 'border-rose-300/70 bg-rose-100',
+    card: CARD_BASE,
     metric: 'text-rose-600',
-    title: 'text-rose-950',
-    body: 'text-rose-900/75',
+    title: 'text-slate-900',
+    body: 'text-slate-600',
     role: 'text-rose-600',
     icon: 'text-rose-600',
-    chip: 'bg-rose-200/80 text-rose-700',
+    chip: 'bg-rose-50 text-rose-700 ring-1 ring-rose-200/80',
   },
   amber: {
-    card: 'border-amber-300/70 bg-amber-100',
+    card: CARD_BASE,
     metric: 'text-amber-600',
-    title: 'text-amber-950',
-    body: 'text-amber-900/75',
+    title: 'text-slate-900',
+    body: 'text-slate-600',
     role: 'text-amber-700',
-    icon: 'text-amber-700',
-    chip: 'bg-amber-200/80 text-amber-800',
+    icon: 'text-amber-600',
+    chip: 'bg-amber-50 text-amber-800 ring-1 ring-amber-200/80',
   },
   indigo: {
-    card: 'border-indigo-300/70 bg-indigo-100',
+    card: CARD_BASE,
     metric: 'text-indigo-600',
-    title: 'text-indigo-950',
-    body: 'text-indigo-900/75',
+    title: 'text-slate-900',
+    body: 'text-slate-600',
     role: 'text-indigo-600',
     icon: 'text-indigo-600',
-    chip: 'bg-indigo-200/80 text-indigo-700',
+    chip: 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200/80',
   },
   teal: {
-    card: 'border-teal-300/70 bg-teal-100',
+    card: CARD_BASE,
     metric: 'text-teal-600',
-    title: 'text-teal-950',
-    body: 'text-teal-900/75',
+    title: 'text-slate-900',
+    body: 'text-slate-600',
     role: 'text-teal-700',
-    icon: 'text-teal-700',
-    chip: 'bg-teal-200/80 text-teal-800',
+    icon: 'text-teal-600',
+    chip: 'bg-teal-50 text-teal-800 ring-1 ring-teal-200/80',
   },
   violet: {
-    card: 'border-violet-300/70 bg-violet-100',
+    card: CARD_BASE,
     metric: 'text-violet-600',
-    title: 'text-violet-950',
-    body: 'text-violet-900/75',
+    title: 'text-slate-900',
+    body: 'text-slate-600',
     role: 'text-violet-600',
     icon: 'text-violet-600',
-    chip: 'bg-violet-200/80 text-violet-700',
+    chip: 'bg-violet-50 text-violet-700 ring-1 ring-violet-200/80',
   },
   sky: {
-    card: 'border-sky-300/70 bg-sky-100',
+    card: CARD_BASE,
     metric: 'text-sky-600',
-    title: 'text-sky-950',
-    body: 'text-sky-900/75',
+    title: 'text-slate-900',
+    body: 'text-slate-600',
     role: 'text-sky-700',
     icon: 'text-sky-600',
-    chip: 'bg-sky-200/80 text-sky-700',
+    chip: 'bg-sky-50 text-sky-700 ring-1 ring-sky-200/80',
   },
   emerald: {
-    card: 'border-emerald-300/70 bg-emerald-100',
+    card: CARD_BASE,
     metric: 'text-emerald-600',
-    title: 'text-emerald-950',
-    body: 'text-emerald-900/75',
+    title: 'text-slate-900',
+    body: 'text-slate-600',
     role: 'text-emerald-700',
-    icon: 'text-emerald-700',
-    chip: 'bg-emerald-200/80 text-emerald-800',
+    icon: 'text-emerald-600',
+    chip: 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200/80',
   },
   fuchsia: {
-    card: 'border-fuchsia-300/70 bg-fuchsia-100',
+    card: CARD_BASE,
     metric: 'text-fuchsia-600',
-    title: 'text-fuchsia-950',
-    body: 'text-fuchsia-900/75',
+    title: 'text-slate-900',
+    body: 'text-slate-600',
     role: 'text-fuchsia-600',
     icon: 'text-fuchsia-600',
-    chip: 'bg-fuchsia-200/80 text-fuchsia-700',
+    chip: 'bg-fuchsia-50 text-fuchsia-700 ring-1 ring-fuchsia-200/80',
   },
   lime: {
-    card: 'border-lime-300/70 bg-lime-100',
+    card: CARD_BASE,
     metric: 'text-lime-700',
-    title: 'text-lime-950',
-    body: 'text-lime-900/75',
+    title: 'text-slate-900',
+    body: 'text-slate-600',
     role: 'text-lime-700',
     icon: 'text-lime-700',
-    chip: 'bg-lime-200/80 text-lime-800',
+    chip: 'bg-lime-50 text-lime-800 ring-1 ring-lime-200/80',
   },
+}
+
+const SLIDE_EASE = [0.19, 1, 0.22, 1] as const
+
+const cardMotion = {
+  hidden: { opacity: 0, y: 14, scale: 0.98 },
+  show: (i: number) => ({
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: { delay: i * 0.055, duration: 0.48, ease: SLIDE_EASE },
+  }),
 }
 
 /** Short copy. No hyphens in marketing lines. */
@@ -366,26 +385,30 @@ export function Features() {
   const [paused, setPaused] = useState(false)
   const [mounted, setMounted] = useState(false)
   const reduceMotion = usePrefersReducedMotion()
+  const framerReduce = useReducedMotion() ?? false
+  const animateSlides = !reduceMotion && !framerReduce
   const count = SLIDES.length
   const slide = SLIDES[index]!
+  const slideDirection = useRef(1)
 
   useEffect(() => {
     setMounted(true)
   }, [])
 
   const go = useCallback(
-    (next: number) => {
+    (next: number, direction: 1 | -1 = 1) => {
+      slideDirection.current = direction
       setIndex(((next % count) + count) % count)
     },
     [count],
   )
 
-  const prev = useCallback(() => go(index - 1), [go, index])
-  const next = useCallback(() => go(index + 1), [go, index])
+  const prev = useCallback(() => go(index - 1, -1), [go, index])
+  const next = useCallback(() => go(index + 1, 1), [go, index])
 
   useEffect(() => {
     if (!mounted || paused || reduceMotion) return
-    const id = window.setInterval(() => go(index + 1), AUTO_MS)
+    const id = window.setInterval(() => go(index + 1, 1), AUTO_MS)
     return () => window.clearInterval(id)
   }, [mounted, paused, reduceMotion, go, index])
 
@@ -406,7 +429,7 @@ export function Features() {
       <div className="mx-auto flex h-full min-h-0 w-full max-w-7xl flex-col">
         <div className="mb-3 flex shrink-0 items-center justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#4f8ef7]">
+            <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#3b82f6]">
               {slide.audience}
             </p>
             <p className="mt-0.5 max-w-2xl text-sm leading-snug text-slate-500 sm:text-[0.95rem]">
@@ -418,7 +441,7 @@ export function Features() {
             <button
               type="button"
               onClick={prev}
-              className="inline-flex size-8 items-center justify-center rounded-full border border-[#c9daf5] bg-white text-slate-700 transition-colors hover:border-[#4f8ef7]/50 hover:text-[#2563eb]"
+              className="inline-flex size-8 items-center justify-center rounded-full border border-slate-200/90 bg-white/95 text-slate-700 shadow-sm transition-all hover:border-[#4f8ef7]/45 hover:text-[#2563eb] hover:shadow-md active:scale-95"
               aria-label="Previous problems"
             >
               <ChevronLeft className="size-4" aria-hidden />
@@ -426,7 +449,7 @@ export function Features() {
             <button
               type="button"
               onClick={next}
-              className="inline-flex size-8 items-center justify-center rounded-full border border-[#c9daf5] bg-white text-slate-700 transition-colors hover:border-[#4f8ef7]/50 hover:text-[#2563eb]"
+              className="inline-flex size-8 items-center justify-center rounded-full border border-slate-200/90 bg-white/95 text-slate-700 shadow-sm transition-all hover:border-[#4f8ef7]/45 hover:text-[#2563eb] hover:shadow-md active:scale-95"
               aria-label="Next problems"
             >
               <ChevronRight className="size-4" aria-hidden />
@@ -435,7 +458,31 @@ export function Features() {
         </div>
 
         <div className="min-h-0 flex-1 overflow-hidden" aria-live="polite" aria-atomic="true">
-          <PainLayout key={slide.id} slide={slide} />
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={slide.id}
+              className="flex h-full min-h-0 flex-col"
+              custom={slideDirection.current}
+              initial={
+                animateSlides
+                  ? { opacity: 0, x: slideDirection.current > 0 ? 28 : -28, filter: 'blur(6px)' }
+                  : false
+              }
+              animate={
+                animateSlides
+                  ? { opacity: 1, x: 0, filter: 'blur(0px)' }
+                  : { opacity: 1, x: 0 }
+              }
+              exit={
+                animateSlides
+                  ? { opacity: 0, x: slideDirection.current > 0 ? -24 : 24, filter: 'blur(4px)' }
+                  : { opacity: 1 }
+              }
+              transition={{ duration: 0.42, ease: SLIDE_EASE }}
+            >
+              <PainLayout slide={slide} animateCards={animateSlides} />
+            </motion.div>
+          </AnimatePresence>
         </div>
 
         <div
@@ -450,10 +497,12 @@ export function Features() {
               role="tab"
               aria-selected={i === index}
               aria-label={`${s.audience}, page ${i + 1} of ${count}`}
-              onClick={() => go(i)}
+              onClick={() => go(i, i >= index ? 1 : -1)}
               className={cn(
                 'h-1.5 rounded-full transition-all',
-                i === index ? 'w-7 bg-[#4f8ef7]' : 'w-1.5 bg-[#c9daf5] hover:bg-[#4f8ef7]/60',
+                i === index
+                  ? 'w-7 bg-gradient-to-r from-[#4f8ef7] to-[#6366f1]'
+                  : 'w-1.5 bg-slate-200 hover:bg-[#4f8ef7]/55',
               )}
             />
           ))}
@@ -468,7 +517,7 @@ export function Features() {
 function AutoProgress({ active }: { active: boolean }) {
   return (
     <div
-      className="mx-auto mt-2 h-0.5 w-full max-w-[10rem] shrink-0 overflow-hidden rounded-full bg-[#c9daf5]"
+      className="mx-auto mt-2 h-0.5 w-full max-w-[10rem] shrink-0 overflow-hidden rounded-full bg-slate-200/90"
       aria-hidden
     >
       <div
@@ -483,24 +532,39 @@ function AutoProgress({ active }: { active: boolean }) {
   )
 }
 
-function PainLayout({ slide }: { slide: PainSlide }) {
+function PainLayout({
+  slide,
+  animateCards,
+}: {
+  slide: PainSlide
+  animateCards: boolean
+}) {
+  const CardTag = animateCards ? motion.article : 'article'
+
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3">
-      <div className="grid min-h-0 flex-[1.15] grid-cols-1 gap-3 sm:grid-cols-3">
-        {slide.metrics.map((card) => {
+    <div className="flex h-full min-h-0 flex-col gap-3.5">
+      <div className="grid min-h-0 flex-[1.15] grid-cols-1 gap-3.5 sm:grid-cols-3">
+        {slide.metrics.map((card, i) => {
           const t = TONE[card.tone]
           return (
-            <article
+            <CardTag
               key={card.title}
-              className={cn(
-                'flex min-h-0 flex-col overflow-hidden rounded-2xl border px-5 py-4 sm:px-5 sm:py-5',
-                t.card,
-              )}
+              {...(animateCards
+                ? {
+                    variants: cardMotion,
+                    initial: 'hidden',
+                    animate: 'show',
+                    custom: i,
+                  }
+                : {})}
+              className="flex min-h-0 flex-col"
             >
+              <div className={cn('flex h-full min-h-0 flex-col px-5 py-4 sm:px-5 sm:py-5', t.card)}>
               <div className="flex items-center justify-between gap-3">
                 <span
                   className={cn(
                     'inline-flex size-10 shrink-0 items-center justify-center rounded-full',
+                    CARD_ICON,
                     t.chip,
                   )}
                   aria-hidden
@@ -522,22 +586,35 @@ function PainLayout({ slide }: { slide: PainSlide }) {
               <p className={cn('mt-1.5 line-clamp-2 text-[0.82rem] leading-snug sm:text-[0.88rem]', t.body)}>
                 {card.body}
               </p>
-            </article>
+              </div>
+            </CardTag>
           )
         })}
       </div>
 
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
-        {slide.insights.map((card) => {
+        {slide.insights.map((card, i) => {
           const t = TONE[card.tone]
+          const insightIndex = slide.metrics.length + i
           return (
-            <article
+            <CardTag
               key={card.title}
-              className={cn(
-                'grid min-h-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-4 overflow-hidden rounded-2xl border px-5 py-4 sm:gap-5 sm:px-5 sm:py-5',
-                t.card,
-              )}
+              {...(animateCards
+                ? {
+                    variants: cardMotion,
+                    initial: 'hidden',
+                    animate: 'show',
+                    custom: insightIndex,
+                  }
+                : {})}
+              className="min-h-0"
             >
+              <div
+                className={cn(
+                  'grid h-full min-h-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-5 py-4 sm:gap-5 sm:px-5 sm:py-5',
+                  t.card,
+                )}
+              >
               <div className="min-w-0">
                 <p className={cn('text-[0.65rem] font-semibold uppercase tracking-[0.2em]', t.role)}>
                   {card.role}
@@ -550,7 +627,8 @@ function PainLayout({ slide }: { slide: PainSlide }) {
                 </p>
               </div>
               <PeopleStack people={card.people} chipClass={t.chip} />
-            </article>
+              </div>
+            </CardTag>
           )
         })}
       </div>

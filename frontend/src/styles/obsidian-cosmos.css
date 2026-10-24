@@ -136,6 +136,276 @@ html[data-marketing-light] .obsidian-cosmos .cosmos-landing-screen + .cosmos-lan
   z-index: 1;
 }
 
+/* Landing scroll reveals (see useReveal + .reveal.in) */
+.obsidian-cosmos .reveal {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+  filter: blur(4px);
+  transition:
+    opacity 0.75s var(--ease-expo),
+    transform 0.75s var(--ease-expo),
+    filter 0.75s var(--ease-expo);
+  will-change: opacity, transform, filter;
+}
+
+.obsidian-cosmos .reveal.in {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  filter: blur(0);
+}
+
+.obsidian-cosmos .reveal-delay-1 {
+  transition-delay: 70ms;
+}
+.obsidian-cosmos .reveal-delay-2 {
+  transition-delay: 140ms;
+}
+.obsidian-cosmos .reveal-delay-3 {
+  transition-delay: 220ms;
+}
+.obsidian-cosmos .reveal-delay-4 {
+  transition-delay: 300ms;
+}
+.obsidian-cosmos .reveal-delay-5 {
+  transition-delay: 380ms;
+}
+.obsidian-cosmos .reveal-delay-6 {
+  transition-delay: 460ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .obsidian-cosmos .reveal {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    transition: none;
+  }
+}
+
+/* YC-style light section canvas (Wapi / modern SaaS) */
+.obsidian-cosmos .landing-section-backdrop {
+  z-index: 0;
+}
+
+.obsidian-cosmos .landing-section-backdrop__base {
+  background: linear-gradient(168deg, #ffffff 0%, #fafaf9 42%, #f4f4f5 100%);
+}
+
+.obsidian-cosmos .landing-section-backdrop__grid {
+  opacity: 0.45;
+  background-image: radial-gradient(circle at 1px 1px, rgba(15, 23, 42, 0.07) 1px, transparent 0);
+  background-size: 28px 28px;
+  mask-image: radial-gradient(ellipse 85% 75% at 50% 42%, black 15%, transparent 72%);
+}
+
+.obsidian-cosmos .landing-section-backdrop__orb--signal-a {
+  background: radial-gradient(ellipse at center, rgba(79, 142, 247, 0.16) 0%, transparent 68%);
+}
+.obsidian-cosmos .landing-section-backdrop__orb--signal-b {
+  background: radial-gradient(ellipse at center, rgba(99, 102, 241, 0.1) 0%, transparent 70%);
+}
+.obsidian-cosmos .landing-section-backdrop__orb--signal-c {
+  background: radial-gradient(ellipse at center, rgba(79, 142, 247, 0.08) 0%, transparent 72%);
+}
+
+.obsidian-cosmos .landing-section-backdrop__orb--flow-a {
+  background: radial-gradient(ellipse at center, rgba(52, 211, 153, 0.14) 0%, transparent 68%);
+}
+.obsidian-cosmos .landing-section-backdrop__orb--flow-b {
+  background: radial-gradient(ellipse at center, rgba(79, 142, 247, 0.12) 0%, transparent 70%);
+}
+.obsidian-cosmos .landing-section-backdrop__orb--flow-c {
+  background: radial-gradient(ellipse at center, rgba(251, 191, 36, 0.08) 0%, transparent 72%);
+}
+
+.obsidian-cosmos .landing-section-backdrop__sheen {
+  background: linear-gradient(
+    125deg,
+    rgba(255, 255, 255, 0.55) 0%,
+    transparent 42%,
+    transparent 58%,
+    rgba(255, 255, 255, 0.25) 100%
+  );
+}
+
+.obsidian-cosmos .landing-section-backdrop__vignette {
+  background: radial-gradient(ellipse 90% 80% at 50% 50%, transparent 40%, rgba(15, 23, 42, 0.04) 100%);
+}
+
+.obsidian-cosmos .landing-section-backdrop__noise {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: soft-light;
+}
+
+@keyframes landing-orb-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-1.5%, 2.5%, 0) scale(1.03);
+  }
+}
+
+.obsidian-cosmos .landing-section-backdrop__orb--drift {
+  animation: landing-orb-drift 18s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .obsidian-cosmos .landing-section-backdrop__orb--drift {
+    animation: none;
+  }
+}
+
+@keyframes journey-ring-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes sn-journey-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.obsidian-cosmos .journey-stage-ring::before {
+  content: '';
+  position: absolute;
+  inset: -50%;
+  background: conic-gradient(
+    from 0deg,
+    rgba(79, 142, 247, 0.75),
+    rgba(99, 102, 241, 0.65),
+    rgba(52, 211, 153, 0.55),
+    rgba(251, 191, 36, 0.35),
+    rgba(79, 142, 247, 0.75)
+  );
+  animation: journey-ring-spin 8s linear infinite;
+  filter: blur(10px);
+}
+
+@keyframes journey-mesh-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(2%, -3%, 0) scale(1.06);
+  }
+}
+
+.obsidian-cosmos .journey-stage-mesh-drift {
+  animation: journey-mesh-drift 9s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .obsidian-cosmos .journey-stage-mesh-drift {
+    animation: none;
+  }
+}
+
+.obsidian-cosmos .journey-stage-ring::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  pointer-events: none;
+}
+
+.obsidian-cosmos .journey-stage-ring--brand::before {
+  opacity: 0.62;
+  filter: blur(9px);
+}
+
+.obsidian-cosmos .journey-stage-inner-grid {
+  background-image: radial-gradient(circle at 1px 1px, rgba(15, 23, 42, 0.05) 1px, transparent 0);
+  background-size: 20px 20px;
+  mask-image: radial-gradient(ellipse 90% 80% at 50% 30%, black 10%, transparent 75%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .obsidian-cosmos .journey-stage-ring::before {
+    animation: none;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(79, 142, 247, 0.35), rgba(99, 102, 241, 0.25));
+  }
+}
+
+/* Impact stats — “The cost of waiting” */
+.obsidian-cosmos .journey-stage-ring {
+  position: relative;
+  isolation: isolate;
+}
+
+.obsidian-cosmos .impact-stat-card {
+  isolation: isolate;
+}
+
+.obsidian-cosmos .impact-stat-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  z-index: 2;
+}
+
+.obsidian-cosmos .impact-stat-card__grid {
+  background-image: radial-gradient(circle at 1px 1px, rgba(15, 23, 42, 0.045) 1px, transparent 0);
+  background-size: 18px 18px;
+  mask-image: radial-gradient(ellipse 95% 85% at 50% 0%, black 8%, transparent 78%);
+}
+
+.obsidian-cosmos .impact-stat-card__shine {
+  position: absolute;
+  inset: -40% -60%;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 42%,
+    rgba(255, 255, 255, 0.55) 50%,
+    transparent 58%
+  );
+  transform: translateX(-120%) skewX(-12deg);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.obsidian-cosmos .impact-stat-card:hover .impact-stat-card__shine {
+  opacity: 1;
+  animation: impact-stat-shine 0.85s cubic-bezier(0.19, 1, 0.22, 1) forwards;
+}
+
+@keyframes impact-stat-shine {
+  to {
+    transform: translateX(120%) skewX(-12deg);
+  }
+}
+
+.obsidian-cosmos .impact-stat-featured-panel {
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 16px 40px -20px rgba(79, 142, 247, 0.35);
+}
+
+.obsidian-cosmos .impact-stat-metric-glow {
+  filter: drop-shadow(0 8px 18px rgba(79, 142, 247, 0.12));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .obsidian-cosmos .impact-stat-card:hover .impact-stat-card__shine {
+    animation: none;
+    opacity: 0;
+  }
+}
+
 /* Sections converted to regular layout */
 .obsidian-cosmos .cosmos-snap-section {
   display: flex;

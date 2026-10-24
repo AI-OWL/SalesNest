@@ -8,51 +8,45 @@ import { cn } from '@/lib/utils'
 
 export type ProcessTone = 'sky' | 'emerald' | 'amber' | 'rose' | 'indigo' | 'blue'
 
+const CARD_SHELL =
+  'group relative z-0 overflow-hidden rounded-2xl border border-slate-200/55 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_20px_-10px_rgba(15,23,42,0.1)] transition-[transform,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.19,1,0.22,1)] hover:z-10 hover:-translate-y-2 hover:scale-[1.025] hover:border-slate-300/65 hover:shadow-[0_22px_50px_-18px_rgba(15,23,42,0.2),0_10px_24px_-12px_rgba(79,142,247,0.14)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:scale-100'
+
+const CARD_ICON =
+  'transition-transform duration-300 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:scale-110 motion-reduce:group-hover:scale-100'
+
 const TONES: Record<
   ProcessTone,
-  { card: string; border: string; icon: string; accent: string; line: string }
+  { icon: string; chip: string; title: string }
 > = {
   sky: {
-    card: 'bg-[#eff6ff]',
-    border: 'border-sky-200/80 hover:border-sky-400/70',
-    icon: 'border-sky-200 bg-sky-100 text-sky-700 group-hover:border-sky-500 group-hover:bg-sky-600 group-hover:text-white',
-    accent: 'text-sky-800',
-    line: 'bg-sky-200 group-hover:bg-sky-500/70',
+    icon: 'text-sky-600',
+    chip: 'bg-sky-50 text-sky-700 ring-1 ring-sky-200/80',
+    title: 'text-slate-900',
   },
   emerald: {
-    card: 'bg-[#ecfdf5]',
-    border: 'border-emerald-200/80 hover:border-emerald-400/70',
-    icon: 'border-emerald-200 bg-emerald-100 text-emerald-700 group-hover:border-emerald-500 group-hover:bg-emerald-600 group-hover:text-white',
-    accent: 'text-emerald-900',
-    line: 'bg-emerald-200 group-hover:bg-emerald-500/70',
+    icon: 'text-emerald-600',
+    chip: 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80',
+    title: 'text-slate-900',
   },
   amber: {
-    card: 'bg-[#fffbeb]',
-    border: 'border-amber-200/80 hover:border-amber-400/70',
-    icon: 'border-amber-200 bg-amber-100 text-amber-700 group-hover:border-amber-500 group-hover:bg-amber-500 group-hover:text-white',
-    accent: 'text-amber-900',
-    line: 'bg-amber-200 group-hover:bg-amber-500/70',
+    icon: 'text-amber-600',
+    chip: 'bg-amber-50 text-amber-800 ring-1 ring-amber-200/80',
+    title: 'text-slate-900',
   },
   rose: {
-    card: 'bg-[#fff5f5]',
-    border: 'border-rose-200/80 hover:border-rose-400/70',
-    icon: 'border-rose-200 bg-rose-100 text-rose-700 group-hover:border-rose-500 group-hover:bg-rose-500 group-hover:text-white',
-    accent: 'text-rose-900',
-    line: 'bg-rose-200 group-hover:bg-rose-500/70',
+    icon: 'text-rose-600',
+    chip: 'bg-rose-50 text-rose-700 ring-1 ring-rose-200/80',
+    title: 'text-slate-900',
   },
   indigo: {
-    card: 'bg-[#eef2ff]',
-    border: 'border-indigo-200/80 hover:border-indigo-400/70',
-    icon: 'border-indigo-200 bg-indigo-100 text-indigo-700 group-hover:border-indigo-500 group-hover:bg-indigo-600 group-hover:text-white',
-    accent: 'text-indigo-900',
-    line: 'bg-indigo-200 group-hover:bg-indigo-500/70',
+    icon: 'text-indigo-600',
+    chip: 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200/80',
+    title: 'text-slate-900',
   },
   blue: {
-    card: 'bg-[#f0f7ff]',
-    border: 'border-[#bfdbfe]/90 hover:border-[#4f8ef7]/70',
-    icon: 'border-[#bfdbfe] bg-[#dbeafe] text-[#2563eb] group-hover:border-[#4f8ef7] group-hover:bg-[#4f8ef7] group-hover:text-white',
-    accent: 'text-[#1e3a8a]',
-    line: 'bg-[#bfdbfe] group-hover:bg-[#4f8ef7]/70',
+    icon: 'text-[#2563eb]',
+    chip: 'bg-[#eff6ff] text-[#2563eb] ring-1 ring-[#bfdbfe]/90',
+    title: 'text-slate-900',
   },
 }
 
@@ -62,6 +56,7 @@ export type ProcessCardProps = {
   description: string
   tone?: ProcessTone
   className?: string
+  revealDelay?: string
 }
 
 function ProcessCard({
@@ -70,45 +65,29 @@ function ProcessCard({
   description,
   tone = 'blue',
   className,
+  revealDelay,
 }: ProcessCardProps) {
   const t = TONES[tone]
 
   return (
-    <div
-      className={cn(
-        'group relative w-full cursor-pointer rounded-xl border p-5 transition-all duration-300 hover:shadow-md sm:p-6',
-        t.card,
-        t.border,
-        className,
-      )}
-    >
-      <div
-        className={cn(
-          'absolute -left-px top-1/2 hidden h-1/2 w-px -translate-y-1/2 transition-colors md:block',
-          t.line,
-        )}
-      />
-      <div
-        className={cn(
-          'absolute left-1/2 top-0 h-px w-1/2 -translate-x-1/2 transition-colors md:hidden',
-          t.line,
-        )}
-      />
+    <article className={cn('reveal min-h-0', revealDelay, className)}>
+      <div className={cn('flex h-full flex-col p-4 sm:p-5', CARD_SHELL)}>
+        <div
+          className={cn(
+            'mb-3 inline-flex size-11 shrink-0 items-center justify-center rounded-xl',
+            CARD_ICON,
+            t.chip,
+          )}
+        >
+          <Icon className={cn('size-5', t.icon)} aria-hidden />
+        </div>
 
-      <div
-        className={cn(
-          'mb-4 flex h-12 w-12 items-center justify-center rounded-lg border shadow-sm transition-colors duration-300',
-          t.icon,
-        )}
-      >
-        <Icon className="h-6 w-6" aria-hidden />
+        <h3 className={cn('text-[0.98rem] font-semibold leading-snug tracking-tight sm:text-[1.02rem]', t.title)}>
+          {title}
+        </h3>
+        <p className="mt-1.5 text-[0.82rem] leading-snug text-slate-600 sm:text-[0.88rem]">{description}</p>
       </div>
-
-      <div className="flex flex-col">
-        <h3 className={cn('mb-1 text-lg font-semibold', t.accent)}>{title}</h3>
-        <p className="text-sm leading-relaxed text-slate-600">{description}</p>
-      </div>
-    </div>
+    </article>
   )
 }
 
@@ -123,6 +102,15 @@ export type ProcessSectionProps = {
   className?: string
   compact?: boolean
 }
+
+const REVEAL_DELAYS = [
+  'reveal-delay-1',
+  'reveal-delay-2',
+  'reveal-delay-3',
+  'reveal-delay-4',
+  'reveal-delay-5',
+  'reveal-delay-6',
+] as const
 
 export function ProcessSection({
   subtitle,
@@ -145,39 +133,75 @@ export function ProcessSection({
   return (
     <section
       className={cn(
-        'w-full bg-white',
-        compact ? 'py-6 sm:py-8' : 'py-16 md:py-24',
+        'w-full bg-transparent',
+        compact ? 'py-4 sm:py-5' : 'py-16 md:py-24',
         className,
       )}
     >
-      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-10 px-[clamp(16px,4vw,40px)] md:grid-cols-3 md:gap-8 lg:gap-14">
-        <div className="flex flex-col items-start justify-center text-left md:col-span-1">
-          <span className="mb-2 font-mono text-[0.7rem] font-semibold uppercase tracking-[0.28em] text-[#2563eb]">
+      <div
+        className={cn(
+          'mx-auto grid w-full max-w-6xl grid-cols-1 px-[clamp(16px,4vw,40px)]',
+          compact
+            ? 'gap-6 md:grid-cols-[minmax(0,0.95fr)_minmax(0,1.35fr)] md:items-center md:gap-8 lg:gap-10'
+            : 'gap-10 md:grid-cols-3 md:gap-8 lg:gap-14',
+        )}
+      >
+        <div className="flex flex-col items-start justify-center text-left">
+          <span
+            className="reveal reveal-delay-1 mb-2 font-mono text-[0.7rem] font-semibold uppercase tracking-[0.28em] text-[#3b82f6]"
+          >
             {subtitle}
           </span>
-          <h2 className="mb-4 font-[family-name:var(--font-display)] text-[clamp(1.5rem,3vw,2.35rem)] font-bold leading-[1.15] tracking-tight text-slate-900">
+          <h2
+            className={cn(
+              'reveal reveal-delay-2 font-[family-name:var(--font-display)] font-bold leading-[1.12] tracking-tight text-slate-900',
+              compact
+                ? 'mb-3 text-[clamp(1.45rem,2.6vw,2.1rem)]'
+                : 'mb-4 text-[clamp(1.5rem,3vw,2.35rem)] leading-[1.15]',
+            )}
+          >
             {title}
           </h2>
-          <p className="mb-6 text-base leading-relaxed text-slate-500">{description}</p>
-          {onButtonClick ? (
-            <Button
-              type="button"
-              size="lg"
-              className="cursor-pointer transition-all duration-300 hover:scale-[1.03]"
-              onClick={onButtonClick}
-            >
-              {cta}
-            </Button>
-          ) : (
-            <Button asChild size="lg" className="cursor-pointer transition-all duration-300 hover:scale-[1.03]">
-              <Link href={buttonHref ?? '/lp/request-demo'}>{cta}</Link>
-            </Button>
-          )}
+          <p
+            className={cn(
+              'reveal reveal-delay-3 text-slate-600',
+              compact
+                ? 'mb-4 max-w-md text-[0.92rem] leading-relaxed sm:text-[0.95rem]'
+                : 'mb-6 text-base leading-relaxed text-slate-500',
+            )}
+          >
+            {description}
+          </p>
+          <div className="reveal reveal-delay-4">
+            {onButtonClick ? (
+              <Button
+                type="button"
+                size={compact ? 'default' : 'lg'}
+                className="cursor-pointer shadow-sm transition-all duration-300 hover:scale-[1.03] hover:shadow-md"
+                onClick={onButtonClick}
+              >
+                {cta}
+              </Button>
+            ) : (
+              <Button
+                asChild
+                size={compact ? 'default' : 'lg'}
+                className="cursor-pointer shadow-sm transition-all duration-300 hover:scale-[1.03] hover:shadow-md"
+              >
+                <Link href={buttonHref ?? '/lp/request-demo'}>{cta}</Link>
+              </Button>
+            )}
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-x-6 gap-y-6 sm:grid-cols-2 md:col-span-2 md:gap-y-7">
-          {items.map((item) => (
-            <ProcessCard key={item.title} {...item} />
+        <div
+          className={cn(
+            'grid grid-cols-1 gap-3 sm:grid-cols-2',
+            compact ? 'min-h-0 md:col-span-1' : 'md:col-span-2 md:gap-x-6 md:gap-y-7',
+          )}
+        >
+          {items.map((item, i) => (
+            <ProcessCard key={item.title} {...item} revealDelay={REVEAL_DELAYS[i]} />
           ))}
         </div>
       </div>

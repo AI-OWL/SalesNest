@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { AlertTriangle, Mic, Percent, Radio, Star } from 'lucide-react';
+import { AlertTriangle, Percent, Radio, Star } from 'lucide-react';
 import {
   ADMIN_DENSE_STACK,
   AdminMetricRow,
@@ -135,7 +135,6 @@ export function VoiceAnalyticsHeader({
   onViewChange,
   coachingCount,
   focus,
-  scopeHint,
   toolbar,
 }: {
   summary: VoiceSummary;
@@ -144,8 +143,6 @@ export function VoiceAnalyticsHeader({
   onViewChange: (v: VoiceView) => void;
   coachingCount: number;
   focus?: { label: string; score: number | null } | null;
-  /** e.g. "3 reps selected" or "Your practice" */
-  scopeHint?: string | null;
   toolbar?: ReactNode;
 }) {
   const period = analyticsRangeMetricsCaption(dateRange);
@@ -190,48 +187,42 @@ export function VoiceAnalyticsHeader({
   const viewLabel =
     view === 'mine' ? 'Your scenarios' : view === 'coaching' ? 'Coaching' : 'Team reps';
 
-  const microBits = [
-    scopeHint ?? null,
-    `${summary.voiceSessions.toLocaleString()} voice`,
-    `${summary.textSessions.toLocaleString()} text`,
-    view === 'team' && summary.activeReps > 0 ? `${summary.activeReps} in view` : null,
+  const channelCaption =
+    summary.voiceSessions + summary.textSessions > 0
+      ? `${summary.voiceSessions.toLocaleString()} voice · ${summary.textSessions.toLocaleString()} text`
+      : null;
+  const dropCaption =
     summary.droppedSessions > 0
-      ? `${summary.droppedSessions} dropped${
-          summary.droppedRatePct != null ? ` (${summary.droppedRatePct}%)` : ''
-        }`
-      : null,
-  ].filter(Boolean);
+      ? `${summary.droppedRatePct ?? 0}% drop rate`
+      : null;
+  const metaCaption = [channelCaption, dropCaption].filter(Boolean).join(' · ');
 
   return (
     <div className={ADMIN_DENSE_STACK}>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
-        <div className="min-w-0">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-6">
+        <div className="min-w-0 flex-1">
           <p className="text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
             Training Hub ·{' '}
             <span className="font-medium text-[color:var(--t2)]">
               {focus ? 'This conversation' : `${viewLabel} · ${period}`}
             </span>
           </p>
-          <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sn-sm text-[color:var(--t2)]">
-            <Mic className="size-3.5 shrink-0" aria-hidden />
-            {focus
-              ? focus.label
-              : microBits.map((bit, i) => (
-                  <span key={`${bit}-${i}`} className="inline-flex items-center gap-2">
-                    {i > 0 ? <span aria-hidden>·</span> : null}
-                    {bit}
-                  </span>
-                ))}
-          </p>
+          {focus ? (
+            <p className="mt-1 truncate text-sn-xs text-[color:var(--t3)]">{focus.label}</p>
+          ) : metaCaption ? (
+            <p className="mt-1 text-sn-xs text-[color:var(--t3)]">{metaCaption}</p>
+          ) : null}
         </div>
-        <AdminSectionTabList
-          label="Training Hub analytics view"
-          tabs={tabs}
-          activeId={view}
-          onChange={(id) => onViewChange(id as VoiceView)}
-        />
+        <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:items-end">
+          <AdminSectionTabList
+            label="Training Hub analytics view"
+            tabs={tabs}
+            activeId={view}
+            onChange={(id) => onViewChange(id as VoiceView)}
+          />
+          {toolbar ? <div className="w-full sm:w-auto">{toolbar}</div> : null}
+        </div>
       </div>
-      {toolbar ? <div className="min-w-0">{toolbar}</div> : null}
       {view === 'team' || view === 'mine' ? <AdminMetricRow metrics={metrics} /> : null}
     </div>
   );

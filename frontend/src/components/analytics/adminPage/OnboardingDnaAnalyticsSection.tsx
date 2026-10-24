@@ -5,6 +5,7 @@ import { A_META, EmptyPanel, ProgressBar, ViewMotion } from '@/components/analyt
 import {
   ADMIN_DENSE_STACK,
   ADMIN_EMPTY,
+  adminDisplayCopy,
   ADMIN_TWO_COL_GRID,
   AdminBlock,
   AdminDetailTable,
@@ -129,7 +130,7 @@ function FixNextSection({ quality }: { quality: DnaQualityPayload }) {
                       {item.kind === 'quality' ? 'Quality' : 'Empty'}
                     </span>
                   </div>
-                  <p className={cn('mt-1', A_META)}>{item.detail}</p>
+                  <p className={cn('mt-1', A_META)}>{adminDisplayCopy(item.detail)}</p>
                 </div>
               </li>
             ))}
@@ -161,7 +162,7 @@ function DnaQualitySection({ quality }: { quality: DnaQualityPayload }) {
               </p>
               {area.detail ? (
                 <p className="mt-0.5 text-sn-xs leading-snug text-[color:var(--t2)]">
-                  {area.detail}
+                  {adminDisplayCopy(area.detail)}
                 </p>
               ) : null}
             </div>,
@@ -201,7 +202,7 @@ function DnaPerformanceSection({ performance }: { performance: DnaPerformancePay
               key={m}
               className={cn(SURFACE, 'px-3.5 py-2.5 text-sn-sm leading-snug text-[color:var(--t1)]')}
             >
-              {m}
+              {adminDisplayCopy(m)}
             </li>
           ))}
         </ul>
@@ -233,7 +234,7 @@ function DnaPerformanceSection({ performance }: { performance: DnaPerformancePay
               {a.session_count}
             </span>,
             <AdminPill key="s" tone={perfTone(a.status)}>
-              {a.status_label}
+              {adminDisplayCopy(a.status_label)}
             </AdminPill>,
           ],
         }))}
@@ -272,7 +273,7 @@ function SetupChecklistSection({
       detail:
         setup.connected_workspaces > 0
           ? `${setup.connected_workspaces} connected`
-          : 'Optional — Slack, Drive, Gmail for coaching context',
+          : 'Optional: Slack, Drive, Gmail for coaching context',
     },
     {
       key: 'invites',
@@ -290,7 +291,7 @@ function SetupChecklistSection({
       detail: courseOk
         ? setup.course_title || 'Published and available to reps'
         : setup.course_status === 'draft'
-          ? 'Draft ready — publish to go live'
+          ? 'Draft ready. Publish to go live.'
           : 'Generate and publish a course from DNA',
     },
   ];

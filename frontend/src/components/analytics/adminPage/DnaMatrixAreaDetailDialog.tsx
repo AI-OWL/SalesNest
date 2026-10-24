@@ -59,29 +59,29 @@ const QUADRANT_COPY: Record<
     meaning:
       'DNA is weak and training barely uses it. Reps have little grounded content to practice.',
     action: 'Fill Company Information for these areas first, then publish scenarios or course modules from that DNA.',
-    why: 'Blind spots are the highest risk gaps — coaching and drills will feel generic until DNA exists.',
-    emptyHint: 'No areas here — good. Keep filling DNA before you scale training volume.',
+    why: 'Blind spots are the highest risk gaps. Fill DNA before you scale drills.',
+    emptyHint: 'No areas here. Keep filling DNA before you scale training volume.',
   },
   thin_drills: {
     meaning:
       'Training exists, but the underlying DNA is thin. Drills may be ungrounded or outdated.',
     action: 'Strengthen DNA behind these drills (rebuttals, differentiators, pricing figures) so practice matches the field.',
     why: 'Without solid DNA, reps practice weak talk tracks and managers cannot coach from a shared source of truth.',
-    emptyHint: 'No thin drills — training and DNA depth are aligned here.',
+    emptyHint: 'No thin drills. Training and DNA depth are aligned here.',
   },
   shelfware: {
     meaning:
       'DNA is detailed but not activated in courses or scenarios. That work is not reaching reps.',
     action: 'Create Training Hub scenarios or course modules from this DNA so it shows up in practice.',
-    why: 'Shelfware DNA is wasted enablement spend — content exists but never gets practiced.',
-    emptyHint: 'No shelfware — strong DNA areas are already used in training.',
+    why: 'Shelfware DNA is not reaching reps. Turn it into practice.',
+    emptyHint: 'No shelfware. Strong DNA areas are already used in training.',
   },
   operating: {
     meaning:
       'DNA is strong and training actively uses it. This is healthy enablement.',
     action: 'Maintain quality: refresh from CRM sync and field feedback so content stays current.',
     why: 'Operating strength is what you want to protect and replicate across other DNA areas.',
-    emptyHint: 'Nothing in operating yet — close blind spots and activate shelfware to get here.',
+    emptyHint: 'Nothing in operating yet. Close blind spots and activate shelfware.',
   },
 };
 
@@ -103,7 +103,7 @@ const AREA_COPY: Record<string, { about: string; checklist: string[] }> = {
     ],
   },
   icp: {
-    about: 'Ideal customer profile — buyer role, pains, and goals.',
+    about: 'Ideal customer profile: buyer role, pains, and goals.',
     checklist: [
       'Define the primary buyer role',
       'Add at least 2 specific pain points',
@@ -181,7 +181,7 @@ function diagnosisForArea(
   activation: number,
 ): string {
   if (quadrantId === 'blind') {
-    return `This area is a blind spot — DNA is ${qualityLabel.toLowerCase()} and only ${activation}% activated in training. Fix DNA before scaling drills.`;
+    return `Blind spot. DNA is ${qualityLabel.toLowerCase()} and only ${activation}% activated. Fix DNA before scaling drills.`;
   }
   if (quadrantId === 'thin_drills') {
     return `Training is active (${activation}%), but DNA quality is ${qualityLabel.toLowerCase()}. Strengthen source content so drills stay grounded.`;
@@ -189,24 +189,24 @@ function diagnosisForArea(
   if (quadrantId === 'shelfware') {
     return `DNA looks ${qualityLabel.toLowerCase()}, but activation is only ${activation}%. Turn this DNA into scenarios or course modules.`;
   }
-  return `This area is operating well — DNA is ${qualityLabel.toLowerCase()} and ${activation}% activated. Keep it fresh.`;
+  return `Operating well. DNA is ${qualityLabel.toLowerCase()} and ${activation}% activated. Keep it fresh.`;
 }
 
 function coverageInsight(cov: DnaCoverageAreaRow | null, activation: number): string {
   if (!cov) {
     return activation < 50
-      ? 'No coverage map yet — publish a course or create scenarios from this DNA to activate it.'
+      ? 'No coverage map yet. Publish a course or create scenarios from this DNA.'
       : 'Coverage counts are limited; activation is estimated from completeness.';
   }
   const trained = cov.courses + cov.scenarios + cov.voice_prompts;
   if (cov.dna_items === 0) {
-    return 'No DNA items tagged for this area yet — fill Company Information first.';
+    return 'No DNA items tagged for this area yet. Fill Company Information first.';
   }
   if (trained === 0) {
     return `${cov.dna_items} DNA item${cov.dna_items === 1 ? '' : 's'} exist, but none are used in courses, scenarios, or voice yet.`;
   }
   if (cov.unused_items != null && cov.unused_items > 0) {
-    return `${trained} delivery assets vs ${cov.dna_items} DNA items — ${cov.unused_items} still unused in training.`;
+    return `${trained} delivery assets vs ${cov.dna_items} DNA items. ${cov.unused_items} still unused in training.`;
   }
   return `${trained} delivery assets mapped from ${cov.dna_items} DNA item${cov.dna_items === 1 ? '' : 's'}.`;
 }

@@ -210,7 +210,7 @@ export function VoiceSkillHeatmapPanel({ skills, onRepClick }: Props) {
                           </p>
                           {skill.reps.length === 0 ? (
                             <p className="text-sn-xs text-[color:var(--t2)]">
-                              No scored reps — assign practice so scores appear.
+                              No scored reps. Assign practice so scores appear.
                             </p>
                           ) : skill.scoredRepCount === 1 && skill.reps[0] ? (
                             <button

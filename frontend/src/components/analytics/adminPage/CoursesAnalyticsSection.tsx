@@ -206,7 +206,7 @@ export function CoursesAnalyticsSection({
     return (
       <EmptyPanel
         title="No courses published yet"
-        hint="Publish a Hatch course and enroll reps — lesson funnel, pass rates, and at risk modules will appear here."
+        hint="Publish a course and enroll reps."
       />
     );
   }
@@ -300,7 +300,7 @@ export function CoursesAnalyticsSection({
           <AdminBlock
             className="h-full"
             title="Lesson dropoff"
-            subtitle="Started here vs passed the previous lesson — where the path leaks."
+            subtitle="Where reps drop between lessons."
           >
             {dropoffRows.length === 0 ? (
               <EmptyPanel
@@ -378,7 +378,7 @@ export function CoursesAnalyticsSection({
           <AdminBlock
             className="h-full"
             title="Time outliers"
-            subtitle="Lessons taking >1.5× typical time — rewrite or coach candidates."
+            subtitle="Lessons slower than peers."
           >
             {timeOutliers.length === 0 ? (
               <EmptyPanel

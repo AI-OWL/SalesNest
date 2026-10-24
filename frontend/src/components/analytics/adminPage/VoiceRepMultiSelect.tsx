@@ -48,6 +48,7 @@ export function VoiceRepMultiSelect({
   onChange,
   maxSelect = 8,
   disabled,
+  showChips = true,
   className,
 }: {
   options: VoiceRepOption[];
@@ -55,6 +56,8 @@ export function VoiceRepMultiSelect({
   onChange: (ids: string[]) => void;
   maxSelect?: number;
   disabled?: boolean;
+  /** Selected rep pills under the trigger; off keeps the header compact. */
+  showChips?: boolean;
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -105,7 +108,7 @@ export function VoiceRepMultiSelect({
             variant="outline"
             size="sm"
             disabled={disabled || options.length === 0}
-            className="h-10 min-w-[11rem] max-w-[18rem] justify-between gap-2 border-[color:var(--line2)] bg-[color:var(--s1)] px-3 font-medium text-[color:var(--t2)]"
+            className="h-9 w-full min-w-[11rem] max-w-[18rem] justify-between gap-2 border-[color:var(--line2)] bg-[color:var(--s1)] px-3 text-sn-sm font-medium text-[color:var(--t2)]"
             aria-label="Select reps to compare"
           >
             <span className="inline-flex min-w-0 items-center gap-2">
@@ -194,7 +197,7 @@ export function VoiceRepMultiSelect({
         </PopoverContent>
       </Popover>
 
-      {selected.length > 0 ? (
+      {showChips && selected.length > 0 ? (
         <div className="flex flex-wrap gap-1.5">
           {selected.map((person, i) => (
             <span

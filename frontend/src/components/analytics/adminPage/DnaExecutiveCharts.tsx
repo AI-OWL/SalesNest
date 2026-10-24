@@ -127,7 +127,7 @@ export function EnablementPortfolioMatrix({
     if (shelf.length) {
       return `Activate unused DNA: ${shelf.map((p) => p.label).join(', ')}. Click a box for detail.`;
     }
-    return 'Portfolio is balanced — click a box for detail.';
+    return 'Portfolio is balanced. Click a box for detail.';
   }, [byQuadrant]);
 
   const openQuadrant = (q: (typeof QUADRANTS)[number]) => {
@@ -233,7 +233,7 @@ export function EnablementPortfolioMatrix({
                 </div>
                 <p className={cn('mt-0.5 text-sn-xs', A_META)}>{q.blurb}</p>
                 {areas.length === 0 ? (
-                  <p className="mt-auto pt-3 text-sn-xs text-[color:var(--t3)]">None — click for guidance</p>
+                  <p className="mt-auto pt-3 text-sn-xs text-[color:var(--t3)]">None. Click for guidance.</p>
                 ) : (
                   <ul className="mt-auto flex flex-wrap gap-1.5 pt-3">
                     {areas.map((a) => (

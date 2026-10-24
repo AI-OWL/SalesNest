@@ -120,19 +120,19 @@ function skillActionFallback(skill: VoiceSkillCommand): string {
     return `Assign ${skill.label} scenarios to ${names}`;
   }
   if (skill.scoredRepCount === 1 && skill.reps[0]) {
-    return `Only ${firstName(skill.reps[0].name)} has practiced this skill — assign ${skill.label} drills to the rest of the team`;
+    return `Only ${firstName(skill.reps[0].name)} has practiced this skill. Assign ${skill.label} drills to the rest of the team.`;
   }
   if (skill.trajectory === 'improving' && skill.scoreDelta != null && skill.reps[0]) {
     const mover = [...skill.reps].sort((a, b) => (b.score ?? 0) - (a.score ?? 0))[0]!;
     const before = Math.max(0, Math.round((mover.score ?? 0) - Math.abs(skill.scoreDelta)));
-    return `Improving — ${firstName(mover.name)} went from ${before} to ${Math.round(mover.score ?? 0)} this period`;
+    return `Improving. ${firstName(mover.name)} went from ${before} to ${Math.round(mover.score ?? 0)} this period.`;
   }
   if (
     skill.avgScore != null &&
     skill.avgScore < 60 &&
     skill.sessionCount >= Math.max(5, skill.scoredRepCount * 2)
   ) {
-    return `Review ${skill.label} training content — reps are practicing but not improving`;
+    return `Review ${skill.label} training content. Reps are practicing but not improving.`;
   }
   const weak = skill.reps.filter((r) => r.score != null && r.score < 60);
   if (weak.length >= 1 && weak.length <= 2 && skill.scoredRepCount >= 3) {
@@ -143,13 +143,13 @@ function skillActionFallback(skill: VoiceSkillCommand): string {
         ? Math.round(rest.reduce((s, r) => s + (r.score as number), 0) / rest.length)
         : null;
     return restAvg != null
-      ? `Focus coaching on ${names} — rest of team averages ${restAvg}`
+      ? `Focus coaching on ${names}. Rest of team averages ${restAvg}.`
       : `Focus coaching on ${names}`;
   }
   if (skill.avgScore != null && skill.avgScore < 60) {
     return `Schedule targeted ${skill.label} coaching for the weakest reps`;
   }
-  return `Keep reinforcing ${skill.label} — team is holding steady`;
+  return `Keep reinforcing ${skill.label}. Team is holding steady.`;
 }
 
 function deriveSkillCommand(data: VoiceLiveAnalyticsPayload): VoiceSkillCommand[] {
@@ -273,7 +273,7 @@ function deriveFromPerformance(
         tags.push('below_60');
         severity += 90;
         reasons.push(
-          `Averaging ${Math.round(rep.avgScore)} — weak on ${rep.weakestSkill ?? 'overall'}`,
+          `Averaging ${Math.round(rep.avgScore)}. Weak on ${rep.weakestSkill ?? 'overall'}.`,
         );
       }
       if (rep.trajectory === 'declining' && rep.scoreDelta != null) {
@@ -356,7 +356,7 @@ function deriveFromPerformance(
         improved,
         stalled,
         detail: stalled
-          ? `Coached repeatedly on ${r.weakestSkill ?? 'practice'}, no score improvement — try a different approach`
+          ? `Coached repeatedly on ${r.weakestSkill ?? 'practice'}, no score improvement. Try a different approach.`
           : improved
             ? `${firstName(r.name)}: ${r.weakestSkill ?? 'Overall'} went from ${before} to ${after} this period`
             : `${firstName(r.name)}: ${before} → ${after} (${delta >= 0 ? '+' : ''}${delta})`,

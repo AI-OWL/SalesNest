@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { EmptyPanel, ViewMotion } from '@/components/analytics/analyticsUi';
+import { ADMIN_EMPTY } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import { VoiceAnalyticsHeader, type VoiceView } from '@/components/analytics/adminPage/voiceAnalyticsUi';
 import {
   VoiceCoachingEffectivenessPanel,
@@ -51,6 +52,7 @@ import {
   type VoiceRepRow,
 } from '@/lib/analytics/voiceAnalyticsDerived';
 import { buildVoiceCoachingCommand } from '@/lib/analytics/voiceCoachingCommand';
+import { AnalyticsTabTransition } from '@/components/analytics/ui/AnalyticsTabTransition';
 import { ChartCard } from '@/components/analytics/ui/ChartCard';
 import { Leaderboard } from '@/components/analytics/ui/Leaderboard';
 import { useAuthStore } from '@/store/authStore';
@@ -182,35 +184,16 @@ export function VoiceLiveAnalyticsSection({
     });
   };
 
-  const scopeHint =
-    view === 'mine'
-      ? 'Your Training Hub practice'
-      : selectedRepIds.length === 0
-        ? 'No reps selected'
-        : selectedRepIds.length === 1
-          ? '1 rep selected'
-          : `${selectedRepIds.length} reps selected`;
-
   const teamToolbar =
     view === 'team' ? (
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-        <p className="max-w-xl text-sn-sm leading-relaxed text-[color:var(--t2)]">
-          Select your reps, keep the page date range, and compare sessions, scores, and channel mix.
-          Charts use live Training Hub data — not yours unless a rep is you.
-        </p>
-        <VoiceRepMultiSelect
-          options={repOptions}
-          selectedIds={selectedRepIds}
-          onChange={setSelectedRepIds}
-          maxSelect={MAX_COMPARE}
-          className="sm:items-end"
-        />
-      </div>
-    ) : view === 'mine' ? (
-      <p className="max-w-xl text-sn-sm leading-relaxed text-[color:var(--t2)]">
-        Your own scenario practice and scores for the selected range. Team charts stay on the Team
-        tab.
-      </p>
+      <VoiceRepMultiSelect
+        options={repOptions}
+        selectedIds={selectedRepIds}
+        onChange={setSelectedRepIds}
+        maxSelect={MAX_COMPARE}
+        showChips={false}
+        className="w-full sm:w-auto"
+      />
     ) : null;
 
   const emptyOrg = data.practice_sessions === 0 && data.per_rep.length === 0;
@@ -224,12 +207,11 @@ export function VoiceLiveAnalyticsSection({
           view={view}
           onViewChange={setView}
           coachingCount={0}
-          scopeHint={scopeHint}
           toolbar={teamToolbar}
         />
         <EmptyPanel
           title="No voice training yet"
-          hint="Have reps run voice or text practice in the training hub — scores, funnels, and coaching queues will populate automatically."
+          hint="Run voice or text practice in Training Hub."
         />
       </ViewMotion>
     );
@@ -250,7 +232,6 @@ export function VoiceLiveAnalyticsSection({
           if (v !== 'team') setGapFocus(null);
         }}
         coachingCount={coachingCount}
-        scopeHint={scopeHint}
         toolbar={teamToolbar}
         focus={
           focusConversation
@@ -264,8 +245,12 @@ export function VoiceLiveAnalyticsSection({
         }
       />
 
+      <AnalyticsTabTransition
+        panelKey={view}
+        className={view === 'coaching' ? ADMIN_DENSE_STACK : cn('space-y-4', ADMIN_DENSE_GAP)}
+      >
       {view === 'team' || view === 'mine' ? (
-        <div className={cn('space-y-4', ADMIN_DENSE_GAP)}>
+        <>
           {showMine && !currentUserId ? (
             <EmptyPanel
               title="Sign in required"
@@ -393,7 +378,7 @@ export function VoiceLiveAnalyticsSection({
                           name: row.name,
                           pct: Math.round(row.avgScore ?? 0),
                           valueLabel:
-                            row.avgScore == null ? '—' : String(Math.round(row.avgScore)),
+                            row.avgScore == null ? ADMIN_EMPTY : String(Math.round(row.avgScore)),
                           meta: row.statusLabel,
                         }))}
                       onSelect={openRep}
@@ -415,11 +400,11 @@ export function VoiceLiveAnalyticsSection({
               ) : null}
             </>
           ) : null}
-        </div>
+        </>
       ) : null}
 
       {view === 'coaching' ? (
-        <div className={ADMIN_DENSE_STACK}>
+        <>
           <VoiceCoachingLoadPanel command={coachingCommand} onRepClick={openRep} />
 
           <div
@@ -443,8 +428,9 @@ export function VoiceLiveAnalyticsSection({
           </div>
 
           <VoiceRepCoachingQueuePanel perRep={data.per_rep} onRepClick={openRep} />
-        </div>
+        </>
       ) : null}
+      </AnalyticsTabTransition>
 
       <VoiceRepDetailDialog
         rep={detailRep}

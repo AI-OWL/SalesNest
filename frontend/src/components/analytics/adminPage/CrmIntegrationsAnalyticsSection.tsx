@@ -256,7 +256,7 @@ function EnrichmentStatusSection({ data }: { data: CrmIntegrationsAnalyticsPaylo
 
             {stale ? (
               <p className="mt-3 text-sn-sm leading-snug text-[color:var(--a)]">
-                Enrichment is {days} days old — run a sync to refresh
+                Enrichment is {days} days old. Run a sync to refresh.
               </p>
             ) : (
               <p className="mt-3 text-sn-sm leading-snug text-[color:var(--g)]">Up to date</p>

@@ -24,7 +24,7 @@ import {
   ChartTooltip,
   EmptyPanel,
 } from '@/components/analytics/analyticsUi';
-import { AdminSurfacePanel } from '@/components/analytics/adminPage/adminAnalyticsShared';
+import { ADMIN_EMPTY, AdminSurfacePanel } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { useChartMotion } from '@/components/analytics/ui/chartMotion';
 import type {
@@ -48,7 +48,7 @@ const CATEGORY_ICONS: Record<string, typeof Mic2> = {
 };
 
 function formatValue(param: VoiceDeliveryParam): string {
-  if (param.value == null) return '—';
+  if (param.value == null) return ADMIN_EMPTY;
   const v = param.value;
   if (param.value_kind === 'wpm') return `${Math.round(v)} wpm`;
   if (param.value_kind === 'count') return `${Math.round(v * 10) / 10}`;
@@ -124,7 +124,7 @@ function ScoreRing({
         </ResponsiveContainer>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
           <span className={cn('text-2xl font-semibold tabular-nums tracking-[-0.03em]', statusTone(status))}>
-            {value == null ? '—' : Math.round(value)}
+            {value == null ? ADMIN_EMPTY : Math.round(value)}
           </span>
           <span className="text-[10px] font-medium uppercase tracking-[0.08em] text-[color:var(--t3)]">
             / 100
@@ -150,7 +150,6 @@ function ParamCard({ param }: { param: VoiceDeliveryParam }) {
             </h4>
             {trackBadge(param.track)}
           </div>
-          <p className="mt-2 text-sn-sm leading-relaxed text-[color:var(--t2)]">{param.captures}</p>
         </div>
         <p className={cn('shrink-0 text-xl font-semibold tabular-nums tracking-[-0.03em]', statusTone(param.status))}>
           {formatValue(param)}
@@ -166,16 +165,13 @@ function ParamCard({ param }: { param: VoiceDeliveryParam }) {
           </div>
           <p className="mt-2 text-sn-xs text-[color:var(--t3)]">
             {param.sample_count} sample{param.sample_count === 1 ? '' : 's'}
-            {param.track === 'style' ? ' · descriptive, not graded' : ''}
           </p>
         </div>
       ) : (
         <p className="mt-auto pt-4 text-sn-xs text-[color:var(--t3)]">
           {param.sample_count > 0
             ? `${param.sample_count} sample${param.sample_count === 1 ? '' : 's'}`
-            : param.track === 'style'
-              ? 'Style marker · not a score'
-              : 'Waiting for practice data'}
+            : 'Waiting for practice data'}
         </p>
       )}
     </article>
@@ -222,7 +218,7 @@ function TrackMixPie({
     return (
       <EmptyPanel
         title="No delivery signals yet"
-        hint="Scored voice practice fills Skill and Style tracks."
+        hint="Run scored voice practice."
         minHeight={0}
       />
     );
@@ -369,11 +365,11 @@ export function VoiceDeliveryPracticePanel({
         icon={Mic2}
         iconShell={WORKSPACE_KPI_ICON_SHELL.violet}
         title={title}
-        subtitle="Skill vs style signals from scored Training Hub practice"
+        subtitle="Scored voice practice"
       >
         <EmptyPanel
           title="No voice delivery data yet"
-          hint="When reps finish scored voice practice, Skill (A) and Style (B) markers appear here."
+          hint="Scores appear after voice practice."
         />
       </AdminSurfacePanel>
     );
@@ -388,16 +384,9 @@ export function VoiceDeliveryPracticePanel({
     <div className="space-y-6">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
-            Voice practices
-          </p>
-          <h3 className="mt-1 text-sn-lg font-semibold tracking-[-0.025em] text-[color:var(--t1)]">
+          <h3 className="text-sn-lg font-semibold tracking-[-0.025em] text-[color:var(--t1)]">
             {title}
           </h3>
-          <p className="mt-2 max-w-2xl text-sn-sm leading-relaxed text-[color:var(--t2)]">
-            Skill track uses fixed thresholds (fillers, interruptions, trailing volume, pacing).
-            Style track describes how reps naturally sound — never a grade.
-          </p>
         </div>
         <p className="text-sn-sm text-[color:var(--t2)]">
           {scoped.sessions_with_audio} audio · {scoped.scored_sessions} scored

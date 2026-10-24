@@ -135,6 +135,15 @@ const ADMIN_TABLE_ROW_SELECTED = cn(
 /** Placeholder when a metric or table cell has no value. */
 export const ADMIN_EMPTY = 'None';
 
+/** Admin UI copy: no em/en dash punctuation (API may still send legacy strings). */
+export function adminDisplayCopy(text: string): string {
+  return text
+    .replace(/\s*[—–]\s*/g, '. ')
+    .replace(/\s+\./g, '.')
+    .replace(/\.{2,}/g, '.')
+    .trim();
+}
+
 export const ADMIN_BAR_TRACK = {
   fill: 'color-mix(in oklab, var(--line2) 72%, transparent)',
   radius: 8,
@@ -262,7 +271,7 @@ export function AnalyticsMemberName({
   size?: 'sm' | 'md';
   className?: string;
 }) {
-  const title = meta ? `${name} — ${meta}` : name;
+  const title = meta ? `${name} · ${meta}` : name;
   return (
     <div className={cn('min-w-0 max-w-full', className)} title={title}>
       <p
@@ -376,6 +385,8 @@ export function AdminSectionTabList({
   activeId: string;
   onChange: (id: string) => void;
 }) {
+  const reduceMotion = useReducedMotion() === true;
+
   return (
     <div
       role="tablist"
@@ -392,19 +403,34 @@ export function AdminSectionTabList({
             aria-selected={active}
             onClick={() => onChange(tab.id)}
             className={cn(
-              'rounded-[10px] px-4 py-2.5 text-sn-sm font-semibold transition-all',
+              'relative rounded-[10px] px-4 py-2.5 text-sn-sm font-semibold transition-colors duration-200',
               A_FOCUS,
-              active
-                ? 'bg-[color:var(--s1)] text-[color:var(--t1)] shadow-[0_1px_3px_rgba(0,0,0,0.12)]'
-                : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+              active ? 'text-[color:var(--t1)]' : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
             )}
           >
-            {tab.label}
-            {tab.count != null && tab.count > 0 ? (
-              <span className={cn('ml-1.5 tabular-nums text-sn-xs font-medium', ADMIN_MUTED)}>
-                {tab.count}
-              </span>
+            {active ? (
+              reduceMotion ? (
+                <span
+                  className="absolute inset-0 rounded-[10px] bg-[color:var(--s1)] shadow-[0_1px_3px_rgba(0,0,0,0.12)]"
+                  aria-hidden
+                />
+              ) : (
+                <motion.span
+                  layoutId="admin-section-tab-pill"
+                  className="absolute inset-0 rounded-[10px] bg-[color:var(--s1)] shadow-[0_1px_3px_rgba(0,0,0,0.12)]"
+                  transition={{ duration: 0.22, ease: MOTION.ease }}
+                  aria-hidden
+                />
+              )
             ) : null}
+            <span className="relative z-[1]">
+              {tab.label}
+              {tab.count != null && tab.count > 0 ? (
+                <span className={cn('ml-1.5 tabular-nums text-sn-xs font-medium', ADMIN_MUTED)}>
+                  {tab.count}
+                </span>
+              ) : null}
+            </span>
           </button>
         );
       })}
@@ -590,7 +616,7 @@ export function AdminDetailTable({
   footerLabel,
   variant = 'default',
   bareToolbar = false,
-  builtinSearch = true,
+  builtinSearch,
   disableDataToolbar = false,
   rowEntranceDelay = MOTION.delayTables,
 }: {
@@ -618,6 +644,9 @@ export function AdminDetailTable({
   /** Nested tables under a parent table use a lighter shell. */
   variant?: 'default' | 'embedded';
 }) {
+  /** Default: built-in search when there is no custom toolbar; off when `toolbar` is set. */
+  const useBuiltinSearch = builtinSearch ?? !toolbar;
+
   const normalizedColumns = columns.map(normalizeAdminTableColumn);
   const dense = density === 'compact' || density === 'tight';
   const tight = density === 'tight';
@@ -662,7 +691,7 @@ export function AdminDetailTable({
       {!disableDataToolbar ? (
         <DataTableToolbar
           onPageSizeChange={setPageSize}
-          onSearchChange={builtinSearch ? setQuery : undefined}
+          onSearchChange={useBuiltinSearch ? setQuery : undefined}
           pageSize={pageSize}
           search={query}
           searchPlaceholder="Search..."

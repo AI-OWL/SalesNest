@@ -77,7 +77,19 @@ def block_content_is_populated(content: Any) -> bool:
         {"library_admin_context", "library_hatch_notes", "postReadCheck"},
     )
     title_only_keys = frozenset(
-        {"title", "subtitle", "heading", "label", "name", "topic"},
+        {
+            "title",
+            "subtitle",
+            "heading",
+            "label",
+            "name",
+            "topic",
+            # Moment/card metadata — not lesson body (e.g. kind="point" must not mask stub text).
+            "kind",
+            "type",
+            "id",
+            "icon",
+        },
     )
     meaningful = {
         k: v for k, v in content.items() if not str(k).startswith("__") and k not in meta_keys

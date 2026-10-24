@@ -543,9 +543,8 @@ export function Journey() {
             {isConfigured ? (
               <Button
                 type="button"
-                variant="gradient"
                 size="lg"
-                className="h-11 min-w-[11.5rem] rounded-xl border-0 bg-gradient-to-r from-[#4f8ef7] via-[#5b7cfa] to-[#6366f1] px-6 text-[0.95rem] font-semibold text-white shadow-[0_16px_40px_-14px_rgba(79,142,247,0.75)] transition-[transform,box-shadow] hover:scale-[1.04] hover:from-[#4580e8] hover:to-[#5558e8] hover:shadow-[0_20px_48px_-12px_rgba(79,142,247,0.85)]"
+                className="h-11 min-w-[11.5rem] rounded-xl border-0 bg-[var(--teal)] px-6 text-[0.95rem] font-semibold text-white shadow-sm transition-colors hover:bg-[color:var(--brand-hover)]"
                 onClick={openDemoBooking}
               >
                 {cta}
@@ -553,9 +552,8 @@ export function Journey() {
             ) : (
               <Button
                 asChild
-                variant="gradient"
                 size="lg"
-                className="h-11 min-w-[11.5rem] rounded-xl border-0 bg-gradient-to-r from-[#4f8ef7] via-[#5b7cfa] to-[#6366f1] px-6 text-[0.95rem] font-semibold text-white shadow-[0_16px_40px_-14px_rgba(79,142,247,0.75)] transition-[transform,box-shadow] hover:scale-[1.04] hover:from-[#4580e8] hover:to-[#5558e8] hover:shadow-[0_20px_48px_-12px_rgba(79,142,247,0.85)]"
+                className="h-11 min-w-[11.5rem] rounded-xl border-0 bg-[var(--teal)] px-6 text-[0.95rem] font-semibold text-white shadow-sm transition-colors hover:bg-[color:var(--brand-hover)]"
               >
                 <Link href="/lp/request-demo">{cta}</Link>
               </Button>

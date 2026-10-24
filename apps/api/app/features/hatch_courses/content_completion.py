@@ -80,9 +80,7 @@ def block_content_is_populated(content: Any) -> bool:
         {"title", "subtitle", "heading", "label", "name", "topic"},
     )
     meaningful = {
-        k: v
-        for k, v in content.items()
-        if not str(k).startswith("__") and k not in meta_keys
+        k: v for k, v in content.items() if not str(k).startswith("__") and k not in meta_keys
     }
     if not meaningful:
         return False
@@ -112,7 +110,9 @@ def resolve_block_flow_for_module(module: Any) -> Optional[list[str]]:
         ramp_order = int(order)
         if ramp_order == 0:
             ramp_order = 1
-        elif 0 < ramp_order <= 12 and ramp_order not in {s.get("order_index") for s in NEW_HIRE_MODULE_SPECS}:
+        elif 0 < ramp_order <= 12 and ramp_order not in {
+            s.get("order_index") for s in NEW_HIRE_MODULE_SPECS
+        }:
             ramp_order = ramp_order + 1
         for spec in NEW_HIRE_MODULE_SPECS:
             if spec.get("order_index") in (order, ramp_order):
@@ -133,9 +133,7 @@ def module_needs_lessons_for_library(module: Any) -> bool:
     rows = pedagogical_content_blocks(blocks)
     if not rows:
         return True
-    if any(
-        not block_content_is_populated(getattr(b, "content", None)) for b in rows
-    ):
+    if any(not block_content_is_populated(getattr(b, "content", None)) for b in rows):
         return True
     flow = resolve_block_flow_for_module(module)
     if not flow:
@@ -173,9 +171,7 @@ def module_blocks_have_complete_content(
     if expected == 0:
         if not rows:
             return False
-        return all(
-            block_content_is_populated(getattr(b, "content", None)) for b in rows
-        )
+        return all(block_content_is_populated(getattr(b, "content", None)) for b in rows)
     if len(rows) < expected:
         return False
 

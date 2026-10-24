@@ -276,9 +276,7 @@ class HatchCourseService:
     @staticmethod
     def _serialize_course_summary(course: HatchCourse) -> dict:
         """Lightweight serialization: module ids + titles for library / admin lists."""
-        from app.features.hatch_courses.content_completion import (
-            module_needs_lessons_for_library,
-        )
+        from app.features.hatch_courses.content_completion import module_needs_lessons_for_library
 
         mods = sorted(
             getattr(course, "modules", None) or [], key=lambda m: (m.order_index or 0, str(m.id))
@@ -1244,14 +1242,10 @@ class HatchCourseService:
 
     @staticmethod
     def _serialize_course(course: HatchCourse) -> dict:
-        from app.features.hatch_courses.content_completion import (
-            module_needs_lessons_for_library,
-        )
+        from app.features.hatch_courses.content_completion import module_needs_lessons_for_library
 
         mods = sorted(course.modules, key=lambda m: m.order_index)
-        incomplete_count = sum(
-            1 for m in mods if module_needs_lessons_for_library(m)
-        )
+        incomplete_count = sum(1 for m in mods if module_needs_lessons_for_library(m))
         return {
             "id": str(course.id),
             "organization_id": str(course.organization_id),
@@ -1263,9 +1257,7 @@ class HatchCourseService:
             "created_by": str(course.created_by) if course.created_by else "",
             "published_at": (course.published_at.isoformat() if course.published_at else None),
             "incomplete_module_count": incomplete_count,
-            "modules": [
-                HatchCourseService._serialize_module(m) for m in mods
-            ],
+            "modules": [HatchCourseService._serialize_module(m) for m in mods],
             "created_at": course.created_at.isoformat() if course.created_at else "",
             "updated_at": course.updated_at.isoformat() if course.updated_at else "",
         }
@@ -1308,9 +1300,7 @@ class HatchCourseService:
 
     @staticmethod
     def _module_needs_lessons_for_library(module: HatchModule) -> bool:
-        from app.features.hatch_courses.content_completion import (
-            module_needs_lessons_for_library,
-        )
+        from app.features.hatch_courses.content_completion import module_needs_lessons_for_library
 
         return module_needs_lessons_for_library(module)
 

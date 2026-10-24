@@ -67,7 +67,7 @@ export function ProductPreviewSection({
             {subtitle}
           </p>
 
-          <BookDemoButton className="mt-7 inline-flex items-center gap-2 rounded-xl bg-[color:var(--brand)] px-6 py-3.5 text-sm font-semibold text-white shadow-[0_10px_28px_rgba(79,142,247,0.22)] transition-colors hover:bg-[color:var(--brand-hover)]">
+          <BookDemoButton className="mt-7 inline-flex items-center gap-2 rounded-xl bg-[var(--teal)] px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[color:var(--brand-hover)]">
             Book a demo
             <ArrowRight className="size-4" strokeWidth={2} aria-hidden />
           </BookDemoButton>

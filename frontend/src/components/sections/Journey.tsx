@@ -626,7 +626,7 @@ export function Journey() {
         style={{ y: sectionLift, opacity: sectionOpacity }}
         className="relative z-10 flex h-full min-h-0 w-full flex-col justify-center px-[clamp(16px,4vw,40px)] pb-[clamp(0.75rem,2vh,1.25rem)] pt-[calc(4rem+clamp(0.5rem,1.5vh,1rem))]"
       >
-        <div className="mx-auto flex w-full max-w-6xl min-h-0 flex-col gap-[clamp(1rem,2.6vh,1.75rem)]">
+        <div className="mx-auto flex w-full max-w-[78rem] min-h-0 flex-col gap-[clamp(1rem,2.6vh,1.75rem)]">
           <header className="reveal mb-[clamp(0.25rem,1.6vh,1rem)] text-center">
             <p className="text-[0.68rem] font-semibold uppercase tracking-[0.28em] text-[#2f6fe0] sm:text-[0.72rem]">
               How we work differently
@@ -661,7 +661,7 @@ export function Journey() {
           </div>
 
           <div
-            className="reveal reveal-delay-2 grid grid-cols-1 gap-4 md:grid-cols-[1fr_minmax(9rem,13rem)_1fr] md:items-stretch md:gap-[clamp(1rem,3vw,2.5rem)]"
+            className="reveal reveal-delay-2 grid grid-cols-1 gap-4 md:grid-cols-[1fr_minmax(8rem,11rem)_1fr] md:items-stretch md:gap-[clamp(1rem,3vw,2.5rem)]"
             role="tabpanel"
             aria-live="polite"
             aria-label={`Step ${index + 1} of ${STEPS.length}: ${step.word}`}
@@ -675,7 +675,7 @@ export function Journey() {
                   The old way
                 </span>
               </figcaption>
-              <div className="relative md:h-[clamp(14rem,40vh,22rem)]">
+              <div className="relative md:h-[clamp(15rem,47vh,27rem)]">
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.div key={`old-${index}`} className="h-full" {...cardMotion}>
                     <OldWayCard step={step} />
@@ -696,7 +696,7 @@ export function Journey() {
             {/* Desktop rail */}
             <div className="relative hidden flex-col pt-[2.6rem] md:flex">
               <div
-                className="relative h-[clamp(14rem,40vh,22rem)] overflow-hidden [--rail-item:clamp(3rem,7.5vh,4.25rem)] [mask-image:linear-gradient(to_bottom,transparent,black_22%,black_78%,transparent)]"
+                className="relative h-[clamp(15rem,47vh,27rem)] overflow-hidden [--rail-item:clamp(3rem,7.5vh,4.25rem)] [mask-image:linear-gradient(to_bottom,transparent,black_22%,black_78%,transparent)]"
                 role="tablist"
                 aria-label="How we work, step by step"
                 aria-orientation="vertical"
@@ -744,7 +744,7 @@ export function Journey() {
                   With SalesNest
                 </span>
               </figcaption>
-              <div className="relative md:h-[clamp(14rem,40vh,22rem)]">
+              <div className="relative md:h-[clamp(15rem,47vh,27rem)]">
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.div key={`new-${index}`} className="h-full" {...cardMotion}>
                     <NewWayCard step={step} index={index} />

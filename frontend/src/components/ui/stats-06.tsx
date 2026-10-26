@@ -12,7 +12,10 @@ function useCountUp(target: number, active: boolean, durationMs = 1100): number 
   const [value, setValue] = useState(0)
 
   useEffect(() => {
-    if (!active) return
+    if (!active) {
+      setValue(0)
+      return
+    }
     if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       setValue(target)
       return
@@ -32,28 +35,25 @@ function useCountUp(target: number, active: boolean, durationMs = 1100): number 
   return value
 }
 
-function useInViewOnce<T extends HTMLElement>(scrollRootRef?: RefObject<HTMLElement | null>) {
+function useInView<T extends HTMLElement>(scrollRootRef?: RefObject<HTMLElement | null>) {
   const ref = useRef<T | null>(null)
   const [inView, setInView] = useState(false)
 
   useEffect(() => {
     const el = ref.current
-    if (!el || inView) return
+    if (!el) return
 
     const root = scrollRootRef?.current ?? document.querySelector<HTMLElement>('.cosmos-landing-root')
 
     const io = new IntersectionObserver(
       ([entry]) => {
-        if (entry?.isIntersecting) {
-          setInView(true)
-          io.disconnect()
-        }
+        if (entry) setInView(entry.isIntersecting)
       },
       { root: root ?? undefined, threshold: 0.18 },
     )
     io.observe(el)
     return () => io.disconnect()
-  }, [inView, scrollRootRef])
+  }, [scrollRootRef])
 
   return { ref, inView }
 }
@@ -75,7 +75,10 @@ function AnimatedStat({
 }) {
   const [go, setGo] = useState(false)
   useEffect(() => {
-    if (!active) return
+    if (!active) {
+      setGo(false)
+      return
+    }
     const t = window.setTimeout(() => setGo(true), delayMs)
     return () => window.clearTimeout(t)
   }, [active, delayMs])
@@ -99,8 +102,8 @@ function AnimatedStat({
 function rise(reduceMotion: boolean, inView: boolean, delay: number) {
   return {
     initial: reduceMotion ? false : { opacity: 0, y: 18 },
-    animate: inView ? { opacity: 1, y: 0 } : undefined,
-    transition: { duration: 0.6, delay, ease: EASE },
+    animate: reduceMotion || inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 },
+    transition: inView ? { duration: 0.6, delay, ease: EASE } : { duration: 0 },
   } as const
 }
 
@@ -298,7 +301,7 @@ function FeaturedImpactCard({ inView, reduceMotion }: { inView: boolean; reduceM
 export function Stats() {
   const reduceMotion = useReducedMotion() ?? false
   const scrollRoot = useLandingScrollRoot()
-  const { ref, inView } = useInViewOnce<HTMLDivElement>(scrollRoot)
+  const { ref, inView } = useInView<HTMLDivElement>(scrollRoot)
 
   return (
     <div ref={ref} className="mx-auto flex w-full max-w-6xl min-h-0 flex-col gap-[clamp(1rem,3.2vh,2.25rem)]">

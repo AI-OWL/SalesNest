@@ -1,13 +1,13 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import Link from 'next/link'
 import {
   ArrowUpRight,
   AudioLines,
   BookOpenCheck,
   Bot,
   BrainCircuit,
+  Check,
   LineChart,
   MessageSquareQuote,
   Mic2,
@@ -17,12 +17,12 @@ import {
   TrendingUp,
   UserRound,
   Users,
+  X,
   type LucideIcon,
 } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
-import { Button } from '@/components/ui/button'
 import { LandingSectionBackdrop } from '@/components/landing/LandingSectionBackdrop'
-import { useDemoBooking } from '@/components/landing/DemoBookingProvider'
+import { BookDemoButton } from '@/components/landing/BookDemoButton'
 import { useLandingScrollRoot } from '@/hooks/useLandingScrollRoot'
 import { LANDING_STORY_EVENT, type LandingStoryEventDetail } from '@/hooks/useLandingSectionSnap'
 import { cn } from '@/lib/utils'
@@ -527,8 +527,6 @@ export function Journey() {
   const sectionRef = useRef<HTMLElement>(null)
   const scrollRoot = useLandingScrollRoot()
   const reduceMotion = useReducedMotion() ?? false
-  const { openDemoBooking, isConfigured } = useDemoBooking()
-
   const [index, setIndex] = useState(0)
   const [direction, setDirection] = useState<1 | -1>(1)
   const indexRef = useRef(0)
@@ -614,13 +612,6 @@ export function Journey() {
         transition: { duration: 0.35, ease: EASE },
       }
 
-  const cta = (
-    <>
-      Book a demo
-      <ArrowUpRight className="ml-2 size-4" aria-hidden />
-    </>
-  )
-
   return (
     <section
       ref={sectionRef}
@@ -636,15 +627,12 @@ export function Journey() {
         className="relative z-10 flex h-full min-h-0 w-full flex-col justify-center px-[clamp(16px,4vw,40px)] pb-[clamp(0.75rem,2vh,1.25rem)] pt-[calc(4rem+clamp(0.5rem,1.5vh,1rem))]"
       >
         <div className="mx-auto flex w-full max-w-6xl min-h-0 flex-col gap-[clamp(1rem,2.6vh,1.75rem)]">
-          <header className="reveal mb-[clamp(0.75rem,3vh,2rem)] text-center">
-            <p className="inline-flex items-center rounded-full border border-[#4f8ef7]/20 bg-[#eff6ff]/90 px-3 py-1 font-mono text-[0.68rem] font-semibold uppercase tracking-[0.28em] text-[#3b82f6] sm:text-[0.72rem]">
+          <header className="reveal mb-[clamp(0.25rem,1.6vh,1rem)] text-center">
+            <p className="text-[0.68rem] font-semibold uppercase tracking-[0.28em] text-[#2f6fe0] sm:text-[0.72rem]">
               How we work differently
             </p>
-            <h2 className="reveal reveal-delay-1 mt-3 font-[family-name:var(--font-display)] text-[clamp(1.4rem,3vw,2.15rem)] font-bold leading-[1.08] tracking-tight text-slate-900 text-balance">
-              Same floor.{' '}
-              <span className="bg-gradient-to-r from-[#4f8ef7] to-[#6366f1] bg-clip-text text-transparent">
-                A different way to ramp.
-              </span>
+            <h2 className="reveal reveal-delay-1 mt-[clamp(0.5rem,1.6vh,1rem)] font-[family-name:var(--font-display)] text-[clamp(1.6rem,min(3.6vw,5.2vh),3rem)] font-bold leading-[1.06] tracking-tight text-slate-900 text-balance">
+              Same floor. <span className="text-[#2f6fe0]">A different way to ramp.</span>
             </h2>
           </header>
 
@@ -679,8 +667,13 @@ export function Journey() {
             aria-label={`Step ${index + 1} of ${STEPS.length}: ${step.word}`}
           >
             <figure className="flex min-w-0 flex-col gap-2.5">
-              <figcaption className="text-center font-[family-name:var(--font-display)] text-[clamp(1.1rem,1.5vw,1.35rem)] font-medium italic leading-tight text-slate-500">
-                The old way
+              <figcaption className="flex justify-center">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/70 px-3 py-1 text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-slate-500 ring-1 ring-inset ring-slate-900/[0.08]">
+                  <span className="flex size-4 items-center justify-center rounded-full bg-slate-200 text-slate-500">
+                    <X className="size-2.5" strokeWidth={3} aria-hidden />
+                  </span>
+                  The old way
+                </span>
               </figcaption>
               <div className="relative md:h-[clamp(14rem,40vh,22rem)]">
                 <AnimatePresence mode="wait" initial={false}>
@@ -692,7 +685,7 @@ export function Journey() {
               <AnimatePresence mode="wait" initial={false}>
                 <motion.p
                   key={`old-cap-${index}`}
-                  className="hidden min-h-[2.5rem] text-center text-[0.78rem] leading-relaxed text-slate-500 md:block"
+                  className="hidden min-h-[2.5rem] text-center text-[0.88rem] leading-relaxed text-slate-500 md:block"
                   {...captionMotion}
                 >
                   {step.old.caption}
@@ -743,8 +736,13 @@ export function Journey() {
             </div>
 
             <figure className="flex min-w-0 flex-col gap-2.5">
-              <figcaption className="text-center font-[family-name:var(--font-display)] text-[clamp(1.1rem,1.5vw,1.35rem)] font-medium italic leading-tight text-[#2563eb]">
-                With SalesNest
+              <figcaption className="flex justify-center">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eaf1ff] px-3 py-1 text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-[#2f6fe0] ring-1 ring-inset ring-[#4f8ef7]/20">
+                  <span className="flex size-4 items-center justify-center rounded-full bg-[#2f6fe0] text-white">
+                    <Check className="size-2.5" strokeWidth={3} aria-hidden />
+                  </span>
+                  With SalesNest
+                </span>
               </figcaption>
               <div className="relative md:h-[clamp(14rem,40vh,22rem)]">
                 <AnimatePresence mode="wait" initial={false}>
@@ -756,7 +754,7 @@ export function Journey() {
               <AnimatePresence mode="wait" initial={false}>
                 <motion.p
                   key={`new-cap-${index}`}
-                  className="hidden min-h-[2.5rem] text-center text-[0.78rem] leading-relaxed text-slate-600 md:block"
+                  className="hidden min-h-[2.5rem] text-center text-[0.88rem] font-medium leading-relaxed text-slate-700 md:block"
                   {...captionMotion}
                 >
                   {step.next.caption}
@@ -765,25 +763,17 @@ export function Journey() {
             </figure>
           </div>
 
-          <div className="reveal reveal-delay-3 flex justify-center">
-            {isConfigured ? (
-              <Button
-                type="button"
-                size="lg"
-                className="h-11 min-w-[11.5rem] rounded-xl border-0 bg-[var(--teal)] px-6 text-[0.95rem] font-semibold text-white shadow-sm transition-colors hover:bg-[color:var(--brand-hover)]"
-                onClick={openDemoBooking}
-              >
-                {cta}
-              </Button>
-            ) : (
-              <Button
-                asChild
-                size="lg"
-                className="h-11 min-w-[11.5rem] rounded-xl border-0 bg-[var(--teal)] px-6 text-[0.95rem] font-semibold text-white shadow-sm transition-colors hover:bg-[color:var(--brand-hover)]"
-              >
-                <Link href="/lp/request-demo">{cta}</Link>
-              </Button>
+          <div
+            className={cn(
+              'flex justify-center transition-all duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] motion-reduce:transition-none',
+              index === LAST ? 'translate-y-0 opacity-100' : 'pointer-events-none invisible translate-y-2 opacity-0',
             )}
+            aria-hidden={index !== LAST}
+          >
+            <BookDemoButton className="inline-flex h-11 min-w-[11.5rem] items-center justify-center rounded-xl bg-[var(--teal)] px-6 text-[0.95rem] font-semibold text-white shadow-sm transition-colors hover:bg-[color:var(--brand-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4f8ef7]/40">
+              Book a demo
+              <ArrowUpRight className="ml-2 size-4" aria-hidden />
+            </BookDemoButton>
           </div>
         </div>
       </motion.div>

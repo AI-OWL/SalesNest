@@ -108,24 +108,24 @@ type StatTone = 'violet' | 'teal' | 'amber' | 'rose'
 
 const STAT_TONE: Record<StatTone, { metric: string; icon: string; hover: string }> = {
   violet: {
-    metric: 'text-violet-600',
-    icon: 'bg-violet-50 text-violet-600 ring-violet-200/70 group-hover:bg-violet-600 group-hover:text-white',
-    hover: 'hover:border-violet-300/60',
+    metric: 'text-[#6247d6]',
+    icon: 'bg-[#6247d6]/[0.08] text-[#6247d6] ring-[#6247d6]/15',
+    hover: 'hover:border-[#6247d6]/30',
   },
   teal: {
-    metric: 'text-teal-600',
-    icon: 'bg-teal-50 text-teal-600 ring-teal-200/70 group-hover:bg-teal-600 group-hover:text-white',
-    hover: 'hover:border-teal-300/60',
+    metric: 'text-[#0d8a7d]',
+    icon: 'bg-[#0d8a7d]/[0.08] text-[#0d8a7d] ring-[#0d8a7d]/15',
+    hover: 'hover:border-[#0d8a7d]/30',
   },
   amber: {
-    metric: 'text-amber-500',
-    icon: 'bg-amber-50 text-amber-600 ring-amber-200/70 group-hover:bg-amber-500 group-hover:text-white',
-    hover: 'hover:border-amber-300/60',
+    metric: 'text-[#d07a12]',
+    icon: 'bg-[#d07a12]/[0.08] text-[#d07a12] ring-[#d07a12]/15',
+    hover: 'hover:border-[#d07a12]/30',
   },
   rose: {
-    metric: 'text-rose-500',
-    icon: 'bg-rose-50 text-rose-500 ring-rose-200/70 group-hover:bg-rose-500 group-hover:text-white',
-    hover: 'hover:border-rose-300/60',
+    metric: 'text-[#d2405f]',
+    icon: 'bg-[#d2405f]/[0.08] text-[#d2405f] ring-[#d2405f]/15',
+    hover: 'hover:border-[#d2405f]/30',
   },
 }
 
@@ -175,7 +175,7 @@ function StatCard({
         <span
           aria-hidden
           className={cn(
-            'flex size-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset transition-colors duration-300',
+            'flex size-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset',
             t.icon,
           )}
         >
@@ -215,7 +215,7 @@ function RampBar({
           {days}
         </span>
       </div>
-      <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[#2f6fe0]/10">
+      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100">
         <motion.div
           className={cn('h-full rounded-full', barClass)}
           initial={{ width: 0 }}
@@ -231,20 +231,12 @@ function FeaturedImpactCard({ inView, reduceMotion }: { inView: boolean; reduceM
   return (
     <motion.article
       {...rise(reduceMotion, inView, 0.04)}
-      className="relative flex min-h-0 flex-col overflow-hidden rounded-[1.5rem] border border-[#4f8ef7]/20 bg-gradient-to-br from-[#cfe1ff] via-[#e6f0ff] to-[#f7faff] p-[clamp(1.25rem,3vh,2rem)] text-slate-900 shadow-[0_28px_56px_-36px_rgba(47,111,224,0.55)] sm:col-span-2 md:col-span-1 md:row-span-2"
+      className="relative flex min-h-0 flex-col overflow-hidden rounded-[1.5rem] border border-slate-200/80 bg-gradient-to-b from-[#f4f7fd] to-white p-[clamp(1.25rem,3vh,2rem)] text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_16px_36px_-28px_rgba(15,31,61,0.35)] sm:col-span-2 md:col-span-1 md:row-span-2"
     >
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-white/70 blur-3xl"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -bottom-28 -left-16 size-64 rounded-full bg-[#4f8ef7]/20 blur-3xl"
-      />
 
       <div className="relative flex min-h-0 flex-1 flex-col">
-        <span className="inline-flex w-fit items-center gap-2 rounded-full bg-white/80 px-2.5 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-[#2f6fe0] ring-1 ring-inset ring-[#4f8ef7]/20">
-          <span className="size-1.5 rounded-full bg-[#4f8ef7] shadow-[0_0_8px_rgba(79,142,247,0.8)]" />
+        <span className="inline-flex w-fit items-center gap-2 rounded-full bg-white px-2.5 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-slate-600 ring-1 ring-inset ring-slate-200">
+          <span className="size-1.5 rounded-full bg-[var(--teal)]" />
           Flagship outcome
         </span>
 
@@ -253,7 +245,7 @@ function FeaturedImpactCard({ inView, reduceMotion }: { inView: boolean; reduceM
           suffix="%"
           active={inView}
           delayMs={100}
-          className="mt-[clamp(0.6rem,2vh,1.5rem)] text-[clamp(2.75rem,min(6.5vw,9vh),5.5rem)] text-[#2f6fe0]"
+          className="mt-[clamp(0.6rem,2vh,1.5rem)] text-[clamp(2.75rem,min(6.5vw,9vh),5.5rem)] text-[var(--teal)]"
         />
         <h3 className="mt-[clamp(0.5rem,1.4vh,0.9rem)] max-w-xs text-[1.05rem] font-semibold leading-snug sm:text-[1.15rem]">
           Of skill drills happen before the live call
@@ -261,7 +253,7 @@ function FeaturedImpactCard({ inView, reduceMotion }: { inView: boolean; reduceM
         <p className="mt-1 text-[0.86rem] leading-relaxed text-slate-600">Practice comes off the book of business</p>
 
         <div className="mt-auto pt-[clamp(0.75rem,2.4vh,1.75rem)]">
-          <div className="rounded-2xl bg-white/75 p-[clamp(0.85rem,2vh,1rem)] shadow-[0_8px_24px_-16px_rgba(47,111,224,0.4)] ring-1 ring-inset ring-white backdrop-blur-sm">
+          <div className="rounded-2xl bg-white p-[clamp(0.85rem,2vh,1rem)] ring-1 ring-inset ring-slate-200/80">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-[0.9rem] font-semibold">Ramp compression</p>
@@ -269,7 +261,7 @@ function FeaturedImpactCard({ inView, reduceMotion }: { inView: boolean; reduceM
                   Days to process fluency with Hatch vs without SalesNest
                 </p>
               </div>
-              <span className="shrink-0 rounded-full bg-[#2f6fe0] px-2.5 py-1 text-[0.68rem] font-bold text-white shadow-[0_8px_20px_-8px_rgba(47,111,224,0.8)]">
+              <span className="shrink-0 rounded-full bg-[var(--teal)] px-2.5 py-1 text-[0.68rem] font-semibold text-white">
                 58% faster
               </span>
             </div>
@@ -278,7 +270,7 @@ function FeaturedImpactCard({ inView, reduceMotion }: { inView: boolean; reduceM
                 label="Without SalesNest"
                 days="90 days"
                 widthPct={100}
-                barClass="bg-slate-300"
+                barClass="bg-slate-300/80"
                 labelClass="text-slate-500"
                 active={inView}
                 delay={0.25}
@@ -287,8 +279,8 @@ function FeaturedImpactCard({ inView, reduceMotion }: { inView: boolean; reduceM
                 label="With Hatch"
                 days="38 days"
                 widthPct={42}
-                barClass="bg-gradient-to-r from-[#2f6fe0] to-[#7fb0ff]"
-                labelClass="text-[#2f6fe0]"
+                barClass="bg-[var(--teal)]"
+                labelClass="text-[var(--teal)]"
                 active={inView}
                 delay={0.5}
               />

@@ -289,6 +289,22 @@ function cardsToSections(cards: unknown[]): TutorReadSection[] {
       return;
     }
     const row = asRecord(item);
+    const sayThis = str(row.say_this) || str(row.sayThis);
+    const notThis = str(row.not_this) || str(row.notThis);
+    if (sayThis || notThis) {
+      const goodBad = sayThis
+        ? { good: sayThis, ...(notThis ? { bad: notThis } : {}) }
+        : undefined;
+      out.push({
+        id: `card-${i}`,
+        moments: sayThis
+          ? [{ kind: 'quote', label: 'Say this:', text: sayThis }]
+          : [],
+        ...(goodBad ? { goodBad } : {}),
+      });
+      return;
+    }
+
     const topic = str(row.topic);
     const prospectQuestion = str(row.prospectQuestion);
     const goodResp = str(row.goodResponse) || str(row.good_response);

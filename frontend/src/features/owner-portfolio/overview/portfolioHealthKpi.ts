@@ -1,5 +1,10 @@
 import type { PortfolioRisk, StoreSnapshot } from '@/features/owner-portfolio/api';
-import type { OwnerKpiGroup, OwnerKpiListItem } from '@/features/owner-portfolio/ownerKpiTypes';
+import type {
+  OwnerKpiDrawerReport,
+  OwnerKpiGroup,
+  OwnerKpiListItem,
+} from '@/features/owner-portfolio/ownerKpiTypes';
+import { OWNER_KPI_ZERO } from '@/features/owner-portfolio/ownerKpiDisplay';
 import { shortOwnerCopy } from '@/features/owner-portfolio/ownerPanelShort';
 
 export type PortfolioKpiKind = 'on_fire' | 'watch' | 'risk_impact';
@@ -115,18 +120,7 @@ export function buildPortfolioKpiDrawerReport(
   stores: StoreSnapshot[],
   risks: PortfolioRisk[],
   totals: PortfolioHealthTotals,
-): {
-  title: string;
-  value: string;
-  why: string;
-  listTitle: string;
-  footer: string;
-  empty: string;
-  stats: { label: string; value: string; hint?: string }[];
-  groups?: OwnerKpiGroup[];
-  items?: OwnerKpiListItem[];
-  wide: boolean;
-} {
+): OwnerKpiDrawerReport {
   const buckets = bucketPortfolioStores(stores);
   const openRisks = risks
     .filter((r) => r.status !== 'resolved')
@@ -166,7 +160,7 @@ export function buildPortfolioKpiDrawerReport(
           { label: 'On fire', value: String(totals.onFire) },
           {
             label: 'Avg health',
-            value: totals.avgHealth != null ? String(totals.avgHealth) : 'N/A',
+            value: totals.avgHealth != null ? String(totals.avgHealth) : OWNER_KPI_ZERO,
           },
         ],
         items: mapStores(

@@ -4,7 +4,13 @@ import type {
   ReadinessBand,
   RepReadinessRow,
 } from './model';
-import type { OwnerKpiGroup, OwnerKpiListItem, OwnerKpiStat } from '@/features/owner-portfolio/ownerKpiTypes';
+import type {
+  OwnerKpiDrawerReport,
+  OwnerKpiGroup,
+  OwnerKpiListItem,
+  OwnerKpiStat,
+} from '@/features/owner-portfolio/ownerKpiTypes';
+import { OWNER_EMPTY } from '@/features/owner-portfolio/ownerKpiDisplay';
 
 export type PeopleReadinessKpiKind = 'ready' | 'watch' | 'at_risk' | 'bench';
 
@@ -154,19 +160,7 @@ function repsByBand(reps: RepReadinessRow[], band: ReadinessBand): OwnerKpiListI
 export function buildPeopleReadinessKpiDrawerReport(
   kind: PeopleReadinessKpiKind,
   model: PeopleReadinessModel,
-): {
-  title: string;
-  value: string;
-  subtitle: string;
-  why: string;
-  listTitle: string;
-  footer: string;
-  empty: string;
-  stats: OwnerKpiStat[];
-  groups?: OwnerKpiGroup[];
-  items?: OwnerKpiListItem[];
-  wide: boolean;
-} {
+): OwnerKpiDrawerReport {
   const totals = computePeopleReadinessKpiTotals(model);
   const reps = scopedReps(model);
   const branch = model.activeBranch?.name ?? null;
@@ -188,7 +182,7 @@ export function buildPeopleReadinessKpiDrawerReport(
           { label: 'In band', value: String(totals.mix.green), hint: `${totals.greenPct}% of ${totals.mix.total}` },
           {
             label: 'Avg quiz',
-            value: totals.avgQuizGreen != null ? String(totals.avgQuizGreen) : '—',
+            value: totals.avgQuizGreen != null ? String(totals.avgQuizGreen) : OWNER_EMPTY,
             hint: totals.avgQuizAll != null ? `All reps ${totals.avgQuizAll}` : undefined,
           },
           {
@@ -235,7 +229,7 @@ export function buildPeopleReadinessKpiDrawerReport(
           { label: 'Weak objections', value: String(totals.redWeakObjections) },
           {
             label: 'Lowest quiz',
-            value: totals.redLowestQuiz != null ? String(totals.redLowestQuiz) : '—',
+            value: totals.redLowestQuiz != null ? String(totals.redLowestQuiz) : OWNER_EMPTY,
           },
         ],
         items,

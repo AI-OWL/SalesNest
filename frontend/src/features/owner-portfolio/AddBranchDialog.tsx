@@ -172,7 +172,7 @@ export function AddBranchDialog({
                 I’ll set it up
               </span>
               <span className="text-sn-base leading-snug text-[color:var(--t1)]/80">
-                Continue to Sense onboarding (document upload and DNA) — the same path admins use.
+                Continue to Sense onboarding (document upload and DNA). the same path admins use.
               </span>
             </button>
             <button

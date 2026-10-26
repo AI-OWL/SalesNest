@@ -1,48 +1,21 @@
 'use client'
 
-import { useEffect, useRef, useState, type SVGProps } from 'react'
-import {
-  FastForward,
-  HeartHandshake,
-  MonitorSmartphone,
-  TrendingUp,
-  Users,
-} from 'lucide-react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
+import { FastForward, MonitorSmartphone, TrendingUp, Users, type LucideIcon } from 'lucide-react'
+import { useLandingScrollRoot } from '@/hooks/useLandingScrollRoot'
 import { cn } from '@/lib/utils'
 
-type StatTone = 'blue' | 'green' | 'red' | 'amber' | 'purple'
-
-const TONE: Record<
-  StatTone,
-  { card: string; icon: string }
-> = {
-  blue: {
-    card: 'border-blue-200 bg-blue-50 dark:border-blue-400/30 dark:bg-blue-500/15',
-    icon: 'text-blue-500',
-  },
-  green: {
-    card: 'border-green-600/30 bg-green-50 dark:border-green-500/30 dark:bg-green-500/15',
-    icon: 'text-green-600 dark:text-green-500',
-  },
-  red: {
-    card: 'border-red-200 bg-red-50 dark:border-red-400/30 dark:bg-red-400/15',
-    icon: 'text-red-500',
-  },
-  amber: {
-    card: 'border-amber-600/30 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-500/15',
-    icon: 'text-amber-600 dark:text-amber-500',
-  },
-  purple: {
-    card: 'border-purple-200 bg-purple-50 dark:border-purple-400/30 dark:bg-purple-400/15',
-    icon: 'text-purple-500',
-  },
-}
+const EASE = [0.19, 1, 0.22, 1] as const
 
 function useCountUp(target: number, active: boolean, durationMs = 1100): number {
   const [value, setValue] = useState(0)
 
   useEffect(() => {
-    if (!active) return
+    if (!active) {
+      setValue(0)
+      return
+    }
     if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       setValue(target)
       return
@@ -62,25 +35,25 @@ function useCountUp(target: number, active: boolean, durationMs = 1100): number 
   return value
 }
 
-function useInViewOnce<T extends HTMLElement>() {
+function useInView<T extends HTMLElement>(scrollRootRef?: RefObject<HTMLElement | null>) {
   const ref = useRef<T | null>(null)
   const [inView, setInView] = useState(false)
 
   useEffect(() => {
     const el = ref.current
-    if (!el || inView) return
+    if (!el) return
+
+    const root = scrollRootRef?.current ?? document.querySelector<HTMLElement>('.cosmos-landing-root')
+
     const io = new IntersectionObserver(
       ([entry]) => {
-        if (entry?.isIntersecting) {
-          setInView(true)
-          io.disconnect()
-        }
+        if (entry) setInView(entry.isIntersecting)
       },
-      { threshold: 0.25 },
+      { root: root ?? undefined, threshold: 0.18 },
     )
     io.observe(el)
     return () => io.disconnect()
-  }, [inView])
+  }, [scrollRootRef])
 
   return { ref, inView }
 }
@@ -88,165 +61,314 @@ function useInViewOnce<T extends HTMLElement>() {
 function AnimatedStat({
   value,
   suffix = '',
-  prefix = '',
   decimals = 0,
   active,
   delayMs = 0,
+  className,
 }: {
   value: number
   suffix?: string
-  prefix?: string
   decimals?: number
   active: boolean
   delayMs?: number
+  className?: string
 }) {
   const [go, setGo] = useState(false)
   useEffect(() => {
-    if (!active) return
+    if (!active) {
+      setGo(false)
+      return
+    }
     const t = window.setTimeout(() => setGo(true), delayMs)
     return () => window.clearTimeout(t)
   }, [active, delayMs])
 
   const n = useCountUp(value, go)
-  const shown =
-    decimals > 0 ? n.toFixed(decimals) : Math.round(n).toLocaleString()
+  const shown = decimals > 0 ? n.toFixed(decimals) : Math.round(n).toLocaleString()
 
   return (
-    <span className="font-medium tabular-nums tracking-tight text-5xl text-[color:var(--foreground,inherit)]">
-      {prefix}
+    <span
+      className={cn(
+        'block font-[family-name:var(--font-display)] font-bold tabular-nums leading-none tracking-tight',
+        className,
+      )}
+    >
       {shown}
       {suffix}
     </span>
   )
 }
 
-/**
- * Landing impact grid — SalesNest business outcomes vs teams training without a system.
- * Layout adapted from 21st.dev `@shadcnui-blocks/components/stats-06`.
- */
-export function Stats() {
-  const { ref, inView } = useInViewOnce<HTMLDivElement>()
+function rise(reduceMotion: boolean, inView: boolean, delay: number) {
+  return {
+    initial: reduceMotion ? false : { opacity: 0, y: 18 },
+    animate: reduceMotion || inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 },
+    transition: inView ? { duration: 0.6, delay, ease: EASE } : { duration: 0 },
+  } as const
+}
 
+type StatTone = 'violet' | 'teal' | 'amber' | 'rose'
+
+const STAT_TONE: Record<StatTone, { metric: string; icon: string; hover: string }> = {
+  violet: {
+    metric: 'text-[#6247d6]',
+    icon: 'bg-[#6247d6]/[0.08] text-[#6247d6] ring-[#6247d6]/15',
+    hover: 'hover:border-[#6247d6]/30',
+  },
+  teal: {
+    metric: 'text-[#0d8a7d]',
+    icon: 'bg-[#0d8a7d]/[0.08] text-[#0d8a7d] ring-[#0d8a7d]/15',
+    hover: 'hover:border-[#0d8a7d]/30',
+  },
+  amber: {
+    metric: 'text-[#d07a12]',
+    icon: 'bg-[#d07a12]/[0.08] text-[#d07a12] ring-[#d07a12]/15',
+    hover: 'hover:border-[#d07a12]/30',
+  },
+  rose: {
+    metric: 'text-[#d2405f]',
+    icon: 'bg-[#d2405f]/[0.08] text-[#d2405f] ring-[#d2405f]/15',
+    hover: 'hover:border-[#d2405f]/30',
+  },
+}
+
+type StatCardProps = {
+  tone: StatTone
+  icon: LucideIcon
+  value: number
+  suffix: string
+  decimals?: number
+  title: string
+  body: string
+  delay: number
+  inView: boolean
+  reduceMotion: boolean
+}
+
+function StatCard({
+  tone,
+  icon: Icon,
+  value,
+  suffix,
+  decimals,
+  title,
+  body,
+  delay,
+  inView,
+  reduceMotion,
+}: StatCardProps) {
+  const t = STAT_TONE[tone]
   return (
-    <div ref={ref} className="mx-auto w-full max-w-5xl px-6 py-6 sm:py-10">
-      <p className="text-center font-[family-name:var(--font-mono)] text-sn-xs font-medium uppercase tracking-[0.32em] text-[#4f8ef7]">
-        The cost of waiting
-      </p>
-      <h2 className="mt-3 text-balance text-center font-medium text-4xl tracking-tight text-[color:var(--text,#0f172a)] md:text-4xl">
-        What changes when practice stops living on live deals
-      </h2>
+    <motion.article
+      {...rise(reduceMotion, inView, delay)}
+      className={cn(
+        'group relative flex min-h-0 flex-col justify-between gap-4 overflow-hidden rounded-[1.25rem] border border-slate-200/80 bg-white p-[clamp(1.1rem,2.6vh,1.6rem)] shadow-[0_1px_2px_rgba(15,23,42,0.04),0_16px_36px_-28px_rgba(15,31,61,0.35)] transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:shadow-[0_24px_48px_-28px_rgba(15,31,61,0.35)] motion-reduce:transition-none motion-reduce:hover:translate-y-0',
+        t.hover,
+      )}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <AnimatedStat
+          value={value}
+          suffix={suffix}
+          decimals={decimals}
+          active={inView}
+          delayMs={delay * 1000}
+          className={cn('text-[clamp(2.1rem,min(3.6vw,6vh),3rem)]', t.metric)}
+        />
+        <span
+          aria-hidden
+          className={cn(
+            'flex size-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset',
+            t.icon,
+          )}
+        >
+          <Icon className="size-[1.05rem]" strokeWidth={1.9} />
+        </span>
+      </div>
+      <div>
+        <h3 className="text-[0.98rem] font-semibold leading-snug text-slate-900 sm:text-[1.02rem]">{title}</h3>
+        <p className="mt-1 min-h-[3.25em] text-[0.84rem] leading-relaxed text-slate-500">{body}</p>
+      </div>
+    </motion.article>
+  )
+}
 
-      <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
-        <div className={cn('rounded-xl border p-6 py-7', TONE.blue.card)}>
-          <MonitorSmartphone className={cn('mb-7 h-10 w-10 stroke-[1.75px]', TONE.blue.icon)} />
-          <AnimatedStat value={58} suffix="%" active={inView} delayMs={0} />
-          <p className="mt-4 text-foreground/80 text-xl">
-            Faster time to process fluency
-            <span className="mt-1 block text-sn-sm text-muted-foreground">
-              New and experienced reps hit the same standard sooner
-            </span>
-          </p>
-        </div>
-
-        <div className={cn('rounded-xl border p-6 py-7', TONE.green.card)}>
-          <FastForward className={cn('mb-7 h-10 w-10 stroke-[1.75px]', TONE.green.icon)} />
-          <AnimatedStat value={4} suffix="×" active={inView} delayMs={80} />
-          <p className="mt-4 text-foreground/80 text-xl">
-            More coaching touchpoints
-            <span className="mt-1 block text-sn-sm text-muted-foreground">
-              Without hiring more managers to sit every call
-            </span>
-          </p>
-        </div>
-
-        <div className="flex flex-col gap-4 sm:col-span-2 md:col-span-1 md:row-span-2">
-          <div className={cn('rounded-xl border p-6 py-7', TONE.red.card)}>
-            <HeartHandshake className={cn('mb-7 h-10 w-10 stroke-[1.75px]', TONE.red.icon)} />
-            <AnimatedStat value={98} suffix="%" active={inView} delayMs={120} />
-            <p className="mt-4 text-foreground/80 text-xl">
-              Of skill drills happen before the live call
-              <span className="mt-1 block text-sn-sm text-muted-foreground">
-                Practice comes off the book of business
-              </span>
-            </p>
-          </div>
-
-          <div
-            className={cn(
-              'flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border p-5 pb-0',
-              TONE.red.card,
-            )}
-          >
-            <p className="text-sn-sm font-medium text-foreground/80">
-              Ramp compression
-              <span className="mt-0.5 block text-sn-xs text-muted-foreground">
-                Days to process fluency with Hatch vs without SalesNest
-              </span>
-            </p>
-            <RampCompressionIllustration className="mt-2 h-auto w-full flex-1" />
-          </div>
-        </div>
-
-        <div className={cn('rounded-xl border p-6 py-7', TONE.amber.card)}>
-          <TrendingUp className={cn('mb-7 h-10 w-10 stroke-[1.75px]', TONE.amber.icon)} />
-          <AnimatedStat value={35} suffix="%" active={inView} delayMs={160} />
-          <p className="mt-4 text-foreground/80 text-xl">
-            Fewer forecast surprises
-            <span className="mt-1 block text-sn-sm text-muted-foreground">
-              Hidden skill gaps surface in practice, not the pipeline
-            </span>
-          </p>
-        </div>
-
-        <div className={cn('rounded-xl border p-6 py-7', TONE.purple.card)}>
-          <Users className={cn('mb-7 h-10 w-10 stroke-[1.75px]', TONE.purple.icon)} />
-          <AnimatedStat value={2.4} suffix="×" decimals={1} active={inView} delayMs={200} />
-          <p className="mt-4 text-foreground/80 text-xl">
-            Discovery readiness
-            <span className="mt-1 block text-sn-sm text-muted-foreground">
-              Before any rep, new or tenured, runs the hard conversation live
-            </span>
-          </p>
-        </div>
+function RampBar({
+  label,
+  days,
+  widthPct,
+  barClass,
+  labelClass,
+  active,
+  delay,
+}: {
+  label: string
+  days: string
+  widthPct: number
+  barClass: string
+  labelClass: string
+  active: boolean
+  delay: number
+}) {
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-3">
+        <span className={cn('text-[0.64rem] font-semibold uppercase tracking-[0.18em]', labelClass)}>{label}</span>
+        <span className="font-[family-name:var(--font-display)] text-[0.95rem] font-bold tabular-nums text-slate-900">
+          {days}
+        </span>
+      </div>
+      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100">
+        <motion.div
+          className={cn('h-full rounded-full', barClass)}
+          initial={{ width: 0 }}
+          animate={{ width: active ? `${widthPct}%` : 0 }}
+          transition={{ duration: 1, delay, ease: EASE }}
+        />
       </div>
     </div>
   )
 }
 
-/** Compact visual: ramp days compress from status-quo to Hatch. */
-function RampCompressionIllustration(props: SVGProps<SVGSVGElement>) {
+function FeaturedImpactCard({ inView, reduceMotion }: { inView: boolean; reduceMotion: boolean }) {
   return (
-    <svg viewBox="0 0 360 200" xmlns="http://www.w3.org/2000/svg" aria-hidden {...props}>
-      <defs>
-        <linearGradient id="sn-ramp-fill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#FF725E" stopOpacity="0.35" />
-          <stop offset="100%" stopColor="#FF725E" stopOpacity="0.05" />
-        </linearGradient>
-      </defs>
-      <rect x="24" y="28" width="312" height="148" rx="18" className="fill-red-400/10" />
-      <text x="44" y="58" className="fill-red-500/70" style={{ fontSize: 11, fontFamily: 'ui-sans-serif, system-ui' }}>
-        WITHOUT SALESNEST
-      </text>
-      <text x="44" y="88" className="fill-[#0f172a]" style={{ fontSize: 28, fontWeight: 600, fontFamily: 'ui-sans-serif, system-ui' }}>
-        90 days
-      </text>
-      <rect x="44" y="104" width="200" height="10" rx="5" fill="url(#sn-ramp-fill)" />
-      <path d="M44 140 H200" stroke="#FF725E" strokeWidth="2" strokeDasharray="4 4" opacity="0.5" />
-      <text x="44" y="164" className="fill-red-500" style={{ fontSize: 11, fontFamily: 'ui-sans-serif, system-ui' }}>
-        WITH HATCH: 38 DAYS
-      </text>
-      <rect x="44" y="172" width="84" height="10" rx="5" fill="#FF725E" opacity="0.85" />
-      <circle cx="292" cy="96" r="36" className="fill-red-400/20" />
-      <text
-        x="292"
-        y="102"
-        textAnchor="middle"
-        className="fill-red-500"
-        style={{ fontSize: 18, fontWeight: 700, fontFamily: 'ui-sans-serif, system-ui' }}
-      >
-        58%
-      </text>
-    </svg>
+    <motion.article
+      {...rise(reduceMotion, inView, 0.04)}
+      className="relative flex min-h-0 flex-col overflow-hidden rounded-[1.5rem] border border-slate-200/80 bg-gradient-to-b from-[#f4f7fd] to-white p-[clamp(1.25rem,3vh,2rem)] text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_16px_36px_-28px_rgba(15,31,61,0.35)] sm:col-span-2 md:col-span-1 md:row-span-2"
+    >
+
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <span className="inline-flex w-fit items-center gap-2 rounded-full bg-white px-2.5 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-slate-600 ring-1 ring-inset ring-slate-200">
+          <span className="size-1.5 rounded-full bg-[var(--teal)]" />
+          Flagship outcome
+        </span>
+
+        <AnimatedStat
+          value={98}
+          suffix="%"
+          active={inView}
+          delayMs={100}
+          className="mt-[clamp(0.6rem,2vh,1.5rem)] text-[clamp(2.75rem,min(6.5vw,9vh),5.5rem)] text-[var(--teal)]"
+        />
+        <h3 className="mt-[clamp(0.5rem,1.4vh,0.9rem)] max-w-xs text-[1.05rem] font-semibold leading-snug sm:text-[1.15rem]">
+          Of skill drills happen before the live call
+        </h3>
+        <p className="mt-1 text-[0.86rem] leading-relaxed text-slate-600">Practice comes off the book of business</p>
+
+        <div className="mt-auto pt-[clamp(0.75rem,2.4vh,1.75rem)]">
+          <div className="rounded-2xl bg-white p-[clamp(0.85rem,2vh,1rem)] ring-1 ring-inset ring-slate-200/80">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[0.9rem] font-semibold">Ramp compression</p>
+                <p className="mt-0.5 text-[0.76rem] leading-snug text-slate-500">
+                  Days to process fluency with Hatch vs without SalesNest
+                </p>
+              </div>
+              <span className="shrink-0 rounded-full bg-[var(--teal)] px-2.5 py-1 text-[0.68rem] font-semibold text-white">
+                58% faster
+              </span>
+            </div>
+            <div className="mt-[clamp(0.6rem,1.8vh,0.9rem)] flex flex-col gap-[clamp(0.5rem,1.6vh,0.75rem)]">
+              <RampBar
+                label="Without SalesNest"
+                days="90 days"
+                widthPct={100}
+                barClass="bg-slate-300/80"
+                labelClass="text-slate-500"
+                active={inView}
+                delay={0.25}
+              />
+              <RampBar
+                label="With Hatch"
+                days="38 days"
+                widthPct={42}
+                barClass="bg-[var(--teal)]"
+                labelClass="text-[var(--teal)]"
+                active={inView}
+                delay={0.5}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </motion.article>
+  )
+}
+
+/**
+ * Landing impact grid — SalesNest business outcomes vs teams training without a system.
+ */
+export function Stats() {
+  const reduceMotion = useReducedMotion() ?? false
+  const scrollRoot = useLandingScrollRoot()
+  const { ref, inView } = useInView<HTMLDivElement>(scrollRoot)
+
+  return (
+    <div ref={ref} className="mx-auto flex w-full max-w-6xl min-h-0 flex-col gap-[clamp(1rem,3.2vh,2.25rem)]">
+      <header className="shrink-0 text-center">
+        <p className="reveal text-[0.68rem] font-semibold uppercase tracking-[0.28em] text-[#2f6fe0] sm:text-[0.72rem]">
+          The cost of waiting
+        </p>
+        <h2
+          id="impact-heading"
+          className="reveal reveal-delay-1 mx-auto mt-[clamp(0.5rem,1.6vh,1rem)] max-w-5xl font-[family-name:var(--font-display)] text-[clamp(1.6rem,min(3.6vw,5.2vh),3rem)] font-bold leading-[1.06] tracking-tight text-slate-900 text-balance"
+        >
+          What changes when practice stops living on <span className="text-[#2f6fe0]">live deals</span>
+        </h2>
+        <p className="reveal reveal-delay-2 mx-auto mt-[clamp(0.5rem,1.6vh,1rem)] max-w-2xl text-[0.92rem] leading-relaxed text-slate-600 text-pretty sm:text-[1rem]">
+          Outcomes teams see when drills move ahead of pipeline, not after the quarter slips.
+        </p>
+      </header>
+
+      <div className="grid min-h-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_minmax(0,1fr)]">
+        <FeaturedImpactCard inView={inView} reduceMotion={reduceMotion} />
+        <StatCard
+          tone="violet"
+          icon={MonitorSmartphone}
+          value={58}
+          suffix="%"
+          title="Faster time to process fluency"
+          body="New and experienced reps hit the same standard sooner"
+          delay={0.08}
+          inView={inView}
+          reduceMotion={reduceMotion}
+        />
+        <StatCard
+          tone="teal"
+          icon={FastForward}
+          value={4}
+          suffix="×"
+          title="More coaching touchpoints"
+          body="Without hiring more managers to sit every call"
+          delay={0.14}
+          inView={inView}
+          reduceMotion={reduceMotion}
+        />
+        <StatCard
+          tone="amber"
+          icon={TrendingUp}
+          value={35}
+          suffix="%"
+          title="Fewer forecast surprises"
+          body="Hidden skill gaps surface in practice, not the pipeline"
+          delay={0.2}
+          inView={inView}
+          reduceMotion={reduceMotion}
+        />
+        <StatCard
+          tone="rose"
+          icon={Users}
+          value={2.4}
+          suffix="×"
+          decimals={1}
+          title="Discovery readiness"
+          body="Before any rep, new or tenured, runs the hard conversation live"
+          delay={0.26}
+          inView={inView}
+          reduceMotion={reduceMotion}
+        />
+      </div>
+    </div>
   )
 }
 

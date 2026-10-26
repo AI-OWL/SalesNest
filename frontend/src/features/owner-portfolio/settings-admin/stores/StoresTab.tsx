@@ -456,7 +456,7 @@ function AddStoreDialog({
       return res.data;
     },
     onSuccess: (payload) => {
-      onApplied(payload, 'Store created — now onboarding');
+      onApplied(payload, 'Store created. now onboarding');
       setName('');
       setAddress('');
       onOpenChange(false);
@@ -616,7 +616,7 @@ function RegionsDialog({
           <DialogHeader>
             <DialogTitle>Region management</DialogTitle>
             <DialogDescription className="text-[color:var(--t3)]">
-              Regions power benchmarking elsewhere. Leave empty if your business is flat — grouping
+              Regions power benchmarking elsewhere. Leave empty if your business is flat. grouping
               is optional.
             </DialogDescription>
           </DialogHeader>

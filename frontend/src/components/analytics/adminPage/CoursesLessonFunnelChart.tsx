@@ -64,7 +64,7 @@ export function CoursesLessonFunnelChart({ steps, courseTitle, onSelectLesson }:
     return (
       <AnalyticsCard>
         <CardHeading title="Lesson reach" subtitle={courseTitle} />
-        <EmptyPanel title="No lessons yet" hint="Publish lessons to see the funnel." minHeight={0} />
+        <EmptyPanel title="No lessons yet" hint="Publish lessons first." minHeight={0} />
       </AnalyticsCard>
     );
   }
@@ -82,7 +82,7 @@ export function CoursesLessonFunnelChart({ steps, courseTitle, onSelectLesson }:
         }
       />
       {!hasData ? (
-        <EmptyPanel title="No activity yet" hint="The funnel fills when reps begin lessons." minHeight={0} />
+        <EmptyPanel title="No activity yet" hint="Shows up when reps start lessons." minHeight={0} />
       ) : (
         <>
           <div className="mt-4 h-[280px] w-full">

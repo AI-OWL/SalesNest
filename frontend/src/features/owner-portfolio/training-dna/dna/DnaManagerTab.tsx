@@ -12,7 +12,13 @@ import {
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { PeopleEmptyState } from '@/features/owner-portfolio/people-readiness/peopleUi';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
+import { SETTINGS_PRIMARY_BUTTON } from '@/components/settings/settingsFormTokens';
 import { cn } from '@/lib/utils';
+
+const DNA_TABLE_ACTION_BTN = cn(
+  SETTINGS_PRIMARY_BUTTON,
+  'sn-table-primary-btn inline-flex h-8 shrink-0 items-center px-3 py-0 text-sn-xs font-semibold sm:text-sn-sm',
+);
 import type { DnaContentItem, DnaDiff, DnaSummary } from '../api';
 import {
   CATEGORY_LABELS,
@@ -248,24 +254,22 @@ export function DnaManagerTab({
                 ) : null}
               </TeamTableCell>
               <TeamTableCell className="text-right">
-                <div className="inline-flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+                <div
+                  className="inline-flex flex-wrap items-center justify-end gap-1.5"
+                  onClick={(e) => e.stopPropagation()}
+                  onKeyDown={(e) => e.stopPropagation()}
+                >
                   <button
                     type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setVersionsItem(item);
-                    }}
-                    className="text-sn-sm font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)] hover:underline"
+                    onClick={() => setVersionsItem(item)}
+                    className={DNA_TABLE_ACTION_BTN}
                   >
                     History
                   </button>
                   <button
                     type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setCustomsItem(item);
-                    }}
-                    className="text-sn-sm font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)] hover:underline"
+                    onClick={() => setCustomsItem(item)}
+                    className={DNA_TABLE_ACTION_BTN}
                   >
                     Stores
                   </button>
@@ -273,7 +277,7 @@ export function DnaManagerTab({
                     <Link
                       href={item.pending_approval.href}
                       onClick={(e) => e.stopPropagation()}
-                      className="text-sn-sm font-semibold text-[color:var(--blue)] hover:underline"
+                      className={DNA_TABLE_ACTION_BTN}
                       title={trainingDnaOwnerCopy(item.pending_approval.reason)}
                     >
                       Approve

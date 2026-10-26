@@ -3,10 +3,8 @@
 import { useMemo, useState } from 'react';
 import { Activity, Award, Clock3, Trophy, type LucideIcon } from 'lucide-react';
 import { AnalyticsNumberBreakdown } from '@/components/analytics/AnalyticsNumberBreakdown';
-import { KpiGrid } from '@/components/analytics/ui/KpiGrid';
-import { Reveal } from '@/components/analytics/ui/Reveal';
-import { StatCard, type StatTone } from '@/components/analytics/ui/StatCard';
-import { staggerDelay, TIMELINE } from '@/components/analytics/ui/motion';
+import { WorkspaceKpiMetricStrip } from '@/components/analytics/ui/workspaceMetricStrip';
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import {
   buildRepAnalyticsCards,
   type RepAnalyticsCardModel,
@@ -20,10 +18,12 @@ const ICONS: Record<RepAnalyticsCardModel['id'], LucideIcon> = {
   rank: Trophy,
 };
 
-function cardTone(tone: RepAnalyticsCardModel['tone']): StatTone {
-  if (tone === 'down') return 'watch';
-  return 'default';
-}
+const SHELLS: Record<RepAnalyticsCardModel['id'], string> = {
+  calls: WORKSPACE_KPI_ICON_SHELL.sky,
+  score: WORKSPACE_KPI_ICON_SHELL.blue,
+  time: WORKSPACE_KPI_ICON_SHELL.violet,
+  rank: WORKSPACE_KPI_ICON_SHELL.amber,
+};
 
 function cardDelta(
   id: RepAnalyticsCardModel['id'],
@@ -47,42 +47,28 @@ export function RepAnalyticsKpiStrip(input: RepAnalyticsPanelInput) {
   const [openId, setOpenId] = useState<RepAnalyticsCardModel['id'] | null>(null);
   const open = cards.find((card) => card.id === openId) ?? null;
 
+  const metrics = useMemo(
+    () =>
+      cards.map((card) => {
+        const { delta, suffix } = cardDelta(card.id, input);
+        return {
+          title: card.label,
+          value: card.value,
+          caption: card.change,
+          icon: ICONS[card.id],
+          iconShell: SHELLS[card.id],
+          delta,
+          deltaSuffix: suffix,
+          active: openId === card.id,
+          onClick: () => setOpenId((current) => (current === card.id ? null : card.id)),
+        };
+      }),
+    [cards, input, openId],
+  );
+
   return (
     <section aria-label="Summary metrics">
-      <KpiGrid columns={4} label="Summary metrics">
-        {cards.map((card, i) => {
-          const { delta, suffix } = cardDelta(card.id, input);
-          const spark =
-            card.id === 'calls'
-              ? input.volume.map((point) => point.value)
-              : card.id === 'score'
-                ? input.scores.map((point) => point.value)
-                : null;
-          const showSpark = card.id === 'calls' || card.id === 'score';
-          return (
-            <Reveal
-              key={card.id}
-              delay={staggerDelay(TIMELINE.kpiCardsStart, i, TIMELINE.kpiCardStagger)}
-              stretch
-            >
-              <StatCard
-                cardDelaySeconds={staggerDelay(TIMELINE.kpiCardsStart, i, TIMELINE.kpiCardStagger)}
-                title={card.label}
-                value={card.value}
-                hint={card.change}
-                delta={delta}
-                deltaSuffix={suffix}
-                icon={ICONS[card.id]}
-                tone={cardTone(card.tone)}
-                showSpark={showSpark}
-                spark={spark}
-                active={openId === card.id}
-                onClick={() => setOpenId((current) => (current === card.id ? null : card.id))}
-              />
-            </Reveal>
-          );
-        })}
-      </KpiGrid>
+      <WorkspaceKpiMetricStrip metrics={metrics} />
       <AnalyticsNumberBreakdown open={open != null} onClose={() => setOpenId(null)} panel={open?.panel ?? null} />
     </section>
   );

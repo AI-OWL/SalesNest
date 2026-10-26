@@ -70,7 +70,7 @@ export function CoursesLessonHealthPanel({ buckets, totalLessons, onSelectLesson
   if (totalLessons === 0) {
     return (
       <AnalyticsCard>
-        <CardHeading title="Lesson health" subtitle="On track vs needs attention" />
+        <CardHeading title="Lesson health" />
         <EmptyPanel title="No lessons" minHeight={0} />
       </AnalyticsCard>
     );
@@ -83,11 +83,7 @@ export function CoursesLessonHealthPanel({ buckets, totalLessons, onSelectLesson
     <AnalyticsCard className="flex h-full min-w-0 flex-col">
       <CardHeading
         title="Lesson health"
-        subtitle={
-          onTrackPct === 100
-            ? 'Every lesson is on track.'
-            : `${onTrackPct}% on track across this course.`
-        }
+        subtitle={onTrackPct === 100 ? '100% on track' : `${onTrackPct}% on track`}
       />
 
       <div className="mt-4 flex min-h-0 flex-1 flex-col gap-4">

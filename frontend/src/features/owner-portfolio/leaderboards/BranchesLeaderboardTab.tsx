@@ -40,7 +40,7 @@ const BRANCH_VIEW_OPTIONS: { id: BranchInsightId; label: string }[] = [
 
 const VIEW_BLURB: Record<BranchInsightId, string> = {
   rooftops: 'Compare rooftops on completion, scores, and practice hours.',
-  'skill-gaps': 'Weak objection categories by store — open a cell for the full report.',
+  'skill-gaps': 'Weak objection categories by store. open a cell for the full report.',
   ramp: 'How fast new hires reach the floor at each store.',
   'training-roi': 'Training completion against conversion signals (CRM fields when connected).',
 };

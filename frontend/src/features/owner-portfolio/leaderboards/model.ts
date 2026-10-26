@@ -1,5 +1,5 @@
 /**
- * Owner Leaderboards — ranks rooftops and people from live owner APIs.
+ * Owner Leaderboards. ranks rooftops and people from live owner APIs.
  * Honesty: unavailable metrics stay null; never invent CRM GP or practice hours.
  */
 
@@ -61,9 +61,9 @@ export type TrainingRoiRow = {
   trainingCompletionPct: number;
   avgRepScore: number | null;
   closeRate: number | null;
-  /** Gross profit proxy — null until CRM feed exists. */
+  /** Gross profit proxy. null until CRM feed exists. */
   grossProfitPerVehicle: number | null;
-  /** Showroom appointments — null until CRM feed exists. */
+  /** Showroom appointments. null until CRM feed exists. */
   showroomAppointments: number | null;
   /** Simple training×close composite for ranking when both exist. */
   roiIndex: number | null;

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { DemoBookingProvider } from '@/components/landing/DemoBookingProvider'
 import { LandingNav } from '@/components/nav/LandingNav'
 import { HeroSection3D } from '@/components/sections/HeroSection3D'
@@ -27,7 +27,8 @@ type CosmosLandingPageProps = {
 }
 
 export function CosmosLandingPage({ heroSubtitle }: CosmosLandingPageProps) {
-  useReveal('.obsidian-cosmos .reveal')
+  const landingScrollRef = useRef<HTMLDivElement>(null)
+  useReveal('.obsidian-cosmos .reveal', landingScrollRef)
   useLandingSectionSnap(true)
 
   useEffect(() => {
@@ -45,7 +46,7 @@ export function CosmosLandingPage({ heroSubtitle }: CosmosLandingPageProps) {
   return (
     <MarketingThemeScope>
     <DemoBookingProvider>
-      <div className="obsidian-cosmos cosmos-landing-root">
+      <div ref={landingScrollRef} className="obsidian-cosmos cosmos-landing-root">
       <ScrollProgress />
 
       <LandingNav />

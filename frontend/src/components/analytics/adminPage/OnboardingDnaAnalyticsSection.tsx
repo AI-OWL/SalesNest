@@ -5,6 +5,7 @@ import { A_META, EmptyPanel, ProgressBar, ViewMotion } from '@/components/analyt
 import {
   ADMIN_DENSE_STACK,
   ADMIN_EMPTY,
+  adminDisplayCopy,
   ADMIN_TWO_COL_GRID,
   AdminBlock,
   AdminDetailTable,
@@ -109,17 +110,11 @@ function freshnessLabel(freshness: DnaFreshnessPayload | null): string | null {
 
 function FixNextSection({ quality }: { quality: DnaQualityPayload }) {
   return (
-    <AdminBlock
-      title="Fix next"
-      subtitle="Highest impact gaps to raise training readiness."
-    >
+    <AdminBlock title="Fix next">
       <div className={cn(SURFACE, 'px-4 py-1 sm:px-5')}>
         {quality.fix_next.length === 0 ? (
           <div className="py-4">
             <p className="text-sn-sm font-semibold text-[color:var(--t1)]">DNA looks solid</p>
-            <p className={cn('mt-1 max-w-[48ch]', A_META)}>
-              Keep refreshing from CRM sync and field feedback so quality stays current.
-            </p>
           </div>
         ) : (
           <ol className="divide-y divide-[color:var(--line2)]/60">
@@ -135,7 +130,7 @@ function FixNextSection({ quality }: { quality: DnaQualityPayload }) {
                       {item.kind === 'quality' ? 'Quality' : 'Empty'}
                     </span>
                   </div>
-                  <p className={cn('mt-1', A_META)}>{item.detail}</p>
+                  <p className={cn('mt-1', A_META)}>{adminDisplayCopy(item.detail)}</p>
                 </div>
               </li>
             ))}
@@ -148,10 +143,7 @@ function FixNextSection({ quality }: { quality: DnaQualityPayload }) {
 
 function DnaQualitySection({ quality }: { quality: DnaQualityPayload }) {
   return (
-    <AdminBlock
-      title="DNA quality by area"
-      subtitle="Completeness (fields filled) and quality (content depth)."
-    >
+    <AdminBlock title="DNA quality by area">
       <AdminDetailTable
         density="tight"
         columns={[
@@ -160,7 +152,7 @@ function DnaQualitySection({ quality }: { quality: DnaQualityPayload }) {
           { label: 'Quality', align: 'left', className: 'min w-[6.5rem] w-[22%]' },
           { label: '', align: 'left', className: 'whitespace nowrap w-[16%]' },
         ]}
-        empty="No DNA areas scored yet."
+        empty="No DNA scores yet"
         rows={quality.areas.map((area) => ({
           key: area.key,
           cells: [
@@ -170,7 +162,7 @@ function DnaQualitySection({ quality }: { quality: DnaQualityPayload }) {
               </p>
               {area.detail ? (
                 <p className="mt-0.5 text-sn-xs leading-snug text-[color:var(--t2)]">
-                  {area.detail}
+                  {adminDisplayCopy(area.detail)}
                 </p>
               ) : null}
             </div>,
@@ -202,10 +194,7 @@ function DnaQualitySection({ quality }: { quality: DnaQualityPayload }) {
 
 function DnaPerformanceSection({ performance }: { performance: DnaPerformancePayload }) {
   return (
-    <AdminBlock
-      title="DNA vs rep performance"
-      subtitle="Where DNA is strong but scores lag — or reps outpace what DNA captures."
-    >
+    <AdminBlock title="DNA vs rep performance">
       {performance.mismatches.length > 0 ? (
         <ul className="mb-4 space-y-1.5">
           {performance.mismatches.slice(0, 3).map((m) => (
@@ -213,7 +202,7 @@ function DnaPerformanceSection({ performance }: { performance: DnaPerformancePay
               key={m}
               className={cn(SURFACE, 'px-3.5 py-2.5 text-sn-sm leading-snug text-[color:var(--t1)]')}
             >
-              {m}
+              {adminDisplayCopy(m)}
             </li>
           ))}
         </ul>
@@ -228,7 +217,7 @@ function DnaPerformanceSection({ performance }: { performance: DnaPerformancePay
           { label: 'Sessions', align: 'right' },
           { label: 'Status', align: 'left' },
         ]}
-        empty="No performance rows."
+        empty="No performance yet"
         rows={performance.areas.map((a) => ({
           key: a.key,
           cells: [
@@ -245,7 +234,7 @@ function DnaPerformanceSection({ performance }: { performance: DnaPerformancePay
               {a.session_count}
             </span>,
             <AdminPill key="s" tone={perfTone(a.status)}>
-              {a.status_label}
+              {adminDisplayCopy(a.status_label)}
             </AdminPill>,
           ],
         }))}
@@ -284,7 +273,7 @@ function SetupChecklistSection({
       detail:
         setup.connected_workspaces > 0
           ? `${setup.connected_workspaces} connected`
-          : 'Optional — Slack, Drive, Gmail for coaching context',
+          : 'Optional: Slack, Drive, Gmail for coaching context',
     },
     {
       key: 'invites',
@@ -302,7 +291,7 @@ function SetupChecklistSection({
       detail: courseOk
         ? setup.course_title || 'Published and available to reps'
         : setup.course_status === 'draft'
-          ? 'Draft ready — publish to go live'
+          ? 'Draft ready. Publish to go live.'
           : 'Generate and publish a course from DNA',
     },
   ];
@@ -310,7 +299,6 @@ function SetupChecklistSection({
   return (
     <AdminBlock
       title="Setup checklist"
-      subtitle="Gates before reps can train on live DNA."
       className="h-full min-h-0"
       action={
         first ? (
@@ -396,7 +384,7 @@ export function OnboardingDnaAnalyticsSection({ sectionData }: Props) {
       <ViewMotion>
         <EmptyPanel
           title="Company Information not started"
-          hint="Build Company Information to see quality, coverage, and setup readiness for training."
+          hint="Start Company Information to see DNA here."
         />
       </ViewMotion>
     );
@@ -416,7 +404,7 @@ export function OnboardingDnaAnalyticsSection({ sectionData }: Props) {
       ) : (
         <EmptyPanel
           title="DNA quality unavailable"
-          hint="Quality scoring needs a Company Information record."
+          hint="Add Company Information first."
           minHeight={0}
           className="py-4"
         />
@@ -440,13 +428,12 @@ export function OnboardingDnaAnalyticsSection({ sectionData }: Props) {
             ) : (
               <AdminBlock
                 title="Coverage"
-                subtitle="Appears once DNA maps into courses or Training Hub scenarios."
                 className="h-full"
               >
                 <div className={cn(SURFACE, 'flex flex-1 flex-col justify-center px-4 py-5 sm:px-5')}>
                   <EmptyPanel
                     title="No coverage signal yet"
-                    hint="Publish a course or create scenarios from DNA to populate this view."
+                    hint="Publish a course or add scenarios."
                     minHeight={0}
                   />
                 </div>

@@ -537,6 +537,18 @@ function normalizeCardsArray(cards: unknown[], _raw: JsonRecord): StandardReadMo
     }
     const card = asRecord(item);
 
+    const sayThis = str(card.say_this) || str(card.sayThis);
+    const notThis = str(card.not_this) || str(card.notThis);
+    if (sayThis || notThis) {
+      if (sayThis) {
+        moments.push({ kind: 'quote', label: 'Say this:', text: sayThis });
+      }
+      if (notThis) {
+        moments.push({ kind: 'avoid', label: 'Not this:', text: notThis });
+      }
+      continue;
+    }
+
     const situation = str(card.situation);
     const goodResp = str(card.good_response) || str(card.goodResponse);
     const badResp = str(card.bad_response) || str(card.badResponse);

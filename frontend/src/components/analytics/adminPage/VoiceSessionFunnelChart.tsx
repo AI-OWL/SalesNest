@@ -44,8 +44,8 @@ export function VoiceSessionFunnelChart({
     biggestDrop != null && biggestDrop.drop >= 15
       ? `Fix leakage before “${biggestDrop.label}” (−${biggestDrop.drop}% reach).`
       : leakCount > 0
-        ? `${leakCount} sessions abandoned or dropped — coach completion habits.`
-        : 'Funnel is healthy — keep volume and scoring coverage high.';
+        ? `${leakCount} sessions abandoned or dropped. Coach completion habits.`
+        : 'Funnel is healthy. Keep volume and scoring coverage high.';
 
   if (started === 0) {
     return (

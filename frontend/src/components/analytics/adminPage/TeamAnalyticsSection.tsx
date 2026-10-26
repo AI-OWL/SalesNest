@@ -49,11 +49,14 @@ import {
   ADMIN_SECTION_TITLE,
   AdminBlock,
   AdminDenseDelta,
+  AdminDenseKpi,
   AdminDetailTable,
+  ADMIN_TABLE_MEMBER_COLUMN,
   AdminHBarChart,
   AdminIndexCell,
   AdminPill,
   AdminSurfacePanel,
+  AnalyticsMemberName,
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import { ManagerIndividualPanel } from '@/components/analytics/manager/ManagerIndividualPanel';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
@@ -98,10 +101,9 @@ import { ChartCard } from '@/components/analytics/ui/ChartCard';
 import { useChartMotion } from '@/components/analytics/ui/chartMotion';
 import { EmptyState } from '@/components/analytics/ui/EmptyState';
 import { FunnelBars } from '@/components/analytics/ui/FunnelBars';
-import { KpiGrid } from '@/components/analytics/ui/KpiGrid';
+import { analyticsKpiGridClass } from '@/components/analytics/ui/workspaceMetricStrip';
 import { MOTION, staggerDelay, TIMELINE } from '@/components/analytics/ui/motion';
 import { Reveal } from '@/components/analytics/ui/Reveal';
-import { StatCard } from '@/components/analytics/ui/StatCard';
 import { TrendChart } from '@/components/analytics/ui/TrendChart';
 
 const KPI_TILE_IDS = ['at_risk', 'ready', 'live_score', 'ramp', 'coaching'] as const;
@@ -110,11 +112,11 @@ const KPI_META: Record<
   (typeof KPI_TILE_IDS)[number],
   { icon: LucideIcon; shell: string }
 > = {
-  at_risk: { icon: AlertTriangle, shell: WORKSPACE_KPI_ICON_SHELL.neutral },
-  ready: { icon: GraduationCap, shell: WORKSPACE_KPI_ICON_SHELL.blue },
-  live_score: { icon: Gauge, shell: WORKSPACE_KPI_ICON_SHELL.blue },
-  ramp: { icon: UserPlus, shell: WORKSPACE_KPI_ICON_SHELL.neutral },
-  coaching: { icon: Target, shell: WORKSPACE_KPI_ICON_SHELL.neutral },
+  at_risk: { icon: AlertTriangle, shell: WORKSPACE_KPI_ICON_SHELL.orange },
+  ready: { icon: GraduationCap, shell: WORKSPACE_KPI_ICON_SHELL.emerald },
+  live_score: { icon: Gauge, shell: WORKSPACE_KPI_ICON_SHELL.sky },
+  ramp: { icon: UserPlus, shell: WORKSPACE_KPI_ICON_SHELL.violet },
+  coaching: { icon: Target, shell: WORKSPACE_KPI_ICON_SHELL.amber },
 };
 
 const STATUS_LABEL: Record<string, string> = {
@@ -206,6 +208,21 @@ function certificationSnapshot(reps: HatchRepProgressRow[]) {
     status += pending === assigned ? ' · none started yet' : ` · ${pending} pending`;
   }
   return { assigned, started, completed, certified, progress, status };
+}
+
+/** Muted caption under readiness KPI values — keep to a few words like overview tiles. */
+function readinessKpiCaption(
+  tile: TrafficTile,
+  ready: ReturnType<typeof certificationSnapshot> | null,
+): string {
+  if (tile.id === 'ready' && ready) {
+    if (ready.assigned === 0) return 'None assigned';
+    return `${ready.certified}/${ready.assigned}`;
+  }
+  const hint = tile.hint.trim();
+  const period = hint.match(/^Last (\d+) days$/);
+  if (period) return `${period[1]} day avg`;
+  return hint;
 }
 
 function skillDetailsFromHeatmap(
@@ -439,7 +456,12 @@ function SkillMixDetailDialog({
                                 key={`${p.name}-${p.score}`}
                                 className="flex items-center justify-between gap-2 text-sn-sm"
                               >
-                                <span className="min-w-0 truncate text-[color:var(--t2)]">{p.name}</span>
+                                <span
+                                  className="min-w-0 text-[color:var(--t2)] [overflow-wrap:anywhere]"
+                                  title={p.name}
+                                >
+                                  {p.name}
+                                </span>
                                 <span className="shrink-0 font-medium tabular-nums text-[color:var(--t1)]">
                                   {p.score}
                                 </span>
@@ -804,9 +826,12 @@ export function TeamAnalyticsSection({
                   )}
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-2.5">
+                    <div className="flex min-w-0 items-start gap-2.5">
                       <AvatarInitial name={row.name} />
-                      <span className="truncate text-sn-base font-semibold tracking-[-0.01em] text-[color:var(--t1)]">
+                      <span
+                        className="min-w-0 text-sn-base font-semibold leading-snug tracking-[-0.01em] text-[color:var(--t1)] [overflow-wrap:anywhere]"
+                        title={row.name}
+                      >
                         {row.name}
                       </span>
                     </div>
@@ -842,40 +867,31 @@ export function TeamAnalyticsSection({
           <p className={A_META}>Open a card for the breakdown</p>
         </Reveal>
 
-        <KpiGrid columns={5} label="Readiness">
+        <div className={analyticsKpiGridClass(kpiTiles.length)} aria-label="Readiness">
           {kpiTiles.map((tile, index) => {
             const meta = kpiMeta[tile.id as keyof typeof kpiMeta];
             const visual = KPI_META[tile.id as keyof typeof KPI_META];
-            const tone =
-              tile.tone === 'red' ? 'risk' : tile.tone === 'yellow' ? 'watch' : 'default';
             const ready = tile.id === 'ready' ? certificationSnapshot(reps) : null;
+            const delay = staggerDelay(TIMELINE.kpiCardsStart, index, TIMELINE.kpiCardStagger);
             return (
-              <Reveal
-                key={tile.id}
-                delay={staggerDelay(TIMELINE.kpiCardsStart, index, TIMELINE.kpiCardStagger)}
-                stretch
-              >
-              <StatCard
-                cardDelaySeconds={staggerDelay(TIMELINE.kpiCardsStart, index, TIMELINE.kpiCardStagger)}
-                title={tile.label}
-                value={tile.value}
-                hint={ready?.status ?? tile.hint}
-                delta={meta?.delta}
-                deltaSuffix={meta && 'deltaSuffix' in meta ? meta.deltaSuffix : undefined}
-                invertDelta={meta?.invert}
-                spark={meta?.spark}
-                showSpark
-                highlight={tile.id === 'ready'}
-                progress={ready?.progress}
-                icon={visual?.icon}
-                tone={tone}
-                active={openTile === tile.id}
-                onClick={() => setOpenTile((cur) => (cur === tile.id ? null : tile.id))}
-              />
+              <Reveal key={tile.id} delay={delay} stretch>
+                <AdminDenseKpi
+                  label={tile.label}
+                  value={tile.value}
+                  caption={readinessKpiCaption(tile, ready)}
+                  hint={tile.hint}
+                  delta={meta?.delta}
+                  deltaSuffix={meta && 'deltaSuffix' in meta ? meta.deltaSuffix : undefined}
+                  invertDelta={meta?.invert}
+                  icon={visual?.icon}
+                  iconShell={visual?.shell}
+                  active={openTile === tile.id}
+                  onClick={() => setOpenTile((cur) => (cur === tile.id ? null : tile.id))}
+                />
               </Reveal>
             );
           })}
-        </KpiGrid>
+        </div>
         <AnalyticsKpiDrawer
           open={activeDetail != null}
           onClose={() => setOpenTile(null)}
@@ -897,10 +913,7 @@ export function TeamAnalyticsSection({
       {/* Certification blockers — owner-critical lagging modules */}
       {(brief.lackingCourses?.length ?? 0) > 0 ? (
         <Reveal delay={MOTION.delayTables}>
-        <AdminBlock
-          title="Certification blockers"
-          subtitle="Modules with the most reps stuck — fix content or coach these first"
-        >
+        <AdminBlock title="Certification blockers">
           <AdminDetailTable
             density="compact"
             columns={[
@@ -922,7 +935,11 @@ export function TeamAnalyticsSection({
                 <span key="c" className="tabular-nums text-sn-sm font-semibold text-[color:var(--a)]">
                   {row.behindCount}
                 </span>,
-                <span key="p" className="line-clamp-1 text-sn-sm text-[color:var(--t2)]">
+                <span
+                  key="p"
+                  className="text-sn-sm leading-snug text-[color:var(--t2)] [overflow-wrap:anywhere]"
+                  title={row.people.map((p) => p.name).join(', ')}
+                >
                   {row.people
                     .slice(0, 4)
                     .map((p) => p.name)
@@ -948,14 +965,11 @@ export function TeamAnalyticsSection({
           icon={Target}
           iconShell={WORKSPACE_KPI_ICON_SHELL.blue}
           title="Skill mix"
-          subtitle={
-            brief.skillLeak?.sentence ??
-            'Training Hub call scores plus Hatch module averages.'
-          }
+          subtitle={brief.skillLeak?.sentence ?? undefined}
           className={cn('h-full min-h-[360px]', analyticsAccentPanel('amber'))}
         >
           {skillBars.length === 0 ? (
-            <EmptyState title="No skill mix yet" hint="Training Hub calls and Hatch modules fill this chart." />
+            <EmptyState title="No skill mix yet" hint="Practice and lessons fill this chart." />
           ) : (
             <>
               <div className="h-[260px] w-full">
@@ -964,7 +978,7 @@ export function TeamAnalyticsSection({
                     name: b.name,
                     full: `${b.name} · ${b.tone}`,
                     score: b.score,
-                    extraLines: ['Click for full details'],
+                    extraLines: [],
                   }))}
                   xDomain={[0, 100]}
                   yWidth={88}
@@ -996,7 +1010,6 @@ export function TeamAnalyticsSection({
                   </Bar>
                 </AdminHBarChart>
               </div>
-              <p className={cn('mt-3', A_META)}>Click a bar for the full breakdown.</p>
               <SkillMixDetailDialog bar={focusedSkill} onClose={() => setSkillFocus(null)} />
             </>
           )}
@@ -1006,15 +1019,14 @@ export function TeamAnalyticsSection({
           icon={TrendingUp}
           iconShell={WORKSPACE_KPI_ICON_SHELL.blue}
           title="Ramp completion"
-          subtitle="Solid line is completion so far. Dashed line is if this pace holds."
           className={cn('h-full min-h-[320px]', analyticsAccentPanel('sky'))}
         >
           {trend.length === 0 ? (
-            <EmptyState title="No ramp yet" hint="Completion shows after reps start modules." />
+            <EmptyState title="No ramp yet" hint="Shows up after reps start modules." />
           ) : trend.length < CHART_SPARSE_MIN_POINTS ? (
             <SparseChartSummary
-              title="Not enough days for a trend chart yet"
-              hint={`Full chart at ${CHART_SPARSE_MIN_POINTS}+ days.`}
+              title="Not enough days for a chart"
+              hint={`Need ${CHART_SPARSE_MIN_POINTS}+ days of data.`}
               rows={[
                 {
                   label: 'Latest completion',
@@ -1110,11 +1122,10 @@ export function TeamAnalyticsSection({
           icon={BarChart3}
           iconShell={WORKSPACE_KPI_ICON_SHELL.blue}
           title="Score distribution"
-          subtitle="How team call scores cluster"
           className={cn('h-full min-h-[320px]', analyticsAccentPanel('violet'))}
         >
           {scoreDistChart.every((b) => b.count === 0) || scoreDistChart.length === 0 ? (
-            <EmptyState title="No scores yet" hint="Scored practice fills this distribution." />
+            <EmptyState title="No scores yet" hint="Scores appear after practice." />
           ) : (
             <div className="h-[220px] w-full">
               <AdminHBarChart data={scoreDistChart} yWidth={64} tooltipValueLabel="Reps" xAllowDecimals={false}>
@@ -1149,11 +1160,10 @@ export function TeamAnalyticsSection({
           icon={Clock}
           iconShell={WORKSPACE_KPI_ICON_SHELL.neutral}
           title="Ramp time"
-          subtitle="Days enroll → certify"
           className={cn('h-full min-h-[320px]', analyticsAccentPanel('emerald'))}
         >
           {rampDistChart.every((b) => b.count === 0) ? (
-            <EmptyState title="No graduates yet" hint="Buckets fill after reps certify." />
+            <EmptyState title="No graduates yet" hint="Shows up after reps certify." />
           ) : (
             <div className="h-[220px] w-full">
               <AdminHBarChart data={rampDistChart} yWidth={52} tooltipValueLabel="Reps">
@@ -1181,21 +1191,19 @@ export function TeamAnalyticsSection({
           <Reveal delay={TIMELINE.chartsRow2Start}>
           <ChartCard
             title="Call score"
-            subtitle="Daily average for this range. A previous-period line appears when the report includes a prior window."
           >
             <TrendChart
               cardDelaySeconds={TIMELINE.chartsRow2Start}
               points={kpiMeta.live_score.series}
               currentLabel="This period"
               emptyTitle="No scored days yet"
-              emptyHint="Call scores show up after reps finish practice in this range."
+              emptyHint="Scores appear after practice."
             />
           </ChartCard>
           </Reveal>
           <Reveal delay={staggerDelay(TIMELINE.chartsRow2Start, 1, TIMELINE.chartsRow2Stagger)}>
           <ChartCard
             title="Certification funnel"
-            subtitle="Assigned, started, completed, then certified."
           >
             <FunnelBars
               cardDelaySeconds={staggerDelay(TIMELINE.chartsRow2Start, 1, TIMELINE.chartsRow2Stagger)}
@@ -1210,7 +1218,7 @@ export function TeamAnalyticsSection({
                 ];
               })()}
               emptyTitle="No one assigned yet"
-              emptyHint="The funnel fills once reps are enrolled."
+              emptyHint="Shows up after enrollment."
             />
           </ChartCard>
           </Reveal>
@@ -1220,7 +1228,6 @@ export function TeamAnalyticsSection({
       <Reveal delay={TIMELINE.rosterCard}>
       <AdminBlock
         title="Roster"
-        subtitle="Attention first · progress, pending drills, stuck modules"
       >
         <AdminDetailTable
           density="compact"
@@ -1275,7 +1282,7 @@ export function TeamAnalyticsSection({
           footerLabel={`${roster.length} of ${reps.length} reps · click row for detail`}
           columns={[
             { label: '#', className: 'w-10' },
-            'Rep',
+            { label: 'Rep', className: ADMIN_TABLE_MEMBER_COLUMN },
             { label: 'Progress', align: 'right' },
             { label: 'Score', align: 'right' },
             { label: 'WoW', align: 'right' },
@@ -1284,7 +1291,7 @@ export function TeamAnalyticsSection({
             'Stuck on',
             { label: 'Active', align: 'right' },
           ]}
-          empty="No reps match that filter."
+          empty="No matches"
           rows={roster.map((r, index) => {
             const needs = attentionIds.has(r.user_id);
             const trendRow = trendByUser.get(r.user_id);
@@ -1321,16 +1328,11 @@ export function TeamAnalyticsSection({
                   />
                   <AdminIndexCell value={index + 1} />
                 </div>,
-                <div key="rep" className="flex min-w-0 items-center gap-3">
+                <div key="rep" className="flex min-w-0 items-start gap-3">
                   <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[color:var(--s2)] text-sn-xs font-semibold tracking-wide text-[color:var(--t2)]">
                     {initials(displayName)}
                   </span>
-                  <div className="min-w-0">
-                    <p className="truncate text-sn-sm font-semibold text-[color:var(--t1)]">
-                      {displayName}
-                    </p>
-                    <p className="mt-0.5 truncate text-sn-xs text-[color:var(--t2)]">{stage}</p>
-                  </div>
+                  <AnalyticsMemberName name={displayName} meta={stage} />
                 </div>,
                 <div key="prog" className="text-right">
                   <p className="tabular-nums text-sn-sm font-medium text-[color:var(--t1)]">
@@ -1373,7 +1375,11 @@ export function TeamAnalyticsSection({
                 >
                   {r.voice_practice_pending ?? 0}
                 </span>,
-                <span key="stuck" className="line-clamp-1 max-w-[14ch] text-sn-sm text-[color:var(--t2)]">
+                <span
+                  key="stuck"
+                  className="block min-w-[6rem] max-w-[18rem] text-sn-sm leading-snug text-[color:var(--t2)] [overflow-wrap:anywhere]"
+                  title={stuckByUser.get(r.user_id) ?? undefined}
+                >
                   {stuckByUser.get(r.user_id) ?? ADMIN_EMPTY}
                 </span>,
                 <span key="la" className="text-sn-xs tabular-nums text-[color:var(--t2)]">

@@ -66,12 +66,11 @@ export function CrmSyncHealthPanel({ buckets, summary, className }: Props) {
     return (
       <AdminBlock
         title="Connection health"
-        subtitle="Whether your tools are connected and up to date"
         className={cn('h-full', className)}
       >
         <EmptyPanel
           title="No integrations connected"
-          hint="Connect HubSpot, Salesforce, or Follow Up Boss to see connection health."
+          hint="Connect HubSpot, Salesforce, or FUB."
           minHeight={0}
         />
       </AdminBlock>

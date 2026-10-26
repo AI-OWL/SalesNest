@@ -33,6 +33,7 @@ import {
   libraryAudienceReviewLabel,
   normalizeLibraryAudienceTag,
 } from '@/lib/library/libraryAudienceLabels'
+import { hatchCourseEditorialStatusLabel } from '@/features/hatch-course/lib/moduleContentComplete'
 
 function formatDurationMinutes(moduleCount: number): string {
   const mins = Math.max(moduleCount * 35, 35)
@@ -126,11 +127,27 @@ export function LibraryCourseGridCard({
   const isGenerating =
     c.generation_status === 'queued' || c.generation_status === 'running'
   const isFailed = c.generation_status === 'failed'
+  const editorialStatus = hatchCourseEditorialStatusLabel({
+    status: c.status,
+    incompleteModuleCount: c.incomplete_module_count,
+  })
   const status = isGenerating
     ? { label: 'Generating', className: cn(pillClass, 'text-[color:var(--blue)]') }
     : isFailed
       ? { label: 'Needs attention', className: cn(pillClass, 'text-[color:var(--r)]') }
-      : statusBadge(c.status)
+      : editorialStatus.tone === 'needs'
+        ? {
+            label: editorialStatus.label,
+            className: cn(
+              pillClass,
+              'border-transparent bg-[color:var(--at)] text-[color:var(--a)]',
+            ),
+          }
+        : editorialStatus.tone === 'live'
+          ? statusBadge('published')
+          : editorialStatus.tone === 'archived'
+            ? statusBadge('archived')
+            : statusBadge(c.status)
   const isNewHire = audTag === 'new_hire'
   const showSelect = typeof onToggleSelect === 'function' && !isRep
 
@@ -188,7 +205,6 @@ export function LibraryCourseGridCard({
     !isRep ? audLabel || 'Training program' : null,
     !enrollment ? `${moduleCount} module${moduleCount === 1 ? '' : 's'}` : null,
     durationLabel,
-    !isRep && c.dna_stale && c.status === 'draft' ? 'DNA update needed' : null,
     !isRep && hasDuplicateTitle ? 'Duplicate name' : null,
   ]
     .filter(Boolean)
@@ -354,9 +370,8 @@ export function LibraryCourseGridCard({
             <span className={status.className}>{status.label}</span>
             {c.status === 'published' ? (
               <span className={pillClass}>Assignable</span>
-            ) : c.status === 'draft' ? (
-              <span className={pillClass}>Draft</span>
             ) : null}
+            {/* Count from API: modules where lesson blocks are missing or still placeholder copy */}
             {(c.incomplete_module_count ?? 0) > 0 && c.status === 'draft' ? (
               <span
                 className={cn(
@@ -376,12 +391,6 @@ export function LibraryCourseGridCard({
               >
                 <AlertTriangle className="size-3 shrink-0" aria-hidden />
                 Duplicate name
-              </span>
-            ) : null}
-            {c.dna_stale && c.status === 'draft' ? (
-              <span className={cn(pillClass, 'inline-flex items-center gap-1')}>
-                <AlertTriangle className="size-3 shrink-0" aria-hidden />
-                DNA stale
               </span>
             ) : null}
           </>

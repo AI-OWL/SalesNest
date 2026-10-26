@@ -1,6 +1,7 @@
 'use client'
 
 import type { LucideIcon } from 'lucide-react'
+import { motion, useReducedMotion } from 'framer-motion'
 import { cn } from '@/lib/utils'
 
 export type PageSectionTab<T extends string> = {
@@ -17,9 +18,11 @@ type PageSectionTabBarProps<T extends string> = {
   className?: string
 }
 
+const TAB_INDICATOR_EASE = [0.16, 1, 0.3, 1] as const
+
 function tabButtonClass(selected: boolean) {
   return cn(
-    'relative inline-flex items-center gap-2 pb-3 pt-0.5 text-sn-sm font-semibold tracking-[-0.01em] transition-colors',
+    'relative inline-flex items-center gap-2 pb-3 pt-0.5 text-sn-sm font-semibold tracking-[-0.01em] transition-colors duration-200',
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/30 focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--bg)]',
     selected ? 'text-[color:var(--t1)]' : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
   )
@@ -32,8 +35,10 @@ export function PageSectionTabBar<T extends string>({
   ariaLabel,
   className,
 }: PageSectionTabBarProps<T>) {
+  const reduceMotion = useReducedMotion() === true
+
   return (
-    <div role="tablist" aria-label={ariaLabel} className={cn('flex items center gap-7', className)}>
+    <div role="tablist" aria-label={ariaLabel} className={cn('flex items-center gap-7', className)}>
       {tabs.map((tab) => {
         const selected = active === tab.id
         const Icon = tab.icon
@@ -52,12 +57,21 @@ export function PageSectionTabBar<T extends string>({
                 aria-hidden
               />
             ) : null}
-            <span className="relative">{tab.label}</span>
+            <span className="relative z-[1]">{tab.label}</span>
             {selected ? (
-              <span
-                className="absolute inset-x-0 -bottom-px h-[2px] rounded-full bg-[color:var(--blue)]"
-                aria-hidden
-              />
+              reduceMotion ? (
+                <span
+                  className="absolute inset-x-0 -bottom-px z-0 h-[2px] rounded-full bg-[color:var(--blue)]"
+                  aria-hidden
+                />
+              ) : (
+                <motion.span
+                  layoutId="page-section-tab-indicator"
+                  className="absolute inset-x-0 -bottom-px z-0 h-[2px] rounded-full bg-[color:var(--blue)]"
+                  transition={{ duration: 0.22, ease: TAB_INDICATOR_EASE }}
+                  aria-hidden
+                />
+              )
             ) : null}
           </button>
         )

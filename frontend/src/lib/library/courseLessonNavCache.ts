@@ -4,6 +4,7 @@ export type CachedLibraryCoursePayload = {
   id: string
   title: string
   status?: string
+  library_audience?: string | null
   modules: CurriculumModule[]
 }
 

@@ -129,9 +129,7 @@ export function VoiceRepDetailDialog({ rep, payload, onClose }: Props) {
                 <DialogTitle className="text-sn-md font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
                   {rep.name}
                 </DialogTitle>
-                <DialogDescription className="mt-1 text-sn-sm text-[color:var(--t2)]">
-                  Voice training breakdown for the selected period.
-                </DialogDescription>
+                <DialogDescription className="sr-only">Practice breakdown for this rep.</DialogDescription>
                 <div className="mt-2.5 flex flex-wrap items-center gap-2">
                   <AdminPill tone={rep.statusTone}>{rep.statusLabel}</AdminPill>
                   {rep.avgScore != null ? (
@@ -203,7 +201,7 @@ export function VoiceRepDetailDialog({ rep, payload, onClose }: Props) {
             ) : null}
 
             {payload.scored_sessions > 0 && bands.some((b) => b.count > 0) ? (
-              <Section title="Score distribution" subtitle="How this rep's graded sessions break down.">
+              <Section title="Score distribution">
                 <div className="flex h-2 overflow-hidden rounded-full bg-[color:var(--s3)]">
                   {bands
                     .filter((b) => b.count > 0)
@@ -232,7 +230,7 @@ export function VoiceRepDetailDialog({ rep, payload, onClose }: Props) {
             ) : null}
 
             {skills.length > 0 ? (
-              <Section title="Skill gaps" subtitle="Lowest scoring dimensions first.">
+              <Section title="Skill gaps">
                 <ul className="space-y-3">
                   {skills.slice(0, 6).map((skill) => (
                     <li key={skill.label}>
@@ -255,10 +253,7 @@ export function VoiceRepDetailDialog({ rep, payload, onClose }: Props) {
             ) : null}
 
             {queueRow ? (
-              <Section
-                title="Recommended drill"
-                subtitle="Assign a Training Hub scenario matched to this rep's weakest skill."
-              >
+              <Section title="Recommended drill">
                 <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
                   {queueRow.alreadyAssigned && queueRow.assignedScenarioTitle
                     ? `Already assigned: ${queueRow.assignedScenarioTitle}`

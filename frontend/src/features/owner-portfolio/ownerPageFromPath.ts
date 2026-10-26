@@ -7,7 +7,7 @@ export type OwnerPageChrome = {
   surfaceName: string;
 };
 
-/** Page chrome for owner routes — used when the full page body is not ready yet. */
+/** Page chrome for owner routes. used when the full page body is not ready yet. */
 export function ownerPageFromPath(pathname: string, section: string | null): OwnerPageChrome {
   const path = pathname.split('?')[0] ?? pathname;
   const surfaceName = ownerSurfaceLabel(path, section);

@@ -28,7 +28,7 @@ export function TrendChart({
   previousLabel = 'Previous period',
   suffix = '',
   emptyTitle = 'No trend yet',
-  emptyHint = 'Scores show up after a few days of activity.',
+  emptyHint = 'Scores appear after practice.',
   cardDelaySeconds = 0,
 }: {
   points: TrendPoint[];

@@ -1,7 +1,7 @@
 import { ANALYTICS_CARD, ANALYTICS_CARD_HOVER } from '@/components/analytics/ui/motion';
 import { cn } from '@/lib/utils';
 
-/** KPI metric tiles — same shell as admin `StatCard`. */
+/** KPI metric tiles — same shell as workspace analytics overview KPIs. */
 export const REP_ANALYTICS_KPI_TILE_CLASS = cn(
   ANALYTICS_CARD,
   ANALYTICS_CARD_HOVER,

@@ -1,113 +1,56 @@
 'use client';
 
-import type { ReactNode } from 'react';
-import { OwnerSideDrawer } from '@/features/owner-portfolio/overview/OwnerSideDrawer';
+import { useMemo } from 'react';
+import {
+  AnalyticsKpiDrawer,
+  type AnalyticsKpiPart,
+} from '@/components/analytics/adminPage/AnalyticsKpiDrawer';
+import { OWNER_KPI_DRAWER_EMPTY } from '@/features/owner-portfolio/ownerKpiDrawerHelpers';
 import { ownerPanelFriendlyText, shortOwnerCopy } from '@/features/owner-portfolio/ownerPanelShort';
-import { cn } from '@/lib/utils';
-import type { OwnerKpiGroup, OwnerKpiListItem, OwnerKpiStat } from '@/features/owner-portfolio/ownerKpiTypes';
+import type {
+  OwnerKpiChartBar,
+  OwnerKpiGroup,
+  OwnerKpiListItem,
+  OwnerKpiPeopleFocus,
+  OwnerKpiStat,
+} from '@/features/owner-portfolio/ownerKpiTypes';
 
-function StatChips({ stats }: { stats: { label: string; value: string }[] }) {
-  if (stats.length === 0) return null;
-  return (
-    <div className="flex flex-wrap gap-2">
-      {stats.map((s) => (
-        <div
-          key={s.label}
-          className="rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)]/80 px-3 py-1.5"
-        >
-          <span className="text-[10px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">
-            {s.label}
-          </span>
-          <span className="ml-1.5 text-sn-sm font-semibold tabular-nums text-[color:var(--t1)]">
-            {s.value}
-          </span>
-        </div>
-      ))}
-    </div>
-  );
+function flattenItems(groups?: OwnerKpiGroup[], items?: OwnerKpiListItem[]): OwnerKpiListItem[] {
+  const fromGroups = groups?.flatMap((g) => g.items) ?? [];
+  const direct = items ?? [];
+  return [...fromGroups, ...direct];
 }
 
-function Badge({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'warn' | 'bad' | 'good' }) {
-  return (
-    <span
-      className={cn(
-        'shrink-0 rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide',
-        tone === 'bad' && 'bg-[color:var(--rt)] text-[color:var(--r)]',
-        tone === 'warn' && 'bg-[color:var(--at)] text-[color:var(--a)]',
-        tone === 'good' && 'bg-[color:var(--gt)] text-[color:var(--g)]',
-        tone === 'neutral' && 'bg-[color:var(--s3)] text-[color:var(--t2)]',
-      )}
-    >
-      {children}
-    </span>
-  );
+function drawerEmptyMessage(custom?: string): string {
+  const raw = custom?.trim();
+  if (!raw || raw === 'Nothing here yet.' || raw === 'Nothing in this bucket right now.') {
+    return OWNER_KPI_DRAWER_EMPTY;
+  }
+  return shortOwnerCopy(ownerPanelFriendlyText(raw), 120);
 }
 
-function badgeTone(trailing?: string): 'neutral' | 'warn' | 'bad' | 'good' {
-  const t = (trailing ?? '').toLowerCase();
-  if (t.includes('critical') || t.includes('needs attention') || t.includes('no admin')) return 'bad';
-  if (t.includes('warning') || t.includes('pending') || t.includes('invite')) return 'warn';
-  if (t.includes('performing') || t.includes('ready') || t.includes('70')) return 'good';
-  return 'neutral';
-}
+function ownerRowsToParts(
+  stats: OwnerKpiStat[] | undefined,
+  rows: OwnerKpiListItem[],
+  people: OwnerKpiPeopleFocus | undefined,
+): AnalyticsKpiPart[] {
+  const statParts: AnalyticsKpiPart[] = (stats ?? []).map((s) => ({
+    label: ownerPanelFriendlyText(s.label),
+    value: ownerPanelFriendlyText(s.hint ? `${s.value} (${s.hint})` : s.value),
+  }));
 
-function StoreRow({ item }: { item: OwnerKpiListItem }) {
-  const chips = item.chips?.filter(Boolean).slice(0, 4) ?? [];
-  const sub = item.detail?.trim();
+  const rowParts: AnalyticsKpiPart[] = rows.map((item) => ({
+    label: ownerPanelFriendlyText(item.title),
+    value: item.trailing ? ownerPanelFriendlyText(item.trailing) : '',
+    secondary: item.detail ? ownerPanelFriendlyText(item.detail) : undefined,
+  }));
 
-  return (
-    <div className="rounded-[12px] border border-[color:var(--line2)]/90 bg-[color:var(--s1)]/40 p-3">
-      <div className="flex items-start justify-between gap-2">
-        <p className="min-w-0 text-sn-sm font-semibold leading-snug text-[color:var(--t1)]">
-          {ownerPanelFriendlyText(item.title)}
-        </p>
-        {item.trailing ? (
-          <Badge tone={badgeTone(item.trailing)}>{ownerPanelFriendlyText(item.trailing)}</Badge>
-        ) : null}
-      </div>
-      {sub ? (
-        <p className="mt-1 text-sn-xs text-[color:var(--t3)] line-clamp-2">{ownerPanelFriendlyText(sub)}</p>
-      ) : null}
-      {chips.length > 0 ? (
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {chips.map((chip) => (
-            <span
-              key={chip}
-              className="rounded-md bg-[color:var(--s3)]/90 px-2 py-0.5 text-[11px] font-medium tabular-nums text-[color:var(--t2)]"
-            >
-              {ownerPanelFriendlyText(chip)}
-            </span>
-          ))}
-        </div>
-      ) : null}
-    </div>
-  );
-}
+  const peopleParts: AnalyticsKpiPart[] = (people?.names ?? []).map((name) => ({
+    label: name,
+    value: '',
+  }));
 
-function Section({
-  title,
-  count,
-  children,
-}: {
-  title: string;
-  count?: number;
-  children: ReactNode;
-}) {
-  return (
-    <section>
-      <div className="mb-2.5 flex items-center gap-2">
-        <h3 className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
-          {ownerPanelFriendlyText(title)}
-        </h3>
-        {count != null ? (
-          <span className="rounded-full bg-[color:var(--s3)] px-2 py-0.5 text-[10px] font-bold tabular-nums text-[color:var(--t2)]">
-            {count}
-          </span>
-        ) : null}
-      </div>
-      <div className="space-y-2">{children}</div>
-    </section>
-  );
+  return [...statParts, ...rowParts, ...peopleParts];
 }
 
 export function OwnerKpiPanel({
@@ -116,13 +59,16 @@ export function OwnerKpiPanel({
   title,
   scope,
   value,
-  lede,
+  why,
+  ramp,
+  nextPlan,
   stats,
+  chart,
+  people,
   groups,
   items,
   listTitle,
   empty,
-  action,
   wide,
 }: {
   open: boolean;
@@ -130,96 +76,71 @@ export function OwnerKpiPanel({
   title: string;
   scope?: string;
   value?: string;
-  lede?: string;
+  why?: string;
+  ramp?: string[];
+  nextPlan?: string;
   stats?: OwnerKpiStat[];
+  chart?: OwnerKpiChartBar[];
+  people?: OwnerKpiPeopleFocus;
   groups?: OwnerKpiGroup[];
   items?: OwnerKpiListItem[];
   listTitle?: string;
   empty?: string;
-  action?: string;
   wide?: boolean;
 }) {
-  const chipStats =
-    stats?.map((s) => ({
-      label: ownerPanelFriendlyText(s.label),
-      value: ownerPanelFriendlyText(s.hint ? `${s.value} (${s.hint})` : s.value),
-    })) ?? [];
+  const whyText = why?.trim() ? ownerPanelFriendlyText(why) : '';
 
-  const totalRows =
-    (groups?.reduce((n, g) => n + g.items.length, 0) ?? 0) + (items?.length ?? 0);
+  const learnSteps = useMemo(() => {
+    const rampBullets = ramp?.map((l) => ownerPanelFriendlyText(l)).filter(Boolean) ?? [];
+    const planText = nextPlan?.trim() ? ownerPanelFriendlyText(nextPlan) : '';
+    const steps = [...rampBullets];
+    if (planText) steps.push(planText);
+    return steps.slice(0, 4);
+  }, [ramp, nextPlan]);
 
-  const renderItem = (item: OwnerKpiListItem) => <StoreRow key={item.id} item={item} />;
+  const allRows = useMemo(() => flattenItems(groups, items), [groups, items]);
+
+  const parts = useMemo(
+    () => ownerRowsToParts(stats, allRows, people),
+    [stats, allRows, people],
+  );
+
+  const displayParts =
+    parts.length > 0
+      ? parts
+      : [{ label: 'Status', value: drawerEmptyMessage(empty) }];
+
+  const summary =
+    whyText ||
+    (allRows.length === 0 && learnSteps.length === 0 ? drawerEmptyMessage(empty) : '');
+
+  const series = useMemo(() => {
+    const points = (chart ?? []).map((bar) => bar.value).filter((n) => Number.isFinite(n));
+    return points.length >= 2 ? points : undefined;
+  }, [chart]);
+
+  const factsTitle = listTitle?.trim() ? ownerPanelFriendlyText(listTitle) : 'Breakdown';
+
+  const fallbackRamp =
+    learnSteps[0] ??
+    (allRows.length > 0
+      ? `Start with ${ownerPanelFriendlyText(allRows[0].title)}.`
+      : 'Open the chart below for the next step.');
 
   return (
-    <OwnerSideDrawer
+    <AnalyticsKpiDrawer
       open={open}
       onClose={onClose}
       title={ownerPanelFriendlyText(title)}
-      widthClassName={wide ? 'max-w-xl' : 'max-w-md'}
-    >
-      <div className="flex min-h-full flex-col gap-5 pb-2">
-        {(value?.trim() || lede?.trim()) ? (
-          <div
-            className={cn(
-              'rounded-[14px] border border-[color:var(--line2)] px-4 py-4',
-              'bg-gradient-to-br from-[color:var(--s2)]/70 via-[color:var(--s1)]/40 to-transparent',
-            )}
-          >
-            {scope?.trim() ? (
-              <p className="text-sn-xs font-medium text-[color:var(--t3)]">{scope}</p>
-            ) : null}
-            {value?.trim() ? (
-              <p
-                className={cn(
-                  'text-[2.5rem] font-semibold leading-none tracking-[-0.04em] text-[color:var(--blue)] tabular-nums',
-                  scope?.trim() ? 'mt-1' : '',
-                )}
-              >
-                {value}
-              </p>
-            ) : null}
-            {lede?.trim() ? (
-              <p className={cn('text-sn-sm leading-relaxed text-[color:var(--t2)]', value?.trim() || scope?.trim() ? 'mt-2' : '')}>
-                {ownerPanelFriendlyText(lede)}
-              </p>
-            ) : null}
-          </div>
-        ) : null}
-
-        {chipStats.length > 0 ? <StatChips stats={chipStats} /> : null}
-
-        {groups?.map((group) => {
-          if (group.items.length === 0) return null;
-          return (
-            <Section key={group.title} title={group.title} count={group.count ?? group.items.length}>
-              {group.items.map(renderItem)}
-            </Section>
-          );
-        })}
-
-        {items && items.length > 0 ? (
-          <Section title={listTitle ?? 'Included'} count={items.length}>
-            {items.map(renderItem)}
-          </Section>
-        ) : null}
-
-        {totalRows === 0 && !groups?.some((g) => g.items.length > 0) ? (
-          <p className="rounded-[12px] border border-dashed border-[color:var(--line2)] px-4 py-6 text-center text-sn-sm text-[color:var(--t2)]">
-            {shortOwnerCopy(empty ?? 'Nothing here yet.', 80)}
-          </p>
-        ) : null}
-
-        {action?.trim() ? (
-          <div className="mt-auto border-t border-[color:var(--line2)] pt-4">
-            <p className="text-sn-xs font-semibold uppercase tracking-wide text-[color:var(--t3)]">
-              Do this next
-            </p>
-            <p className="mt-1.5 text-sn-sm font-medium leading-relaxed text-[color:var(--t1)]">
-              {ownerPanelFriendlyText(action)}
-            </p>
-          </div>
-        ) : null}
-      </div>
-    </OwnerSideDrawer>
+      subtitle={scope?.trim() ? ownerPanelFriendlyText(scope) : undefined}
+      value={value?.trim() ?? ''}
+      why={summary}
+      parts={displayParts}
+      ramp={learnSteps.length === 1 ? learnSteps[0] : learnSteps.length === 0 ? fallbackRamp : ''}
+      learnSteps={learnSteps.length > 1 ? learnSteps : undefined}
+      factsTitle={factsTitle}
+      series={series}
+      wide={wide}
+    />
   );
 }

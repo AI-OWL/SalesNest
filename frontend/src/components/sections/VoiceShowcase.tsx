@@ -628,7 +628,7 @@ export function VoiceShowcase() {
                 className="mb-8 m-0 max-w-[420px] text-base leading-normal sm:text-lg"
                 style={{ color: VP.textSecondary }}
               >
-                Rehearse against an AI buyer built for your industry — useful whether it is your
+                Rehearse against an AI buyer built for your industry. Useful whether it is your
                 first hard call or your thousandth.
               </p>
 

@@ -13,7 +13,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import joinedload
 
 from app.database import get_db_session
-from app.features.auth.role_model import LEGACY_REP_ROLES
+from app.features.auth.role_model import LEGACY_REP_ROLES, is_admin_role
 from app.features.settings.profile_email import resolve_profile_email
 from app.models.hatch_call_attempts import HatchCallAttempt
 from app.models.hatch_courses import HatchCourse
@@ -218,8 +218,7 @@ def _scoped_rep_user_ids(
     None = owner may see all sales-rep enrollments in the org.
     Set = admin/manager may only see reps they invited (accepted email invites).
     """
-    role_l = (viewer_role or "").lower()
-    if role_l in ("admin", "superadmin", "owner"):
+    if is_admin_role(viewer_role):
         return None
 
     rows = (
@@ -233,6 +232,48 @@ def _scoped_rep_user_ids(
         .all()
     )
     return {row[0] for row in rows if row[0]}
+
+
+def narrow_learner_ids_to_course(
+    db,
+    organization_id: UUID,
+    course_id: str,
+    learner_ids: set[UUID],
+) -> set[UUID]:
+    """Restrict learner IDs to reps enrolled in a Hatch course (team cohort)."""
+    if not course_id or course_id == "all" or not learner_ids:
+        return learner_ids
+    from app.models.hatch_enrollments import HatchEnrollment
+
+    try:
+        course_uuid = UUID(str(course_id))
+    except ValueError:
+        return set()
+    rows = (
+        db.query(HatchEnrollment.user_id)
+        .filter(
+            HatchEnrollment.organization_id == organization_id,
+            HatchEnrollment.course_id == course_uuid,
+            HatchEnrollment.user_id.in_(learner_ids),
+        )
+        .all()
+    )
+    return {row[0] for row in rows if row[0]}
+
+
+def resolve_monitored_learner_user_ids(
+    db, organization_id: UUID, viewer_id: UUID, viewer_role: str
+) -> set[UUID]:
+    """
+    User IDs whose Hatch enrollments and practice sessions belong in admin team analytics.
+    Excludes owner/admin staff profiles; applies invite scoping for non-admin viewers.
+    """
+    scoped = _scoped_rep_user_ids(db, organization_id, viewer_id, viewer_role)
+    profiles = db.query(Profile).filter(Profile.organization_id == organization_id).all()
+    learners = {p.id for p in profiles if _is_monitored_learner(p)}
+    if scoped is None:
+        return learners
+    return learners & scoped
 
 
 def _viewer_may_access_rep(

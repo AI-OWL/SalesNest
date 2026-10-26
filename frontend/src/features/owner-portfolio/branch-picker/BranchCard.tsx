@@ -144,7 +144,7 @@ export function BranchCard({
           {selected ? (
             <>
               <Check className="size-3.5" aria-hidden />
-              Selected — see insight
+              Selected. see insight
             </>
           ) : (
             'View branch insight'

@@ -16,6 +16,7 @@ import {
   Users,
 } from 'lucide-react';
 import { AnalyticsDateRangeControl } from '@/components/analytics/AnalyticsDateRangeControl';
+import { ANALYTICS_PAGE_ROOT_CLASS } from '@/components/analytics/analyticsUi';
 import { AnalyticsEmptyState } from '@/components/analytics/AnalyticsEmptyState';
 import { TeamSkillRadar } from '@/features/hatch-admin/components/TeamSkillRadar';
 import { useWorkspaceOnboardingPhase } from '@/hooks/useWorkspaceOnboardingPhase';
@@ -341,7 +342,13 @@ export default function TeamSkillsAnalyticsView({
   };
 
   return (
-    <div className={embedded ? 'w-full' : cn('w-full bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
+    <div
+      className={
+        embedded
+          ? cn('w-full', ANALYTICS_PAGE_ROOT_CLASS)
+          : cn('w-full bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY, ANALYTICS_PAGE_ROOT_CLASS)
+      }
+    >
         <div className={embedded ? 'space-y-4' : ENTERPRISE_MAIN_SCROLL_CLASS}>
 
           {!embedded ? (

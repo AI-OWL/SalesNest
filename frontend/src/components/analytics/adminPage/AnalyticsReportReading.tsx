@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
-import { ChevronDown, Info } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { ArrowUpRight } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -10,10 +10,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { A_BODY, A_EYEBROW, A_FOCUS, A_META, A_NUM, scoreToneClass } from '@/components/analytics/analyticsUi';
+import { ANALYTICS_CARD, MOTION } from '@/components/analytics/ui/motion';
 import { analyticsRangeMetricsCaption, type AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
 import type { VoiceLiveAnalyticsPayload } from '@/features/hatch-admin/api';
 import type { AdminSectionInsight } from '@/lib/analytics/adminSectionInsights';
-import { specificRecommendation } from '@/lib/wording';
+import { adminDisplayCopy } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import { cn } from '@/lib/utils';
 
 export type ReportConversation = {
@@ -136,14 +138,38 @@ export function readingForSection(input: {
   };
 }
 
-function Column({ label, body }: { label: string; body: string }) {
+type ReadingField = { id: string; label: string; body: string };
+
+function ReadingFields({
+  fields,
+  reduceMotion,
+}: {
+  fields: ReadingField[];
+  reduceMotion: boolean;
+}) {
   return (
-    <div className="min-w-0 md:px-4 md:first:pl-0 md:last:pr-0">
-      <p className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
-        {label}
-      </p>
-      <p className="mt-1.5 text-sn-sm leading-relaxed text-[color:var(--t1)]">{body}</p>
-    </div>
+    <dl className="grid grid-cols-1 md:grid-cols-3 md:divide-x md:divide-[color:var(--line2)]">
+      {fields.map((field, index) => (
+        <div
+          key={field.id}
+          className={cn(
+            'min-w-0 px-4 py-4 sm:px-5 sm:py-5',
+            index > 0 && 'border-t border-[color:var(--line2)] md:border-t-0',
+          )}
+        >
+          <dt className={A_EYEBROW}>{field.label}</dt>
+          <motion.dd
+            key={field.body}
+            initial={reduceMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.22, ease: MOTION.ease }}
+            className={cn('mt-2', A_BODY)}
+          >
+            {adminDisplayCopy(field.body)}
+          </motion.dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -160,8 +186,9 @@ export function AnalyticsReportReading({
   onSelect: (id: string | null) => void;
   periodLabel: string;
 }) {
+  const reduceMotion = useReducedMotion() ?? false;
+
   const selected = conversations.find((row) => row.id === selectedId) ?? null;
-  const [open, setOpen] = useState(false);
   const when = selected ? formatWhen(selected.practicedAt) : '';
   const who = selected
     ? [selected.repName || 'Rep', selected.prospectName ? `with ${selected.prospectName}` : null]
@@ -172,75 +199,94 @@ export function AnalyticsReportReading({
     ? `One conversation. ${who}${when ? ` on ${when}` : ''}. ${selected.title}.`
     : combined.source;
   const why = selected ? selected.why : combined.why;
-  const improveRaw = selected ? selected.improve : combined.improve;
-  const improve = specificRecommendation(improveRaw, [
-    selected?.repName ?? '',
-    selected?.prospectName ?? '',
-  ]);
+  const improve = selected ? selected.improve : combined.improve;
+
+  const contentKey = selected?.id ?? 'period';
+
+  const fields: ReadingField[] = [
+    { id: 'source', label: 'Source', body: source },
+    { id: 'why', label: 'Why', body: why },
+    { id: 'improve', label: 'Improve', body: improve },
+  ];
 
   return (
-    <section
-      aria-label="How to read this report"
-      className="rounded-[14px] border border-[color:var(--line2)] bg-[color:var(--s1)] dark:border-[color:var(--line)] dark:bg-[color:var(--s3)]"
-    >
-      <button
-        type="button"
-        onClick={() => setOpen((value) => !value)}
-        aria-expanded={open}
-        className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left sm:px-5"
-      >
-        <Info className="size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
-        <span className="shrink-0 text-sn-sm font-semibold text-[color:var(--t1)]">How to read this</span>
-        <span className="min-w-0 flex-1 truncate text-sn-xs text-[color:color-mix(in_oklab,var(--t1)_32%,var(--t2))]">
-          {why}
-        </span>
-        <ChevronDown
-          className={cn('size-4 shrink-0 text-[color:var(--t2)] transition-transform duration-200', open && 'rotate-180')}
-          aria-hidden
-        />
-      </button>
+    <section aria-label="How to read this report" className={cn(ANALYTICS_CARD, 'overflow-hidden')}>
+      <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-end sm:justify-between sm:gap-6 sm:px-5 sm:py-4">
+        <div className="min-w-0">
+          <h2 className="text-sn-sm font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+            How to read this
+          </h2>
+          <p className={cn('mt-1 max-w-lg', A_META)}>
+            {selected
+              ? 'Drill into one conversation. Charts stay on the full period.'
+              : 'Source, interpretation, and next step for this tab.'}
+          </p>
+        </div>
 
-      {open ? (
-        <div className="border-t border-[color:var(--line2)] px-4 py-4 sm:px-5">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
-            <Select
-              value={selected?.id ?? ALL}
-              onValueChange={(value) => onSelect(value === ALL ? null : value)}
-            >
-              <SelectTrigger
-                className="h-9 w-full sm:w-[min(100%,22rem)]"
-                aria-label="Conversation"
+        {(conversations.length > 0 || (selected && selected.score != null)) ? (
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
+            {selected && selected.score != null ? (
+              <span className={cn('text-sn-lg leading-none', A_NUM, scoreToneClass(selected.score))}>
+                {Math.round(selected.score)}
+              </span>
+            ) : null}
+            {conversations.length > 0 ? (
+              <Select
+                value={selected?.id ?? ALL}
+                onValueChange={(value) => onSelect(value === ALL ? null : value)}
               >
-                <SelectValue placeholder="All conversations in this period" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL}>All conversations in this period</SelectItem>
-                {conversations.map((row) => (
-                  <SelectItem key={row.id} value={row.id}>
-                    {conversationLabel(row)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+                <SelectTrigger
+                  className={cn(
+                    'h-9 w-full min-w-[14rem] rounded-lg border-[color:var(--line2)] bg-transparent shadow-none sm:w-[17rem]',
+                    A_FOCUS,
+                  )}
+                  aria-label="Conversation"
+                >
+                  <SelectValue placeholder="All conversations" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL}>All conversations</SelectItem>
+                  {conversations.map((row) => (
+                    <SelectItem key={row.id} value={row.id}>
+                      {conversationLabel(row)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : null}
           </div>
+        ) : null}
+      </div>
 
-          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-0 md:divide-x md:divide-[color:var(--line2)]">
-            <Column label="Where this comes from" body={source} />
-            <Column label="Why" body={why} />
-            {improve ? <Column label="How to improve" body={improve} /> : null}
-          </div>
+      <div className="border-t border-[color:var(--line2)]">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={contentKey}
+            initial={reduceMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={reduceMotion ? undefined : { opacity: 0 }}
+            transition={{ duration: 0.2, ease: MOTION.ease }}
+          >
+            <ReadingFields fields={fields} reduceMotion={reduceMotion} />
+          </motion.div>
+        </AnimatePresence>
+      </div>
 
-          {selected ? (
-            <p className={cn('mt-3 text-sn-xs leading-relaxed text-[color:var(--t2)]')}>
-              The charts on this page stay combined for {periodLabel.toLowerCase()}.{' '}
-              <Link
-                href={`/training/${selected.id}/results`}
-                className="font-medium text-[color:var(--blue)] hover:underline"
-              >
-                View this conversation
-              </Link>
-            </p>
-          ) : null}
+      {selected ? (
+        <div
+          className="flex flex-col gap-2 border-t border-[color:var(--line2)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+        >
+          <p className={A_META}>Combined charts · {periodLabel.toLowerCase()}</p>
+          <Link
+            href={`/training/${selected.id}/results`}
+            className={cn(
+              'inline-flex items-center gap-1 text-sn-sm font-medium text-[color:var(--blue)] hover:underline',
+              A_FOCUS,
+            )}
+          >
+            View conversation
+            <ArrowUpRight className="size-3.5 shrink-0 opacity-70" aria-hidden />
+          </Link>
         </div>
       ) : null}
     </section>

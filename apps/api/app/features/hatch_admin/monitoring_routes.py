@@ -38,7 +38,11 @@ from .monitoring_schemas import (
     TeamAnalyticsResponse,
     VoiceLiveAnalyticsResponse,
 )
-from .monitoring_service import HatchMonitoringService
+from .monitoring_service import (
+    HatchMonitoringService,
+    narrow_learner_ids_to_course,
+    resolve_monitored_learner_user_ids,
+)
 from .org_section_analytics import (
     get_crm_integrations_analytics,
     get_module_attempts_to_pass,
@@ -97,6 +101,8 @@ async def get_team_analytics(
     return admin.enrich_team_response(
         team,
         organization_id=auth.org_id,
+        viewer_id=auth.user_id,
+        viewer_role=auth.role,
         reps=list(overview.reps),
         heatmap=list(team.heatmap),
         period_caption=period_metrics_caption(window),
@@ -111,6 +117,7 @@ async def get_voice_live_analytics_route(
     range_days: int = 30,
     start_date: Optional[date] = None,
     end_date: Optional[date] = None,
+    team_id: Optional[str] = None,
     auth: AuthContext = Depends(require_admin()),
 ):
     """Practice sessions + captured live calls. No VAD/latency (not in DB)."""
@@ -118,8 +125,18 @@ async def get_voice_live_analytics_route(
         raise HTTPException(status_code=400, detail="User has no organization")
     admin = AdminAnalyticsService()
     window = resolve_analytics_window(range_days, start_date, end_date)
+    from app.database import get_db_session
+
+    with get_db_session() as db:
+        learner_ids = resolve_monitored_learner_user_ids(db, auth.org_id, auth.user_id, auth.role)
+        if team_id and team_id != "all":
+            learner_ids = narrow_learner_ids_to_course(db, auth.org_id, team_id, learner_ids)
     payload = get_voice_live_analytics(
-        auth.org_id, range_days=range_days, start_date=start_date, end_date=end_date
+        auth.org_id,
+        range_days=range_days,
+        start_date=start_date,
+        end_date=end_date,
+        learner_user_ids=learner_ids,
     )
     return admin.enrich_voice_response(payload, period_caption=period_metrics_caption(window))
 

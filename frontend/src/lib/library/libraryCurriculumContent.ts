@@ -242,8 +242,11 @@ export function extractLessonSections(content: unknown, blockType: string): Less
 
       const topic = pickString(row, ['topic', 'title', 'heading', 'label', 'name'])
       const q = pickString(row, ['prospectQuestion', 'question'])
-      const good = pickString(row, ['goodResponse', 'good'])
-      const bad = pickString(row, ['badResponse', 'bad'])
+      const good =
+        pickString(row, ['goodResponse', 'good', 'good_response', 'say_this', 'sayThis']) ??
+        ''
+      const bad =
+        pickString(row, ['badResponse', 'bad', 'bad_response', 'not_this', 'notThis']) ?? ''
       const body = pickString(row, ['body', 'text', 'copy', 'content'])
 
       if (q || good || bad) {

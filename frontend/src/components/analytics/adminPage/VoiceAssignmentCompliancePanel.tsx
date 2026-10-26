@@ -41,14 +41,13 @@ export function VoiceAssignmentCompliancePanel({ compliance, onRepClick }: Props
       <div className="flex h-full min-h-[360px] flex-col">
         <AdminChartCard
           title="Assignments"
-          subtitle="Track whether assigned Training Hub scenarios get finished."
           icon={ClipboardCheck}
           iconShell={WORKSPACE_KPI_ICON_SHELL.sky}
           height="md"
         >
           <EmptyPanel
             title="No assignments"
-            hint="Assign scenarios from the coaching queue to measure completion here."
+            hint="Assign drills from the coaching queue."
             minHeight={0}
           />
         </AdminChartCard>
@@ -84,8 +83,11 @@ export function VoiceAssignmentCompliancePanel({ compliance, onRepClick }: Props
                       A_FOCUS,
                     )}
                   >
-                    <span className="min-w-0">
-                      <span className="block truncate text-sn-sm font-medium text-[color:var(--t1)]">
+                    <span className="min-w-0 flex-1">
+                      <span
+                        className="block text-sn-sm font-medium leading-snug text-[color:var(--t1)] [overflow-wrap:anywhere]"
+                        title={r.name}
+                      >
                         {r.name}
                       </span>
                       <span className="block truncate text-sn-xs text-[color:var(--t2)]">

@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
-  AlertTriangle,
   ArrowLeft,
   BookOpen,
   CalendarDays,
@@ -331,17 +330,6 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
               </div>
             ) : null}
 
-            {mod.status === 'draft' && mod.dna_stale ? (
-              <div className="flex gap-3 rounded-xl bg-[color:color-mix(in_oklab,var(--a)_12%,var(--s2))] px-4 py-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_14px_36px_-22px_rgba(0,0,0,0.55)] sm:px-5">
-                <AlertTriangle className="mt-0.5 size-5 shrink-0 text-[color:var(--a)]" aria-hidden />
-                <div>
-                  <p className="text-sn-sm font-semibold text-[color:var(--t1)]">Company Information has changed since this was built</p>
-                  <p className="mt-1 text-sn-xs leading-relaxed text-[color:var(--t2)]">
-                    Regenerate from the library editor when you are ready so drills match your latest profile.
-                  </p>
-                </div>
-              </div>
-            ) : null}
           </div>
 
           <div className="mt-8 grid grid-cols-1 gap-6 xl:grid-cols-12 xl:gap-8">

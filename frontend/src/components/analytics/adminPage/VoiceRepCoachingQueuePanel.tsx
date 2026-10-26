@@ -9,11 +9,21 @@ import {
   ADMIN_EMPTY,
   AdminBlock,
   AdminDetailTable,
+  ADMIN_TABLE_MEMBER_COLUMN,
   AdminIndexCell,
   AdminTableAction,
+  AnalyticsMemberName,
+  SELECT_TRIGGER_COMPACT,
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import { adminTrainingScenariosQueryKey } from '@/components/library/LibraryTrainingScenariosSection';
 import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import type { VoiceLiveAnalyticsPayload } from '@/features/hatch-admin/api';
 import {
   fetchAdminTrainingScenarioStarters,
@@ -125,7 +135,7 @@ export function VoiceRepCoachingQueuePanel({ perRep, onRepClick }: Props) {
     return (
       <EmptyPanel
         title="No rep activity"
-        hint="When reps practice in the Training Hub, the coaching queue will populate here."
+        hint="Shows up after reps practice."
       />
     );
   }
@@ -139,70 +149,63 @@ export function VoiceRepCoachingQueuePanel({ perRep, onRepClick }: Props) {
   return (
     <AdminBlock
       title="Coaching queue"
-      subtitle={
-        highCount > 0
-          ? `${highCount} high priority — coach these first, then assign a matching drill.`
-          : `Ordered by score, drop-off, and skill gaps · ${queue.length} in queue`
+      subtitle={highCount > 0 ? `${highCount} high priority` : `${queue.length} in queue`}
+      actionClassName="w-full sm:max-w-none"
+      action={
+        <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
+          <Select
+            value={priorityFilter}
+            onValueChange={(v) => setPriorityFilter(v as PriorityFilter)}
+          >
+            <SelectTrigger
+              className={cn(A_FOCUS, SELECT_TRIGGER_COMPACT, 'h-9 w-full sm:w-[10.5rem]')}
+              aria-label="Filter by priority"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {filters.map((f) => (
+                <SelectItem key={f.id} value={f.id}>
+                  {f.label}
+                  {f.count != null ? ` (${f.count})` : ''}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <div className="relative w-full sm:w-[14rem]">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t3)]"
+              aria-hidden
+            />
+            <Input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search"
+              className="h-9 rounded-[10px] border-[color:var(--line2)] bg-transparent pl-9 text-sn-sm shadow-none"
+              aria-label="Search coaching queue"
+            />
+          </div>
+        </div>
       }
     >
       <AdminDetailTable
         density="compact"
         scrollable
         primaryColumn={1}
-        toolbar={
-          <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-wrap items-center gap-1">
-              {filters.map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => setPriorityFilter(f.id)}
-                  className={cn(
-                    'rounded-[8px] px-2.5 py-1.5 text-sn-xs font-medium transition-colors',
-                    priorityFilter === f.id
-                      ? 'bg-[color:var(--bt)] text-[color:var(--blue)]'
-                      : 'text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
-                    A_FOCUS,
-                  )}
-                >
-                  {f.label}
-                  {f.count != null ? (
-                    <span className="ml-1.5 tabular-nums text-[color:var(--t3)]">{f.count}</span>
-                  ) : null}
-                </button>
-              ))}
-            </div>
-            <div className="relative w-full sm:max-w-[240px]">
-              <Search
-                className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t3)]"
-                aria-hidden
-              />
-              <Input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search reps or skills"
-                className="h-9 rounded-[10px] border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 text-sn-sm shadow-none"
-                aria-label="Search coaching queue"
-              />
-            </div>
-          </div>
-        }
+        disableDataToolbar
+        builtinSearch={false}
         footerLabel={`${filtered.length} of ${queue.length}`}
         columns={[
           { label: '#', className: 'w-10' },
-          'Rep',
+          { label: 'Rep', className: ADMIN_TABLE_MEMBER_COLUMN },
           { label: 'Avg', align: 'right' },
           'Focus skill',
           { label: 'Sessions', align: 'right' },
           'Recommended drill',
           { label: '', className: 'w-[88px]' },
         ]}
-        empty={
-          query.trim() || priorityFilter !== 'all'
-            ? 'No reps match this filter.'
-            : 'No reps flagged for coaching in this window.'
-        }
+        empty={query.trim() || priorityFilter !== 'all' ? 'No matches' : 'No one flagged yet'}
         rows={filtered.map((row, index) => {
           const priority = priorityMeta(row.severity);
           const drillLabel = row.alreadyAssigned && row.assignedScenarioTitle
@@ -224,21 +227,18 @@ export function VoiceRepCoachingQueuePanel({ perRep, onRepClick }: Props) {
                 />
                 <AdminIndexCell value={index + 1} />
               </div>,
-              <div key="rep" className="flex min-w-0 items-center gap-3">
+              <div key="rep" className="flex min-w-0 items-start gap-3">
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[color:var(--s2)] text-sn-xs font-semibold tracking-wide text-[color:var(--t2)]">
                   {initials(row.name)}
                 </span>
-                <div className="min-w-0">
-                  <p className="truncate text-sn-sm font-medium text-[color:var(--t1)]">
-                    {row.name}
-                  </p>
-                  <p className="mt-0.5 truncate text-sn-xs text-[color:var(--t2)]">
-                    {row.statusLabel}
-                    {row.abandonPct != null && row.abandonPct >= 25
-                      ? ` · ${row.abandonPct}% drop`
-                      : ''}
-                  </p>
-                </div>
+                <AnalyticsMemberName
+                  name={row.name}
+                  meta={
+                    row.abandonPct != null && row.abandonPct >= 25
+                      ? `${row.statusLabel} · ${row.abandonPct}% drop`
+                      : row.statusLabel
+                  }
+                />
               </div>,
               <ScoreText key="avg" value={row.avgScore} />,
               <div key="focus" className="min-w-0 max-w-[12rem]">

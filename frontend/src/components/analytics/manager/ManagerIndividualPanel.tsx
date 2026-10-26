@@ -881,7 +881,7 @@ export function ManagerIndividualPanel({
             ) : (
               <EmptyPanel
                 title="No skill scores yet"
-                hint="Charts fill in after the first scored quiz or voice call."
+                hint="Scores appear after practice."
                 minHeight={0}
               />
             )}
@@ -911,7 +911,7 @@ export function ManagerIndividualPanel({
             {scoreSeries.length === 0 ? (
               <EmptyPanel
                 title="No scored sessions yet"
-                hint="Charts fill in after the first scored quiz or voice call."
+                hint="Scores appear after practice."
                 minHeight={0}
               />
             ) : (
@@ -982,7 +982,7 @@ export function ManagerIndividualPanel({
           ) : (
             <EmptyPanel
               title="No skill mix yet"
-              hint="Charts fill in after the first scored quiz or voice call."
+              hint="Scores appear after practice."
               minHeight={0}
             />
           )}
@@ -1026,10 +1026,10 @@ export function ManagerIndividualPanel({
           ) : modules.length === 0 ? (
             <EmptyPanel
               title="No course assigned yet"
-              hint="Assign a course from the library to start tracking progress."
+              hint="Assign a course from the library."
             />
           ) : filteredModules.length === 0 ? (
-            <EmptyPanel title="No modules match that search" minHeight={132} />
+            <EmptyPanel title="No matches" minHeight={132} />
           ) : (
             <>
               <div className="grid grid-cols-1 gap-3">
@@ -1083,10 +1083,10 @@ export function ManagerIndividualPanel({
           {voiceSessions.length === 0 ? (
             <EmptyPanel
               title="No voice scenarios yet"
-              hint="Report cards appear once this rep completes a training hub scenario."
+              hint="Shows up after a scenario is scored."
             />
           ) : filteredVoice.length === 0 ? (
-            <EmptyPanel title="No scenarios match that search" minHeight={132} />
+            <EmptyPanel title="No matches" minHeight={132} />
           ) : (
             <>
               <div className="space-y-2.5">

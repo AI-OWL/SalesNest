@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { GlobalNotificationButton } from './GlobalNotificationButton';
 import { GlobalSettingsButton } from './GlobalSettingsButton';
 import { ThemeToggleButton } from '@/components/theme/ThemeToggleButton';
+import { useManagerWorkspaceLightThemeOnly } from '@/components/theme/AdminWorkspaceLightTheme';
 import { useAuthStore } from '@/store/authStore';
 
 /**
@@ -25,6 +26,7 @@ export function GlobalChromeActions({
   const pathname = usePathname() ?? '';
   const onSettings = pathname === '/settings' || pathname.startsWith('/settings/');
   const { signOut } = useAuthStore();
+  const managerLightOnly = useManagerWorkspaceLightThemeOnly();
 
   return (
     <div
@@ -39,7 +41,7 @@ export function GlobalChromeActions({
       )}
     >
       <GlobalNotificationButton />
-      {showAccountControls ? (
+      {showAccountControls && !managerLightOnly ? (
         <ThemeToggleButton
           className="size-9 rounded-xl hover:bg-[color:var(--s3)]"
           iconClassName="size-[17px]"

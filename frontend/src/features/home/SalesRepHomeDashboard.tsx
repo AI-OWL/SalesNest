@@ -2,14 +2,13 @@
 
 import { useEffect, useId, useState, type CSSProperties } from 'react';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
-import { RepPageHeader } from '@/components/layout/RepPageHeader';
+import { WorkspacePageHeader } from '@/components/workspace/WorkspacePageHeader';
 import { useAuthStore } from '@/store/authStore';
 import { useGamificationStore } from '@/store/gamificationStore';
 import { displayNameFromAuth } from '@/lib/utils/display';
 import { cn } from '@/lib/utils';
-import { RepHomeCourseMapRow } from '@/features/home/RepHomeCourseMapRow';
-import { RepHomePracticeScoreCard } from '@/features/home/RepHomePracticeScoreCard';
-import { REP_HOME_PAGE_COLUMN } from '@/features/home/repHomePageChrome';
+import { RepOverviewBody } from '@/features/home/RepOverviewBody';
+import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
 import { useRepHomeEnrollmentsSync } from '@/features/home/useRepHomeEnrollmentsSync';
 
 type ExtendedStatus = 'completed' | 'active' | 'next' | 'locked';
@@ -687,6 +686,7 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
   const { user, profile, session, initialized: authInitialized } = useAuthStore();
   useRepHomeEnrollmentsSync();
   const [timeGreeting, setTimeGreeting] = useState('Welcome');
+  const [dateRange, setDateRange] = useState<AnalyticsDateRange>({ mode: 'preset', days: 30 });
 
   const { initialize: initGam, initialized: gamInitialized } = useGamificationStore();
   useEffect(() => {
@@ -701,28 +701,21 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
   }, []);
 
   const header = (
-    <RepPageHeader
-      roleLabel="Home"
+    <WorkspacePageHeader
+      roleLabel="Overview"
       greeting={timeGreeting}
-      displayFirstName={firstName || undefined}
+      displayFirstName={firstName || 'there'}
+      company=""
+      dateRange={dateRange}
+      onDateRangeChange={setDateRange}
     />
   );
 
-  const body = (
-    <>
-      {header}
-      <RepHomePracticeScoreCard className="mb-3" />
-      <RepHomeCourseMapRow />
-    </>
-  );
+  const body = <RepOverviewBody header={header} dateRange={dateRange} />;
 
   if (layout === 'hatch') {
-    return <div className={cn(REP_HOME_PAGE_COLUMN, 'min-h-0 min-w-0 flex-1')}>{body}</div>;
+    return <div className="min-h-0 min-w-0 flex-1">{body}</div>;
   }
 
-  return (
-    <HatchLearnDashboardShell>
-      <div className={REP_HOME_PAGE_COLUMN}>{body}</div>
-    </HatchLearnDashboardShell>
-  );
+  return <HatchLearnDashboardShell>{body}</HatchLearnDashboardShell>;
 }

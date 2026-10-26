@@ -124,6 +124,71 @@ export function resolveModuleArtMeta(
   return MODULE_METAS[idx] ?? MODULE_METAS[0];
 }
 
+/** Taglines for modules past the 10 hand-designed metas (art cycles, taglines must not). */
+const MODULE_TAGLINES_BY_TITLE: Record<string, string> = {
+  'mindset and performance': 'Read buyer styles, adapt your approach and stay resilient.',
+  'advanced sales conversations': 'Handle multiple stakeholders and layered objections with control.',
+  'live readiness': 'Prove you can run a full, realistic call end to end.',
+};
+
+const NEW_HIRE_TEMPLATE_TITLES = new Set([
+  'company information',
+  'your role and impact',
+  'understanding your icp',
+  'your pitch',
+  'discovery',
+  'presenting solutions',
+  'objection handling',
+  'your close',
+  'leaving a voicemail',
+  'follow-up',
+  'mindset and performance',
+  'advanced sales conversations',
+  'live readiness',
+]);
+
+/** Fallback for when `library_audience` has not loaded yet: most titles match the 13-module template. */
+export function looksLikeNewHireTemplate(modules: { title?: string | null }[]): boolean {
+  if (modules.length < 10) return false;
+  const matches = modules.filter((m) =>
+    NEW_HIRE_TEMPLATE_TITLES.has((m.title ?? '').trim().toLowerCase()),
+  ).length;
+  return matches >= 10;
+}
+
+const CARD_TAGLINE_MAX_CHARS = 90;
+
+/** First sentence of a backend description, without dashes/hyphens, capped for a 2-line card. */
+export function shortenModuleDescription(description: string | null | undefined): string {
+  let text = (description ?? '').replace(/\s+/g, ' ').trim();
+  if (!text) return '';
+  text = text.split(/(?<=[.!?])\s/)[0] ?? text;
+  text = text
+    .replace(/\s*[—–]\s*/g, ', ')
+    .replace(/\s+-\s+/g, ', ')
+    .replace(/(\w)-(\w)/g, '$1 $2')
+    .replace(/-/g, '')
+    .replace(/,\s*,/g, ',')
+    .replace(/,\s*([.!?])$/, '$1')
+    .trim();
+  if (text.length <= CARD_TAGLINE_MAX_CHARS) return text;
+  const cut = text.slice(0, CARD_TAGLINE_MAX_CHARS);
+  const lastSpace = cut.lastIndexOf(' ');
+  return `${(lastSpace > 40 ? cut.slice(0, lastSpace) : cut).replace(/[,;:]$/, '')}…`;
+}
+
+export function resolveModuleTagline(
+  mod: { title?: string | null; description?: string | null },
+  meta: (typeof MODULE_METAS)[number],
+  isNewHireCourse: boolean,
+): string {
+  if (isNewHireCourse) {
+    const key = mod.title?.trim().toLowerCase();
+    return (key && MODULE_TAGLINES_BY_TITLE[key]) || meta.role;
+  }
+  return shortenModuleDescription(mod.description) || meta.role;
+}
+
 /* ─── ART STYLING ───────────────────────────────────────────────────── */
 
 export function moduleArtBgStyle(_status: ExtendedStatus): CSSProperties {

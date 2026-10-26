@@ -43,6 +43,11 @@ import { useAuthStore } from '@/store/authStore';
 import { REP_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
 import { REP_HOME_PRIMARY_BTN } from '@/features/home/repHomePageChrome';
+import { AnalyticsNumberBreakdown } from '@/components/analytics/AnalyticsNumberBreakdown';
+import {
+  buildRepProgramsKpiPanels,
+  type RepProgramsKpiId,
+} from '@/features/home/repProgramsKpiPanels';
 
 const NAV_LINK_GHOST = cn(
   'inline-flex h-8 items-center rounded-lg px-3 text-sn-xs font-semibold text-[color:var(--t2)]',
@@ -122,9 +127,13 @@ export function RepHomeProgramsPage() {
     return filteredCourses.slice(start, start + REP_HOME_PROGRAMS_PAGE_SIZE);
   }, [filteredCourses, safePage]);
 
+  const [openKpi, setOpenKpi] = useState<RepProgramsKpiId | null>(null);
+  const kpiPanels = useMemo(() => buildRepProgramsKpiPanels(enrolledCourses), [enrolledCourses]);
+
   const courseKpis = useMemo(
     () => [
       {
+        id: 'total' as const,
         name: 'Total courses',
         value: String(summary.total),
         change:
@@ -137,6 +146,7 @@ export function RepHomeProgramsPage() {
         iconShell: REP_KPI_ICON_SHELL.sky,
       },
       {
+        id: 'inProgress' as const,
         name: 'In progress',
         value: String(summary.inProgress),
         change:
@@ -149,6 +159,7 @@ export function RepHomeProgramsPage() {
         iconShell: REP_KPI_ICON_SHELL.violet,
       },
       {
+        id: 'completed' as const,
         name: 'Completed',
         value: String(summary.completed),
         change:
@@ -161,6 +172,7 @@ export function RepHomeProgramsPage() {
         iconShell: REP_KPI_ICON_SHELL.blue,
       },
       {
+        id: 'modules' as const,
         name: 'Modules',
         value: String(summary.modules),
         change:
@@ -266,7 +278,12 @@ export function RepHomeProgramsPage() {
                 {courseKpis.map((item) => {
                   const Icon = item.Icon;
                   return (
-                    <article key={item.name} className={KPI_TILE}>
+                    <button
+                      key={item.name}
+                      type="button"
+                      onClick={() => setOpenKpi(item.id)}
+                      className={cn(KPI_TILE, 'text-left')}
+                    >
                       <div className="flex flex-1 flex-col justify-between gap-3 p-5">
                         <div className="flex items-start justify-between gap-3">
                           <dt className="min-w-0 flex-1 text-sn-sm font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">
@@ -291,10 +308,15 @@ export function RepHomeProgramsPage() {
                           </span>
                         </div>
                       </div>
-                    </article>
+                    </button>
                   );
                 })}
               </dl>
+              <AnalyticsNumberBreakdown
+                open={openKpi != null}
+                onClose={() => setOpenKpi(null)}
+                panel={openKpi ? kpiPanels[openKpi] : null}
+              />
             </section>
 
             {/* ── Filter pills ───────────────────────────────────────────── */}

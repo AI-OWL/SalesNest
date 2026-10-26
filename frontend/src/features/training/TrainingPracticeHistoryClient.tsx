@@ -42,6 +42,11 @@ import { CallRecordingReplay } from '@/features/training/components/CallRecordin
 import { HatchLearnHistorySkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
 import { RepPageHeader } from '@/components/layout/RepPageHeader';
+import { AnalyticsNumberBreakdown } from '@/components/analytics/AnalyticsNumberBreakdown';
+import {
+  buildPracticeHistoryKpiPanels,
+  type PracticeHistoryKpiName,
+} from '@/features/training/practiceHistoryKpiPanels';
 import {
   HATCH_ERROR_ALERT_BANNER_CLASS,
   HATCH_LEARN_LIST_PANEL_CLASS,
@@ -347,6 +352,9 @@ export function TrainingPracticeHistoryClient({
     [sessions.length, avgScore, bestScore, isAdmin],
   );
 
+  const [openKpi, setOpenKpi] = useState<PracticeHistoryKpiName | null>(null);
+  const kpiPanels = useMemo(() => buildPracticeHistoryKpiPanels(sessions), [sessions]);
+
   function handleSort(key: SortKey) {
     if (key === sortKey) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
     else { setSortKey(key); setSortDir('desc'); }
@@ -491,7 +499,19 @@ export function TrainingPracticeHistoryClient({
             {historyKpi.map((item) => {
               const Icon = item.Icon;
               return (
-                <article key={item.name} className={KPI_TILE}>
+                <article
+                  key={item.name}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setOpenKpi(item.name as PracticeHistoryKpiName)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setOpenKpi(item.name as PracticeHistoryKpiName);
+                    }
+                  }}
+                  className={cn(KPI_TILE, 'cursor-pointer text-left')}
+                >
                   <div className="flex flex-1 flex-col justify-between gap-3 p-5">
                     <div className="flex items-start justify-between gap-3">
                       <dt className="min-w-0 flex-1 text-sn-sm font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">
@@ -525,6 +545,8 @@ export function TrainingPracticeHistoryClient({
                     <div className="border-t border-[color:color-mix(in_oklab,white_10%,transparent)]">
                       <Link
                         href={item.href}
+                        onClick={(e) => e.stopPropagation()}
+                        onKeyDown={(e) => e.stopPropagation()}
                         className="flex items-center justify-end px-5 py-3 text-sn-sm font-medium text-[color:var(--blue)] transition-colors duration-200 hover:bg-white/[0.04]"
                       >
                         {item.cta} →
@@ -535,6 +557,11 @@ export function TrainingPracticeHistoryClient({
               );
             })}
           </dl>
+          <AnalyticsNumberBreakdown
+            open={openKpi != null}
+            onClose={() => setOpenKpi(null)}
+            panel={openKpi ? kpiPanels[openKpi] : null}
+          />
         </section>
         ) : null}
 

@@ -222,7 +222,7 @@ function PodiumCard({
     <button
       type="button"
       onClick={onOpen}
-      className={cn(PODIUM_CARD_BASE, theme.card, theme.shell, isMe && theme.youRing)}
+      className={cn(PODIUM_CARD_BASE, theme.card, theme.shell)}
     >
       <div className="mb-3 flex items-center gap-2">
         <span
@@ -646,7 +646,7 @@ export default function HatchLeaderboardPage() {
                   key={item.name}
                   type="button"
                   onClick={() => setSelectedKpi(item.name)}
-                  className={cn(KPI_TILE, 'text-left', selectedKpi === item.name && 'border-[color:var(--blue)]')}
+                  className={cn(KPI_TILE, 'text-left')}
                   aria-pressed={selectedKpi === item.name}
                 >
                   <div className="flex flex-1 flex-col justify-between gap-3 p-5">

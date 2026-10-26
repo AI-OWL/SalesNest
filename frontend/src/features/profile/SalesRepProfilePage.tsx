@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useAuthStore } from '@/store/authStore';
 import { useGamificationStore } from '@/store/gamificationStore';
@@ -36,6 +36,8 @@ import { REP_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { displayNameFromAuth } from '@/lib/utils/display';
 import { cn } from '@/lib/utils';
 import { SALES_REP_CONNECTED_APPS_PATH } from '@/components/settings/settings-menu-config';
+import { AnalyticsNumberBreakdown } from '@/components/analytics/AnalyticsNumberBreakdown';
+import { buildRepProfileKpiPanels, type RepProfileKpiName } from '@/features/profile/repProfileKpiPanels';
 
 const SURFACE = ENTERPRISE_SURFACE_PANEL;
 
@@ -81,6 +83,7 @@ export function SalesRepProfilePage() {
   const [mainLoading, setMainLoading] = useState(true);
   const [activityLoading, setActivityLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [openKpi, setOpenKpi] = useState<RepProfileKpiName | null>(null);
 
   useEffect(() => {
     if (user && !gamInitialized) void initGamification();
@@ -139,6 +142,10 @@ export function SalesRepProfilePage() {
   const unlockedCount = achievements.filter((a) => a.unlocked).length;
   const streakDays = g?.streak_current ?? 0;
   const roleLabel = formatRoleLabel(profile?.role ?? role);
+  const kpiPanels = useMemo(
+    () => buildRepProfileKpiPanels({ summary: g ?? null, achievements, activity }),
+    [g, achievements, activity],
+  );
 
   if (!user) {
     return (
@@ -312,7 +319,19 @@ export function SalesRepProfilePage() {
                 ].map((item) => {
                   const Icon = item.Icon;
                   return (
-                    <article key={item.name} className={KPI_TILE}>
+                    <article
+                      key={item.name}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setOpenKpi(item.name as RepProfileKpiName)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setOpenKpi(item.name as RepProfileKpiName);
+                        }
+                      }}
+                      className={cn(KPI_TILE, 'cursor-pointer text-left')}
+                    >
                       <div className="flex flex-1 flex-col justify-between gap-3 p-5">
                         <div className="flex items-start justify-between gap-3">
                           <dt className="min-w-0 flex-1 text-sn-sm font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">
@@ -345,6 +364,8 @@ export function SalesRepProfilePage() {
                       <div className="border-t border-[color:color-mix(in_oklab,white_10%,transparent)]">
                         <Link
                           href={item.href}
+                          onClick={(e) => e.stopPropagation()}
+                          onKeyDown={(e) => e.stopPropagation()}
                           className="flex items-center justify-end px-5 py-3 text-sn-sm font-medium text-[color:var(--blue)] transition-colors duration-200 hover:bg-white/[0.04]"
                         >
                           {item.cta} →
@@ -354,6 +375,11 @@ export function SalesRepProfilePage() {
                   );
                 })}
               </dl>
+              <AnalyticsNumberBreakdown
+                open={openKpi != null}
+                onClose={() => setOpenKpi(null)}
+                panel={openKpi ? kpiPanels[openKpi] : null}
+              />
             </section>
 
             {/* ── Activity heatmap ───────────────────────────────────── */}

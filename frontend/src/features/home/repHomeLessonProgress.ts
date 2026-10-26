@@ -11,6 +11,8 @@ import { isEnrollmentCompleted } from '@/features/home/repHomeEnrolledCourses'
 export type LearnerLessonProgressDisplay = {
   /** 0–100, lesson-weighted across the course (includes in-progress modules). */
   pct: number
+  /** 0–100, finished modules only. Learner-facing course progress uses this. */
+  modulePct: number
   completedLessons: number
   totalLessons: number
   completedModules: number
@@ -115,6 +117,7 @@ export function resolveLearnerLessonProgressDisplay(input: {
   if (enrollmentDone && totalModules > 0) {
     return {
       pct: 100,
+      modulePct: 100,
       completedLessons: totalLessons,
       totalLessons,
       completedModules: totalModules,
@@ -128,9 +131,14 @@ export function resolveLearnerLessonProgressDisplay(input: {
       : totalModules > 0
         ? Math.min(100, Math.max(0, Math.round((completedModules / totalModules) * 100)))
         : 0
+  const modulePct =
+    totalModules > 0
+      ? Math.min(100, Math.max(0, Math.round((completedModules / totalModules) * 100)))
+      : 0
 
   return {
     pct,
+    modulePct,
     completedLessons,
     totalLessons,
     completedModules,

@@ -196,6 +196,7 @@ export function RepHomeCourseMapRow() {
     if (!courseId) {
       return {
         pct: 0,
+        modulePct: 0,
         completedLessons: 0,
         totalLessons: 0,
         completedModules: 0,
@@ -211,12 +212,9 @@ export function RepHomeCourseMapRow() {
     });
   }, [courseId, learn, sortedModules, activeEnrollment, lessonProgressTick]);
 
-  const courseProgressPct = courseProgress.pct;
+  const courseProgressPct = courseProgress.modulePct;
   const completedModules = courseProgress.completedModules;
   const totalModules = courseProgress.totalModules;
-  const completedLessons = courseProgress.completedLessons;
-  const totalLessons = courseProgress.totalLessons;
-
   if (!authInitialized || !user?.id) {
     return (
       <section id="rep-course-map" className={SECTION_CLASS} aria-label="Course map">
@@ -297,11 +295,9 @@ export function RepHomeCourseMapRow() {
   const showCourseSelect = enrolledCourses.length > 1 && effectiveEnrollmentId;
 
   const progressLabel =
-    totalLessons > 0
-      ? `${completedLessons} of ${totalLessons} lessons completed`
-      : totalModules > 0
-        ? `${completedModules} of ${totalModules} modules completed`
-        : 'Course progress';
+    totalModules > 0
+      ? `${completedModules} of ${totalModules} modules completed`
+      : 'Course progress';
 
   const viewCoursesLink = (
     <Link href={REP_HOME_PROGRAMS_PATH} className={cn(REP_HOME_PRIMARY_BTN, 'h-9 shrink-0 px-4')}>
@@ -326,7 +322,7 @@ export function RepHomeCourseMapRow() {
               <h2 className="text-[clamp(1.2rem,2.4vw,1.5rem)] font-bold leading-snug tracking-[-0.03em] text-[color:var(--t1)]">
                 {activeCourseTitle}
               </h2>
-              {Boolean(learn) && (totalLessons > 0 || totalModules > 0) ? (
+              {Boolean(learn) && totalModules > 0 ? (
                 <div className="flex max-w-xl items-center gap-3">
                   <div
                     className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-[color:var(--line2)]"
@@ -405,6 +401,11 @@ export function RepHomeCourseMapRow() {
             allModules={sortedModules}
             showRoad
             compact
+            isNewHireCourse={
+              activeEnrollment?.course.library_audience
+                ? activeEnrollment.course.library_audience === 'new_hire'
+                : undefined
+            }
             onOpenModule={(moduleId) => {
               const q = courseId
                 ? `?course_id=${encodeURIComponent(courseId)}`

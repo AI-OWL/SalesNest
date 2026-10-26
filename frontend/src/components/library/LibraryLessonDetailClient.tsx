@@ -14,7 +14,7 @@ import {
   generateHatchModuleContent,
   waitForModuleLessons,
 } from '@/lib/library/courseAdminApi'
-import { lessonContentNeedsGeneration } from '@/features/hatch-course/lib/moduleContentComplete'
+import { curriculumBlockNeedsLessonGeneration } from '@/features/hatch-course/lib/moduleContentComplete'
 import { hatchGenerateLog, summarizeLessonContent } from '@/lib/hatch/hatchGenerateDebug'
 import {
   isLessonVideoBlockType,
@@ -26,11 +26,7 @@ import {
   LibraryLessonBlockPreview,
   previewContentTitle,
 } from '@/components/library/LibraryLessonBlockPreview'
-import {
-  extractLessonSections,
-  lessonDisplayTitle,
-  lessonListPrimary,
-} from '@/lib/library/libraryCurriculumContent'
+import { lessonDisplayTitle, lessonListPrimary } from '@/lib/library/libraryCurriculumContent'
 import { libraryLessonDetailHref } from '@/lib/library/lessonDetailHref'
 import {
   libraryCourseDetailHref,
@@ -208,25 +204,15 @@ export function LibraryLessonDetailClient({
     )
   }, [allBlocksSorted, lesson])
 
-  const lessonSections = useMemo(
-    () =>
-      sourceBlock
-        ? extractLessonSections(sourceBlock.content, sourceBlock.block_type)
-        : [],
-    [sourceBlock],
-  )
-
   const lessonBodyEmpty = useMemo(() => {
-    if (!sourceBlock) return true
-    if (lessonContentNeedsGeneration(sourceBlock.content)) return true
-    return (
-      lessonSections.length === 1 &&
-      lessonSections[0]?.type === 'callout' &&
-      (lessonSections[0].text?.includes('empty') ||
-        lessonSections[0].text?.includes('No lesson body') ||
-        /being prepared/i.test(lessonSections[0].text ?? ''))
-    )
-  }, [sourceBlock, lessonSections])
+    if (!sourceBlock || !lesson) return true
+    return curriculumBlockNeedsLessonGeneration({
+      id: lesson.id,
+      block_type: lesson.block_type,
+      content: lesson.content ?? sourceBlock.content,
+      title: lesson.title ?? sourceBlock.title,
+    })
+  }, [sourceBlock, lesson])
 
   const lessonIndex = useMemo(
     () => visibleBlocks.findIndex((b) => b.id === displayLessonId),

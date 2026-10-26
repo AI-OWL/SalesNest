@@ -156,7 +156,7 @@ def score_dna_quality(wire: CompanyDnaWire, completeness: dict[str, int]) -> Dna
                 kind="quality",
                 priority=1,
                 title="Product pitch is thin",
-                detail="Add a real product description (who you help and why) — not just a product name.",
+                detail="Add a real product description (who you help and why), not just a product name.",
             )
         )
     elif len(props) < 2:
@@ -166,7 +166,7 @@ def score_dna_quality(wire: CompanyDnaWire, completeness: dict[str, int]) -> Dna
                 kind="quality",
                 priority=2,
                 title="Add value propositions",
-                detail="Product has a description but fewer than 2 value props — add concrete outcomes reps can pitch.",
+                detail="Product has a description but fewer than 2 value props. Add concrete outcomes reps can pitch.",
             )
         )
 
@@ -221,7 +221,7 @@ def score_dna_quality(wire: CompanyDnaWire, completeness: dict[str, int]) -> Dna
                 kind="quality",
                 priority=1,
                 title="Objections lack rebuttals",
-                detail="Your objections are listed but none have rebuttals — add how reps should respond to each one.",
+                detail="Your objections are listed but none have rebuttals. Add how reps should respond to each one.",
             )
         )
     elif reb_pct < 50:
@@ -231,7 +231,7 @@ def score_dna_quality(wire: CompanyDnaWire, completeness: dict[str, int]) -> Dna
                 kind="quality",
                 priority=2,
                 title="Most objections lack rebuttals",
-                detail=f"Only {n_reb} of {n_obj} objections have responses — fill talk tracks for the rest.",
+                detail=f"Only {n_reb} of {n_obj} objections have responses. Fill talk tracks for the rest.",
             )
         )
 
@@ -283,7 +283,7 @@ def score_dna_quality(wire: CompanyDnaWire, completeness: dict[str, int]) -> Dna
                 kind="quality",
                 priority=1,
                 title="ICP is too generic",
-                detail="Add a buyer role and specific pain points — not just a mid-market B2B blurb.",
+                detail="Add a buyer role and specific pain points, not just a mid-market B2B blurb.",
             )
         )
     elif has_role and len(pains) < 2:
@@ -293,7 +293,7 @@ def score_dna_quality(wire: CompanyDnaWire, completeness: dict[str, int]) -> Dna
                 kind="quality",
                 priority=2,
                 title="ICP needs more pain points",
-                detail="Buyer role is set but pain points are thin — add at least 2 concrete pains.",
+                detail="Buyer role is set but pain points are thin. Add at least 2 concrete pains.",
             )
         )
 
@@ -353,7 +353,7 @@ def score_dna_quality(wire: CompanyDnaWire, completeness: dict[str, int]) -> Dna
                 kind="quality",
                 priority=1,
                 title="Competitors are names only",
-                detail="Competitors are listed but none have differentiators — add how you win vs each.",
+                detail="Competitors are listed but none have differentiators. Add how you win vs each.",
             )
         )
 
@@ -399,7 +399,7 @@ def score_dna_quality(wire: CompanyDnaWire, completeness: dict[str, int]) -> Dna
                 kind="quality",
                 priority=2,
                 title="Pricing lacks real numbers",
-                detail="Add a pricing model with actual figures (ACV, packages, or ranges) — not just “contact us”.",
+                detail='Add a pricing model with actual figures (ACV, packages, or ranges), not just "contact us".',
             )
         )
 
@@ -526,7 +526,7 @@ def build_dna_coverage(
         if key == "objections" and dna_n > 0 and sc_n < dna_n:
             highlights.append(
                 f"You have {dna_n} objections in DNA but only {sc_n} appear in any Training Hub scenario"
-                + (f" — {dna_n - sc_n} are unused" if dna_n > sc_n else "")
+                + (f". {dna_n - sc_n} are unused" if dna_n > sc_n else "")
             )
         if key == "icp" and dna_n >= 3 and sc_n <= 1:
             highlights.append(
@@ -633,7 +633,7 @@ def build_dna_freshness(
         crm_enrichment_at=crm_enrichment_at,
         latest_source_file_at=latest_source_at,
         field_level_tracking=False,
-        notes="Field-level provenance is not stored — all areas share company_dna.updated_at plus CRM/source_files proxies.",
+        notes="Field-level provenance is not stored. All areas share company_dna.updated_at plus CRM/source_files proxies.",
     )
 
 
@@ -701,22 +701,22 @@ def build_dna_performance(
             status = "training_gap"
             status_label = "Training content may need improvement"
             mismatches.append(
-                f"{label}: DNA is solid ({dna_score}%) but reps score {avg:.0f} — improve drills"
+                f"{label}: DNA is solid ({dna_score}%) but reps score {avg:.0f}. Improve drills."
             )
         elif dna_score < 50 and avg is not None and avg >= 70:
             status = "dna_lag"
             status_label = "Reps know more than DNA captures"
             mismatches.append(
-                f"{label}: Reps score {avg:.0f} but DNA is weak ({dna_score}%) — update DNA from the field"
+                f"{label}: Reps score {avg:.0f} but DNA is weak ({dna_score}%). Update DNA from the field."
             )
         elif dna_score >= 70 and avg is not None and avg >= 70:
             status = "working"
             status_label = "Working well"
         elif dna_score < 50 and (avg is None or avg < 60):
             status = "priority_gap"
-            status_label = "Priority gap — fix DNA first"
+            status_label = "Priority gap. Fix DNA first."
             mismatches.append(
-                f"{label}: DNA weak ({dna_score}%) and rep scores low — fix DNA first"
+                f"{label}: DNA weak ({dna_score}%) and rep scores low. Fix DNA first."
             )
         else:
             status = "mixed"

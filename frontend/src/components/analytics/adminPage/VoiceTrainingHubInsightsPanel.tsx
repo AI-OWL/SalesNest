@@ -41,11 +41,9 @@ export function VoiceTrainingHubInsightsPanel({ gaps, onGapClick, onOpenCoaching
         icon={AlertTriangle}
         iconShell={WORKSPACE_KPI_ICON_SHELL.emerald}
         title="Training hub health"
-        subtitle="No critical gaps in this period — keep volume and scoring up."
       >
-        <p className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)]/30 px-4 py-5 text-sn-sm text-[color:var(--t2)]">
-          Reps are practicing, finishing, and scoring at healthy levels. Use the roster below to spot
-          individual skill gaps early.
+        <p className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)]/30 px-4 py-5 text-center text-sn-sm text-[color:var(--t2)]">
+          No critical gaps
         </p>
       </AdminSurfacePanel>
     );
@@ -59,8 +57,7 @@ export function VoiceTrainingHubInsightsPanel({ gaps, onGapClick, onOpenCoaching
       iconShell={
         critical > 0 ? WORKSPACE_KPI_ICON_SHELL.orange : WORKSPACE_KPI_ICON_SHELL.violet
       }
-      title="What they’re lacking"
-      subtitle="Admin signals from Training Hub — tap a gap to focus the roster."
+      title="Gaps to address"
       action={
         onOpenCoaching ? (
           <button
@@ -105,7 +102,7 @@ export function VoiceTrainingHubInsightsPanel({ gaps, onGapClick, onOpenCoaching
                     <p className="text-sn-sm font-semibold text-[color:var(--t1)]">{gap.title}</p>
                     <AdminPill tone={tone}>{gap.count}</AdminPill>
                   </div>
-                  <p className="mt-1 text-sn-xs leading-snug text-[color:var(--t2)]">{gap.detail}</p>
+                  <p className="mt-1 line-clamp-1 text-sn-xs text-[color:var(--t2)]">{gap.detail}</p>
                 </div>
               </button>
             </li>

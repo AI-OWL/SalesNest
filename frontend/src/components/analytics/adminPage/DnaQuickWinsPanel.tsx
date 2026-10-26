@@ -35,16 +35,15 @@ export function DnaQuickWinsPanel({ summary, gaps }: Props) {
   return (
     <AdminBlock
       title="Fix next"
-      subtitle="Highest impact DNA gaps to close first."
       className="h-full"
     >
       {!summary.hasGaps ? (
         <p className={cn('max-w-[48ch]', A_META)}>
-          Complete Company Information onboarding to see prioritized gap fixes.
+          Finish Company Information to see gap fixes here.
         </p>
       ) : quickWins.length === 0 ? (
         <p className={cn('max-w-[48ch]', A_META)}>
-          Every DNA dimension is at or above {DNA_GAP_THRESHOLD}%. Nothing blocking here.
+          All areas at or above {DNA_GAP_THRESHOLD}%.
         </p>
       ) : (
         <ul className="space-y-2.5">

@@ -143,9 +143,9 @@ function topQuartileOf(nums: number[], lowerIsBetter: boolean): number | null {
 }
 
 function peerBand(storeCount: number): string {
-  if (storeCount <= 3) return '1–3 rooftop groups';
-  if (storeCount <= 8) return '4–8 rooftop groups';
-  if (storeCount <= 15) return '9–15 rooftop groups';
+  if (storeCount <= 3) return '1 to 3 rooftop groups';
+  if (storeCount <= 8) return '4 to 8 rooftop groups';
+  if (storeCount <= 15) return '9 to 15 rooftop groups';
   return '16+ rooftop groups';
 }
 

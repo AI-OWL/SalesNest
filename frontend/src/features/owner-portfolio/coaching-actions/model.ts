@@ -1,5 +1,5 @@
 /**
- * Coaching & Actions model — maps GET /api/owner/coaching-actions.
+ * Coaching & Actions model. maps GET /api/owner/coaching-actions.
  * Honesty: no client-side seeding of impact, due dates, or engagement scores.
  */
 

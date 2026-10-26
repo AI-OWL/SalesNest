@@ -1,12 +1,13 @@
 import type { TrainingDna } from './api';
-import type { OwnerKpiGroup, OwnerKpiListItem } from '@/features/owner-portfolio/ownerKpiTypes';
+import type { OwnerKpiDrawerReport, OwnerKpiGroup, OwnerKpiListItem } from '@/features/owner-portfolio/ownerKpiTypes';
 import { shortOwnerCopy } from '@/features/owner-portfolio/ownerPanelShort';
 import {
   FRESHNESS_META,
   formatPct,
   moduleNeedsReview,
   moduleReviewDetail,
-  TRAINING_DNA_EMPTY,
+  TRAINING_DNA_KPI_EMPTY,
+  TRAINING_DNA_TABLE_EMPTY,
 } from './shared';
 
 export type TrainingDnaKpiKind = 'dna' | 'needs_update' | 'modules' | 'objections';
@@ -173,18 +174,7 @@ function moduleAdoptionDrawerRows(data: TrainingDna): OwnerKpiListItem[] {
 export function buildTrainingDnaKpiDrawerReport(
   kind: TrainingDnaKpiKind,
   data: TrainingDna,
-): {
-  title: string;
-  value: string;
-  why: string;
-  listTitle: string;
-  footer: string;
-  empty: string;
-  stats: { label: string; value: string; hint?: string }[];
-  groups?: OwnerKpiGroup[];
-  items?: OwnerKpiListItem[];
-  wide: boolean;
-} {
+): OwnerKpiDrawerReport {
   const totals = computeTrainingDnaKpiTotals(data);
   const objectionCats = [...data.objections.categories].sort(
     (a, b) => a.portfolio_avg_pass_rate - b.portfolio_avg_pass_rate,
@@ -248,7 +238,7 @@ export function buildTrainingDnaKpiDrawerReport(
       if (totals.modulesTotal === 0) {
         return {
           title: 'Adoption',
-          value: TRAINING_DNA_EMPTY,
+          value: TRAINING_DNA_KPI_EMPTY,
           why: 'How much assigned training your teams have finished.',
           listTitle: 'Modules',
           footer: 'Open the module library tab. Publish or assign training to your stores.',
@@ -301,7 +291,7 @@ export function buildTrainingDnaKpiDrawerReport(
       const capped = capList(objectionRows);
       const weakestLabel = totals.weakestName
         ? shortOwnerCopy(totals.weakestName, 24)
-        : TRAINING_DNA_EMPTY;
+        : TRAINING_DNA_TABLE_EMPTY;
       return {
         title: 'Practice gap',
         value:
@@ -309,7 +299,7 @@ export function buildTrainingDnaKpiDrawerReport(
             ? formatPct(totals.weakestPassPct)
             : totals.objectionCategories > 0
               ? String(totals.objectionCategories)
-              : TRAINING_DNA_EMPTY,
+              : TRAINING_DNA_KPI_EMPTY,
         why: 'Lowest objection quiz pass rate across your stores.',
         listTitle: 'Weakest categories',
         footer: moreInTabFooter(

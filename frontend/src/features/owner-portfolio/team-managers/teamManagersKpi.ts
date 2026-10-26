@@ -1,4 +1,9 @@
-import type { OwnerKpiListItem, OwnerKpiStat } from '@/features/owner-portfolio/ownerKpiTypes';
+import type {
+  OwnerKpiDrawerReport,
+  OwnerKpiListItem,
+  OwnerKpiStat,
+} from '@/features/owner-portfolio/ownerKpiTypes';
+import { OWNER_EMPTY } from '@/features/owner-portfolio/ownerKpiDisplay';
 
 export type TeamManagerRow = {
   id: string;
@@ -117,18 +122,7 @@ export function buildTeamManagersKpiDrawerReport(
   kind: TeamManagersKpiKind,
   ctx: TeamManagersKpiContext,
   opts?: { onInviteStore?: (storeId: string) => void },
-): {
-  title: string;
-  value: string;
-  subtitle: string;
-  why: string;
-  listTitle: string;
-  footer: string;
-  empty: string;
-  stats: OwnerKpiStat[];
-  items?: OwnerKpiListItem[];
-  wide: boolean;
-} {
+): OwnerKpiDrawerReport {
   const totals = computeTeamManagersKpiTotals(ctx);
   const { managers, dealerships, coveredStoreIds } = ctx;
 
@@ -138,7 +132,7 @@ export function buildTeamManagersKpiDrawerReport(
         title: 'Store admins',
         value: String(totals.managerCount),
         subtitle: totals.scopeLabel,
-        why: 'Hatch store admins on each rooftop — not HR headcount.',
+        why: 'Store admins on each rooftop, not HR headcount.',
         listTitle: 'Managers',
         footer: 'Use Coverage when a rooftop has no admin.',
         empty: 'No managers loaded.',
@@ -204,7 +198,7 @@ export function buildTeamManagersKpiDrawerReport(
             value:
               totals.maxOldestPendingHours != null
                 ? `${Math.round(totals.maxOldestPendingHours)}h`
-                : '—',
+                : OWNER_EMPTY,
           },
         ],
         items: managers

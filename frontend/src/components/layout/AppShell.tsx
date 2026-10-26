@@ -24,6 +24,7 @@ import { useAuthStore } from '@/store/authStore';
 import { useAuthRole } from '@/lib/auth/useAuthRole';
 import { useGamificationStore } from '@/store/gamificationStore';
 import { AppTourProvider } from '@/features/app-tour';
+import { AdminWorkspaceLightTheme } from '@/components/theme/AdminWorkspaceLightTheme';
 import { prefetchLibraryNav, prefetchWorkspaceNav } from '@/lib/nav/prefetchMainNav';
 import { isPlatformAdminRole } from '@/lib/auth/roles';
 import { getTrainingDashboard } from '@/features/training/api';
@@ -204,6 +205,7 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
         enterpriseFrame && 'sn-app-shell sn-inner-app',
       )}
     >
+      <AdminWorkspaceLightTheme />
       {!hideSidebarForBranchGate ? <Sidebar /> : null}
       <AppTourProvider />
       <SettingsModal />

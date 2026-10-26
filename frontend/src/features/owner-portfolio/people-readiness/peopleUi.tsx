@@ -3,7 +3,7 @@
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
-import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
+import { WorkspaceKpiMetricStrip } from '@/components/analytics/ui/workspaceMetricStrip';
 import { cn } from '@/lib/utils';
 
 /**
@@ -55,36 +55,22 @@ export type PeopleKpiTile = {
   selected?: boolean;
 };
 
-/** Same Workspace KPI chrome as PeopleKpiRow / owner portfolio cards. */
+/** Same workspace admin KPI strip as PeopleKpiRow. */
 export function PeopleKpiTiles({ tiles }: { tiles: PeopleKpiTile[] }) {
-  const cols =
-    tiles.length <= 3
-      ? 'sm:grid-cols-3'
-      : tiles.length === 4
-        ? 'sm:grid-cols-2 xl:grid-cols-4'
-        : 'sm:grid-cols-2 xl:grid-cols-3';
-
   return (
-    <section aria-label="Key metrics" className="shrink-0">
-      <div className={cn('grid grid-cols-1 gap-3 sm:gap-4', cols)}>
-        {tiles.map((t, i) => (
-          <WorkspaceKpiStatisticCard
-            key={t.label}
-            title={t.label}
-            valueDisplay={t.value}
-            comparisonLead=""
-            priorDisplay={t.sub}
-            priorMuted
-            headerIcon={t.icon}
-            headerIconShellClassName={KPI_SHELL_BY_TONE[t.tone ?? 'neutral']}
-            motionDelayMs={i * 40}
-            onClick={t.onClick}
-            selected={t.selected}
-            ariaLabel={t.onClick ? `Filter by ${t.label}` : undefined}
-          />
-        ))}
-      </div>
-    </section>
+    <div className="shrink-0 min-w-0">
+      <WorkspaceKpiMetricStrip
+        metrics={tiles.map((t) => ({
+          title: t.label,
+          value: t.value,
+          caption: t.sub,
+          icon: t.icon,
+          iconShell: KPI_SHELL_BY_TONE[t.tone ?? 'neutral'],
+          active: t.selected,
+          onClick: t.onClick,
+        }))}
+      />
+    </div>
   );
 }
 

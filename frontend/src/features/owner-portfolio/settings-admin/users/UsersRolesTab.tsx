@@ -504,7 +504,7 @@ function UserRow({
                 {user.missing_store_assignment ? (
                   <p className="flex items-start gap-2 rounded-[6px] border border-[color:var(--a)]/40 bg-[color:var(--a)]/10 px-3 py-2 text-sn-xs text-[color:var(--a)]">
                     <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-                    No store assignment — this is likely a configuration error for admins and
+                    No store assignment. this is likely a configuration error for admins and
                     salesreps.
                   </p>
                 ) : null}
@@ -566,7 +566,7 @@ function UserRow({
                       </label>
                       {user.role === 'owner' || roleDraft === 'owner' ? (
                         <p className="text-sn-sm text-[color:var(--t2)]">
-                          Owners have portfolio-wide access by definition — no store assignment
+                          Owners have portfolio-wide access by definition. no store assignment
                           needed.
                         </p>
                       ) : (
@@ -620,7 +620,7 @@ function UserRow({
                   {user.activity_log.slice(0, 5).map((a, i) => (
                     <li key={`${a.timestamp}-${i}`} className="text-[color:var(--t2)]">
                       <span className="font-medium text-[color:var(--t1)]">{a.action}</span>
-                      {a.detail ? ` — ${a.detail}` : ''}
+                      {a.detail ? `. ${a.detail}` : ''}
                       <span className="text-[color:var(--t3)]">
                         {' '}
                         · {formatExactDate(a.timestamp)}
@@ -765,7 +765,7 @@ function InviteUserDialog({
             />
             {role === 'admin' ? (
               <p className="mt-1.5 text-sn-xs text-[color:var(--t3)]">
-                Manager and Admin are the same role in SalesNest — invites labeled Manager
+                Manager and Admin are the same role in SalesNest. invites labeled Manager
                 normalize to Admin.
               </p>
             ) : null}

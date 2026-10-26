@@ -127,7 +127,7 @@ export function EnablementPortfolioMatrix({
     if (shelf.length) {
       return `Activate unused DNA: ${shelf.map((p) => p.label).join(', ')}. Click a box for detail.`;
     }
-    return 'Portfolio is balanced — click a box for detail.';
+    return 'Portfolio is balanced. Click a box for detail.';
   }, [byQuadrant]);
 
   const openQuadrant = (q: (typeof QUADRANTS)[number]) => {
@@ -233,7 +233,7 @@ export function EnablementPortfolioMatrix({
                 </div>
                 <p className={cn('mt-0.5 text-sn-xs', A_META)}>{q.blurb}</p>
                 {areas.length === 0 ? (
-                  <p className="mt-auto pt-3 text-sn-xs text-[color:var(--t3)]">None — click for guidance</p>
+                  <p className="mt-auto pt-3 text-sn-xs text-[color:var(--t3)]">None. Click for guidance.</p>
                 ) : (
                   <ul className="mt-auto flex flex-wrap gap-1.5 pt-3">
                     {areas.map((a) => (
@@ -310,9 +310,7 @@ export function CoverageHeatmap({ coverage }: { coverage: DnaCoveragePayload }) 
   return (
     <AdminBlock
       title="Coverage"
-      subtitle={
-        coverage.highlights[0] ?? 'DNA assets mapped to courses, scenarios, and voice.'
-      }
+      subtitle={coverage.highlights[0] ?? undefined}
       className="h-full min-h-0"
     >
       <div
@@ -416,11 +414,9 @@ export function RampToReadyFunnel({
     <AdminBlock
       title="Ramp to ready"
       subtitle={
-        !hasSignal
-          ? 'Invite the team to see where go-live converts — or stalls.'
-          : worstDrop
-            ? `Largest drop before ${worstDrop.label} (−${worstDrop.drop}%).`
-            : 'Conversion is holding — safe to scale invites.'
+        hasSignal && worstDrop
+          ? `Largest drop: ${worstDrop.label} (−${worstDrop.drop}%)`
+          : undefined
       }
       className="h-full min-h-0"
     >
@@ -434,7 +430,7 @@ export function RampToReadyFunnel({
         {!hasSignal ? (
           <EmptyPanel
             title="No ramp yet"
-            hint="Once invites go out, this funnel shows accept → enroll → first module."
+            hint="Shows up after invites go out."
             minHeight={0}
           />
         ) : (
@@ -445,7 +441,7 @@ export function RampToReadyFunnel({
               pct: step.reachPct,
             }))}
             emptyTitle="No ramp yet"
-            emptyHint="Once invites go out, this funnel shows accept, enroll, then the first module."
+            emptyHint="Shows up after invites go out."
           />
         )}
       </div>

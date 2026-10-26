@@ -6,6 +6,7 @@ import { ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { KpiSparkline } from '@/components/ui/kpi-sparkline';
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
+import { ownerPanelFriendlyText } from '@/features/owner-portfolio/ownerPanelShort';
 import { cn } from '@/lib/utils';
 import type { BriefingEntry, DigestAction } from '../api';
 import {
@@ -82,10 +83,10 @@ export function DigestEntryCard({
               unread ? 'font-semibold' : 'font-medium',
             )}
           >
-            {entry.headline}
+            {ownerPanelFriendlyText(entry.headline)}
           </h3>
           <p className="mt-1 max-w-3xl text-sn-sm leading-relaxed text-[color:var(--t1)]/75">
-            {entry.detail_line}
+            {ownerPanelFriendlyText(entry.detail_line)}
           </p>
 
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sn-sm">

@@ -28,6 +28,7 @@ import {
   SnapshotModuleBar,
   StoreSnapshotCard,
 } from './StoreSnapshotCard';
+import { OWNER_TABLE_EMPTY } from '@/features/owner-portfolio/ownerKpiDisplay';
 import {
   EMPTY_SNAPSHOT_FILTERS,
   filterAndSortStores,
@@ -43,7 +44,7 @@ import {
 } from './storeSort';
 
 function SnapshotDash() {
-  return <span className="text-sn-sm text-[color:var(--t3)]">—</span>;
+  return <span className="text-sn-sm text-[color:var(--t3)]">{OWNER_TABLE_EMPTY}</span>;
 }
 
 const SNAPSHOT_TABLE_PAGINATION_CLASS = cn(OWNER_TABLE_PAGINATION_CLASS, 'px-4 pb-1 pt-3');
@@ -166,7 +167,7 @@ function StoresTable({
                       </p>
                       <p className="mt-0.5 truncate text-sn-xs text-[color:var(--t2)]">
                         {[s.brand?.trim(), s.city, s.region].filter(Boolean).join(' · ') ||
-                          '—'}
+                          OWNER_TABLE_EMPTY}
                       </p>
                     </div>
                   </TeamTableCell>
@@ -394,7 +395,7 @@ export function StoresSnapshotTab({
             [
               ['health', 'Health'],
               ['completion', 'Modules'],
-              ['name', 'A–Z'],
+              ['name', 'A to Z'],
             ] as const
           ).map(([id, label]) => (
             <button

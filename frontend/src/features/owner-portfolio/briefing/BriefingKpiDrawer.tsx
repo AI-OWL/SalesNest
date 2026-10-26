@@ -26,6 +26,9 @@ export function BriefingKpiDrawer({
       title={report.title}
       value={report.value}
       why={report.why}
+      ramp={report.ramp}
+      chart={report.chart}
+      people={report.people}
       listTitle={report.listTitle}
       stats={report.stats}
       groups={report.groups}

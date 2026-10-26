@@ -1,4 +1,9 @@
-import type { OwnerKpiGroup, OwnerKpiListItem, OwnerKpiStat } from '@/features/owner-portfolio/ownerKpiTypes';
+import type {
+  OwnerKpiDrawerReport,
+  OwnerKpiGroup,
+  OwnerKpiListItem,
+  OwnerKpiStat,
+} from '@/features/owner-portfolio/ownerKpiTypes';
 import type {
   CoachingActionsModel,
   InterventionRow,
@@ -92,19 +97,7 @@ export function buildCoachingActionsKpiDrawerReport(
   kind: CoachingActionsKpiKind,
   model: CoachingActionsModel,
   scope: CoachingScope,
-): {
-  title: string;
-  value: string;
-  subtitle: string;
-  why: string;
-  listTitle: string;
-  footer: string;
-  empty: string;
-  stats: OwnerKpiStat[];
-  groups?: OwnerKpiGroup[];
-  items?: OwnerKpiListItem[];
-  wide: boolean;
-} {
+): OwnerKpiDrawerReport {
   const totals = computeCoachingActionsKpiTotals(model, scope);
   const scoped = scopedCoachingModel(model, scope);
   const withQueue = scoped.managerEngagement
@@ -130,7 +123,7 @@ export function buildCoachingActionsKpiDrawerReport(
           { label: 'Managers', value: String(withQueue.length) },
           {
             label: 'Avg response',
-            value: totals.avgResponseHours != null ? `${totals.avgResponseHours}h` : 'n/a',
+            value: totals.avgResponseHours != null ? `${totals.avgResponseHours}h` : '0h',
           },
         ],
         items: withQueue.map(managerToItem),
@@ -150,7 +143,7 @@ export function buildCoachingActionsKpiDrawerReport(
           { label: 'Pending reviews', value: String(totals.pendingReviews) },
           {
             label: 'Avg response',
-            value: totals.avgResponseHours != null ? `${totals.avgResponseHours}h` : 'n/a',
+            value: totals.avgResponseHours != null ? `${totals.avgResponseHours}h` : '0h',
           },
         ],
         items: disengaged.map(managerToItem),

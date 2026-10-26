@@ -276,9 +276,7 @@ class HatchCourseService:
     @staticmethod
     def _serialize_course_summary(course: HatchCourse) -> dict:
         """Lightweight serialization: module ids + titles for library / admin lists."""
-        from app.features.hatch_courses.content_completion import (
-            module_blocks_have_complete_content,
-        )
+        from app.features.hatch_courses.content_completion import module_needs_lessons_for_library
 
         mods = sorted(
             getattr(course, "modules", None) or [], key=lambda m: (m.order_index or 0, str(m.id))
@@ -291,9 +289,7 @@ class HatchCourseService:
             dna_stale = isinstance(meta, dict) and meta.get("dna_stale") is True
             if dna_stale:
                 stale_count += 1
-            blocks = list(getattr(m, "content_blocks", None) or [])
-            flow = getattr(m, "block_flow", None)
-            if not module_blocks_have_complete_content(blocks, flow):
+            if module_needs_lessons_for_library(m):
                 incomplete_count += 1
             module_outline.append(
                 {
@@ -1246,6 +1242,10 @@ class HatchCourseService:
 
     @staticmethod
     def _serialize_course(course: HatchCourse) -> dict:
+        from app.features.hatch_courses.content_completion import module_needs_lessons_for_library
+
+        mods = sorted(course.modules, key=lambda m: m.order_index)
+        incomplete_count = sum(1 for m in mods if module_needs_lessons_for_library(m))
         return {
             "id": str(course.id),
             "organization_id": str(course.organization_id),
@@ -1256,10 +1256,8 @@ class HatchCourseService:
             "version": course.version,
             "created_by": str(course.created_by) if course.created_by else "",
             "published_at": (course.published_at.isoformat() if course.published_at else None),
-            "modules": [
-                HatchCourseService._serialize_module(m)
-                for m in sorted(course.modules, key=lambda m: m.order_index)
-            ],
+            "incomplete_module_count": incomplete_count,
+            "modules": [HatchCourseService._serialize_module(m) for m in mods],
             "created_at": course.created_at.isoformat() if course.created_at else "",
             "updated_at": course.updated_at.isoformat() if course.updated_at else "",
         }
@@ -1287,6 +1285,7 @@ class HatchCourseService:
             "dna_stale": dna_stale,
             "built_from_dna_at": built_from,
             "status": HatchCourseService._effective_module_status(module),
+            "needs_lessons": HatchCourseService._module_needs_lessons_for_library(module),
             "content_blocks": (
                 [
                     HatchCourseService._serialize_block(b)
@@ -1300,18 +1299,29 @@ class HatchCourseService:
         }
 
     @staticmethod
-    def _effective_module_status(module: HatchModule) -> str:
-        """Ready only when every lesson has real content — demote stale Ready flags."""
+    def _module_needs_lessons_for_library(module: HatchModule) -> bool:
+        from app.features.hatch_courses.content_completion import module_needs_lessons_for_library
+
+        return module_needs_lessons_for_library(module)
+
+    @staticmethod
+    def _module_has_lesson_content(module: HatchModule) -> bool:
         from app.features.hatch_courses.content_completion import (
             module_blocks_have_complete_content,
+            resolve_block_flow_for_module,
         )
 
+        blocks = list(getattr(module, "content_blocks", None) or [])
+        flow = resolve_block_flow_for_module(module)
+        return module_blocks_have_complete_content(blocks, flow)
+
+    @staticmethod
+    def _effective_module_status(module: HatchModule) -> str:
+        """Ready only when every lesson has real content — demote stale Ready flags."""
         status = normalize_hatch_module_status(module.status)
         if status != "ready":
             return status
-        blocks = list(getattr(module, "content_blocks", None) or [])
-        flow = getattr(module, "block_flow", None)
-        if module_blocks_have_complete_content(blocks, flow):
+        if HatchCourseService._module_has_lesson_content(module):
             return "ready"
         return "draft"
 

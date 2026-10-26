@@ -33,7 +33,7 @@ import {
   MiniSpark,
   formatPct,
   trendArrow,
-  TRAINING_DNA_EMPTY,
+  TRAINING_DNA_TABLE_EMPTY,
   trainingDnaOwnerCopy,
 } from '../shared';
 
@@ -298,7 +298,7 @@ function Heatmap({
                           }
                         >
                           {cell.level === 'insufficient' ? (
-                            <span className="text-sn-xs text-[color:var(--t1)]/65">n/a</span>
+                            <span className="text-sn-xs text-[color:var(--t1)]/65">{TRAINING_DNA_TABLE_EMPTY}</span>
                           ) : (
                             <span
                               className={cn(
@@ -337,7 +337,7 @@ function Heatmap({
                     compact
                     className="px-2 text-center font-semibold tabular-nums text-[color:var(--t1)]"
                   >
-                    {avg == null ? TRAINING_DNA_EMPTY : Math.round(avg)}
+                    {avg == null ? TRAINING_DNA_TABLE_EMPTY : Math.round(avg)}
                   </TeamTableCell>
                 );
               })}

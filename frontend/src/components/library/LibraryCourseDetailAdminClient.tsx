@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import {
-  AlertTriangle,
   ArrowLeft,
   BookOpen,
   CheckCircle2,
@@ -19,7 +18,11 @@ import {
   Users,
 } from 'lucide-react'
 import { fetchLibraryCourseById } from '@/lib/library/fetchLibraryCourseById'
-import { getCachedLibraryCourse, setCachedLibraryCourse } from '@/lib/library/courseLessonNavCache'
+import {
+  clearCachedLibraryCourse,
+  getCachedLibraryCourse,
+  setCachedLibraryCourse,
+} from '@/lib/library/courseLessonNavCache'
 import {
   countLessons,
   deriveCourseIncludes,
@@ -134,6 +137,7 @@ function payloadFromCache(courseId: string): HatchCourseDetailPayload | null {
     id: cached.id,
     title: formatLibraryCourseTitle(cached.title),
     status: cached.status || 'draft',
+    library_audience: cached.library_audience ?? null,
     modules: cached.modules ?? [],
   }
 }
@@ -152,6 +156,7 @@ function toPublishCourse(data: HatchCourseDetailPayload): Course {
       milestone_call_config: null,
       assessment_quiz_config: null,
       status: normalizeHatchModuleStatus(m.status),
+      block_flow: m.block_flow ?? null,
       content_blocks: (m.content_blocks ?? []).map((b) => ({
         id: b.id,
         module_id: m.id,
@@ -268,6 +273,7 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
         id: res.data.id,
         title: formatLibraryCourseTitle(res.data.title),
         status: res.data.status,
+        library_audience: res.data.library_audience ?? null,
         modules: res.data.modules ?? [],
       })
     } finally {
@@ -276,7 +282,8 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
   }, [courseId])
 
   useEffect(() => {
-    void load({ silent: Boolean(getCachedLibraryCourse(courseId)) })
+    clearCachedLibraryCourse(courseId)
+    void load()
   }, [load, courseId])
 
   const contentEnsureRef = useRef(false)
@@ -525,9 +532,9 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
   const isDraft = statusKey === 'draft'
   const isLive = statusKey === 'published'
   const isArchived = statusKey === 'archived'
-  const staleCount =
-    data.stale_module_count ?? sortedMods.filter((m) => m.status === 'draft' && m.dna_stale).length
-  const modulesNeedingLessons = countModulesNeedingLessons(sortedMods)
+  const modulesNeedingLessons = countModulesNeedingLessons(sortedMods, {
+    libraryAudience: data?.library_audience,
+  })
   const canPublish = isDraft && modulesNeedingLessons === 0 && sortedMods.length > 0
   const noLessonsYet = modulesNeedingLessons === sortedMods.length && sortedMods.length > 0
   const showRegenCourse = !isArchived
@@ -657,21 +664,13 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
               </p>
             ) : null}
 
-            {(modulesNeedingLessons > 0 || staleCount > 0) && (
+            {modulesNeedingLessons > 0 && (
               <div className="mb-5 flex flex-wrap gap-2">
-                {modulesNeedingLessons > 0 && (
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-[color:var(--ab)] bg-[color:var(--at)] px-3 py-1.5 text-sn-xs font-medium text-[color:var(--a)]">
-                    <BookOpen className="size-3.5" aria-hidden="true" />
-                    {modulesNeedingLessons}{' '}
-                    {modulesNeedingLessons === 1 ? 'module needs lessons' : 'modules need lessons'}
-                  </span>
-                )}
-                {staleCount > 0 && (
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-[color:var(--ab)] bg-[color:var(--at)] px-3 py-1.5 text-sn-xs font-medium text-[color:var(--a)]">
-                    <AlertTriangle className="size-3.5" aria-hidden="true" />
-                    {staleCount} stale {staleCount === 1 ? 'module' : 'modules'}
-                  </span>
-                )}
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-[color:var(--ab)] bg-[color:var(--at)] px-3 py-1.5 text-sn-xs font-medium text-[color:var(--a)]">
+                  <BookOpen className="size-3.5" aria-hidden="true" />
+                  {modulesNeedingLessons}{' '}
+                  {modulesNeedingLessons === 1 ? 'module needs lessons' : 'modules need lessons'}
+                </span>
               </div>
             )}
 
@@ -697,6 +696,7 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
           <LibraryCourseCurriculum
             courseId={courseId}
             modules={sortedMods}
+            libraryAudience={data.library_audience}
             editable={!isArchived}
             onChanged={() => void load({ silent: true })}
           />

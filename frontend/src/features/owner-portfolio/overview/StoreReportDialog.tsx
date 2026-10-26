@@ -76,7 +76,7 @@ function CompactReportBody({ report }: { report: StoreReport }) {
 
   const stats: { label: string; value: string }[] = [
     { label: 'Modules', value: `${Math.round(report.module_completion_pct)}%` },
-    { label: 'Flagged', value: report.flagged_reps > 0 ? String(report.flagged_reps) : '—' },
+    { label: 'Flagged', value: String(report.flagged_reps) },
     { label: 'Team', value: String(report.headcount) },
   ];
   if (report.new_hires_active > 0) {

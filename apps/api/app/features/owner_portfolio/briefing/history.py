@@ -77,7 +77,7 @@ def build_history_record_from_digest_action(
         {
             "stage": "raised",
             "date": ensure_aware(raised).isoformat(),
-            "label": f"Raised — {entry.get('alert_type') or 'Alert'}",
+            "label": f"Raised. {entry.get('alert_type') or 'Alert'}",
         },
         {
             "stage": "action_taken",
@@ -154,7 +154,7 @@ def build_history_record_from_action_decision(
         {
             "stage": "raised",
             "date": raised.isoformat(),
-            "label": f"Suggested — {item.get('request_type')}",
+            "label": f"Suggested. {item.get('request_type')}",
         },
         {
             "stage": "action_taken",
@@ -193,9 +193,9 @@ def _outcome_plain(outcome: str, days_open: int) -> str:
     if outcome == AlertOutcome.RESOLVED.value:
         return f"Resolved in {days_open} day{'s' if days_open != 1 else ''}"
     if outcome == AlertOutcome.STILL_OPEN.value:
-        return "Escalated — still open"
+        return "Escalated. Still open"
     if outcome == AlertOutcome.EXPIRED_NO_ACTION.value:
-        return "No action — auto-expired"
+        return "No action. Auto expired"
     if outcome == AlertOutcome.RECURRED.value:
         return f"Recurred {days_open} days later" if days_open else "Recurred"
     return _label_for_outcome(outcome)

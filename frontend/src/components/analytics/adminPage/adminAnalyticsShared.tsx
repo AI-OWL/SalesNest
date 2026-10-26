@@ -22,14 +22,13 @@ import {
   ToneChip,
   type AnalyticsTone,
 } from '@/components/analytics/analyticsUi';
-import { accentFromIconShell } from '@/components/analytics/analyticsAccent';
 import { AnalyticsKpiDrawer, type AnalyticsKpiPart } from '@/components/analytics/adminPage/AnalyticsKpiDrawer';
+import { AnalyticsInlineEmpty } from '@/components/analytics/analyticsUi';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
 import { KpiGrid, kpiColumnsFor } from '@/components/analytics/ui/KpiGrid';
-import { Reveal } from '@/components/analytics/ui/Reveal';
 import { Skeleton } from '@/components/analytics/ui/Skeleton';
-import { StatCard, type StatTone } from '@/components/analytics/ui/StatCard';
+import { WorkspaceKpiMetricStrip } from '@/components/analytics/ui/workspaceMetricStrip';
 import {
   ANALYTICS_CARD,
   MOTION,
@@ -38,10 +37,6 @@ import {
   useAnalyticsMotion,
   useReducedMotionPref,
 } from '@/components/analytics/ui/motion';
-import {
-  WorkspaceKpiStatisticCard,
-  type WorkspaceKpiStatisticTone,
-} from '@/components/ui/statistics-card-1';
 import { DataTablePagination } from '@/components/ui/data-table-pagination';
 import { DataTableToolbar } from '@/components/ui/data-table-toolbar';
 import { cn } from '@/lib/utils';
@@ -66,10 +61,10 @@ export const ADMIN_MICRO_LABEL =
   'text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]';
 export const ADMIN_MUTED = 'text-[color:var(--t2)]';
 export const ADMIN_BODY =
-  'text-sn-sm leading-relaxed text-[color:color-mix(in_oklab,var(--t1)_84%,var(--t2))]';
+  'text-sn-sm leading-relaxed text-[color:color-mix(in_oklab,var(--t1)_84%,var(--t2))] [hyphens:none]';
 export const ADMIN_CHART_TICK = 'var(--t2)';
 export const ADMIN_SECTION_TITLE =
-  'text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)]';
+  'text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)] [hyphens:none]';
 
 /**
  * Admin analytics table — Origin / 21st.dev data-grid language:
@@ -139,6 +134,15 @@ const ADMIN_TABLE_ROW_SELECTED = cn(
 
 /** Placeholder when a metric or table cell has no value. */
 export const ADMIN_EMPTY = 'None';
+
+/** Admin UI copy: no em/en dash punctuation (API may still send legacy strings). */
+export function adminDisplayCopy(text: string): string {
+  return text
+    .replace(/\s*[—–]\s*/g, '. ')
+    .replace(/\s+\./g, '.')
+    .replace(/\.{2,}/g, '.')
+    .trim();
+}
 
 export const ADMIN_BAR_TRACK = {
   fill: 'color-mix(in oklab, var(--line2) 72%, transparent)',
@@ -255,6 +259,42 @@ export function AdminToolbarField({
   );
 }
 
+/** Team roster / leaderboard names — wrap instead of hard truncate; full string on hover. */
+export function AnalyticsMemberName({
+  name,
+  meta,
+  size = 'sm',
+  className,
+}: {
+  name: string;
+  meta?: string;
+  size?: 'sm' | 'md';
+  className?: string;
+}) {
+  const title = meta ? `${name} · ${meta}` : name;
+  return (
+    <div className={cn('min-w-0 max-w-full', className)} title={title}>
+      <p
+        className={cn(
+          'font-semibold leading-snug text-[color:var(--t1)] [overflow-wrap:anywhere]',
+          size === 'md' ? 'text-sn-base tracking-[-0.01em]' : 'text-sn-sm',
+        )}
+      >
+        {name}
+      </p>
+      {meta ? (
+        <p className="mt-0.5 text-sn-xs leading-snug text-[color:var(--t2)] [overflow-wrap:anywhere]">
+          {meta}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Table column width for rep / member name cells. */
+export const ADMIN_TABLE_MEMBER_COLUMN =
+  'min-w-[10rem] w-[min(28%,14rem)] sm:min-w-[12rem] sm:w-[min(32%,16rem)]';
+
 export type AdminMetricReport = {
   why: string;
   parts: AnalyticsKpiPart[];
@@ -274,95 +314,27 @@ export type AdminMetric = {
   report?: AdminMetricReport;
 };
 
-function metricDeltaTone(
-  delta: number | null | undefined,
-  invert?: boolean,
-): WorkspaceKpiStatisticTone {
-  if (delta == null || Number.isNaN(delta) || delta === 0) return 'neutral';
-  const up = delta > 0;
-  const good = invert ? !up : up;
-  return good ? 'up' : 'down';
-}
-
-function formatMetricDelta(delta: number | null | undefined, suffix = ''): string | undefined {
-  if (delta == null || Number.isNaN(delta)) return undefined;
-  if (delta === 0) return `0${suffix}`;
-  return `${delta > 0 ? '+' : ''}${delta}${suffix}`;
-}
-
-function metricAttention(shell?: string): StatTone {
-  const value = shell ?? '';
-  if (value.includes('red')) return 'risk';
-  if (value.includes('orange') || value.includes('amber') || value.includes('yellow')) return 'watch';
-  return 'default';
-}
-
-function heroProgress(metric: AdminMetric): number {
-  const pct = metric.value.match(/(\d+(?:\.\d+)?)\s*%/);
-  if (pct) return Math.max(0, Math.min(100, Number(pct[1])));
-  const ratio = metric.value.match(/(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/);
-  if (ratio) {
-    const den = Number(ratio[2]);
-    if (!den) return 0;
-    return Math.max(0, Math.min(100, Math.round((Number(ratio[1]) / den) * 100)));
-  }
-  const plain = Number(metric.value.replace(/,/g, ''));
-  if (Number.isFinite(plain) && plain >= 0 && plain <= 100 && /score|health/i.test(metric.title)) {
-    return plain;
-  }
-  return 0;
-}
-
-function heroIndexFor(metrics: AdminMetric[]) {
-  const match = metrics.findIndex((metric) => {
-    const title = metric.title.toLowerCase();
-    if (title.includes('drop') || title.includes('at risk') || title.includes('gap')) return false;
-    return /%/.test(metric.value) || /health|score|success/.test(title);
-  });
-  return match >= 0 ? match : 0;
-}
-
-function heroStatus(metric: AdminMetric, progress: number) {
-  if (metric.value.trim() === '0' || metric.value.trim() === '0%') {
-    return metric.caption || 'none yet';
-  }
-  if (progress === 0 && /%/.test(metric.value)) return metric.caption || 'none started yet';
-  return metric.caption;
-}
-
 /** Executive KPI strip — shared by all five analytics sections. */
 export function AdminMetricRow({ metrics }: { metrics: AdminMetric[] }) {
   const [openTitle, setOpenTitle] = useState<string | null>(null);
   const open = metrics.find((metric) => metric.title === openTitle) ?? null;
-  const heroIndex = heroIndexFor(metrics);
 
   return (
-    <section aria-label="Key metrics" className="w-full min-w-0">
-      <KpiGrid columns={kpiColumnsFor(metrics.length)} label="Key metrics">
-        {metrics.map((m, i) => {
-          const featured = i === heroIndex;
-          const progress = featured ? heroProgress(m) : null;
-          return (
-            <Reveal key={m.title} delay={staggerDelay(MOTION.delayKpi, i, MOTION.staggerKpi)} stretch>
-            <StatCard
-              cardDelaySeconds={staggerDelay(MOTION.delayKpi, i, MOTION.staggerKpi)}
-              title={m.title}
-              value={m.value}
-              hint={featured && progress != null ? heroStatus(m, progress) : m.caption}
-              delta={m.delta}
-              deltaSuffix={m.deltaSuffix}
-              invertDelta={m.invertDelta}
-              icon={m.icon}
-              tone={metricAttention(m.iconShell)}
-              highlight={featured}
-              progress={progress}
-              active={openTitle === m.title}
-              onClick={() => setOpenTitle((current) => (current === m.title ? null : m.title))}
-            />
-            </Reveal>
-          );
-        })}
-      </KpiGrid>
+    <>
+      <WorkspaceKpiMetricStrip
+        metrics={metrics.map((m) => ({
+          title: m.title,
+          value: m.value,
+          caption: m.caption,
+          icon: m.icon,
+          iconShell: m.iconShell,
+          delta: m.delta,
+          deltaSuffix: m.deltaSuffix,
+          invertDelta: m.invertDelta,
+          active: openTitle === m.title,
+          onClick: () => setOpenTitle((current) => (current === m.title ? null : m.title)),
+        }))}
+      />
       <AnalyticsKpiDrawer
         open={open != null}
         onClose={() => setOpenTitle(null)}
@@ -372,7 +344,7 @@ export function AdminMetricRow({ metrics }: { metrics: AdminMetric[] }) {
         parts={open?.report?.parts ?? []}
         ramp={open?.report?.ramp ?? 'Open the chart below for the next step.'}
       />
-    </section>
+    </>
   );
 }
 
@@ -413,6 +385,8 @@ export function AdminSectionTabList({
   activeId: string;
   onChange: (id: string) => void;
 }) {
+  const reduceMotion = useReducedMotion() === true;
+
   return (
     <div
       role="tablist"
@@ -429,19 +403,34 @@ export function AdminSectionTabList({
             aria-selected={active}
             onClick={() => onChange(tab.id)}
             className={cn(
-              'rounded-[10px] px-4 py-2.5 text-sn-sm font-semibold transition-all',
+              'relative rounded-[10px] px-4 py-2.5 text-sn-sm font-semibold transition-colors duration-200',
               A_FOCUS,
-              active
-                ? 'bg-[color:var(--s1)] text-[color:var(--t1)] shadow-[0_1px_3px_rgba(0,0,0,0.12)]'
-                : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+              active ? 'text-[color:var(--t1)]' : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
             )}
           >
-            {tab.label}
-            {tab.count != null && tab.count > 0 ? (
-              <span className={cn('ml-1.5 tabular-nums text-sn-xs font-medium', ADMIN_MUTED)}>
-                {tab.count}
-              </span>
+            {active ? (
+              reduceMotion ? (
+                <span
+                  className="absolute inset-0 rounded-[10px] bg-[color:var(--s1)] shadow-[0_1px_3px_rgba(0,0,0,0.12)]"
+                  aria-hidden
+                />
+              ) : (
+                <motion.span
+                  layoutId="admin-section-tab-pill"
+                  className="absolute inset-0 rounded-[10px] bg-[color:var(--s1)] shadow-[0_1px_3px_rgba(0,0,0,0.12)]"
+                  transition={{ duration: 0.22, ease: MOTION.ease }}
+                  aria-hidden
+                />
+              )
             ) : null}
+            <span className="relative z-[1]">
+              {tab.label}
+              {tab.count != null && tab.count > 0 ? (
+                <span className={cn('ml-1.5 tabular-nums text-sn-xs font-medium', ADMIN_MUTED)}>
+                  {tab.count}
+                </span>
+              ) : null}
+            </span>
           </button>
         );
       })}
@@ -539,12 +528,14 @@ export function AdminBlock({
   title,
   subtitle,
   action,
+  actionClassName,
   children,
   className,
 }: {
   title: string;
   subtitle?: string;
   action?: ReactNode;
+  actionClassName?: string;
   children: ReactNode;
   className?: string;
 }) {
@@ -553,9 +544,19 @@ export function AdminBlock({
       <div className="flex shrink-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
         <div className="min-w-0 flex-1">
           <h2 className={ADMIN_SECTION_TITLE}>{title}</h2>
+          {subtitle ? (
+            <p className="mt-1 text-sn-xs text-[color:var(--t3)]">{subtitle}</p>
+          ) : null}
         </div>
         {action ? (
-          <div className="w-full shrink-0 sm:w-auto sm:max-w-[280px] sm:pt-0.5">{action}</div>
+          <div
+            className={cn(
+              'w-full shrink-0 sm:w-auto sm:max-w-[280px] sm:pt-0.5',
+              actionClassName,
+            )}
+          >
+            {action}
+          </div>
         ) : null}
       </div>
       <div className="flex min-h-0 flex-1 flex-col">{children}</div>
@@ -615,7 +616,8 @@ export function AdminDetailTable({
   footerLabel,
   variant = 'default',
   bareToolbar = false,
-  builtinSearch = true,
+  builtinSearch,
+  disableDataToolbar = false,
   rowEntranceDelay = MOTION.delayTables,
 }: {
   columns: AdminTableColumn[];
@@ -633,6 +635,8 @@ export function AdminDetailTable({
   bareToolbar?: boolean;
   /** Shared “Search...” field above a custom toolbar. Off when the table has its own search. */
   builtinSearch?: boolean;
+  /** Hide page-size + built-in search (use custom toolbar or a short scrollable list). */
+  disableDataToolbar?: boolean;
   /** Base delay for staggered row entrance */
   rowEntranceDelay?: number;
   /** Override footer copy; defaults to “N rows”. */
@@ -640,6 +644,9 @@ export function AdminDetailTable({
   /** Nested tables under a parent table use a lighter shell. */
   variant?: 'default' | 'embedded';
 }) {
+  /** Default: built-in search when there is no custom toolbar; off when `toolbar` is set. */
+  const useBuiltinSearch = builtinSearch ?? !toolbar;
+
   const normalizedColumns = columns.map(normalizeAdminTableColumn);
   const dense = density === 'compact' || density === 'tight';
   const tight = density === 'tight';
@@ -661,16 +668,19 @@ export function AdminDetailTable({
   const reduceMotion = useReducedMotionPref();
 
   const filteredRows = useMemo(() => {
+    if (disableDataToolbar) return rows;
     const needle = query.trim().toLowerCase();
     if (!needle) return rows;
     return rows.filter((row) =>
       row.cells.some((cell) => adminCellText(cell).toLowerCase().includes(needle)),
     );
-  }, [query, rows]);
+  }, [disableDataToolbar, query, rows]);
 
   const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize) || 1);
   const safePage = Math.min(Math.max(1, page), totalPages);
-  const pageRows = filteredRows.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const pageRows = disableDataToolbar
+    ? filteredRows
+    : filteredRows.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   useEffect(() => {
     setPage(1);
@@ -678,13 +688,15 @@ export function AdminDetailTable({
 
   return (
     <div className={cn('space-y-4', fillHeight && 'flex h-full min-h-[280px] flex-col', className)}>
-      <DataTableToolbar
-        onPageSizeChange={setPageSize}
-        onSearchChange={builtinSearch ? setQuery : undefined}
-        pageSize={pageSize}
-        search={query}
-        searchPlaceholder="Search..."
-      />
+      {!disableDataToolbar ? (
+        <DataTableToolbar
+          onPageSizeChange={setPageSize}
+          onSearchChange={useBuiltinSearch ? setQuery : undefined}
+          pageSize={pageSize}
+          search={query}
+          searchPlaceholder="Search..."
+        />
+      ) : null}
       {toolbar ? (
         <div className={bareToolbar ? ADMIN_TABLE_TOOLBAR_BARE : ADMIN_TABLE_TOOLBAR}>{toolbar}</div>
       ) : null}
@@ -696,13 +708,11 @@ export function AdminDetailTable({
         )}
       >
       {filteredRows.length === 0 ? (
-        <div className="flex min-h-[7.5rem] flex-1 flex-col items-center justify-center gap-1 px-5 py-10 text-center">
-          <p className="text-sm font-medium tracking-[-0.01em] text-[color:var(--t1)]">
-            No results.
-          </p>
-          <p className="max-w-[40ch] text-sm leading-relaxed text-muted-foreground">
-            {rows.length === 0 ? empty : 'No results.'}
-          </p>
+        <div className="flex min-h-[7.5rem] flex-1 flex-col items-center justify-center px-5 py-10">
+          <AnalyticsInlineEmpty
+            title={rows.length === 0 ? empty : 'No matches'}
+            hint={rows.length === 0 ? undefined : 'Try another filter.'}
+          />
         </div>
       ) : (
         <div
@@ -807,14 +817,18 @@ export function AdminDetailTable({
           </div>
       )}
       </div>
-      <DataTablePagination
-        currentPage={safePage}
-        itemsPerPage={pageSize}
-        onPageChange={setPage}
-        showWhenEmpty={rows.length === 0}
-        totalItems={filteredRows.length}
-        totalPages={totalPages}
-      />
+      {!disableDataToolbar ? (
+        <DataTablePagination
+          currentPage={safePage}
+          itemsPerPage={pageSize}
+          onPageChange={setPage}
+          showWhenEmpty={rows.length === 0}
+          totalItems={filteredRows.length}
+          totalPages={totalPages}
+        />
+      ) : footerLabel ? (
+        <p className="text-sn-xs tabular-nums text-[color:var(--t3)]">{footerLabel}</p>
+      ) : null}
     </div>
   );
 }
@@ -960,54 +974,7 @@ export function AdminDenseDelta({
   );
 }
 
-export function AdminDenseKpi({
-  label,
-  value,
-  caption,
-  captionWrap: _captionWrap,
-  delta,
-  deltaSuffix,
-  invertDelta,
-  spark: _spark,
-  sparkStroke: _sparkStroke,
-  active,
-  onClick,
-  hint,
-  icon,
-  iconShell,
-}: {
-  label: string;
-  value: string;
-  caption?: string;
-  captionWrap?: boolean;
-  delta?: number | null;
-  deltaSuffix?: string;
-  invertDelta?: boolean;
-  spark?: Array<number | null | undefined>;
-  sparkStroke?: string;
-  active?: boolean;
-  onClick?: () => void;
-  hint?: string;
-  icon?: LucideIcon;
-  iconShell?: string;
-}) {
-  return (
-    <WorkspaceKpiStatisticCard
-      title={label}
-      valueDisplay={value}
-      deltaDisplay={formatMetricDelta(delta, deltaSuffix)}
-      tone={metricDeltaTone(delta, invertDelta)}
-      priorDisplay={caption ?? hint ?? ''}
-      priorMuted
-      headerIcon={icon ?? BarChart2}
-      headerIconShellClassName={iconShell ?? WORKSPACE_KPI_ICON_SHELL.neutral}
-      accent={accentFromIconShell(iconShell)}
-      selected={active}
-      onClick={onClick}
-      ariaLabel={hint ? `${label}: ${value}. ${hint}` : `${label}: ${value}`}
-    />
-  );
-}
+export { AdminDenseKpi } from '@/components/analytics/ui/AdminDenseKpi';
 
 function KpiSkeleton() {
   return (

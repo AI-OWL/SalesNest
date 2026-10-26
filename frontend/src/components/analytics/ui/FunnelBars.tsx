@@ -15,7 +15,7 @@ export type FunnelStep = {
 export function FunnelBars({
   steps,
   emptyTitle = 'No funnel yet',
-  emptyHint = 'This fills in once people are assigned.',
+  emptyHint = 'Shows up after assignment.',
   cardDelaySeconds = 0,
 }: {
   steps: FunnelStep[];

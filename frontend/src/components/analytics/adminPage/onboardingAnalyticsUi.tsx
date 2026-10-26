@@ -1,7 +1,6 @@
 'use client';
 
 import { CheckCircle2, HeartPulse, ListTree, TrendingUp, Users } from 'lucide-react';
-import { A_META } from '@/components/analytics/analyticsUi';
 import {
   ADMIN_SECTION_TITLE,
   AdminMetricRow,
@@ -32,7 +31,7 @@ export function buildOnboardingMetrics(
           ? WORKSPACE_KPI_ICON_SHELL.emerald
           : WORKSPACE_KPI_ICON_SHELL.orange,
       report: {
-        why: 'How complete company knowledge is.',
+        why: '',
         parts: [
           { label: 'Score', value: `${summary.overallPct}%` },
           { label: 'Needed', value: `${summary.dnaThreshold}%` },
@@ -52,7 +51,7 @@ export function buildOnboardingMetrics(
       iconShell:
         qualityGaps > 0 ? WORKSPACE_KPI_ICON_SHELL.orange : WORKSPACE_KPI_ICON_SHELL.emerald,
       report: {
-        why: 'Company knowledge areas under the ready line.',
+        why: '',
         parts: [
           { label: 'Open gaps', value: String(qualityGaps) },
           { label: 'On track', value: `${summary.onTrackCount} of 5` },
@@ -71,7 +70,7 @@ export function buildOnboardingMetrics(
         ? WORKSPACE_KPI_ICON_SHELL.emerald
         : WORKSPACE_KPI_ICON_SHELL.amber,
       report: {
-        why: 'Reps who can start Hatch.',
+        why: '',
         parts: [
           { label: 'Enrolled', value: String(enrolled) },
           { label: 'Published training', value: String(summary.publishedCourseCount) },
@@ -91,7 +90,7 @@ export function buildOnboardingMetrics(
           ? WORKSPACE_KPI_ICON_SHELL.sky
           : WORKSPACE_KPI_ICON_SHELL.emerald,
       report: {
-        why: 'Points left if the open gaps are filled.',
+        why: '',
         parts: [{ label: 'Still open', value: `+${summary.remainingGain}%` }],
         ramp:
           summary.remainingGain > 0
@@ -113,18 +112,11 @@ export function OnboardingPageHeader({
   enrolled?: number;
   qualityGaps?: number;
 }) {
-  const status = summary.orgReady
-    ? 'Training ready — DNA and published course thresholds met.'
-    : summary.hasGaps
-      ? 'Fill the highest-leverage gaps below to unlock readiness.'
-      : 'Complete onboarding to unlock area scores and readiness gates.';
-
   return (
     <div className="space-y-4">
       <header className="flex flex-col gap-1.5 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
         <div className="min-w-0">
           <h2 className={ADMIN_SECTION_TITLE}>Company Information</h2>
-          <p className={cn('mt-1.5 max-w-[56ch]', A_META)}>{status}</p>
         </div>
         {freshnessLabel ? (
           <p className="shrink-0 text-sn-xs tabular-nums text-[color:var(--t2)]">

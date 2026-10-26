@@ -3,6 +3,7 @@
 import { type ReactNode } from 'react';
 import type { CostCourseUsageApi, CostRepUsageApi } from '@/features/owner-portfolio/api';
 import { OwnerSideDrawer } from '@/features/owner-portfolio/overview/OwnerSideDrawer';
+import { OWNER_EMPTY, OWNER_KPI_ZERO_PCT, ownerStatEmpty } from '@/features/owner-portfolio/ownerKpiDisplay';
 import { shortOwnerCopy } from '@/features/owner-portfolio/ownerPanelShort';
 import { cn } from '@/lib/utils';
 import {
@@ -19,7 +20,7 @@ export type CostAnalysisSelection =
   | { kind: 'allowance'; allowanceId: 'seats' | 'minutes' | 'courses' };
 
 function StatPills({ stats }: { stats: { label: string; value: string }[] }) {
-  const visible = stats.filter((s) => s.value && s.value !== '—');
+  const visible = stats.filter((s) => s.value && !ownerStatEmpty(s.value));
   if (visible.length === 0) return null;
   return (
     <div className="flex flex-wrap gap-2">
@@ -97,7 +98,7 @@ function pctTone(pct: number | null): 'neutral' | 'good' | 'warn' | 'bad' {
 function RepReport({ row }: { row: CostRepUsageApi }) {
   const next =
     row.minutes > 120
-      ? 'Heavy usage — check readiness band before adding more session time.'
+      ? 'Heavy usage. Check readiness band before adding more session time.'
       : 'Usage looks typical for this period.';
 
   return (
@@ -119,7 +120,7 @@ function RepReport({ row }: { row: CostRepUsageApi }) {
 function CourseReport({ row }: { row: CostCourseUsageApi }) {
   const next =
     row.completionPct != null && row.completionPct < 40
-      ? 'Retire, rewrite, or reassign — completion is under 40%.'
+      ? 'Retire, rewrite, or reassign. Completion is under 40%.'
       : row.status === 'draft'
         ? 'Publish when content is ready to avoid idle draft spend.'
         : 'Promote to reps with low module completion.';
@@ -128,7 +129,7 @@ function CourseReport({ row }: { row: CostCourseUsageApi }) {
     <div className="flex flex-col gap-5 pb-2">
       <Hero
         label="Completion"
-        value={row.completionPct != null ? `${row.completionPct}%` : '—'}
+        value={row.completionPct != null ? `${row.completionPct}%` : OWNER_KPI_ZERO_PCT}
         tone={
           row.completionPct != null && row.completionPct < 40
             ? 'warn'
@@ -194,7 +195,7 @@ function AllowanceReport({
               value:
                 model.minutes.remaining != null
                   ? formatMinutes(model.minutes.remaining)
-                  : '—',
+                  : formatMinutes(0),
             },
             { label: 'Practice', value: formatMinutes(model.practiceMinutes) },
             { label: 'Calls', value: formatMinutes(model.callMinutes) },
@@ -217,7 +218,7 @@ function AllowanceReport({
           {
             label: 'Remaining',
             value:
-              model.courses.remaining != null ? String(model.courses.remaining) : '—',
+              model.courses.remaining != null ? String(model.courses.remaining) : OWNER_EMPTY,
           },
           { label: 'Published', value: String(model.publishedCourses) },
           { label: 'Draft', value: String(model.draftCourses) },

@@ -106,7 +106,7 @@ export function accentBarClass(_band: string): string {
 
 export function formatAsOf(iso: string): string {
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return 'Data as of —';
+  if (Number.isNaN(d.getTime())) return 'Data as of n/a';
   return `Data as of ${d.toLocaleTimeString(undefined, {
     hour: 'numeric',
     minute: '2-digit',

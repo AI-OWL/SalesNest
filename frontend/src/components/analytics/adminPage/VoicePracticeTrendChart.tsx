@@ -61,10 +61,9 @@ export function VoicePracticeTrendChart({ series }: Props) {
         icon={Activity}
         iconShell={WORKSPACE_KPI_ICON_SHELL.sky}
         title="Practice activity"
-        subtitle="Daily sessions and average score"
         className="h-full"
       >
-        <EmptyPanel title="No data in range" hint="Sessions appear when reps use the training hub." minHeight={0} />
+        <EmptyPanel title="No data in range" hint="No sessions this period." minHeight={0} />
       </AdminSurfacePanel>
     );
   }
@@ -83,20 +82,20 @@ export function VoicePracticeTrendChart({ series }: Props) {
                   ? ` · latest avg ${latestScore}`
                   : ''
             }`
-          : 'Sessions per day with average score overlay'
+          : 'Sessions and avg score by day'
       }
       className="h-full"
     >
       {!hasVolume ? (
         <EmptyPanel
           title="No practice in this window"
-          hint="Sessions show here when reps start training hub practice."
+          hint="No sessions this period."
           minHeight={0}
         />
       ) : activeDays.length < CHART_SPARSE_MIN_POINTS ? (
         <SparseChartSummary
-          title="Not enough activity days for a trend chart yet"
-          hint={`Only ${activeDays.length} day${activeDays.length === 1 ? '' : 's'} with sessions — the full chart unlocks at ${CHART_SPARSE_MIN_POINTS}+.`}
+          title="Not enough days for a chart"
+          hint={`Need ${CHART_SPARSE_MIN_POINTS}+ active days. You have ${activeDays.length}.`}
           rows={[
             { label: 'Sessions in range', value: totalSessions.toLocaleString() },
             { label: 'Active days', value: String(activeDays.length) },

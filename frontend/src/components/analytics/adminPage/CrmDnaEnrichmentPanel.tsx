@@ -31,7 +31,6 @@ export function CrmDnaEnrichmentPanel({
   return (
     <AdminBlock
       title="CRM → Company Information"
-      subtitle="Deals and objections pulled from HubSpot, Salesforce, or FUB into coaching context."
       className={cn('h-full', className)}
       action={
         hasDna ? (
@@ -46,9 +45,7 @@ export function CrmDnaEnrichmentPanel({
       {!hasCrm ? (
         <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-4">
           <p className="text-sn-sm font-semibold text-[color:var(--t1)]">No CRM connected</p>
-          <p className={cn('mt-1.5 max-w-[52ch]', A_META)}>
-            Connect a CRM to sync pipeline deals and objection patterns into Company Information.
-          </p>
+          <p className={cn('mt-1.5 max-w-[52ch]', A_META)}>Connect a CRM and sync deals.</p>
         </div>
       ) : (
         <div className="space-y-2.5">
@@ -68,15 +65,11 @@ export function CrmDnaEnrichmentPanel({
             {hasDna ? (
               <>
                 <Briefcase className="mb-1 inline size-3.5 text-[color:var(--blue)]" aria-hidden />{' '}
-                Pipeline stages and lost deal reasons feed onboarding and Hatch coaching. Run{' '}
-                <strong className="font-semibold text-[color:var(--t1)]">Sync now</strong> on a CRM
-                card to refresh.
+                Use <strong className="font-semibold text-[color:var(--t1)]">Sync now</strong> on a
+                CRM card to refresh.
               </>
             ) : (
-              <>
-                CRM is connected but Company Information is empty. Run a deal sync from Settings →
-                Integrations.
-              </>
+              <>CRM connected. Run a deal sync in Settings → Integrations.</>
             )}
           </div>
           <div className="flex flex-wrap gap-3 text-sn-xs text-[color:var(--t2)]">

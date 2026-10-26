@@ -2,6 +2,7 @@
 
 import { type ReactNode } from 'react';
 import { OwnerSideDrawer } from '@/features/owner-portfolio/overview/OwnerSideDrawer';
+import { OWNER_EMPTY, ownerStatEmpty } from '@/features/owner-portfolio/ownerKpiDisplay';
 import { shortOwnerCopy } from '@/features/owner-portfolio/ownerPanelShort';
 import { cn } from '@/lib/utils';
 import type { InterventionRow, ManagerEngagementRow } from './model';
@@ -11,7 +12,7 @@ export type CoachingActionSelection =
   | { kind: 'intervention'; row: InterventionRow };
 
 function StatPills({ stats }: { stats: { label: string; value: string }[] }) {
-  const visible = stats.filter((s) => s.value && s.value !== '—');
+  const visible = stats.filter((s) => s.value && !ownerStatEmpty(s.value));
   if (visible.length === 0) return null;
   return (
     <div className="flex flex-wrap gap-2">
@@ -80,7 +81,7 @@ function Hero({
 }
 
 function formatResponse(h: number | null): string {
-  if (h == null) return '—';
+  if (h == null) return OWNER_EMPTY;
   if (h < 24) return `${Math.round(h)}h`;
   return `${Math.round(h / 24)}d`;
 }
@@ -96,14 +97,14 @@ function ManagerReport({ row }: { row: ManagerEngagementRow }) {
     <div className="flex flex-col gap-5 pb-2">
       <Hero
         label="Engagement"
-        value={row.engagementScore != null ? String(row.engagementScore) : '—'}
+        value={row.engagementScore != null ? String(row.engagementScore) : OWNER_EMPTY}
         tone={row.disengaged ? 'warn' : 'good'}
       />
       <StatPills
         stats={[
           { label: 'Pending', value: String(row.pendingReviews) },
           { label: 'Response', value: formatResponse(row.responseHours) },
-          { label: 'Logins/wk', value: row.loginFrequencyPerWeek != null ? String(row.loginFrequencyPerWeek) : '—' },
+          { label: 'Logins/wk', value: row.loginFrequencyPerWeek != null ? String(row.loginFrequencyPerWeek) : OWNER_EMPTY },
           { label: 'Flag', value: row.disengaged ? 'Needs attention' : 'On track' },
         ]}
       />
@@ -117,7 +118,7 @@ function ManagerReport({ row }: { row: ManagerEngagementRow }) {
 
 function InterventionReport({ row }: { row: InterventionRow }) {
   const next = row.scheduled
-    ? 'Managers were notified — confirm on Action Items.'
+    ? 'Managers were notified. Confirm on Action Items.'
     : 'Use Schedule on the card to queue this for managers.';
 
   return (
@@ -132,9 +133,9 @@ function InterventionReport({ row }: { row: InterventionRow }) {
           { label: 'Category', value: row.category },
           {
             label: 'Roster',
-            value: row.totalReps != null ? `${row.flaggedCount}/${row.totalReps}` : '—',
+            value: row.totalReps != null ? `${row.flaggedCount}/${row.totalReps}` : OWNER_EMPTY,
           },
-          { label: 'Effort', value: row.effortHours != null ? `${row.effortHours}h` : '—' },
+          { label: 'Effort', value: row.effortHours != null ? `${row.effortHours}h` : '0h' },
           { label: 'Status', value: row.scheduled ? 'Scheduled' : 'Open' },
         ]}
       />

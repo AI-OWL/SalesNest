@@ -8,7 +8,7 @@ import {
   CATEGORY_LABELS,
   FRESHNESS_META,
   formatRelativeDate,
-  TRAINING_DNA_EMPTY,
+  TRAINING_DNA_TABLE_EMPTY,
   trainingDnaOwnerCopy,
 } from '../shared';
 
@@ -64,8 +64,8 @@ export function DnaSectionDrawer({
             {
               label: 'Last edit',
               value: item.is_gap
-                ? TRAINING_DNA_EMPTY
-                : formatRelativeDate(item.last_edited_at) || TRAINING_DNA_EMPTY,
+                ? TRAINING_DNA_TABLE_EMPTY
+                : formatRelativeDate(item.last_edited_at) || TRAINING_DNA_TABLE_EMPTY,
             },
           ].map((s) => (
             <div

@@ -12,6 +12,7 @@ from app.features.hatch_courses.ai_content_generator import ContentGenerator
 from app.features.hatch_courses.content_completion import (
     block_content_is_populated,
     expected_block_count,
+    module_blocks_have_complete_content,
     module_has_complete_content,
 )
 from app.features.hatch_courses.module_status import normalize_hatch_module_status
@@ -38,7 +39,8 @@ def test_block_content_is_populated():
     assert block_content_is_populated(None) is False
     assert block_content_is_populated({}) is False
     assert block_content_is_populated({"__meta": 1}) is False
-    assert block_content_is_populated({"title": "Hello"}) is True
+    assert block_content_is_populated({"title": "Hello"}) is False
+    assert block_content_is_populated({"title": "Hello", "body": "Real lesson copy."}) is True
     assert block_content_is_populated({"moments": [{"text": "x"}]}) is True
     assert block_content_is_populated({"options": []}) is False
     assert (
@@ -60,6 +62,25 @@ def test_block_content_is_populated():
             {"moments": [{"kind": "point", "text": "Lesson content is being prepared."}]}
         )
         is False
+    )
+    assert (
+        block_content_is_populated(
+            {
+                "title": "Specific scenarios illustrating customer pain points.",
+                "cards": [],
+            }
+        )
+        is False
+    )
+    assert block_content_is_populated({"title": "The Conscientious", "traits": []}) is False
+    assert (
+        block_content_is_populated(
+            {
+                "title": "The Conscientious",
+                "traits": ["Detail-oriented"],
+            }
+        )
+        is True
     )
 
 
@@ -175,6 +196,36 @@ def test_module_has_complete_content_ignores_missing_lesson_videos():
         )
     db.query.return_value.filter.return_value.all.return_value = blocks
     assert module_has_complete_content(db, module) is True
+
+
+def test_module_blocks_have_complete_content_without_block_flow_uses_row_payload():
+    blocks = _blocks_with_content(4)
+    assert module_blocks_have_complete_content(blocks, None) is True
+    assert module_blocks_have_complete_content([], None) is False
+    empty_one = _blocks_with_content(2, empty_at=1)
+    assert module_blocks_have_complete_content(empty_one, None) is False
+
+
+def test_module_blocks_have_complete_content_skips_lesson_video_rows():
+    """Library list + course detail must not treat empty lesson_video as a missing read."""
+    flow = [
+        "intro",
+        "lesson_video",
+        "read",
+        "quiz",
+        "complete",
+    ]
+    blocks = [
+        SimpleNamespace(order_index=0, block_type="intro", content={"body": "Hi"}),
+        SimpleNamespace(order_index=1, block_type="lesson_video", content={}),
+        SimpleNamespace(order_index=2, block_type="read", content={"moments": [{"text": "x"}]}),
+        SimpleNamespace(order_index=3, block_type="quiz", content={"question": "q"}),
+        SimpleNamespace(order_index=4, block_type="complete", content={"body": "done"}),
+    ]
+    assert module_blocks_have_complete_content(blocks, flow) is True
+
+    blocks[2] = SimpleNamespace(order_index=2, block_type="read", content={})
+    assert module_blocks_have_complete_content(blocks, flow) is False
 
 
 def test_module_has_complete_content_accepts_one_based_order_index():

@@ -1,6 +1,4 @@
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
-
-/** Same in-app loader as Library, Team, and Hatch admin: top bar only. */
+/** No-op: admin analytics is a client page with React Query caches — avoid morph / blank shell on soft nav. */
 export default function AnalyticsLoading() {
-  return <RouteMorphLoading label="Loading analytics" variant="embedded" />;
+  return null;
 }

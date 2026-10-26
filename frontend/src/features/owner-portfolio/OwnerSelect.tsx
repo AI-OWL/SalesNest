@@ -1,18 +1,19 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import AnimatedDropdown from '@/components/ui/animated-dropdown';
+import { Combobox, type ComboboxOption } from '@/components/ui/combobox';
 import { cn } from '@/lib/utils';
 
 export type OwnerSelectOption = {
   value: string;
   label: string;
   disabled?: boolean;
+  /** Shown in the list and optionally on the trigger. */
+  description?: string;
 };
 
 /**
- * Owner-page select — AnimatedDropdown (emerald-ui motion) + optional search.
- * Prefer this over native `<select>` / Radix Select on owner surfaces.
+ * Owner-page combobox. Searchable when there are many options.
  */
 export function OwnerSelect({
   value,
@@ -38,6 +39,7 @@ export function OwnerSelect({
   /** Override search; defaults on when options.length > 6. Pass false to hide. */
   searchPlaceholder?: string | false;
   disabled?: boolean;
+  /** Kept for API compatibility; combobox uses popover modal=false in dialogs. */
   disablePortal?: boolean;
 }) {
   const showSearch =
@@ -45,30 +47,30 @@ export function OwnerSelect({
       ? undefined
       : searchPlaceholder || (options.length > 6 ? 'Search…' : undefined);
 
+  const comboboxOptions: ComboboxOption[] = options.map((o) => ({
+    value: o.value,
+    label: o.label,
+    description: o.description,
+    disabled: o.disabled,
+  }));
+
   return (
     <div
       className={cn('inline-flex min-w-0 items-center gap-2', className)}
       aria-label={ariaLabel}
     >
       {leading ? <span className="shrink-0 text-[color:var(--t2)]">{leading}</span> : null}
-      <AnimatedDropdown
-        className={cn(
-          'min-w-0 flex-1',
-          size === 'sm' && '[&_button]:h-9 [&_button]:text-sn-sm',
-        )}
-        options={options.map((o) => ({
-          id: o.value,
-          label: o.label,
-          disabled: o.disabled,
-        }))}
+      <Combobox
+        className="min-w-0 flex-1"
+        triggerClassName={size === 'sm' ? 'h-9 min-h-9 py-1.5 text-sn-sm' : undefined}
         value={value}
-        onChange={onValueChange}
+        onValueChange={onValueChange}
+        options={comboboxOptions}
         placeholder={placeholder}
         searchPlaceholder={showSearch}
         disabled={disabled}
-        disablePortal={disablePortal}
-        variant="boxed"
-        showTriggerSublabel={false}
+        ariaLabel={ariaLabel}
+        modal={!disablePortal}
       />
     </div>
   );

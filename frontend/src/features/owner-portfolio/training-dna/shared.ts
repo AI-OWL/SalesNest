@@ -1,3 +1,4 @@
+import { OWNER_KPI_ZERO_PCT, OWNER_TABLE_EMPTY } from '@/features/owner-portfolio/ownerKpiDisplay';
 import { ownerPanelFriendlyText } from '@/features/owner-portfolio/ownerPanelShort';
 import type { DnaCategory, FreshnessStatus, HeatCellLevel } from './api';
 
@@ -69,8 +70,11 @@ export const HEAT_META: Record<
   },
 };
 
-/** Empty metric cells (no em dash or hyphen). */
-export const TRAINING_DNA_EMPTY = 'n/a';
+/** Missing KPI percent on Training & DNA cards. */
+export const TRAINING_DNA_KPI_EMPTY = OWNER_KPI_ZERO_PCT;
+
+/** Missing values in Training & DNA tables. */
+export const TRAINING_DNA_TABLE_EMPTY = OWNER_TABLE_EMPTY;
 
 export function formatPct(value: number, digits = 0): string {
   return `${value.toFixed(digits)}%`;

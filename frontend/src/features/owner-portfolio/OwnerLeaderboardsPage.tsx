@@ -28,6 +28,7 @@ import {
 import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
 import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
+import { OWNER_EMPTY } from '@/features/owner-portfolio/ownerKpiDisplay';
 import { cn } from '@/lib/utils';
 import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
 import { OwnerPageLoading } from '@/features/owner-portfolio/OwnerPageLoading';
@@ -260,7 +261,7 @@ export function OwnerLeaderboardsPage() {
                 },
                 {
                   title: 'Session quality',
-                  value: totals.avgRepScore != null ? String(totals.avgRepScore) : '—',
+                  value: totals.avgRepScore != null ? String(totals.avgRepScore) : OWNER_EMPTY,
                   caption: scoreCaptionParts.join(' · ') || 'Portfolio composite',
                   icon: Trophy,
                   iconShell: WORKSPACE_KPI_ICON_SHELL.amber,

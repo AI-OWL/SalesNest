@@ -27,6 +27,7 @@ import {
   ENTERPRISE_SURFACE_PANEL,
   ENTERPRISE_SURFACE_STATIC,
 } from '@/components/layout/enterprisePageChrome';
+import { ANALYTICS_PAGE_ROOT_CLASS } from '@/components/analytics/analyticsUi';
 import { cn } from '@/lib/utils';
 
 // ── Constants ──────────────────────────────────────────────────────────────
@@ -299,7 +300,7 @@ export default function PersonalSkillsAnalyticsView() {
   }, [data]);
 
   return (
-    <div className={cn('w-full', ENTERPRISE_PAGE_TYPOGRAPHY)}>
+    <div className={cn('w-full', ENTERPRISE_PAGE_TYPOGRAPHY, ANALYTICS_PAGE_ROOT_CLASS)}>
         <div className={ENTERPRISE_MAIN_SCROLL_CLASS}>
 
           {/* ── Header ── */}

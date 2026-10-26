@@ -1,8 +1,7 @@
 'use client';
 
+import { AnalyticsInlineEmpty } from '@/components/analytics/analyticsUi';
 import { cn } from '@/lib/utils';
-import { ANALYTICS_SECONDARY } from '@/components/analytics/ui/motion';
-
 const HATCH =
   'repeating-linear-gradient(-45deg, color-mix(in oklab, var(--line2) 80%, transparent) 0 6px, transparent 6px 12px)';
 
@@ -44,9 +43,8 @@ export function EmptyState({
   return (
     <div className={cn('relative min-h-[168px]', className)}>
       {ghost ? <GhostBars className="absolute inset-0 opacity-80" /> : null}
-      <div className="relative flex min-h-[168px] flex-col items-center justify-center px-4 py-6 text-center">
-        <p className="text-sn-sm font-semibold tracking-[-0.01em] text-[color:var(--t1)]">{title}</p>
-        {hint ? <p className={cn('mt-1 max-w-[42ch] text-sn-xs leading-relaxed', ANALYTICS_SECONDARY)}>{hint}</p> : null}
+      <div className="relative flex min-h-[168px] flex-col items-center justify-center px-4 py-6">
+        <AnalyticsInlineEmpty title={title} hint={hint} />
       </div>
     </div>
   );

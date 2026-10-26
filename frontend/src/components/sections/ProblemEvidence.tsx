@@ -4,35 +4,33 @@ import { Features } from '@/components/ui/features-8'
 
 /**
  * Landing section 2 — problem statement for reps, managers, owners, admins.
- * Fits one snap viewport: no inner vertical scroll.
+ * Sized to fit one snap viewport; on very short screens it scrolls inside rather than clipping copy.
  */
 export function ProblemEvidence() {
   return (
     <section
       id="evidence"
-      className="relative z-10 flex h-full min-h-0 flex-col justify-center overflow-hidden bg-[#f4f7fc]"
+      className="relative z-10 flex h-full min-h-0 flex-col overflow-hidden bg-[#f4f7fc]"
       aria-labelledby="evidence-heading"
     >
-      <div className="flex h-full max-h-full w-full min-h-0 flex-col px-[clamp(1.25rem,4vw,2.75rem)] pb-[clamp(1rem,2.5vh,1.75rem)] pt-[calc(4rem+clamp(0.75rem,2vh,1.35rem))]">
-        <header className="relative z-20 w-full shrink-0">
-          <div className="mx-auto max-w-4xl text-center">
-            <p className="font-mono text-[0.7rem] font-semibold uppercase tracking-[0.28em] text-[#4f8ef7] sm:text-[0.75rem]">
+      <div className="flex h-full min-h-0 w-full flex-col overflow-y-auto px-[clamp(1.25rem,4vw,2.75rem)] pb-[clamp(0.75rem,2.5vh,2rem)] pt-[calc(4rem+clamp(0.5rem,2vh,1.75rem))] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="my-auto flex w-full flex-col gap-[clamp(0.9rem,2.6vh,2.25rem)]">
+          <header className="mx-auto max-w-3xl text-center">
+            <p className="text-[0.68rem] font-semibold uppercase tracking-[0.28em] text-[#2f6fe0] sm:text-[0.72rem]">
               Problem statement
             </p>
             <h2
               id="evidence-heading"
-              className="mt-2.5 font-[family-name:var(--font-display)] text-[clamp(1.55rem,3.2vw,2.35rem)] font-bold leading-[1.12] tracking-tight text-slate-900 text-balance"
+              className="mt-[clamp(0.5rem,1.6vh,1rem)] font-[family-name:var(--font-display)] text-[clamp(1.6rem,min(3.6vw,5.2vh),3rem)] font-bold leading-[1.06] tracking-tight text-slate-900 text-balance"
             >
               Selling breaks when the process only lives with some of the floor
             </h2>
-            <p className="mx-auto mt-2 max-w-2xl text-[0.95rem] leading-relaxed text-slate-600 sm:text-base">
+            <p className="mx-auto mt-[clamp(0.5rem,1.6vh,1rem)] max-w-xl text-[0.92rem] leading-relaxed text-slate-600 text-pretty sm:text-[1rem]">
               Reps invent the talk track. Managers coach who they can. Owners pay with ramp, churn, and
               missed number.
             </p>
-          </div>
-        </header>
+          </header>
 
-        <div className="relative z-10 mt-5 flex min-h-0 flex-1 flex-col overflow-hidden sm:mt-6">
           <Features />
         </div>
       </div>

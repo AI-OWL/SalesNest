@@ -1,5 +1,10 @@
 import type { CostCourseUsageApi, CostRepUsageApi } from '@/features/owner-portfolio/api';
-import type { OwnerKpiListItem, OwnerKpiStat } from '@/features/owner-portfolio/ownerKpiTypes';
+import type {
+  OwnerKpiDrawerReport,
+  OwnerKpiListItem,
+  OwnerKpiStat,
+} from '@/features/owner-portfolio/ownerKpiTypes';
+import { OWNER_KPI_ZERO_PCT } from '@/features/owner-portfolio/ownerKpiDisplay';
 import {
   formatMinutes,
   minutesKpiCaption,
@@ -73,7 +78,7 @@ function courseToItem(c: CostCourseUsageApi): OwnerKpiListItem {
     id: c.id,
     title: c.title,
     detail: `${c.status} · ${c.enrollments} enrolled`,
-    trailing: c.completionPct != null ? `${c.completionPct}%` : '—',
+    trailing: c.completionPct != null ? `${c.completionPct}%` : OWNER_KPI_ZERO_PCT,
   };
 }
 
@@ -89,18 +94,7 @@ function repToItem(r: CostRepUsageApi): OwnerKpiListItem {
 export function buildCostAnalysisKpiDrawerReport(
   kind: CostAnalysisKpiKind,
   model: CostAnalysisModel,
-): {
-  title: string;
-  value: string;
-  subtitle: string;
-  why: string;
-  listTitle: string;
-  footer: string;
-  empty: string;
-  stats: OwnerKpiStat[];
-  items?: OwnerKpiListItem[];
-  wide: boolean;
-} {
+): OwnerKpiDrawerReport {
   const totals = computeCostAnalysisKpiTotals(model);
   const lowCourses = [...model.courseUsage]
     .sort((a, b) => (a.completionPct ?? 101) - (b.completionPct ?? 101))
@@ -126,7 +120,9 @@ export function buildCostAnalysisKpiDrawerReport(
           {
             label: 'Remaining',
             value:
-              totals.minutesRemaining != null ? formatMinutes(totals.minutesRemaining) : '—',
+              totals.minutesRemaining != null
+                ? formatMinutes(totals.minutesRemaining)
+                : formatMinutes(0),
           },
           { label: 'Practice', value: formatMinutes(totals.practiceMinutes) },
         ],

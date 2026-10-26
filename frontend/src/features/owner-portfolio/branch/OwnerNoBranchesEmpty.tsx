@@ -53,7 +53,7 @@ export function OwnerNoBranchesEmpty({ className }: { className?: string }) {
               I’ll onboard this branch
             </span>
             <span className="mt-1.5 block text-sn-sm leading-relaxed text-[color:var(--t2)]">
-              Create the branch, then go through document upload and Company Information — the same Sense
+              Create the branch, then go through document upload and Company Information. the same Sense
               onboarding path store admins use.
             </span>
           </span>

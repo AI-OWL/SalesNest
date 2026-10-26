@@ -1,5 +1,5 @@
 import type { OwnerManager } from '@/features/owner-portfolio/api';
-import type { OwnerKpiGroup, OwnerKpiListItem } from '@/features/owner-portfolio/OwnerKpiBreakdownDrawer';
+import type { OwnerKpiDrawerReport, OwnerKpiGroup, OwnerKpiListItem } from '@/features/owner-portfolio/ownerKpiTypes';
 import {
   bandLabel,
   bandSectionTitle,
@@ -184,18 +184,7 @@ export function buildBranchKpiDrawerReport(
   managersByOrg: Map<string, OwnerManager[]>,
   totals: BranchCatalogKpiTotals,
   onboardingCounts: Record<OnboardingStage, number>,
-): {
-  title: string;
-  value: string;
-  why: string;
-  listTitle: string;
-  footer: string;
-  empty: string;
-  stats: { label: string; value: string; hint?: string }[];
-  groups?: OwnerKpiGroup[];
-  items?: OwnerKpiListItem[];
-  wide: boolean;
-} {
+): OwnerKpiDrawerReport {
   const critical = allCards.filter((c) => c.band === 'critical');
   const watch = allCards.filter((c) => c.band === 'watch');
   const readyRows = allCards.filter((c) => c.onboarding === 'ready');

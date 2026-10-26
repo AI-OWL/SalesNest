@@ -79,7 +79,14 @@ import {
 import { libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
 import { libraryLessonDetailHref } from '@/lib/library/lessonDetailHref'
 import { blockMinutes } from '@/lib/library/courseDetailDerivations'
-import { moduleHasCompleteLessons, hatchModuleEditorialLabel, lessonContentNeedsGeneration } from '@/features/hatch-course/lib/moduleContentComplete'
+import {
+  moduleHasCompleteLessons,
+  moduleNeedsLessons,
+  countLessonsNeedingContentInModule,
+  hatchModuleEditorialLabel,
+  curriculumBlockNeedsLessonGeneration,
+  type ModuleLessonCompletenessContext,
+} from '@/features/hatch-course/lib/moduleContentComplete'
 import { motion } from 'framer-motion'
 import { cn } from '@/lib/utils'
 import { useHatchCourseStore, type CreationStep } from '@/store/hatchCourseStore'
@@ -94,6 +101,8 @@ export type CurriculumModule = {
   status: string
   dna_stale?: boolean
   block_flow?: string[] | null
+  needs_lessons?: boolean
+  module_metadata?: Record<string, unknown> | null
   content_blocks: {
     id: string
     block_type: string
@@ -119,6 +128,8 @@ type LibraryCourseCurriculumProps = {
   onOpenModule?: (moduleId: string) => void
   /** Overrides default admin lesson detail href for each lesson row. */
   lessonHref?: (moduleId: string, lessonId: string) => string
+  /** Used to resolve Sales Ramp block_flow when the API omits it (e.g. renamed module titles). */
+  libraryAudience?: string | null
 }
 
 type ModuleDialog =
@@ -181,10 +192,11 @@ function phaseProgressPercent(
 function moduleStatus(
   module: CurriculumModule,
   incomplete: boolean,
+  lessonCompletenessCtx?: ModuleLessonCompletenessContext,
 ): { label: string; dotClassName: string } {
   // Prefer shared editorial labels (Needs lessons over Draft).
   void incomplete
-  const editorial = hatchModuleEditorialLabel(module)
+  const editorial = hatchModuleEditorialLabel(module, lessonCompletenessCtx)
   if (editorial.tone === 'needs') {
     return { label: editorial.label, dotClassName: 'bg-[color:var(--a)]' }
   }
@@ -251,9 +263,14 @@ export function LibraryCourseCurriculum({
   progressModules = [],
   onOpenModule,
   lessonHref,
+  libraryAudience,
 }: LibraryCourseCurriculumProps) {
   const router = useRouter()
   const canEdit = editable && !learnerMode
+  const lessonCompletenessCtx = useMemo<ModuleLessonCompletenessContext>(
+    () => ({ libraryAudience }),
+    [libraryAudience],
+  )
   const progressById = useMemo(
     () => new Map(progressModules.map((m) => [String(m.id), m] as const)),
     [progressModules],
@@ -710,7 +727,9 @@ export function LibraryCourseCurriculum({
   }
 
   const generateEmptyModules = async () => {
-    const empty = displayModules.filter((module) => !moduleHasCompleteLessons(module))
+    const empty = displayModules.filter((module) =>
+      moduleNeedsLessons(module, lessonCompletenessCtx),
+    )
     if (empty.length === 0) return
     setBusy('generate')
     const started = await generateHatchModuleContent(courseId)
@@ -738,7 +757,7 @@ export function LibraryCourseCurriculum({
             {displayModules.length} modules · {lessonTotal} lessons
           </p>
         </div>
-        {canEdit && displayModules.some((module) => module.content_blocks.length === 0) ? (
+        {canEdit && displayModules.some((module) => moduleNeedsLessons(module, lessonCompletenessCtx)) ? (
           <Button
             type="button"
             disabled={busy !== null}
@@ -753,7 +772,11 @@ export function LibraryCourseCurriculum({
             {busy === 'generate' ? 'Generating lessons…' : 'Generate missing lessons'}
             {busy !== 'generate' ? (
               <span className="ml-0.5 rounded-md bg-[color:var(--s1)]/80 px-1.5 py-0.5 text-sn-xs leading-none text-[color:var(--t2)]">
-                {displayModules.filter((module) => module.content_blocks.length === 0).length}
+                {
+                  displayModules.filter((module) =>
+                    moduleNeedsLessons(module, lessonCompletenessCtx),
+                  ).length
+                }
               </span>
             ) : null}
           </Button>
@@ -795,6 +818,7 @@ export function LibraryCourseCurriculum({
                   learnerProgress={prog}
                   learnerUnlocked={unlocked}
                   lessonHref={lessonHref}
+                  lessonCompletenessCtx={lessonCompletenessCtx}
                   onOpen={openEditor}
                   onToggle={() =>
                     setExpandedModuleId((current) => (current === module.id ? null : module.id))
@@ -1246,6 +1270,7 @@ function SortableModuleRow({
   learnerProgress,
   learnerUnlocked = true,
   lessonHref,
+  lessonCompletenessCtx,
   onOpen,
   onToggle,
   onDuplicate,
@@ -1263,6 +1288,7 @@ function SortableModuleRow({
   learnerProgress?: ModuleSummary
   learnerUnlocked?: boolean
   lessonHref?: (moduleId: string, lessonId: string) => string
+  lessonCompletenessCtx?: ModuleLessonCompletenessContext
   onOpen: (moduleId: string) => void
   onToggle: () => void
   onDuplicate: (module: CurriculumModule) => void
@@ -1283,9 +1309,12 @@ function SortableModuleRow({
     () => buildExpandedVisibleLessons(module.content_blocks),
     [module.content_blocks],
   )
-  const incomplete = !moduleHasCompleteLessons(module)
+  const needsLessons = moduleNeedsLessons(module, lessonCompletenessCtx)
+  const lessonsNeedingContent = needsLessons
+    ? countLessonsNeedingContentInModule(module)
+    : 0
   const empty = lessons.length === 0
-  const adminStatus = moduleStatus(module, incomplete)
+  const adminStatus = moduleStatus(module, needsLessons, lessonCompletenessCtx)
   const learnerStatus = learnerModuleStatus(learnerProgress, learnerUnlocked)
   const status = learnerMode ? learnerStatus : adminStatus
   const moduleLocked = learnerMode && learnerStatus.locked
@@ -1378,21 +1407,26 @@ function SortableModuleRow({
             </span>
             <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sn-xs text-[color:var(--t2)]">
               <span>{empty ? 'No lessons' : `${lessons.length} lessons`}</span>
-              {!learnerMode && incomplete ? (
-                <span className="inline-flex items-center rounded-md bg-[color:var(--at)] px-2 py-0.5 text-sn-xs font-semibold text-[color:var(--a)]">
-                  Needs lessons
-                </span>
-              ) : (
+              {!learnerMode ? (
                 <>
                   <span className="text-[color:var(--t3)]" aria-hidden>
                     ·
                   </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className={cn('size-1.5 rounded-full', status.dotClassName)} aria-hidden />
-                    {status.label}
-                  </span>
+                  {needsLessons ? (
+                    <span className="inline-flex items-center gap-1 rounded-md bg-[color:var(--at)] px-2 py-0.5 text-sn-xs font-semibold text-[color:var(--a)]">
+                      Needs lessons
+                      {lessonsNeedingContent > 0 ? (
+                        <span className="font-bold tabular-nums">· {lessonsNeedingContent}</span>
+                      ) : null}
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className={cn('size-1.5 rounded-full', status.dotClassName)} aria-hidden />
+                      {status.label}
+                    </span>
+                  )}
                 </>
-              )}
+              ) : null}
             </span>
           </span>
         </button>
@@ -1483,7 +1517,14 @@ function SortableModuleRow({
                     module.content_blocks.find((b) => b.id === lesson.id)
                   const lessonNeedsContent =
                     !learnerMode &&
-                    (!sourceBlock || lessonContentNeedsGeneration(sourceBlock.content))
+                    (!sourceBlock ||
+                      curriculumBlockNeedsLessonGeneration({
+                        ...sourceBlock,
+                        content: lesson.content ?? sourceBlock.content,
+                        title: lesson.title ?? sourceBlock.title,
+                        block_type: lesson.block_type,
+                        id: lesson.id,
+                      }))
                   const lessonAccess: LessonAccess = learnerMode
                     ? getLearnerOutlineLessonAccess({
                         lessonId: lesson.id,

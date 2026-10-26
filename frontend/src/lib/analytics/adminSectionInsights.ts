@@ -305,16 +305,16 @@ export function buildCrmInsights(
 
   const headline =
     !hasIntegrations
-      ? 'No integrations connected. Connect a CRM for Company Information or workspace tools for knowledge sync.'
+      ? 'No integrations connected.'
       : data.sync_errors > 0
-        ? `${data.sync_errors} sync error${data.sync_errors === 1 ? '' : 's'} in ${period.toLowerCase()}. Check the connection strip.`
+        ? `${data.sync_errors} sync error${data.sync_errors === 1 ? '' : 's'} in ${period.toLowerCase()}.`
         : data.connected_crms > 0 && !hasDna && !hasFieldObjs
-          ? 'CRM is connected but Company Information is empty. Run a deal sync from Settings → Integrations.'
+          ? 'CRM connected. Run a deal sync.'
           : hasFieldObjs
-            ? `${fieldObjs.length} field objection${fieldObjs.length === 1 ? '' : 's'} in DNA — check Training Hub coverage gaps below.`
+            ? `${fieldObjs.length} field objection${fieldObjs.length === 1 ? '' : 's'} in DNA.`
             : hasDna
-              ? `Company Information enriched with ${data.deals_in_dna.toLocaleString()} deals and ${data.objections_in_dna.toLocaleString()} objections from CRM.`
-              : 'Workspace integrations are connected. Sync activity looks healthy.';
+              ? `${data.deals_in_dna.toLocaleString()} deals · ${data.objections_in_dna.toLocaleString()} objections in DNA.`
+              : 'Workspace sync looks healthy.';
 
   const actions: string[] = [];
   if (errorConnections[0]) {
@@ -382,7 +382,7 @@ export function buildOnboardingInsights(
   const worstGap = gapItems.sort((a, b) => a.score - b.score)[0];
 
   const headline = !gaps
-    ? 'Complete Company Information to unlock area scores and gap analysis.'
+    ? 'Finish Company Information to see DNA scores.'
     : !ready
       ? `Org not training ready. DNA at ${Math.round(overall)}%, needs ≥ ${readiness?.thresholds.dna_pct_min ?? 80}% plus a published course.`
       : gapItems.length > 0

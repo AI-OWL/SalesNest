@@ -140,7 +140,7 @@ export function OwnerLocationSetupPage() {
                   I’ll set it up
                 </span>
                 <span className="mt-1.5 block text-sn-sm leading-relaxed text-[color:var(--t2)]">
-                  Open Sense onboarding for this branch — upload documents, analyze, and review DNA
+                  Open Sense onboarding for this branch. upload documents, analyze, and review DNA
                   the same way store admins do.
                 </span>
               </span>

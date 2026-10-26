@@ -6,11 +6,11 @@
  * 2029-style executive intelligence panel. Transforms raw LMS/CRM/inventory
  * telemetry into three "Fingerprint" signal families:
  *
- *  1. Rep Readiness   — Rote Compliance vs. Operational Readiness
- *  2. Manager Friction — Manager Enablement Friction Index
- *  3. Product Gap     — Product Line Execution Gap
+ *  1. Rep Readiness. Rote Compliance vs. Operational Readiness
+ *  2. Manager Friction. Manager Enablement Friction Index
+ *  3. Product Gap. Product Line Execution Gap
  *
- * Each signal surfaces a colour-coded "Pinpointer" — one sentence that tells
+ * Each signal surfaces a colour-coded "Pinpointer". one sentence that tells
  * the owner exactly what to do next, without them having to read a table.
  */
 
@@ -323,7 +323,7 @@ export function FingerprintIntelPanel({ data }: { data: FingerprintData }) {
                 <Gauge className="size-3.5 shrink-0" aria-hidden />
                 <span>
                   <strong className="text-[color:var(--t2)]">Rote Compliance vs. Operational Readiness</strong>
-                  {' '}— did they pass by guessing, or do they actually know the brand?
+                  . Did they pass by guessing, or do they actually know the brand?
                 </span>
               </div>
 
@@ -336,7 +336,7 @@ export function FingerprintIntelPanel({ data }: { data: FingerprintData }) {
                     tone={repTone(r.signal_type)}
                     icon={r.signal_type === 'high_risk' ? UserX : r.signal_type === 'watch' ? AlertTriangle : UserCheck}
                     pinpointer={r.pinpointer}
-                    meta={`${r.store} · Quiz ${r.quiz_score != null ? `${r.quiz_score}%` : 'n/a'} · ${r.time_spent_minutes} min · ${r.quiz_attempts} attempt${r.quiz_attempts !== 1 ? 's' : ''}`}
+                    meta={`${r.store} · Quiz ${r.quiz_score != null ? `${r.quiz_score}%` : '0%'} · ${r.time_spent_minutes} min · ${r.quiz_attempts} attempt${r.quiz_attempts !== 1 ? 's' : ''}`}
                     flags={r.flags}
                     detail={
                       <div className="grid grid-cols-3 gap-3">
@@ -364,7 +364,7 @@ export function FingerprintIntelPanel({ data }: { data: FingerprintData }) {
                 <Clock className="size-3.5 shrink-0" aria-hidden />
                 <span>
                   <strong className="text-[color:var(--t2)]">Manager Enablement Friction Index</strong>
-                  {' '}— every day a task sits unreviewed adds to new-hire ramp time.
+                  . Every day a task sits unreviewed adds to new hire ramp time.
                 </span>
               </div>
 
@@ -404,7 +404,7 @@ export function FingerprintIntelPanel({ data }: { data: FingerprintData }) {
                 <TrendingDown className="size-3.5 shrink-0" aria-hidden />
                 <span>
                   <strong className="text-[color:var(--t2)]">Product Line Execution Gap</strong>
-                  {' '}— inventory demand vs. training readiness at each rooftop.
+                  . Inventory demand vs. training readiness at each rooftop.
                 </span>
               </div>
 

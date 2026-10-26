@@ -4,6 +4,13 @@ import { useEffect } from 'react'
 
 const SECTION = '.cosmos-landing-screen'
 
+/**
+ * Dispatched on `[data-landing-story]` inside the current section before snapping.
+ * Call `preventDefault()` to consume the gesture (advance an in-section story instead).
+ */
+export const LANDING_STORY_EVENT = 'landing-story-step'
+export type LandingStoryEventDetail = { direction: 1 | -1 }
+
 function prefersReducedMotion() {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
@@ -48,6 +55,17 @@ function nestedScrollAbsorbs(target: EventTarget | null, deltaY: number) {
   return false
 }
 
+function storyAbsorbs(direction: 1 | -1) {
+  const list = sections()
+  const story = list[nearestIndex(list)]?.querySelector<HTMLElement>('[data-landing-story]')
+  if (!story) return false
+  const event = new CustomEvent<LandingStoryEventDetail>(LANDING_STORY_EVENT, {
+    detail: { direction },
+    cancelable: true,
+  })
+  return !story.dispatchEvent(event)
+}
+
 function go(direction: 1 | -1) {
   const list = sections()
   if (list.length === 0) return
@@ -77,7 +95,7 @@ export function useLandingSectionSnap(enabled: boolean) {
       if (locked || prefersReducedMotion()) return
       locked = true
       accumulated = 0
-      go(direction)
+      if (!storyAbsorbs(direction)) go(direction)
       window.clearTimeout(unlockTimer)
       unlockTimer = window.setTimeout(release, 680)
     }

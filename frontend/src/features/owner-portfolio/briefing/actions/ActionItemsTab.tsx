@@ -241,7 +241,7 @@ export function ActionItemsTab({
                     : `${bulkable.length} low-risk ready`}
                 </p>
                 <p className="mt-0.5 text-sn-sm text-[color:var(--t2)]">
-                  Safe to approve together — no high-impact DNA changes.
+                  Safe to approve together. No high impact DNA changes.
                 </p>
               </div>
             </div>

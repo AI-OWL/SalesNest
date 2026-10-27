@@ -39,6 +39,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { CallRecordingReplay } from '@/features/training/components/CallRecordingReplay';
+import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
 import { HatchLearnHistorySkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
 import { RepPageHeader } from '@/components/layout/RepPageHeader';
@@ -56,19 +57,9 @@ import {
 /** Subtle row / section rules — `--line` (5% white) reads grey, not bright. */
 const LINE = 'border-[color:var(--line)]';
 
-/** Same KPI shell as Performance Report / leaderboard. */
-const KPI_TILE = cn(
-  'isolate flex min-h-[152px] min-w-0 flex-col overflow-hidden',
-  'rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)]',
-  'shadow-[0_2px_12px_rgba(0,0,0,0.22)]',
-  'transition-[transform,border-color,box-shadow] duration-200',
-  'motion-safe:hover:-translate-y-px',
-  'hover:border-[color:rgba(255,255,255,0.12)] hover:shadow-[0_4px_18px_rgba(0,0,0,0.28)]',
-);
-
 /** Admin: Transcript + Coaching. Rep: Coaching only. */
-const HISTORY_GRID_COLS_ADMIN = '36px minmax(0,1fr) 100px 108px 84px minmax(340px,max-content)';
-const HISTORY_GRID_COLS_REP = '36px minmax(0,1fr) 100px 108px 84px minmax(212px,max-content)';
+const HISTORY_GRID_COLS_ADMIN = '36px minmax(0,1fr) 100px 148px 96px minmax(340px,max-content)';
+const HISTORY_GRID_COLS_REP = '36px minmax(0,1fr) 100px 148px 96px minmax(212px,max-content)';
 
 type SessionRecord = {
   id: string;
@@ -90,9 +81,9 @@ type SortDir = 'asc' | 'desc';
 
 function scoreBadgeClass(score: number | null) {
   if (score == null) return 'bg-[color:var(--s3)] text-[color:var(--t2)] border-[color:var(--line)]';
-  if (score >= 80) return 'bg-emerald-500/8 text-emerald-500 border-emerald-500/20';
-  if (score >= 60) return 'bg-[color:var(--blue)]/8 text-[color:var(--blue)] border-[color:var(--blue)]/20';
-  return 'bg-red-400/8 text-red-400 border-red-400/20';
+  if (score >= 80) return 'bg-emerald-500/8 text-emerald-600 border-emerald-500/25 dark:text-emerald-400';
+  if (score >= 60) return 'bg-[color:var(--blue)]/8 text-[color:var(--blue)] border-[color:var(--blue)]/25';
+  return 'bg-rose-500/8 text-rose-600 border-rose-500/25 dark:text-rose-400';
 }
 
 function scoreBadgeLabel(score: number | null, processing?: boolean) {
@@ -495,68 +486,21 @@ export function TrainingPracticeHistoryClient({
 
         {historyTab === 'practice' && sessions.length > 0 ? (
         <section aria-label="Summary metrics">
-          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
-            {historyKpi.map((item) => {
-              const Icon = item.Icon;
-              return (
-                <article
-                  key={item.name}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => setOpenKpi(item.name as PracticeHistoryKpiName)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setOpenKpi(item.name as PracticeHistoryKpiName);
-                    }
-                  }}
-                  className={cn(KPI_TILE, 'cursor-pointer text-left')}
-                >
-                  <div className="flex flex-1 flex-col justify-between gap-3 p-5">
-                    <div className="flex items-start justify-between gap-3">
-                      <dt className="min-w-0 flex-1 text-sn-sm font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">
-                        {item.name}
-                      </dt>
-                      <div
-                        className={cn(
-                          'flex size-9 shrink-0 items-center justify-center rounded-xl',
-                          item.iconShell,
-                        )}
-                        aria-hidden
-                      >
-                        <Icon className="size-[18px]" strokeWidth={2} />
-                      </div>
-                    </div>
-                    <div className="flex flex-wrap items-baseline gap-2.5">
-                      <dd className="text-[clamp(1.75rem,3.4vw,2.25rem)] font-semibold leading-[1.05] tracking-[-0.045em] text-[color:var(--t1)] [font-variant-numeric:tabular-nums]">
-                        {item.value}
-                      </dd>
-                      <span
-                        className={cn(
-                          'inline-flex shrink-0 items-center rounded-full bg-white/[0.06] px-2.5 py-1 text-sn-xs font-semibold tabular-nums ring-1 ring-inset ring-[color:var(--line2)]',
-                          item.deltaClass,
-                        )}
-                      >
-                        {item.change}
-                      </span>
-                    </div>
-                  </div>
-                  {'href' in item && item.href && 'cta' in item && item.cta ? (
-                    <div className="border-t border-[color:color-mix(in_oklab,white_10%,transparent)]">
-                      <Link
-                        href={item.href}
-                        onClick={(e) => e.stopPropagation()}
-                        onKeyDown={(e) => e.stopPropagation()}
-                        className="flex items-center justify-end px-5 py-3 text-sn-sm font-medium text-[color:var(--blue)] transition-colors duration-200 hover:bg-white/[0.04]"
-                      >
-                        {item.cta} →
-                      </Link>
-                    </div>
-                  ) : null}
-                </article>
-              );
-            })}
-          </dl>
+          <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-3 sm:gap-5">
+            {historyKpi.map((item, i) => (
+              <WorkspaceKpiStatisticCard
+                key={item.name}
+                title={item.name}
+                valueDisplay={String(item.value)}
+                priorDisplay={item.change}
+                headerIcon={item.Icon}
+                headerIconShellClassName={item.iconShell}
+                onClick={() => setOpenKpi(item.name as PracticeHistoryKpiName)}
+                selected={openKpi === item.name}
+                motionDelayMs={70 + i * 75}
+              />
+            ))}
+          </div>
           <AnalyticsNumberBreakdown
             open={openKpi != null}
             onClose={() => setOpenKpi(null)}
@@ -803,13 +747,14 @@ export function TrainingPracticeHistoryClient({
                           {/* Score badge */}
                           <div className="px-3">
                             <span className={cn(
-                              'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1',
+                              'inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-full border py-1 pl-2.5 pr-2.5',
                               scoreBadgeClass(session.score),
                             )}>
-                              <span className="text-sn-sm font-semibold tabular-nums leading-none">
+                              <span className="text-sn-sm font-bold tabular-nums leading-none">
                                 {session.score ?? '0'}
                               </span>
-                              <span className="text-sn-xs font-medium leading-none opacity-70 whitespace-nowrap">
+                              <span className="h-3 w-px bg-current opacity-25" aria-hidden />
+                              <span className="text-[11px] font-medium leading-none">
                                 {scoreBadgeLabel(session.score, session.processing)}
                               </span>
                             </span>
@@ -942,30 +887,53 @@ export function TrainingPracticeHistoryClient({
       </div>
 
       <Dialog open={replaySession != null} onOpenChange={(open) => !open && setReplaySession(null)}>
-        <DialogContent placement="right" className="sn-dashboard-readable">
+        <DialogContent placement="right" className="sn-dashboard-readable overflow-hidden">
           {replaySession ? (
             <>
-              <DialogHeader className="border-b border-[color:var(--line)] px-5 pb-4 pt-5 pr-12 text-left">
-                <DialogTitle className="truncate text-sn-md font-semibold text-[color:var(--t1)]">
+              <DialogHeader className="shrink-0 border-b border-[color:var(--line2)] bg-[color:var(--s1)] px-6 pb-5 pt-6 pr-14 text-left">
+                <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
+                  <Headphones className="h-3.5 w-3.5" aria-hidden />
+                  Call replay
+                </p>
+                <DialogTitle className="mt-1.5 truncate text-lg font-semibold tracking-[-0.01em] text-[color:var(--t1)]">
                   {replaySession.title}
                 </DialogTitle>
-                <DialogDescription className="text-sn-xs text-[color:var(--t2)]">
-                  {replaySession.dateLabel} · {replaySession.durationLabel}
-                  {replaySession.score != null ? ` · Score ${replaySession.score}` : ''}
+                <DialogDescription asChild>
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <span
+                      className={cn(
+                        'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1',
+                        scoreBadgeClass(replaySession.score),
+                      )}
+                    >
+                      <span className="text-sn-sm font-bold tabular-nums leading-none">{replaySession.score ?? '—'}</span>
+                      <span className="h-3 w-px bg-current opacity-25" aria-hidden />
+                      <span className="text-[11px] font-medium leading-none">
+                        {scoreBadgeLabel(replaySession.score, replaySession.processing)}
+                      </span>
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[color:var(--s3)] px-2.5 py-1 text-[11px] font-medium text-[color:var(--t2)]">
+                      {replaySession.dateLabel}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[color:var(--s3)] px-2.5 py-1 text-[11px] font-medium tabular-nums text-[color:var(--t2)]">
+                      <Clock className="h-3 w-3 opacity-60" aria-hidden />
+                      {replaySession.durationLabel}
+                    </span>
+                  </div>
                 </DialogDescription>
               </DialogHeader>
-              <div className="flex-1 space-y-4 p-4">
-                <CallRecordingReplay
-                  sessionId={replaySession.id}
-                  personaName={replaySession.title}
-                  compact
-                />
+
+              <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+                <CallRecordingReplay sessionId={replaySession.id} personaName={replaySession.title} compact />
+              </div>
+
+              <div className="shrink-0 border-t border-[color:var(--line2)] bg-[color:var(--s1)] px-6 py-4">
                 <Link
                   href={`${replaySession.feedbackHref}#recording`}
-                  className="flex items-center justify-center gap-1.5 rounded-lg border border-[color:var(--line2)] px-4 py-2.5 text-sn-sm font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]"
+                  className="flex h-10 items-center justify-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-4 text-sn-sm font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
                 >
                   Open full coaching
-                  <ChevronRight className="h-3.5 w-3.5" aria-hidden />
+                  <ChevronRight className="h-4 w-4" aria-hidden />
                 </Link>
               </div>
             </>

@@ -6,19 +6,17 @@ import { RecentNotificationsCard } from '@/components/notifications/RecentNotifi
 import { FlockOverviewPanel } from '@/components/workspace/ops/FlockOverviewPanel';
 import { useFlockOverviewData } from '@/components/workspace/ops/useFlockOverviewData';
 import { RepAnalyticsKpiStrip } from '@/features/analytics/rep/RepAnalyticsKpiStrip';
-import { RepAnalyticsChartBoard } from '@/features/analytics/rep/RepAnalyticsChartBoard';
+import { RepImprovementChart } from '@/features/home/RepImprovementChart';
 import { useRepPerformanceInputs } from '@/features/analytics/rep/useRepPerformanceInputs';
 import { RepContinueLearningCard } from '@/features/home/RepContinueLearningCard';
 import { RepCardLink } from '@/features/home/RepOverviewCardShell';
 import { RepRecentSessionsCard } from '@/features/home/RepPracticeInsightCards';
-import { RepLastCallCoachingCard, RepThisWeekCard } from '@/features/home/RepGrowthCards';
+import { RepLastCallCoachingCard, RepThisWeekCard, useRepHomeSessionsQuery } from '@/features/home/RepGrowthCards';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { RepLeaderboardPreviewCard } from '@/features/home/RepOverviewSnapshotCards';
-import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
+import { analyticsRangeMetricsCaption, type AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
-const SINGLE_CHART =
-  'min-w-0 [&>section]:h-full [&>section]:grid-cols-1 xl:[&>section]:grid-cols-1 [&>section>*]:h-full [&>section>*>section]:h-full';
-
 function Reveal({ children, delay, className, label }: { children: ReactNode; delay: number; className?: string; label?: string }) {
   return (
     <motion.section
@@ -47,10 +45,18 @@ function SectionHeading({ eyebrow, title, action }: { eyebrow: string; title: st
 
 /** Rep overview — same section order and rhythm as the admin workspace overview, scoped to the signed-in rep. */
 export function RepOverviewBody({ header, dateRange }: { header: ReactNode; dateRange: AnalyticsDateRange }) {
-  const { input, allTimeScores, chartSessions } = useRepPerformanceInputs(dateRange);
-  const paceFallback = input.scores.length < 2 && allTimeScores.length >= 2;
+  const { input, sessionsPending, sessionsFailed } = useRepPerformanceInputs(dateRange);
+  const homeSessions = useRepHomeSessionsQuery();
   const flock = useFlockOverviewData();
-  const chartProps = { volume: input.volume, scores: input.scores, skills: input.skills, sessions: chartSessions };
+
+  const firstLoad = (sessionsPending && !sessionsFailed) || (homeSessions.isPending && !homeSessions.isError);
+  if (firstLoad) {
+    return (
+      <div aria-busy aria-label="Loading your workspace">
+        <RouteMorphLoading label="Loading your workspace" variant="embedded" />
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-w-0 flex-col gap-8 pb-6">
@@ -63,25 +69,16 @@ export function RepOverviewBody({ header, dateRange }: { header: ReactNode; date
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35, ease: EASE, delay: 0.04 }}
         >
-          <RepAnalyticsKpiStrip {...input} />
+          <RepAnalyticsKpiStrip {...input} caption={`Key metrics · ${analyticsRangeMetricsCaption(dateRange)}`} />
         </motion.div>
 
         <motion.div
-          className={`w-full shrink-0 ${SINGLE_CHART}`}
+          className="w-full min-w-0 shrink-0"
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3, ease: EASE, delay: 0.08 }}
         >
-          <RepAnalyticsChartBoard
-            charts={['pace']}
-            {...chartProps}
-            scores={paceFallback ? allTimeScores : input.scores}
-            paceSubtitle={
-              paceFallback
-                ? 'No scored sessions in this range, so this uses your all time scores. Dashed line continues that pace.'
-                : undefined
-            }
-          />
+          <RepImprovementChart />
         </motion.div>
       </div>
 

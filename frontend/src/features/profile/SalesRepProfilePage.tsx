@@ -37,18 +37,10 @@ import { displayNameFromAuth } from '@/lib/utils/display';
 import { cn } from '@/lib/utils';
 import { SALES_REP_CONNECTED_APPS_PATH } from '@/components/settings/settings-menu-config';
 import { AnalyticsNumberBreakdown } from '@/components/analytics/AnalyticsNumberBreakdown';
+import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
 import { buildRepProfileKpiPanels, type RepProfileKpiName } from '@/features/profile/repProfileKpiPanels';
 
 const SURFACE = ENTERPRISE_SURFACE_PANEL;
-
-const KPI_TILE = cn(
-  'isolate flex min-h-[152px] min-w-0 flex-col overflow-hidden',
-  'rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)]',
-  'shadow-[0_2px_12px_rgba(0,0,0,0.22)]',
-  'transition-[transform,border-color,box-shadow] duration-200',
-  'motion-safe:hover:-translate-y-px',
-  'hover:border-[color:rgba(255,255,255,0.12)] hover:shadow-[0_4px_18px_rgba(0,0,0,0.28)]',
-);
 
 const NAV_LINK = cn(
   'inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3',
@@ -271,7 +263,7 @@ export function SalesRepProfilePage() {
 
             {/* ── KPI tiles (analytics grid) ───────────────────────────── */}
             <section aria-label="Summary metrics">
-              <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+              <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-4">
                 {[
                   {
                     name: 'Total XP',
@@ -316,65 +308,20 @@ export function SalesRepProfilePage() {
                     href: '#achievements',
                     cta: 'View badges',
                   },
-                ].map((item) => {
-                  const Icon = item.Icon;
-                  return (
-                    <article
-                      key={item.name}
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => setOpenKpi(item.name as RepProfileKpiName)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          setOpenKpi(item.name as RepProfileKpiName);
-                        }
-                      }}
-                      className={cn(KPI_TILE, 'cursor-pointer text-left')}
-                    >
-                      <div className="flex flex-1 flex-col justify-between gap-3 p-5">
-                        <div className="flex items-start justify-between gap-3">
-                          <dt className="min-w-0 flex-1 text-sn-sm font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">
-                            {item.name}
-                          </dt>
-                          <div
-                            className={cn(
-                              'flex size-9 shrink-0 items-center justify-center rounded-xl',
-                              item.iconShell,
-                            )}
-                            aria-hidden
-                          >
-                            <Icon className="size-[18px]" strokeWidth={2} />
-                          </div>
-                        </div>
-                        <div className="flex flex-wrap items-baseline gap-2.5">
-                          <dd className="text-[clamp(1.75rem,3.4vw,2.25rem)] font-semibold leading-[1.05] tracking-[-0.045em] text-[color:var(--t1)] [font-variant-numeric:tabular-nums]">
-                            {item.value}
-                          </dd>
-                          <span
-                            className={cn(
-                              'inline-flex shrink-0 items-center rounded-full bg-white/[0.06] px-2.5 py-1 text-sn-xs font-semibold tabular-nums ring-1 ring-inset ring-[color:var(--line2)]',
-                              item.deltaClass,
-                            )}
-                          >
-                            {item.change}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="border-t border-[color:color-mix(in_oklab,white_10%,transparent)]">
-                        <Link
-                          href={item.href}
-                          onClick={(e) => e.stopPropagation()}
-                          onKeyDown={(e) => e.stopPropagation()}
-                          className="flex items-center justify-end px-5 py-3 text-sn-sm font-medium text-[color:var(--blue)] transition-colors duration-200 hover:bg-white/[0.04]"
-                        >
-                          {item.cta} →
-                        </Link>
-                      </div>
-                    </article>
-                  );
-                })}
-              </dl>
+                ].map((item, i) => (
+                  <WorkspaceKpiStatisticCard
+                    key={item.name}
+                    title={item.name}
+                    valueDisplay={String(item.value)}
+                    priorDisplay={item.change}
+                    headerIcon={item.Icon}
+                    headerIconShellClassName={item.iconShell}
+                    onClick={() => setOpenKpi(item.name as RepProfileKpiName)}
+                    selected={openKpi === item.name}
+                    motionDelayMs={70 + i * 75}
+                  />
+                ))}
+              </div>
               <AnalyticsNumberBreakdown
                 open={openKpi != null}
                 onClose={() => setOpenKpi(null)}

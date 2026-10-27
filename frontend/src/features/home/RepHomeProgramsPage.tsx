@@ -44,6 +44,7 @@ import { REP_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
 import { REP_HOME_PRIMARY_BTN } from '@/features/home/repHomePageChrome';
 import { AnalyticsNumberBreakdown } from '@/components/analytics/AnalyticsNumberBreakdown';
+import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
 import {
   buildRepProgramsKpiPanels,
   type RepProgramsKpiId,
@@ -52,16 +53,6 @@ import {
 const NAV_LINK_GHOST = cn(
   'inline-flex h-8 items-center rounded-lg px-3 text-sn-xs font-semibold text-[color:var(--t2)]',
   'transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--blue)]',
-);
-
-/** Matches `/hatch/learn/analytics` KPI tiles. */
-const KPI_TILE = cn(
-  'isolate flex min-h-[132px] min-w-0 flex-col overflow-hidden',
-  'rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)]',
-  'shadow-[0_2px_12px_rgba(0,0,0,0.22)]',
-  'transition-[transform,border-color,box-shadow] duration-200',
-  'motion-safe:hover:-translate-y-px',
-  'hover:border-[color:rgba(255,255,255,0.12)] hover:shadow-[0_4px_18px_rgba(0,0,0,0.28)]',
 );
 
 type ProgramFilter = 'all' | 'new' | 'completed' | 'left';
@@ -274,44 +265,21 @@ export function RepHomeProgramsPage() {
           <>
             {/* ── Summary KPIs (analytics shell) ───────────────────────── */}
             <section aria-label="Course summary">
-              <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
-                {courseKpis.map((item) => {
-                  const Icon = item.Icon;
-                  return (
-                    <button
-                      key={item.name}
-                      type="button"
-                      onClick={() => setOpenKpi(item.id)}
-                      className={cn(KPI_TILE, 'text-left')}
-                    >
-                      <div className="flex flex-1 flex-col justify-between gap-3 p-5">
-                        <div className="flex items-start justify-between gap-3">
-                          <dt className="min-w-0 flex-1 text-sn-sm font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">
-                            {item.name}
-                          </dt>
-                          <div
-                            className={cn(
-                              'flex size-9 shrink-0 items-center justify-center rounded-xl',
-                              item.iconShell,
-                            )}
-                            aria-hidden
-                          >
-                            <Icon className="size-[18px]" strokeWidth={2} />
-                          </div>
-                        </div>
-                        <div className="flex flex-wrap items-baseline gap-2.5">
-                          <dd className="text-[clamp(1.75rem,3.4vw,2.25rem)] font-semibold leading-[1.05] tracking-[-0.045em] text-[color:var(--t1)] [font-variant-numeric:tabular-nums]">
-                            {item.value}
-                          </dd>
-                          <span className="inline-flex shrink-0 items-center rounded-full bg-white/[0.06] px-2.5 py-1 text-sn-xs font-semibold text-[color:var(--t2)] ring-1 ring-inset ring-[color:var(--line2)]">
-                            {item.change}
-                          </span>
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </dl>
+              <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-4">
+                {courseKpis.map((item, i) => (
+                  <WorkspaceKpiStatisticCard
+                    key={item.name}
+                    title={item.name}
+                    valueDisplay={String(item.value)}
+                    priorDisplay={item.change}
+                    headerIcon={item.Icon}
+                    headerIconShellClassName={item.iconShell}
+                    onClick={() => setOpenKpi(item.id)}
+                    selected={openKpi === item.id}
+                    motionDelayMs={70 + i * 75}
+                  />
+                ))}
+              </div>
               <AnalyticsNumberBreakdown
                 open={openKpi != null}
                 onClose={() => setOpenKpi(null)}

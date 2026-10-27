@@ -3,21 +3,7 @@
 import Link from 'next/link';
 import { useMemo, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import {
-  ArrowDownRight,
-  ArrowUpRight,
-  CalendarRange,
-  Check,
-  CheckCircle2,
-  ChevronRight,
-  Clock,
-  Flame,
-  Gauge,
-  MessageSquareQuote,
-  Mic,
-  Star,
-  Target,
-} from 'lucide-react';
+import { CalendarRange, Check, CheckCircle2, Flame, MessageSquareQuote, Mic, Target } from 'lucide-react';
 import { fetchTrainingSessionsList } from '@/features/training/fetchTrainingSessionsList';
 import { REP_HOME_SESSIONS_QUERY_KEY, sessionDateMs, sessionScore } from '@/features/home/RepHomePracticeScoreCard';
 import { REP_CARD_SURFACE, RepCardFooter, RepCardHeader, RepCardLink } from '@/features/home/RepOverviewCardShell';
@@ -28,7 +14,7 @@ const WEEK_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 type Row = Record<string, unknown>;
 
-function useSessions() {
+export function useRepHomeSessionsQuery() {
   return useQuery({
     queryKey: REP_HOME_SESSIONS_QUERY_KEY,
     queryFn: ({ signal }) => fetchTrainingSessionsList(signal),
@@ -61,7 +47,7 @@ function feedbackHref(row: Row): string {
 
 /** Strengths and fixes from the most recent scored roleplay. */
 export function RepLastCallCoachingCard() {
-  const { data: sessions = [], isLoading } = useSessions();
+  const { data: sessions = [], isLoading } = useRepHomeSessionsQuery();
 
   const last = useMemo(
     () =>
@@ -182,53 +168,30 @@ function startOfWeekMs(now: Date): number {
   return d.getTime();
 }
 
-function DeltaPill({ value, unit = '' }: { value: number | null; unit?: string }) {
-  if (value == null) return null;
-  if (value === 0) {
-    return (
-      <span className="inline-flex items-center rounded-full bg-[color:color-mix(in_oklab,var(--t3)_12%,transparent)] px-2 py-0.5 text-[11px] font-semibold text-[color:var(--t2)]">
-        Same
-      </span>
-    );
-  }
+function DeltaText({ value, unit = '' }: { value: number | null; unit?: string }) {
+  if (value == null || value === 0) return <span className="text-[color:var(--t3)]">—</span>;
   const up = value > 0;
-  const Icon = up ? ArrowUpRight : ArrowDownRight;
   return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums',
-        up ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/12 text-rose-700 dark:text-rose-300',
-      )}
-    >
-      <Icon className="size-3" aria-hidden />
-      {up ? '+' : ''}
-      {value}
+    <span className={cn('font-medium tabular-nums', up ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400')}>
+      {up ? '↑' : '↓'} {Math.abs(value)}
       {unit}
     </span>
   );
 }
 
-function StatTile({ icon: Icon, label, value, suffix, delta }: { icon: typeof Clock; label: string; value: string; suffix?: string; delta: ReactNode }) {
+function Stat({ label, value, delta }: { label: string; value: string; delta: ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1.5 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-3">
-      <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-sn-xs font-medium text-[color:var(--t2)]">
-          <Icon className="size-3.5 text-[color:var(--blue)]" aria-hidden />
-          {label}
-        </span>
-        {delta}
-      </div>
-      <p className="text-2xl font-bold leading-none tracking-tight tabular-nums text-[color:var(--t1)]">
-        {value}
-        {suffix ? <span className="ml-0.5 text-sn-sm font-semibold text-[color:var(--t3)]">{suffix}</span> : null}
-      </p>
+    <div className="flex min-w-0 flex-col items-center px-2 text-center">
+      <p className="text-lg font-semibold leading-none tracking-tight tabular-nums text-[color:var(--t1)]">{value}</p>
+      <p className="mt-1.5 text-[11px] text-[color:var(--t2)]">{label}</p>
+      <p className="mt-0.5 text-[11px]">{delta}</p>
     </div>
   );
 }
 
-/** This week against last week: volume per day, minutes, score, and the best call. */
+/** This week against last week: streak, days practiced, volume, and score. */
 export function RepThisWeekCard() {
-  const { data: sessions = [], isLoading } = useSessions();
+  const { data: sessions = [], isLoading } = useRepHomeSessionsQuery();
 
   const stats = useMemo(() => {
     const thisStart = startOfWeekMs(new Date());
@@ -253,10 +216,6 @@ export function RepThisWeekCard() {
       const xs = rows.map(sessionScore).filter((n): n is number => n != null);
       return xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null;
     };
-    const best =
-      thisWeek
-        .filter((r) => sessionScore(r) != null)
-        .sort((a, b) => (sessionScore(b) ?? 0) - (sessionScore(a) ?? 0))[0] ?? null;
     const thisAvg = avg(thisWeek);
     const lastAvg = avg(lastWeek);
 
@@ -287,124 +246,83 @@ export function RepThisWeekCard() {
       avg: thisAvg,
       avgDelta: thisAvg != null && lastAvg != null ? thisAvg - lastAvg : null,
       perDay,
-      best,
       todayIdx: (new Date().getDay() + 6) % 7,
     };
   }, [sessions]);
 
-  const bestScore = stats.best ? sessionScore(stats.best) : null;
+  const practicedToday = stats.perDay[stats.todayIdx] > 0;
+  const streakHint =
+    stats.streak === 0
+      ? 'Do a roleplay today to start a streak'
+      : practicedToday
+        ? 'You practiced today. Nice work'
+        : 'Practice today to keep it going';
 
   return (
     <section className={REP_CARD_SURFACE} aria-label="This week">
       <RepCardHeader title="This week" description="Your practice compared with last week" icon={CalendarRange} tone="blue" />
 
       {isLoading ? (
-        <div className="space-y-3 px-5 pb-5 sm:px-6" aria-busy="true">
-          <div className="h-32 sn-sk rounded-xl" />
-          <div className="grid grid-cols-2 gap-3">
-            <div className="h-16 sn-sk rounded-xl" />
-            <div className="h-16 sn-sk rounded-xl" />
-          </div>
+        <div className="flex flex-col items-center gap-4 px-5 pb-5 sm:px-6" aria-busy="true">
+          <div className="size-16 sn-sk rounded-full" />
+          <div className="h-8 w-full sn-sk rounded-xl" />
+          <div className="h-14 w-full sn-sk rounded-xl" />
         </div>
       ) : (
-        <div className="flex flex-1 flex-col gap-3 px-5 pb-5 sm:px-6">
-          <div className="rounded-xl border border-[color:var(--line2)] p-4">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <span className="flex size-11 items-center justify-center rounded-full bg-orange-500/12 text-orange-500">
-                  <Flame className="size-5" aria-hidden />
-                </span>
-                <div>
-                  <p className="text-xl font-bold leading-none tabular-nums text-[color:var(--t1)]">
-                    {stats.streak} <span className="text-sn-sm font-medium text-[color:var(--t2)]">day streak</span>
-                  </p>
-                  <p className="mt-1 text-sn-xs text-[color:var(--t2)]">
-                    {stats.count} {stats.count === 1 ? 'session' : 'sessions'} this week
-                  </p>
-                </div>
-              </div>
-              <DeltaPill value={stats.countDelta} />
-            </div>
-
-            <ol className="mt-4 grid grid-cols-7 gap-1" aria-label="Days practiced this week">
-              {stats.perDay.map((n, i) => {
-                const done = n > 0;
-                const isToday = i === stats.todayIdx;
-                const future = i > stats.todayIdx;
-                return (
-                  <li key={i} className="flex flex-col items-center gap-1.5" title={`${n} ${n === 1 ? 'session' : 'sessions'}`}>
-                    <span
-                      className={cn(
-                        'flex size-8 items-center justify-center rounded-full transition-colors',
-                        done && 'bg-orange-500 text-white shadow-sm',
-                        !done && isToday && 'border-2 border-dashed border-orange-500',
-                        !done && !isToday && !future && 'bg-[color:color-mix(in_oklab,var(--t3)_14%,transparent)]',
-                        !done && future && 'border border-[color:var(--line2)]',
-                      )}
-                    >
-                      {done ? <Check className="size-4" strokeWidth={3} aria-hidden /> : null}
-                    </span>
-                    <span
-                      className={cn(
-                        'text-[10px] font-semibold',
-                        isToday ? 'text-orange-600 dark:text-orange-400' : 'text-[color:var(--t3)]',
-                      )}
-                    >
-                      {WEEK_LABELS[i]}
-                    </span>
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <StatTile icon={Clock} label="Minutes" value={String(stats.mins)} suffix="m" delta={<DeltaPill value={stats.minsDelta} />} />
-            <StatTile
-              icon={Gauge}
-              label="Avg score"
-              value={stats.avg != null ? String(stats.avg) : '—'}
-              delta={<DeltaPill value={stats.avgDelta} />}
+        <div className="flex flex-1 flex-col items-center px-5 pb-5 sm:px-6">
+          <div className="relative mt-1 flex size-16 items-center justify-center rounded-full bg-orange-500/10">
+            <Flame
+              className={cn('size-8', stats.streak > 0 ? 'fill-orange-500/25 text-orange-500' : 'text-[color:var(--t3)]')}
+              strokeWidth={1.75}
+              aria-hidden
             />
           </div>
+          <p className="mt-3 flex items-baseline gap-1.5">
+            <span className="text-4xl font-bold leading-none tracking-tight tabular-nums text-[color:var(--t1)]">{stats.streak}</span>
+            <span className="text-sn-sm font-medium text-[color:var(--t2)]">day streak</span>
+          </p>
+          <p className="mt-1.5 text-sn-xs text-[color:var(--t2)]">{streakHint}</p>
 
-          {stats.best && bestScore != null ? (
-            <Link
-              href={feedbackHref(stats.best)}
-              className="group mt-auto flex items-center gap-3 rounded-xl border border-[color:var(--line2)] px-3 py-2.5 transition-colors hover:border-[color:color-mix(in_oklab,var(--blue)_35%,transparent)] hover:bg-[color:color-mix(in_oklab,var(--blue)_5%,transparent)]"
-            >
-              <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-lg text-sn-sm font-bold tabular-nums ring-1 ring-inset', scoreTone(bestScore))}>
-                {bestScore}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
-                  <Star className="size-3 text-[color:var(--blue)]" aria-hidden />
-                  Best call this week
-                </span>
-                <span className="block truncate text-sn-sm font-medium text-[color:var(--t1)]">{sessionTitle(stats.best)}</span>
-              </span>
-              <ChevronRight className="size-4 shrink-0 text-[color:var(--t3)] transition-transform group-hover:translate-x-0.5" aria-hidden />
-            </Link>
-          ) : (
-            <Link
-              href="/training"
-              className="mt-auto flex items-center gap-3 rounded-xl border border-dashed border-[color:var(--line2)] px-3 py-2.5 transition-colors hover:border-[color:color-mix(in_oklab,var(--blue)_35%,transparent)]"
-            >
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[color:color-mix(in_oklab,var(--blue)_10%,transparent)] text-[color:var(--blue)]">
-                <Mic className="size-4" aria-hidden />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sn-sm font-medium text-[color:var(--t1)]">No scored calls yet this week</span>
-                <span className="block text-sn-xs text-[color:var(--t2)]">One roleplay gets you on the board</span>
-              </span>
-              <ChevronRight className="size-4 shrink-0 text-[color:var(--t3)]" aria-hidden />
-            </Link>
-          )}
+          <ol className="mb-5 mt-5 flex w-full max-w-xs items-center justify-between" aria-label="Days practiced this week">
+            {stats.perDay.map((n, i) => {
+              const done = n > 0;
+              const isToday = i === stats.todayIdx;
+              const future = i > stats.todayIdx;
+              return (
+                <li key={i} className="flex flex-col items-center gap-1" title={`${n} ${n === 1 ? 'session' : 'sessions'}`}>
+                  <span
+                    className={cn(
+                      'flex size-7 items-center justify-center rounded-full',
+                      done && 'bg-[color:var(--blue)] text-white',
+                      !done && isToday && 'ring-[1.5px] ring-inset ring-[color:var(--blue)]',
+                      !done && !isToday && !future && 'bg-[color:color-mix(in_oklab,var(--t3)_12%,transparent)]',
+                      !done && future && 'ring-1 ring-inset ring-[color:var(--line2)]',
+                    )}
+                  >
+                    {done ? <Check className="size-3.5" strokeWidth={3} aria-hidden /> : null}
+                  </span>
+                  <span className={cn('text-[10px] font-medium', isToday ? 'text-[color:var(--blue)]' : 'text-[color:var(--t3)]')}>
+                    {WEEK_LABELS[i]}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+
+          <div className="mt-auto grid w-full grid-cols-3 divide-x divide-[color:var(--line2)] rounded-xl bg-[color:color-mix(in_oklab,var(--t3)_6%,transparent)] py-3.5">
+            <Stat label="Sessions" value={String(stats.count)} delta={<DeltaText value={stats.countDelta} />} />
+            <Stat label="Minutes" value={`${stats.mins}m`} delta={<DeltaText value={stats.minsDelta} unit="m" />} />
+            <Stat
+              label="Avg score"
+              value={stats.avg != null ? String(stats.avg) : '—'}
+              delta={<DeltaText value={stats.avgDelta} />}
+            />
+          </div>
         </div>
       )}
 
       <RepCardFooter>
-        <span className="text-sn-xs text-[color:var(--t2)]">Compared with last week</span>
+        <span className="text-sn-xs text-[color:var(--t2)]">Arrows compare with last week</span>
         <RepCardLink href="/hatch/learn/analytics">Analytics</RepCardLink>
       </RepCardFooter>
     </section>

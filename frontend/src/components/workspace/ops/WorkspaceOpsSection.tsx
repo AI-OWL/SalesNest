@@ -6,11 +6,18 @@ import {
   ArrowRight,
   ChevronLeft,
   ChevronRight,
+  Info,
   MessageSquareWarning,
   Target,
   Users,
   Zap,
 } from 'lucide-react';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import type { EnhancedDashboardData, HatchRepProgressRow } from '@/features/hatch-admin/api';
 import type { CommandCenterResponse, TeamAnalyticsLite } from '@/features/hatch-admin/types/commandCenterTypes';
 import {
@@ -32,6 +39,9 @@ import {
 } from '@/components/ui/select';
 import { DataTablePagination } from '@/components/ui/data-table-pagination';
 import {
+  APP_FILTER_SELECT_CONTENT,
+  APP_FILTER_SELECT_ITEM,
+  APP_FILTER_SELECT_TRIGGER,
   HATCH_LEARN_TABLE_CELL_PAD_CLASS,
   HATCH_LEARN_TABLE_HEAD_TEXT_CLASS,
   HATCH_LEARN_TABLE_THEAD_STICKY_CLASS,
@@ -72,15 +82,38 @@ const READINESS_OPS_CARD = cn(
   'dark:border-[color:rgba(255,255,255,0.12)] dark:bg-[color:var(--s3)] dark:shadow-[0_2px_12px_rgba(0,0,0,0.28)]',
 );
 
+/** Short hover/focus tip — keep copy plain and under ~12 words. */
+function CardInfoTip({ label, tip }: { label: string; tip: string }) {
+  return (
+    <TooltipProvider delayDuration={150}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35"
+            aria-label={label}
+          >
+            <Info className="size-3.5" strokeWidth={2} aria-hidden />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="top" className="max-w-[220px] px-2.5 py-1.5">
+          <p className="text-xs leading-snug text-popover-foreground">{tip}</p>
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
+
 function OpsCard({
   title,
-  subtitle,
+  info,
   action,
   children,
   className,
 }: {
   title: string;
-  subtitle?: string;
+  /** Plain one-liner for the info tip. Prefer this over a subtitle. */
+  info?: string;
   action?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
@@ -88,11 +121,9 @@ function OpsCard({
   return (
     <section className={cn('flex min-h-0 flex-col p-6', READINESS_OPS_CARD, className)}>
       <div className="mb-5 flex items-start justify-between gap-3">
-        <div className="min-w-0">
+        <div className="flex min-w-0 items-center gap-1">
           <h3 className="text-base font-semibold tracking-tight text-[color:var(--t1)]">{title}</h3>
-          {subtitle ? (
-            <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
-          ) : null}
+          {info ? <CardInfoTip label={`About ${title}`} tip={info} /> : null}
         </div>
         {action}
       </div>
@@ -236,27 +267,39 @@ function ActiveRepsCard({ data }: { data: WorkspaceOpsData }) {
   const metrics = [
     {
       label: 'Total reps',
+      tip: 'Everyone on your roster.',
       value: data.totalReps,
       valueClass: 'text-[color:var(--t1)]',
-      chip: 'bg-slate-500/15 text-slate-600 dark:text-slate-300',
+      chip: 'bg-slate-500/15 text-slate-700 dark:text-slate-300',
+      accent: 'border-l-slate-400',
+      tile: 'bg-slate-50 dark:bg-slate-500/10',
     },
     {
       label: 'Practiced',
+      tip: 'Reps with at least one practice this period.',
       value: practiced,
       valueClass: 'text-sky-700 dark:text-sky-300',
-      chip: 'bg-sky-500/15 text-sky-700 dark:text-sky-300',
+      chip: 'bg-sky-500/15 text-sky-800 dark:text-sky-300',
+      accent: 'border-l-sky-500',
+      tile: 'bg-sky-50 dark:bg-sky-500/10',
     },
     {
       label: 'Idle',
+      tip: 'Reps with no practice this period.',
       value: idle,
       valueClass: 'text-orange-700 dark:text-orange-300',
-      chip: 'bg-orange-500/15 text-orange-700 dark:text-orange-300',
+      chip: 'bg-orange-500/15 text-orange-800 dark:text-orange-300',
+      accent: 'border-l-orange-500',
+      tile: 'bg-orange-50 dark:bg-orange-500/10',
     },
     {
       label: 'Active rate',
+      tip: 'Share of the roster that practiced.',
       value: `${activePct}%`,
       valueClass: 'text-emerald-700 dark:text-emerald-300',
-      chip: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
+      chip: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300',
+      accent: 'border-l-emerald-500',
+      tile: 'bg-emerald-50 dark:bg-emerald-500/10',
     },
   ] as const;
 
@@ -271,9 +314,15 @@ function ActiveRepsCard({ data }: { data: WorkspaceOpsData }) {
             <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
               Key metrics
             </p>
-            <h3 className="text-base font-semibold tracking-tight text-[color:var(--t1)]">
-              Active reps
-            </h3>
+            <div className="flex items-center gap-1">
+              <h3 className="text-base font-semibold tracking-tight text-[color:var(--t1)]">
+                Active reps
+              </h3>
+              <CardInfoTip
+                label="About Active reps"
+                tip="Who practiced in this date range."
+              />
+            </div>
           </div>
         </div>
         <div
@@ -309,16 +358,23 @@ function ActiveRepsCard({ data }: { data: WorkspaceOpsData }) {
           {metrics.map((m) => (
             <div
               key={m.label}
-              className="rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)]/70 px-3.5 py-3.5 transition-colors hover:bg-[color:var(--s2)] dark:bg-[color:var(--s2)]/40"
+              className={cn(
+                'rounded-xl border border-[color:var(--line2)] border-l-[3px] px-3.5 py-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)]',
+                m.accent,
+                m.tile,
+              )}
             >
-              <span
-                className={cn(
-                  'inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.04em]',
-                  m.chip,
-                )}
-              >
-                {m.label}
-              </span>
+              <div className="flex items-center justify-between gap-1">
+                <span
+                  className={cn(
+                    'inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.04em]',
+                    m.chip,
+                  )}
+                >
+                  {m.label}
+                </span>
+                <CardInfoTip label={`About ${m.label}`} tip={m.tip} />
+              </div>
               <p
                 className={cn(
                   'mt-2.5 text-[1.75rem] font-semibold leading-none tabular-nums tracking-tight',
@@ -430,31 +486,39 @@ function AvgPracticeScoreCard({
       </p>
     );
 
+  const bandLegend = [
+    { key: 'Needs coaching', color: 'bg-rose-500' },
+    { key: 'Solid', color: 'bg-amber-500' },
+    { key: 'Strong', color: 'bg-emerald-500' },
+  ] as const;
+
   return (
     <CategoryBarChart
       className={cn('min-h-[280px] shadow-none ring-0', READINESS_OPS_CARD)}
       title="Average practice score"
-      titleTooltip="Average scored practice performance for the selected person and date range. The bar shows how sessions break down across Strong, Solid, and Needs coaching."
+      titleTooltip="Mean score on graded practice calls. Bar = Strong / Solid / Needs coaching mix."
       value={score != null && Number.isFinite(score) ? Math.round(score) : 'None'}
       valueMeta={deltaNode}
       rangeStartLabel={periodLabel}
       rangeEndLabel={selected ? selected.name : 'Whole team'}
       segments={segments}
-      emptyMessage="No scored practice in this range yet. Assign a scenario and have reps run a call."
+      emptyMessage="No scored practice in this range yet."
       headerAction={
         data.peopleOptions.length > 0 ? (
           <Select value={personId} onValueChange={setPersonId}>
             <SelectTrigger
-              size="sm"
-              className="h-8 w-[140px] gap-1.5 rounded-full border-[color:var(--line2)] bg-[color:var(--s2)] px-3 md:w-[160px]"
+              className={cn(APP_FILTER_SELECT_TRIGGER, 'w-[140px] md:w-[160px]')}
+              aria-label="Score scope"
             >
               <SelectValue placeholder="Scope" />
             </SelectTrigger>
-            <SelectContent className="rounded-2xl">
+            <SelectContent className={APP_FILTER_SELECT_CONTENT}>
               <SelectGroup>
-                <SelectItem value="team">Whole team</SelectItem>
+                <SelectItem value="team" className={APP_FILTER_SELECT_ITEM}>
+                  Whole team
+                </SelectItem>
                 {data.peopleOptions.map((p) => (
-                  <SelectItem key={p.id} value={p.id}>
+                  <SelectItem key={p.id} value={p.id} className={APP_FILTER_SELECT_ITEM}>
                     {p.name}
                   </SelectItem>
                 ))}
@@ -464,10 +528,19 @@ function AvgPracticeScoreCard({
         ) : null
       }
       footer={
-        <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-          <p className="min-w-0 flex-1 text-[color:var(--t3)]">
-            Session mix by score band. Coach where Needs coaching and Solid share is highest.
-          </p>
+        <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          {segments.length > 0 ? (
+            <ul className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+              {bandLegend.map((b) => (
+                <li key={b.key} className="inline-flex items-center gap-1.5 text-[11px] text-[color:var(--t2)]">
+                  <span className={cn('size-2 shrink-0 rounded-full', b.color)} aria-hidden />
+                  {b.key}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <span />
+          )}
           <Link
             href={
               selected
@@ -492,7 +565,10 @@ function PlanUsageCard({ data }: { data: WorkspaceOpsData }) {
     <div className={cn('p-5', READINESS_OPS_CARD)}>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">Plan</p>
+          <div className="flex items-center gap-1">
+            <p className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">Plan</p>
+            <CardInfoTip label="About Plan" tip="Seats and minutes used on your current plan." />
+          </div>
           <p className="mt-2 text-sn-lg font-semibold tracking-tight text-[color:var(--t1)]">{p.label}</p>
         </div>
         <span className="flex size-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
@@ -561,7 +637,13 @@ function TeamPulseCard({ data }: { data: WorkspaceOpsData }) {
   if (data.totalReps <= 0) {
     return (
       <section className={cn('flex min-h-[320px] flex-col p-6', READINESS_OPS_CARD)}>
-        <h3 className="text-lg font-semibold tracking-tight text-[color:var(--t1)]">Team pulse</h3>
+        <div className="flex items-center gap-1">
+          <h3 className="text-lg font-semibold tracking-tight text-[color:var(--t1)]">Team pulse</h3>
+          <CardInfoTip
+            label="About Team pulse"
+            tip="Recent practice and where each rep sits in training."
+          />
+        </div>
         <EmptyLine>Invite reps to see stage progress and practice activity here.</EmptyLine>
         <Link
           href="/team?tab=team"
@@ -577,11 +659,12 @@ function TeamPulseCard({ data }: { data: WorkspaceOpsData }) {
   return (
     <section className={cn('flex min-h-[380px] w-full flex-col overflow-hidden', READINESS_OPS_CARD)}>
       <div className="flex flex-col gap-4 border-b border-[color:var(--line2)] px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-        <div>
+        <div className="flex min-w-0 items-center gap-1">
           <h3 className="text-lg font-semibold tracking-tight text-[color:var(--t1)]">Team pulse</h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Who practiced recently and where they sit in training.
-          </p>
+          <CardInfoTip
+            label="About Team pulse"
+            tip="Recent practice and where each rep sits in training."
+          />
         </div>
         <div className="flex items-center gap-4">
           <Link href="/team?tab=team" className="text-sn-sm font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]">
@@ -795,13 +878,14 @@ function SkillGapsCard({
   return (
     <section className={cn('flex h-full min-h-[320px] flex-col p-6', READINESS_OPS_CARD)}>
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0">
+        <div className="flex min-w-0 items-center gap-1">
           <h3 className="text-lg font-semibold tracking-tight text-[color:var(--t1)]">
             Skill gaps and objections
           </h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Coachable themes from practice and CRM. Tap one to assign a refresher.
-          </p>
+          <CardInfoTip
+            label="About Skill gaps and objections"
+            tip="Weak spots from practice and CRM. Tap one to assign training."
+          />
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <Select
@@ -811,14 +895,16 @@ function SkillGapsCard({
               setPage(1);
             }}
           >
-            <SelectTrigger className="h-9 w-[11rem]" aria-label="Filter by rep">
+            <SelectTrigger className={cn(APP_FILTER_SELECT_TRIGGER, 'w-[11rem]')} aria-label="Filter by rep">
               <SelectValue placeholder="All reps" />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className={APP_FILTER_SELECT_CONTENT}>
               <SelectGroup>
-                <SelectItem value="all">All reps</SelectItem>
+                <SelectItem value="all" className={APP_FILTER_SELECT_ITEM}>
+                  All reps
+                </SelectItem>
                 {repOptions.map((r) => (
-                  <SelectItem key={r.id} value={r.id}>
+                  <SelectItem key={r.id} value={r.id} className={APP_FILTER_SELECT_ITEM}>
                     {r.name}
                   </SelectItem>
                 ))}
@@ -927,7 +1013,7 @@ function CallCaptureCard({ data }: { data: WorkspaceOpsData }) {
     return (
       <OpsCard
         title="Call capture"
-        subtitle="Connect a source to review live calls and coaching sessions."
+        info="Link a call source to review live calls here."
         className="min-h-[320px]"
       >
         <Link
@@ -944,7 +1030,7 @@ function CallCaptureCard({ data }: { data: WorkspaceOpsData }) {
   return (
     <OpsCard
       title="Call capture"
-      subtitle="Pick a rep to focus reviews, then open a session to coach."
+      info="Recent live calls ready for review and coaching."
       className="min-h-[320px]"
       action={
         <Link href="/home/call-insights" className="text-sn-sm font-medium text-[color:var(--blue)]">
@@ -960,14 +1046,16 @@ function CallCaptureCard({ data }: { data: WorkspaceOpsData }) {
             setPage(1);
           }}
         >
-          <SelectTrigger className="h-9 w-[12rem]" aria-label="Filter call capture by rep">
+          <SelectTrigger className={cn(APP_FILTER_SELECT_TRIGGER, 'w-[12rem]')} aria-label="Filter call capture by rep">
             <SelectValue placeholder="All reps" />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className={APP_FILTER_SELECT_CONTENT}>
             <SelectGroup>
-              <SelectItem value="all">All reps</SelectItem>
+              <SelectItem value="all" className={APP_FILTER_SELECT_ITEM}>
+                All reps
+              </SelectItem>
               {repOptions.map((r) => (
-                <SelectItem key={r.id} value={r.id}>
+                <SelectItem key={r.id} value={r.id} className={APP_FILTER_SELECT_ITEM}>
                   {r.name}
                 </SelectItem>
               ))}

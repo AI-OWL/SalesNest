@@ -200,8 +200,7 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
   return (
     <div
       className={cn(
-        'flex min-h-0 min-w-0 bg-[var(--bg)]',
-        'h-[100dvh] max-h-[100dvh] overflow-hidden',
+        'flex h-[100dvh] max-h-[100dvh] w-full min-h-0 min-w-0 overflow-hidden bg-[var(--bg)]',
         enterpriseFrame && 'sn-app-shell sn-inner-app',
       )}
     >

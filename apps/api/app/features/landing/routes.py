@@ -125,7 +125,7 @@ async def landing_testimonial_voice(testimonial_id: str):
 
 
 @router.get("/voice-practice/catalog")
-async def landing_voice_catalog():
+def landing_voice_catalog():
     """Industry names only. Scenarios are written after one is chosen."""
     return public_catalog()
 
@@ -160,13 +160,13 @@ async def landing_voice_gate_resend(body: PracticeResendRequest):
 
 
 @router.post("/voice-practice/session/start")
-async def landing_voice_session_start(request: Request):
+def landing_voice_session_start(request: Request):
     mark_call_started(_practice_token(request))
     return {"ok": True}
 
 
 @router.post("/voice-practice/session/end")
-async def landing_voice_session_end(request: Request):
+def landing_voice_session_end(request: Request):
     mark_call_ended(_practice_token(request))
     return {"ok": True}
 
@@ -240,7 +240,7 @@ class IntegrationRequestBody(BaseModel):
 
 
 @router.post("/integration-request")
-async def landing_integration_request(body: IntegrationRequestBody):
+def landing_integration_request(body: IntegrationRequestBody):
     """One public request for a CRM or app that is not listed yet."""
     to_addr = (settings.INTEGRATION_REQUEST_TO_EMAIL or "").strip()
     if not to_addr:

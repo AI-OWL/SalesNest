@@ -155,7 +155,7 @@ async def refresh_dna_from_crm(
 
 
 @router.get("/refresh-from-crm/status", response_model=RefreshDnaFromCrmStatusResponse)
-async def refresh_dna_from_crm_status(auth: AuthContext = Depends(require_manager())):
+def refresh_dna_from_crm_status(auth: AuthContext = Depends(require_manager())):
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="No organization")
 
@@ -484,7 +484,7 @@ async def start_generate_library_course(
 
 
 @router.get("/generate-library-course/active-jobs")
-async def list_active_library_course_generation_jobs(
+def list_active_library_course_generation_jobs(
     auth: AuthContext = Depends(require_manager()),
 ):
     """In-progress library course jobs for Generating cards in the Library."""
@@ -497,7 +497,7 @@ async def list_active_library_course_generation_jobs(
     "/generate-library-course/jobs/{job_id}",
     response_model=LibraryCourseJobStatusResponse,
 )
-async def library_course_job_status(job_id: str, auth: AuthContext = Depends(require_manager())):
+def library_course_job_status(job_id: str, auth: AuthContext = Depends(require_manager())):
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="No organization")
     job = get_library_course_job(job_id, auth.org_id)

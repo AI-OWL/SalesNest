@@ -1,18 +1,18 @@
 'use client';
 
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
+import { CommandCenterRouteSkeletonContent } from '@/components/ui/SalesNestSkeletonSections';
+import { useAppTopLoader } from '@/hooks/useAppTopLoader';
 
-/**
- * In-shell loading: simple progress bar (same as RouteMorphLoading elsewhere).
- */
+/** In-shell dashboard cold paint: layout skeleton + top loader. */
 export function HatchAdminPageSkeleton({ label = 'Loading dashboard' }: { label?: string }) {
+  useAppTopLoader(true);
   return (
     <div
       aria-busy
       aria-label={label}
       className="flex min-h-0 min-w-0 flex-1 flex-col bg-[color:var(--bg)]"
     >
-      <RouteMorphLoading label={label} variant="embedded" />
+      <CommandCenterRouteSkeletonContent />
     </div>
   );
 }

@@ -75,7 +75,7 @@ function formatShortDate(iso: string): string {
 }
 
 /** Matches workspace / Company Information content rail — uses full main column width. */
-const MODULE_PAGE_GUTTER = 'mx-auto w-full max-w-[1400px] px-6 sm:px-8 lg:px-10'
+const MODULE_PAGE_GUTTER = 'mx-auto w-full min-w-0 max-w-none px-4 sm:px-7 lg:px-8'
 
 /** Borderless slabs — depth from `--bg` via inset highlight + soft drop shadow (workspace rails). */
 const MODULE_PRIMARY_SLAB =

@@ -70,7 +70,7 @@ class ScheduleBotRequest(BaseModel):
 
 
 @router.post("/ingest/sessions", response_model=CreateLiveSessionResponse)
-async def create_live_session(
+def create_live_session(
     body: CreateLiveSessionRequest,
     auth: AuthContext = Depends(require_org()),
 ):
@@ -93,7 +93,7 @@ async def create_live_session(
 
 
 @router.post("/ingest/sessions/{session_id}/chunks")
-async def append_chunks(
+def append_chunks(
     session_id: UUID,
     body: TranscriptChunkBatch,
     _: None = Depends(_verify_gateway_key),
@@ -105,7 +105,7 @@ async def append_chunks(
 
 
 @router.post("/webhooks/gateway/session-completed")
-async def gateway_session_completed(
+def gateway_session_completed(
     body: SessionCompletedRequest,
     background_tasks: BackgroundTasks,
     _: None = Depends(_verify_gateway_key),
@@ -166,7 +166,7 @@ async def recall_webhook(request: Request):
 
 
 @router.post("/webhooks/twilio/voice/{session_id}")
-async def twilio_voice_webhook(session_id: UUID):
+def twilio_voice_webhook(session_id: UUID):
     twiml = build_stream_twiml(
         session_id=str(session_id),
         gateway_ws_base=gateway_public_url(),

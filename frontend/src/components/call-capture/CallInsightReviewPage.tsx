@@ -162,7 +162,7 @@ export function CallInsightReviewPage({ sessionId }: { sessionId: string }) {
           backLabel="Back"
           onBack={handlePageBack}
         />
-        <div className="mx-auto w-full max-w-[1400px] px-7 pb-12 pt-2">
+        <div className="mx-auto w-full min-w-0 max-w-none px-4 pb-12 pt-2 sm:px-7">
           <TeamPageEmptyPanel
             icon={CheckCircle2}
             title="Session unavailable"
@@ -193,7 +193,7 @@ export function CallInsightReviewPage({ sessionId }: { sessionId: string }) {
         }
       />
 
-      <div className="mx-auto w-full max-w-[1400px] space-y-4 px-7 pb-12 pt-6">
+      <div className="mx-auto w-full min-w-0 max-w-none space-y-4 px-4 pb-12 pt-6 sm:px-7">
         <CallCoachingReportBody
           session={session}
           variant={isAdmin ? 'admin' : 'rep'}

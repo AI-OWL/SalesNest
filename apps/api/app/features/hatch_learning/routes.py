@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
 from sqlalchemy import text
 from sqlalchemy.orm import joinedload
+from starlette.concurrency import run_in_threadpool
 
 from app.config import settings
 from app.database import get_db_session
@@ -168,7 +169,7 @@ def _resolve_module_learning_access(
 
 
 @router.get("/enrollment", response_model=EnrollmentResponse)
-async def get_enrollment(
+def get_enrollment(
     user=Depends(get_current_user),
     enrollment_id: Optional[UUID] = Query(
         None,
@@ -198,7 +199,7 @@ ORG_READINESS_DNA_PCT_MIN = 75
 
 
 @router.get("/org-readiness")
-async def get_org_training_readiness(auth: AuthContext = Depends(get_auth_context)):
+def get_org_training_readiness(auth: AuthContext = Depends(get_auth_context)):
     """
     Org training readiness snapshot for dashboards and admin setup UX.
 
@@ -273,28 +274,35 @@ async def get_org_training_readiness(auth: AuthContext = Depends(get_auth_contex
 async def get_module(module_id: UUID, user=Depends(get_current_user)):
     """Get module detail with content blocks and progress."""
     service = HatchLearningService()
-    result = service.get_module_detail(str(user.id), module_id)
+    user_id = str(user.id)
+
+    def _load():
+        detail = service.get_module_detail(user_id, module_id)
+        if not detail:
+            return None, None
+        with get_db_session() as db:
+            from app.models.profiles import Profile
+
+            prof = db.query(Profile).filter(Profile.id == user.id).first()
+            org = prof.organization_id if prof else None
+        return detail, org
+
+    result, org_id = await run_in_threadpool(_load)
     if not result:
         raise HTTPException(status_code=404, detail="Module not found")
-    from app.features.hatch_learning.dynamic_content import (
-        enrich_module_detail_with_dynamic_quizzes,
-    )
-
-    org_id = None
-    with get_db_session() as db:
-        from app.models.profiles import Profile
-
-        prof = db.query(Profile).filter(Profile.id == user.id).first()
-        org_id = prof.organization_id if prof else None
     if org_id:
+        from app.features.hatch_learning.dynamic_content import (
+            enrich_module_detail_with_dynamic_quizzes,
+        )
+
         result = await enrich_module_detail_with_dynamic_quizzes(
-            str(user.id), module_id, result, org_id
+            user_id, module_id, result, org_id
         )
     return result
 
 
 @router.post("/modules/{module_id}/start", response_model=ModuleDetailResponse)
-async def start_module(module_id: UUID, user=Depends(get_current_user)):
+def start_module(module_id: UUID, user=Depends(get_current_user)):
     """Start a module, creating progress record if needed."""
     service = HatchLearningService()
     try:
@@ -315,7 +323,7 @@ async def start_module(module_id: UUID, user=Depends(get_current_user)):
 
 
 @router.post("/blocks/{block_id}/complete", response_model=BlockCompleteResponse)
-async def complete_block(block_id: UUID, user=Depends(get_current_user)):
+def complete_block(block_id: UUID, user=Depends(get_current_user)):
     """Mark a content block as completed (reading, etc.)."""
     service = HatchLearningService()
     result = service.complete_block(str(user.id), block_id)
@@ -364,7 +372,7 @@ async def grade_so_what_activity(
     "/modules/{module_id}/inline-quiz/{block_id}/submit",
     response_model=QuizResultResponse,
 )
-async def submit_inline_quiz(
+def submit_inline_quiz(
     module_id: UUID,
     block_id: UUID,
     payload: InlineQuizSubmitRequest,
@@ -385,7 +393,7 @@ async def submit_inline_quiz(
     "/modules/{module_id}/quiz/submit",
     response_model=QuizResultResponse,
 )
-async def submit_assessment_quiz(
+def submit_assessment_quiz(
     module_id: UUID,
     payload: AssessmentQuizSubmitRequest,
     user=Depends(get_current_user),
@@ -405,7 +413,7 @@ async def submit_assessment_quiz(
     "/modules/{module_id}/milestone-call/start",
     response_model=CallStartResponse,
 )
-async def start_milestone_call(
+def start_milestone_call(
     module_id: UUID,
     user=Depends(get_current_user),
 ):
@@ -421,7 +429,7 @@ async def start_milestone_call(
     "/modules/{module_id}/milestone-call/complete",
     response_model=CallCompleteResponse,
 )
-async def complete_milestone_call(
+def complete_milestone_call(
     module_id: UUID,
     payload: CallCompleteRequest,
     user=Depends(get_current_user),
@@ -447,7 +455,7 @@ async def complete_milestone_call(
     "/modules/{module_id}/inline-call/{block_id}/start",
     response_model=CallStartResponse,
 )
-async def start_inline_call(
+def start_inline_call(
     module_id: UUID,
     block_id: UUID,
     user=Depends(get_current_user),
@@ -464,7 +472,7 @@ async def start_inline_call(
     "/modules/{module_id}/inline-call/{block_id}/complete",
     response_model=CallCompleteResponse,
 )
-async def complete_inline_call(
+def complete_inline_call(
     module_id: UUID,
     block_id: UUID,
     payload: CallCompleteRequest,
@@ -492,7 +500,7 @@ async def complete_inline_call(
     "/modules/{module_id}/module-practice/start",
     response_model=CallStartResponse,
 )
-async def start_module_practice_route(module_id: UUID, user=Depends(get_current_user)):
+def start_module_practice_route(module_id: UUID, user=Depends(get_current_user)):
     """Start voice session for end-of-module practice (when enabled in module metadata)."""
     service = HatchLearningService()
     result = service.start_module_practice(str(user.id), module_id)
@@ -511,7 +519,7 @@ async def start_module_practice_route(module_id: UUID, user=Depends(get_current_
     "/modules/{module_id}/module-practice/complete",
     response_model=ModulePracticeCompleteResponse,
 )
-async def complete_module_practice(
+def complete_module_practice(
     module_id: UUID,
     payload: ModulePracticeCompleteRequest,
     user=Depends(get_current_user),
@@ -530,7 +538,7 @@ async def complete_module_practice(
     "/modules/{module_id}/complete",
     response_model=ModuleCompleteResponse,
 )
-async def complete_module(
+def complete_module(
     module_id: UUID,
     user=Depends(get_current_user),
 ):
@@ -582,7 +590,7 @@ async def complete_module(
 
 
 @router.get("/enrollments", response_model=list[EnrollmentListItemResponse])
-async def list_hatch_enrollments(
+def list_hatch_enrollments(
     user=Depends(get_current_user),
     view: Optional[str] = Query(
         "summary",
@@ -598,7 +606,7 @@ async def list_hatch_enrollments(
 
 
 @router.get("/progress")
-async def get_progress(
+def get_progress(
     user=Depends(get_current_user),
     enrollment_id: Optional[UUID] = Query(
         None,
@@ -980,7 +988,7 @@ def _capstone_eligibility_payload(
 
 
 @router.get("/capstone/eligibility", response_model=CapstoneEligibilityResponse)
-async def capstone_eligibility(
+def capstone_eligibility(
     user=Depends(get_current_user),
     enrollment_id: Optional[UUID] = Query(None),
     course_id: Optional[UUID] = Query(None),
@@ -1194,7 +1202,7 @@ async def hatch_module_assessment_voice_session(
     "/modules/{module_id}/assessment-status",
     response_model=ModuleAssessmentStatusResponse,
 )
-async def hatch_module_assessment_status(
+def hatch_module_assessment_status(
     module_id: UUID, auth: AuthContext = Depends(get_auth_context)
 ):
     """Best score and session id for prior module voice assessments (training_sessions metadata)."""
@@ -1559,7 +1567,7 @@ async def hatch_practice_react(
 
 
 @router.post("/graduate", response_model=GraduateResponse)
-async def graduate(
+def graduate(
     user=Depends(get_current_user),
     enrollment_id: Optional[UUID] = Query(None),
     course_id: Optional[UUID] = Query(None),
@@ -1849,7 +1857,7 @@ async def arena_mentor_chat(
     "/modules/{module_id}/arena/progress",
     response_model=ArenaProgressResponse,
 )
-async def arena_progress(module_id: UUID, user=Depends(get_current_user)):
+def arena_progress(module_id: UUID, user=Depends(get_current_user)):
     """Get arena progress (stages, scores, current position)."""
     with get_db_session() as db:
         data = HatchLearningData(db)
@@ -1880,7 +1888,7 @@ async def arena_progress(module_id: UUID, user=Depends(get_current_user)):
 
 
 @router.post("/dev/reset", response_model=DevResetResponse)
-async def reset_hatch_progress(user=Depends(get_current_user)):
+def reset_hatch_progress(user=Depends(get_current_user)):
     """DEV ONLY: Reset all Hatch progress for testing."""
     service = HatchLearningService()
     success = service.reset_hatch_progress(str(user.id))

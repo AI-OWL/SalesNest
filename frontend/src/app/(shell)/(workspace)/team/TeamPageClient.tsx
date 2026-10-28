@@ -178,7 +178,7 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
           />
 
           {isManagerView ? (
-            <div className="mx-auto w-full max-w-[1400px] px-7 pb-2 pt-1">
+            <div className="mx-auto w-full min-w-0 max-w-none px-4 pb-2 pt-1 sm:px-7">
               <TeamManagerTabBar
                 active={managerTab}
                 onChange={(tab) => switchManagerTab(tab)}
@@ -208,7 +208,7 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
               ) : null}
             </>
           ) : (
-            <div className="mx-auto w-full max-w-[1400px] space-y-4 px-7 pb-10 pt-2">
+            <div className="mx-auto w-full min-w-0 max-w-none space-y-4 px-4 pb-10 pt-2 sm:px-7">
               <SessionsMetrics
                 metrics={data.metrics}
                 onViewNeedsSessions={() => setFilterTab('needs')}

@@ -50,18 +50,14 @@ import {
   REP_HOME_SELECT_ITEM,
   REP_HOME_SELECT_TRIGGER,
 } from '@/features/home/repHomePageChrome';
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
+import { RepCourseMapSectionSkeleton } from '@/components/layout/rep-route-skeletons';
 
 const SECTION_CLASS = 'w-full shrink-0 scroll-mt-[calc(52px+1.25rem)] sm:scroll-mt-28';
 
 function CourseMapLoading() {
   return (
-    <div
-      className="flex w-full min-h-[calc(100dvh-10rem)] flex-1 items-center justify-center"
-      aria-busy="true"
-      aria-label="Loading your course map"
-    >
-      <RouteMorphLoading label="Loading your course map" variant="embedded" topLoader={false} />
+    <div aria-busy="true" aria-label="Loading your course map">
+      <RepCourseMapSectionSkeleton />
     </div>
   );
 }
@@ -319,7 +315,7 @@ export function RepHomeCourseMapRow() {
   }
 
   return (
-    <section id="rep-course-map" className={SECTION_CLASS} aria-label="Course map">
+    <section id="rep-course-map" className={`${SECTION_CLASS} page-enter`} aria-label="Course map">
       <div className="mb-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-6">
             <div className="min-w-0 flex-1 space-y-2.5">

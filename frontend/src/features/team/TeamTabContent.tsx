@@ -74,6 +74,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import {
+  APP_FILTER_SELECT_CONTENT,
+  APP_FILTER_SELECT_ITEM,
+  APP_FILTER_SELECT_TRIGGER,
+} from '@/components/hatch/hatchUiTokens'
 
 const TEAM_LEADERS_PAGE_SIZE = 3
 const TEAM_REPS_PAGE_SIZE = 8
@@ -705,7 +710,7 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
     const pendingOnly = pendingInvites.length > 0
 
     return (
-      <div className="mx-auto w-full max-w-[1400px] space-y-5 px-7 pb-10 pt-4">
+      <div className="mx-auto w-full min-w-0 max-w-none space-y-5 px-4 pb-10 pt-4 sm:px-7">
         <TeamPageEmptyPanel
           icon={pendingOnly ? Clock : Users}
           title={pendingOnly ? 'Waiting for teammates to join' : 'No teammates yet'}
@@ -739,7 +744,7 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
   // ── Main render ───────────────────────────────────────────────────────────
 
   return (
-    <div className="mx-auto w-full max-w-[1400px] space-y-6 px-7 pb-10 pt-2">
+    <div className="mx-auto w-full min-w-0 max-w-none space-y-6 px-4 pb-10 pt-2 sm:px-7">
 
       {/* Mock banner */}
       {USE_MOCK_TEAM_TAB && (
@@ -1020,16 +1025,16 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
             onPageSizeChange={repsPagination.setPageSize}
             minWidth="860px"
             fitContent
-            headerExtra={
-              <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center">
+            tableToolbar={
+              <>
                 <div className="relative w-full sm:w-56">
-                  <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t3)]" />
+                  <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t3)]" />
                   <input
                     type="search"
                     value={repSearch}
                     onChange={(e) => setRepSearch(e.target.value)}
                     placeholder="Search name or email…"
-                    className="h-8 w-full rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] pl-8 pr-2.5 text-sn-xs text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)] focus-visible:border-[color:var(--blue)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/20"
+                    className="h-9 w-full rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] pl-9 pr-3 text-sn-sm text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)] transition-[border-color,box-shadow] focus-visible:border-[color:var(--blue)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/20"
                     aria-label="Search sales reps by name or email"
                   />
                 </div>
@@ -1044,16 +1049,17 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
                   }}
                 >
                   <SelectTrigger
-                    size="sm"
-                    className="h-8 min-w-[9.5rem] border-[color:var(--line2)] bg-[color:var(--s1)] text-sn-xs text-[color:var(--t1)]"
+                    className={cn(APP_FILTER_SELECT_TRIGGER, 'min-w-[9.5rem]')}
                     aria-label="Filter by status"
                   >
                     <SelectValue placeholder="Status" />
                   </SelectTrigger>
-                  <SelectContent className="border-[color:var(--line2)] bg-[color:var(--s2)]">
-                    <SelectItem value="all">All statuses</SelectItem>
+                  <SelectContent className={APP_FILTER_SELECT_CONTENT}>
+                    <SelectItem value="all" className={APP_FILTER_SELECT_ITEM}>
+                      All statuses
+                    </SelectItem>
                     {(Object.keys(REP_STATUS_LABELS) as RepStatus[]).map((s) => (
-                      <SelectItem key={s} value={s}>
+                      <SelectItem key={s} value={s} className={APP_FILTER_SELECT_ITEM}>
                         {REP_STATUS_LABELS[s]}
                       </SelectItem>
                     ))}
@@ -1066,7 +1072,7 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
                       setRepProgressFilter('all')
                       writeProgressToUrl('all')
                     }}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--bb)] bg-[color:var(--bt)] px-2.5 text-sn-xs font-medium text-[color:var(--blue)]"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[color:var(--bb)] bg-[color:var(--bt)] px-3 text-sn-sm font-medium text-[color:var(--blue)]"
                     aria-label={`Clear progress filter ${TEAM_TRAINING_PROGRESS_LABELS[repProgressFilter]}`}
                   >
                     Progress: {TEAM_TRAINING_PROGRESS_LABELS[repProgressFilter]}
@@ -1075,17 +1081,20 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
                 ) : null}
                 <Select value={repProgramFilter} onValueChange={setRepProgramFilter}>
                   <SelectTrigger
-                    size="sm"
-                    className="h-8 min-w-[10rem] border-[color:var(--line2)] bg-[color:var(--s1)] text-sn-xs text-[color:var(--t1)]"
+                    className={cn(APP_FILTER_SELECT_TRIGGER, 'min-w-[10rem]')}
                     aria-label="Filter by program"
                   >
                     <SelectValue placeholder="Program" />
                   </SelectTrigger>
-                  <SelectContent className="border-[color:var(--line2)] bg-[color:var(--s2)]">
-                    <SelectItem value="all">All programs</SelectItem>
-                    <SelectItem value="none">No program assigned</SelectItem>
+                  <SelectContent className={APP_FILTER_SELECT_CONTENT}>
+                    <SelectItem value="all" className={APP_FILTER_SELECT_ITEM}>
+                      All programs
+                    </SelectItem>
+                    <SelectItem value="none" className={APP_FILTER_SELECT_ITEM}>
+                      No program assigned
+                    </SelectItem>
                     {programFilterOptions.map((p) => (
-                      <SelectItem key={p.id} value={p.id}>
+                      <SelectItem key={p.id} value={p.id} className={APP_FILTER_SELECT_ITEM}>
                         {p.title}
                       </SelectItem>
                     ))}
@@ -1096,15 +1105,14 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
                   onValueChange={(v) => setRepSort(v as RepTableSort)}
                 >
                   <SelectTrigger
-                    size="sm"
-                    className="h-8 min-w-[10.5rem] border-[color:var(--line2)] bg-[color:var(--s1)] text-sn-xs text-[color:var(--t1)]"
+                    className={cn(APP_FILTER_SELECT_TRIGGER, 'min-w-[10.5rem]')}
                     aria-label="Sort sales reps"
                   >
                     <SelectValue placeholder="Sort" />
                   </SelectTrigger>
-                  <SelectContent className="border-[color:var(--line2)] bg-[color:var(--s2)]">
+                  <SelectContent className={APP_FILTER_SELECT_CONTENT}>
                     {REP_TABLE_SORT_OPTIONS.map((opt) => (
-                      <SelectItem key={opt.value} value={opt.value}>
+                      <SelectItem key={opt.value} value={opt.value} className={APP_FILTER_SELECT_ITEM}>
                         {opt.label}
                       </SelectItem>
                     ))}
@@ -1117,7 +1125,7 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
                   Hatch cohorts are courses (same as program), not managers.
                   FLAG — location filter: team members API does not expose location.
                 */}
-              </div>
+              </>
             }
             thead={
               <TeamTableHeadRow>

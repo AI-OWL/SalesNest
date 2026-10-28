@@ -722,7 +722,7 @@ export function RankingsTabContent({
     <div
       className={cn(
         'mx-auto w-full space-y-6',
-        embedded ? 'max-w-none px-0 pb-2 pt-0' : 'max-w-[1400px] px-7 pb-10 pt-2',
+        embedded ? 'max-w-none px-0 pb-2 pt-0' : 'max-w-none px-4 pb-10 pt-2 sm:px-7',
       )}
       aria-busy={loading}
     >

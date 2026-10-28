@@ -206,14 +206,21 @@ export function SkTable({ rows = 5, showFilter = true }: { rows?: number; showFi
   );
 }
 
-/** Inner layout only — simple morph spinner (no dashboard skeleton chrome). */
+/** Cold-paint command-center layout (metrics + charts + table). */
 export function CommandCenterRouteSkeletonContent() {
-  return <RouteMorphLoading label="Loading workspace" variant="embedded" />;
+  return (
+    <div aria-busy aria-label="Loading workspace" className="page-enter space-y-1 px-1">
+      <SkPageHeader />
+      <SkMetricStrip />
+      <SkChartRow />
+      <SkTable rows={6} />
+    </div>
+  );
 }
 
-/** Full route loading — compact spinner inside AppShell. */
+/** Full route loading — layout skeleton for dashboard first paint. */
 export function CommandCenterRouteSkeleton() {
-  return <RouteMorphLoading label="Loading workspace" variant="embedded" />;
+  return <CommandCenterRouteSkeletonContent />;
 }
 
 /**

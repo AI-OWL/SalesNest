@@ -46,7 +46,7 @@ router = APIRouter()
 
 
 @router.get("/config", response_model=PlacementConfigResponse)
-async def get_placement_config(
+def get_placement_config(
     auth: AuthContext = Depends(require_admin()),
 ):
     """Get placement config for the organization."""
@@ -61,7 +61,7 @@ async def get_placement_config(
 
 
 @router.post("/config", response_model=PlacementConfigResponse)
-async def upsert_placement_config(
+def upsert_placement_config(
     payload: PlacementConfigUpdateRequest,
     auth: AuthContext = Depends(require_admin()),
 ):
@@ -138,7 +138,7 @@ async def generate_placement_content(
 
 
 @router.post("/config/never-skip", response_model=PlacementConfigResponse)
-async def set_never_skip_modules(
+def set_never_skip_modules(
     payload: NeverSkipModulesRequest,
     auth: AuthContext = Depends(require_admin()),
 ):
@@ -157,7 +157,7 @@ async def set_never_skip_modules(
 
 
 @router.get("/attempt", response_model=PlacementAttemptResponse)
-async def get_placement_attempt(
+def get_placement_attempt(
     auth: AuthContext = Depends(require_org()),
 ):
     """Get the current placement attempt for the authenticated user."""
@@ -172,7 +172,7 @@ async def get_placement_attempt(
 
 
 @router.post("/start", response_model=PlacementAttemptResponse)
-async def start_placement(
+def start_placement(
     payload: StartPlacementRequest,
     auth: AuthContext = Depends(require_org()),
 ):
@@ -188,7 +188,7 @@ async def start_placement(
 
 
 @router.post("/quiz/submit", response_model=QuizSubmitResponse)
-async def submit_quiz(
+def submit_quiz(
     payload: QuizSubmitRequest,
     auth: AuthContext = Depends(require_org()),
 ):
@@ -209,7 +209,7 @@ async def submit_quiz(
 
 
 @router.post("/call/{scenario_index}/start", response_model=CallStartResponse)
-async def start_placement_call(
+def start_placement_call(
     scenario_index: int,
     auth: AuthContext = Depends(require_org()),
 ):
@@ -422,7 +422,7 @@ async def complete_placement_call(
 
 
 @router.post("/complete", response_model=PlacementCompleteResponse)
-async def complete_placement(
+def complete_placement(
     auth: AuthContext = Depends(require_org()),
 ):
     """Finalize placement assessment: combine scores, determine module skips."""
@@ -441,7 +441,7 @@ async def complete_placement(
 
 
 @router.get("/results", response_model=PlacementResultsResponse)
-async def get_placement_results(
+def get_placement_results(
     auth: AuthContext = Depends(require_org()),
 ):
     """Get placement results for the authenticated user."""
@@ -461,7 +461,7 @@ async def get_placement_results(
 
 
 @router.get("/admin/results", response_model=AdminPlacementResultsResponse)
-async def get_admin_results(
+def get_admin_results(
     auth: AuthContext = Depends(require_admin()),
 ):
     """Get all placement results for the organization (admin only)."""

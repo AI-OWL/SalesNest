@@ -250,7 +250,7 @@ export function CallCoachingReviewsPanel({ embedded = false }: { embedded?: bool
       className={cn(
         embedded
           ? 'space-y-6'
-          : 'mx-auto w-full max-w-[1400px] space-y-6 px-7 pb-10 pt-0',
+          : 'mx-auto w-full min-w-0 max-w-none space-y-6 px-4 pb-10 pt-0 sm:px-7',
       )}
     >
       <CallCoachingStatsStrip

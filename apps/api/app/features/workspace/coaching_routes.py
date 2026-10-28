@@ -50,7 +50,7 @@ def _to_response(alert) -> CoachingAlertResponse:
 
 
 @router.get("", response_model=CoachingAlertListResponse)
-async def list_coaching_alerts(
+def list_coaching_alerts(
     status: Optional[str] = "pending",
     auth: AuthContext = Depends(require_manager()),
 ):
@@ -63,7 +63,7 @@ async def list_coaching_alerts(
 
 
 @router.get("/{alert_id}", response_model=CoachingAlertResponse)
-async def get_coaching_alert(alert_id: UUID, auth: AuthContext = Depends(require_manager())):
+def get_coaching_alert(alert_id: UUID, auth: AuthContext = Depends(require_manager())):
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="No organization")
     alert = _repo.get_alert(auth.org_id, alert_id)
@@ -73,7 +73,7 @@ async def get_coaching_alert(alert_id: UUID, auth: AuthContext = Depends(require
 
 
 @router.post("/{alert_id}/approve", response_model=CoachingAlertResponse)
-async def approve_alert(alert_id: UUID, auth: AuthContext = Depends(require_admin())):
+def approve_alert(alert_id: UUID, auth: AuthContext = Depends(require_admin())):
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="No organization")
     alert = _repo.approve(auth.org_id, alert_id, reviewed_by=auth.user_id)
@@ -83,7 +83,7 @@ async def approve_alert(alert_id: UUID, auth: AuthContext = Depends(require_admi
 
 
 @router.post("/{alert_id}/dismiss")
-async def dismiss_alert(alert_id: UUID, auth: AuthContext = Depends(require_admin())):
+def dismiss_alert(alert_id: UUID, auth: AuthContext = Depends(require_admin())):
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="No organization")
     ok = _repo.dismiss(auth.org_id, alert_id, reviewed_by=auth.user_id)

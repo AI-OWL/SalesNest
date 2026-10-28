@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
 import { RepPageHeader } from '@/components/layout/RepPageHeader';
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
+import { RepProgramsPageSkeleton } from '@/components/layout/rep-route-skeletons';
 import { ENTERPRISE_SURFACE_PANEL } from '@/components/layout/enterprisePageChrome';
 import { RepHomeCoursesPathGrid } from '@/features/home/RepHomeCoursesPathGrid';
 import { LibraryModulePagination } from '@/components/library/LibraryModulePagination';
@@ -194,9 +194,11 @@ export function RepHomeProgramsPage() {
     <HatchLearnDashboardShell>
       <div className="sn-dashboard-readable w-full space-y-8">
         {pending ? (
-          <RouteMorphLoading label="Loading your courses" variant="embedded" />
+          <div aria-busy aria-label="Loading your courses">
+            <RepProgramsPageSkeleton />
+          </div>
         ) : (
-          <>
+          <div className="page-enter space-y-8">
         <RepPageHeader
           roleLabel="Programs"
           pageTitle="Courses"
@@ -383,7 +385,7 @@ export function RepHomeProgramsPage() {
             </section>
           </>
         )}
-          </>
+          </div>
         )}
       </div>
     </HatchLearnDashboardShell>

@@ -53,7 +53,7 @@ def _summary_for_auth(auth: AuthContext) -> GamificationSummary:
 
 
 @router.get("/login")
-async def login_info():
+def login_info():
     """
     Info endpoint - explains that /login requires POST method.
     This is helpful when accessing the URL directly in a browser.
@@ -71,7 +71,7 @@ async def login_info():
 
 
 @router.post("/login", response_model=GamificationSummary)
-async def register_login(auth: AuthContext = Depends(get_auth_context)):
+def register_login(auth: AuthContext = Depends(get_auth_context)):
     """
     Register a login (awards daily login XP; practice streak is from scored training only).
     Idempotent per day.
@@ -97,13 +97,13 @@ async def register_login(auth: AuthContext = Depends(get_auth_context)):
 
 
 @router.get("/me", response_model=GamificationSummary)
-async def get_my_gamification(auth: AuthContext = Depends(get_auth_context)):
+def get_my_gamification(auth: AuthContext = Depends(get_auth_context)):
     """Single source of truth with streak week + ends_at (matches training dashboard)."""
     return _summary_for_auth(auth)
 
 
 @router.get("/xp/timeseries", response_model=List[XpTimeseriesPoint])
-async def get_xp_timeseries(
+def get_xp_timeseries(
     days: int = Query(30, ge=7, le=365),
     current_user=Depends(get_current_user),
 ):
@@ -114,7 +114,7 @@ async def get_xp_timeseries(
 
 
 @router.get("/achievements", response_model=List[AchievementItem])
-async def list_achievements(current_user=Depends(get_current_user)):
+def list_achievements(current_user=Depends(get_current_user)):
     """Get user achievements with progress"""
     try:
         # Refresh progress/unlocks based on latest user state
@@ -155,7 +155,7 @@ async def list_achievements(current_user=Depends(get_current_user)):
 
 
 @router.get("/leaderboard", response_model=List[LeaderboardEntry])
-async def get_leaderboard(
+def get_leaderboard(
     limit: int = Query(200, ge=1, le=500),
     previous_days: int = Query(7, ge=1, le=30),
     current_user=Depends(get_current_user),
@@ -215,7 +215,7 @@ async def get_leaderboard(
 
 
 @router.get("/leaderboard/team", response_model=List[LeaderboardEntry])
-async def get_team_leaderboard(
+def get_team_leaderboard(
     limit: int = Query(200, ge=1, le=500),
     previous_days: int = Query(7, ge=1, le=30),
     auth: AuthContext = Depends(get_auth_context),
@@ -252,7 +252,7 @@ async def get_team_leaderboard(
 
 
 @router.get("/user/{user_id}", response_model=GamificationSummary)
-async def get_user_profile(
+def get_user_profile(
     user_id: str,
     auth: AuthContext = Depends(get_auth_context),
 ):
@@ -311,7 +311,7 @@ async def get_user_profile(
 
 
 @router.get("/user/{user_id}/achievements", response_model=List[AchievementItem])
-async def get_user_achievements(
+def get_user_achievements(
     user_id: str,
     current_user=Depends(get_current_user),
 ):
@@ -354,7 +354,7 @@ async def get_user_achievements(
 
 
 @router.get("/activity", response_model=UserActivityResponse)
-async def get_user_activity(
+def get_user_activity(
     days: int = Query(365, ge=30, le=400),
     current_user=Depends(get_current_user),
 ):

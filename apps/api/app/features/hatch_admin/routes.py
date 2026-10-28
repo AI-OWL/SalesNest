@@ -87,7 +87,7 @@ router = APIRouter()
 
 
 @router.post("/company-dna", response_model=CompanyDnaResponse)
-async def upsert_company_dna(
+def upsert_company_dna(
     payload: CompanyDnaCreate,
     background_tasks: BackgroundTasks,
     auth: AuthContext = Depends(require_admin()),
@@ -155,7 +155,7 @@ async def ensure_new_hire_program_route(
 
 
 @router.get("/new-hire-program/content-status")
-async def new_hire_content_status_route(
+def new_hire_content_status_route(
     auth: AuthContext = Depends(require_admin()),
 ):
     """Poll background new-hire lesson content generation (first login / DNA sync)."""
@@ -178,7 +178,7 @@ async def new_hire_content_status_route(
 
 
 @router.get("/new-hire-program")
-async def get_new_hire_program_route(
+def get_new_hire_program_route(
     auth: AuthContext = Depends(require_admin()),
 ):
     """Return the org new-hire program course (Sales Ramp) if it exists."""
@@ -208,7 +208,7 @@ async def get_company_dna(
 
 
 @router.get("/dna-enrichment-status/{organization_id}", response_model=DnaEnrichmentStatusResponse)
-async def dna_enrichment_status(
+def dna_enrichment_status(
     organization_id: UUID,
     auth: AuthContext = Depends(require_admin()),
 ):
@@ -220,7 +220,7 @@ async def dna_enrichment_status(
 
 
 @router.post("/crm-enrichment/start", response_model=CrmEnrichmentStartResponse)
-async def start_crm_enrichment(
+def start_crm_enrichment(
     body: CrmEnrichmentStartRequest,
     background_tasks: BackgroundTasks,
     auth: AuthContext = Depends(require_admin()),
@@ -268,7 +268,7 @@ async def start_crm_enrichment(
 
 
 @router.get("/crm-enrichment/status", response_model=CrmEnrichmentStatusResponse)
-async def get_crm_enrichment_status(
+def get_crm_enrichment_status(
     auth: AuthContext = Depends(require_admin()),
 ):
     """Status of the on-demand CRM deal enrichment job (org settings crm_enrichment)."""
@@ -410,7 +410,7 @@ async def extract_document(
 
 
 @router.post("/config", response_model=HatchConfigResponse)
-async def update_hatch_config(
+def update_hatch_config(
     payload: HatchConfigUpdate,
     auth: AuthContext = Depends(require_admin()),
 ):
@@ -446,7 +446,7 @@ async def get_checklist(
 
 
 @router.post("/generate-curriculum")
-async def generate_curriculum(
+def generate_curriculum(
     auth: AuthContext = Depends(require_admin()),
 ):
     """Trigger AI curriculum generation. Stub for Plan 4."""
@@ -587,7 +587,7 @@ async def generate_course_modules_from_dna(
     "/course/generate-modules/jobs/{job_id}",
     response_model=DnaModuleGenerationJobStatusResponse,
 )
-async def get_dna_module_generation_job_status(
+def get_dna_module_generation_job_status(
     job_id: UUID,
     auth: AuthContext = Depends(require_admin()),
 ):
@@ -613,7 +613,7 @@ async def get_dna_module_generation_job_status(
 
 
 @router.post("/courses/{course_id}/enroll", response_model=HatchCourseEnrollResponse)
-async def enroll_profiles_in_hatch_course(
+def enroll_profiles_in_hatch_course(
     course_id: str,
     payload: HatchCourseEnrollRequest,
     auth: AuthContext = Depends(require_admin()),
@@ -671,7 +671,7 @@ async def enroll_profiles_in_hatch_course(
 
 
 @router.post("/dev/reset-full")
-async def dev_reset_full(
+def dev_reset_full(
     include_company_dna: bool = False,
     auth: AuthContext = Depends(require_admin()),
 ):
@@ -683,7 +683,7 @@ async def dev_reset_full(
 
 
 @router.post("/dev/reset-curriculum")
-async def dev_reset_curriculum(
+def dev_reset_curriculum(
     auth: AuthContext = Depends(require_admin()),
 ):
     """DEV ONLY: Archive course and reset curriculum step to create a new course."""
@@ -694,7 +694,7 @@ async def dev_reset_curriculum(
 
 
 @router.post("/dev/self-enroll")
-async def dev_self_enroll(
+def dev_self_enroll(
     course_id: str = None,
     auth: AuthContext = Depends(require_admin()),
 ):
@@ -707,7 +707,7 @@ async def dev_self_enroll(
 
 
 @router.get("/training-scenarios", response_model=AssignedScenarioListResponse)
-async def list_training_scenarios(auth: AuthContext = Depends(require_admin())):
+def list_training_scenarios(auth: AuthContext = Depends(require_admin())):
     """Admin-created Training Hub scenarios assigned to teammates."""
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="Organization required")
@@ -715,7 +715,7 @@ async def list_training_scenarios(auth: AuthContext = Depends(require_admin())):
 
 
 @router.get("/training-scenarios/starters", response_model=TrainingScenarioStartersResponse)
-async def training_scenario_starters(auth: AuthContext = Depends(require_admin())):
+def training_scenario_starters(auth: AuthContext = Depends(require_admin())):
     """Situation chips for create-scenario, grounded in Company Information and existing scenarios."""
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="Organization required")
@@ -723,7 +723,7 @@ async def training_scenario_starters(auth: AuthContext = Depends(require_admin()
 
 
 @router.get("/training-scenarios/practice-status", response_model=ScenarioPracticeStatusResponse)
-async def training_scenario_practice_status(
+def training_scenario_practice_status(
     scenario_id: str = Query(..., min_length=1, max_length=120),
     auth: AuthContext = Depends(require_admin()),
 ):
@@ -737,7 +737,7 @@ async def training_scenario_practice_status(
 
 
 @router.get("/training-scenarios/{scenario_id}", response_model=AssignedScenarioDetailResponse)
-async def get_training_scenario(
+def get_training_scenario(
     scenario_id: UUID,
     auth: AuthContext = Depends(require_admin()),
 ):
@@ -772,7 +772,7 @@ async def create_training_scenario(
 @router.patch(
     "/training-scenarios/{scenario_id}/assignees", response_model=CreateAssignedScenarioResponse
 )
-async def update_training_scenario_assignees(
+def update_training_scenario_assignees(
     scenario_id: UUID,
     payload: UpdateAssignedScenarioAssigneesRequest,
     auth: AuthContext = Depends(require_admin()),
@@ -789,7 +789,7 @@ async def update_training_scenario_assignees(
 
 
 @router.delete("/training-scenarios/{scenario_id}")
-async def deactivate_training_scenario(
+def deactivate_training_scenario(
     scenario_id: UUID,
     auth: AuthContext = Depends(require_admin()),
 ):

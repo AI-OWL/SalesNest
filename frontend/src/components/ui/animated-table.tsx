@@ -31,7 +31,7 @@ const TableHeader = React.forwardRef<
     ref={ref}
     className={cn(
       '[&_tr]:border-b [&_tr]:border-[color:var(--line2)]',
-      'bg-[color:var(--s2)]/55',
+      'bg-[color:color-mix(in_oklab,var(--bg)_18%,var(--s1))]',
       className,
     )}
     {...props}
@@ -73,8 +73,8 @@ const TableRow = React.forwardRef<
   <tr
     ref={ref}
     className={cn(
-      'border-b border-[color:var(--line2)] transition-colors',
-      'hover:bg-muted/50 data-[state=selected]:bg-muted',
+      'border-b border-[color:var(--line2)] bg-[color:var(--s1)] transition-colors',
+      'hover:bg-[color:color-mix(in_oklab,var(--bg)_28%,var(--s1))] data-[state=selected]:bg-muted',
       className,
     )}
     {...props}
@@ -96,8 +96,8 @@ function AnimatedTableRow({
   const reduceMotion = useReducedMotion();
   const delay = Math.min(index * 0.05, 0.35);
   const rowClass = cn(
-    'border-b border-[color:var(--line2)] transition-colors',
-    'hover:bg-muted/50 data-[state=selected]:bg-muted',
+    'border-b border-[color:var(--line2)] bg-[color:var(--s1)] transition-colors',
+    'hover:bg-[color:color-mix(in_oklab,var(--bg)_28%,var(--s1))] data-[state=selected]:bg-muted',
     className,
   );
 
@@ -131,7 +131,7 @@ const TableHead = React.forwardRef<
   <th
     ref={ref}
       className={cn(
-      'h-12 px-4 text-left align-middle text-sm font-medium normal-case tracking-normal text-muted-foreground',
+      'h-11 px-4 text-left align-middle text-sn-xs font-semibold uppercase tracking-[0.04em] text-[color:var(--t2)]',
       '[&:has([role=checkbox])]:pr-0',
       className,
     )}

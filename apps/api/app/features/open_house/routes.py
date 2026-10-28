@@ -274,7 +274,7 @@ async def desk_upload_file(
 
 
 @router.get("/desk/files", response_model=DeskFileListOut)
-async def desk_list_files(
+def desk_list_files(
     scope_kind: str = Query(...),
     scope_id: str = Query(...),
     auth: AuthContext = Depends(get_auth_context),
@@ -286,7 +286,7 @@ async def desk_list_files(
 
 
 @router.delete("/desk/files/{document_id}", status_code=204)
-async def desk_delete_file(
+def desk_delete_file(
     document_id: UUID,
     scope_kind: str = Query(...),
     scope_id: str = Query(...),
@@ -299,7 +299,7 @@ async def desk_delete_file(
 
 
 @router.delete("/desk/scopes/{scope_kind}/{scope_id}", status_code=204)
-async def desk_delete_scope(
+def desk_delete_scope(
     scope_kind: str,
     scope_id: str,
     auth: AuthContext = Depends(get_auth_context),

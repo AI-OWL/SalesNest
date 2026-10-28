@@ -222,7 +222,7 @@ function DnaPageHeader({
         </div>
       </div>
 
-      <div className="max-w-xl">
+      <div className="w-full min-w-0 sm:max-w-xl">
         <div className="mb-1.5 flex items-center justify-between gap-2 text-sn-xs font-medium text-[color:var(--t2)]">
           <span>Profile strength</span>
           <span className="tabular-nums font-semibold text-[color:var(--blue)]">{score}%</span>

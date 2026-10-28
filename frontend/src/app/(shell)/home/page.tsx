@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation'
 import { useAuthRole } from '@/lib/auth/useAuthRole'
 import { SalesRepHomeDashboard } from '@/features/home/SalesRepHomeDashboard'
 import { ManagerHomeContent } from '@/features/home/ManagerHomeContent'
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
+import { RepHomePageSkeleton } from '@/components/layout/rep-route-skeletons'
+import { CommandCenterRouteSkeletonContent } from '@/components/ui/SalesNestSkeletonSections'
 import { useAppTopLoader } from '@/hooks/useAppTopLoader'
 import { isStaffRole, isOwnerRole, isPlatformAdminRole } from '@/lib/auth/roles'
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome'
@@ -20,20 +21,29 @@ export default function Home() {
     }
   }, [role, router])
 
-  useAppTopLoader(role == null || isStaffRole(role) || isPlatformAdminRole(role))
+  const waiting = role == null || isStaffRole(role) || isPlatformAdminRole(role)
+  useAppTopLoader(waiting)
 
-  if (role == null || isStaffRole(role) || isPlatformAdminRole(role)) {
+  if (waiting) {
+    const label = isStaffRole(role) ? 'Loading command center' : 'Loading your workspace'
     return (
-      <RouteMorphLoading
-        label={isStaffRole(role) ? 'Loading command center' : 'Loading your workspace'}
-        variant="embedded"
-      />
+      <div aria-busy aria-label={label}>
+        {isStaffRole(role) ? <CommandCenterRouteSkeletonContent /> : <RepHomePageSkeleton />}
+      </div>
     )
   }
 
   if (role === 'salesrep') {
-    return <SalesRepHomeDashboard layout="home" />
+    return (
+      <div className="page-enter">
+        <SalesRepHomeDashboard layout="home" />
+      </div>
+    )
   }
 
-  return <ManagerHomeContent />
+  return (
+    <div className="page-enter">
+      <ManagerHomeContent />
+    </div>
+  )
 }

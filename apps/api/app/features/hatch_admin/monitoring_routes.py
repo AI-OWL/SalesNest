@@ -57,21 +57,21 @@ router = APIRouter()
 
 
 @router.get("/progress", response_model=AllRepsProgressResponse)
-async def get_all_reps_progress(auth: AuthContext = Depends(require_admin())):
+def get_all_reps_progress(auth: AuthContext = Depends(require_admin())):
     """Get progress summary for all enrolled reps in the organization."""
     service = HatchMonitoringService()
     return service.get_all_reps_progress(auth.org_id, auth.user_id, auth.role)
 
 
 @router.get("/analytics/members", response_model=AnalyticsSearchableMembersResponse)
-async def get_analytics_searchable_members(auth: AuthContext = Depends(require_admin())):
+def get_analytics_searchable_members(auth: AuthContext = Depends(require_admin())):
     """Members the viewer may search in analytics (invited reps for admin/manager)."""
     service = HatchMonitoringService()
     return service.get_searchable_members(auth.org_id, auth.user_id, auth.role)
 
 
 @router.get("/analytics/team", response_model=TeamAnalyticsResponse)
-async def get_team_analytics(
+def get_team_analytics(
     range_days: int = 30,
     start_date: Optional[date] = None,
     end_date: Optional[date] = None,
@@ -113,7 +113,7 @@ async def get_team_analytics(
 
 
 @router.get("/analytics/voice-live", response_model=VoiceLiveAnalyticsResponse)
-async def get_voice_live_analytics_route(
+def get_voice_live_analytics_route(
     range_days: int = 30,
     start_date: Optional[date] = None,
     end_date: Optional[date] = None,
@@ -142,7 +142,7 @@ async def get_voice_live_analytics_route(
 
 
 @router.get("/analytics/crm-integrations", response_model=CrmIntegrationsAnalyticsResponse)
-async def get_crm_integrations_analytics_route(
+def get_crm_integrations_analytics_route(
     range_days: int = 30,
     start_date: Optional[date] = None,
     end_date: Optional[date] = None,
@@ -160,7 +160,7 @@ async def get_crm_integrations_analytics_route(
 
 
 @router.get("/analytics/section-insights", response_model=AdminSectionInsightResponse)
-async def get_section_insights(
+def get_section_insights(
     section: str,
     range_days: int = 30,
     start_date: Optional[date] = None,
@@ -186,7 +186,7 @@ async def get_section_insights(
 
 
 @router.get("/analytics/manager-brief", response_model=ManagerBriefResponse)
-async def get_manager_brief_route(
+def get_manager_brief_route(
     range_days: int = 30,
     start_date: Optional[date] = None,
     end_date: Optional[date] = None,
@@ -208,7 +208,7 @@ async def get_manager_brief_route(
 
 
 @router.get("/analytics/courses-section", response_model=CoursesSectionResponse)
-async def get_courses_section_route(
+def get_courses_section_route(
     range_days: int = 30,
     start_date: Optional[date] = None,
     end_date: Optional[date] = None,
@@ -230,7 +230,7 @@ async def get_courses_section_route(
 
 
 @router.get("/analytics/onboarding-section", response_model=OnboardingSectionResponse)
-async def get_onboarding_section_route(auth: AuthContext = Depends(require_admin())):
+def get_onboarding_section_route(auth: AuthContext = Depends(require_admin())):
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="User has no organization")
     admin = AdminAnalyticsService()
@@ -238,7 +238,7 @@ async def get_onboarding_section_route(auth: AuthContext = Depends(require_admin
 
 
 @router.get("/analytics/rag-jobs", response_model=RagJobsSummaryResponse)
-async def get_rag_jobs_summary(auth: AuthContext = Depends(require_admin())):
+def get_rag_jobs_summary(auth: AuthContext = Depends(require_admin())):
     """Onboarding RAG job count for the current calendar month."""
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="User has no organization")
@@ -246,7 +246,7 @@ async def get_rag_jobs_summary(auth: AuthContext = Depends(require_admin())):
 
 
 @router.get("/analytics/overview", response_model=AnalyticsOverviewResponse)
-async def get_analytics_overview(
+def get_analytics_overview(
     range_days: int = 30,
     start_date: Optional[date] = None,
     end_date: Optional[date] = None,
@@ -265,7 +265,7 @@ async def get_analytics_overview(
 
 
 @router.get("/analytics/member/{user_id}", response_model=MemberAnalyticsSliceResponse)
-async def get_member_analytics_slice(
+def get_member_analytics_slice(
     user_id: str,
     range_days: int = 30,
     start_date: Optional[date] = None,
@@ -286,7 +286,7 @@ async def get_member_analytics_slice(
 
 
 @router.get("/analytics/module/{module_id}", response_model=ModuleAnalyticsResponse)
-async def get_module_analytics(
+def get_module_analytics(
     module_id: str,
     range_days: int = 30,
     auth: AuthContext = Depends(require_admin()),
@@ -302,7 +302,7 @@ async def get_module_analytics(
 
 
 @router.patch("/analytics/module/{module_id}/health", response_model=ModuleHealthUpdateResponse)
-async def update_module_health(
+def update_module_health(
     module_id: str,
     payload: ModuleHealthUpdateRequest,
     auth: AuthContext = Depends(require_admin()),
@@ -321,7 +321,7 @@ async def update_module_health(
 
 
 @router.get("/progress/{user_id}", response_model=RepDetailedProgress)
-async def get_rep_progress(user_id: str, auth: AuthContext = Depends(require_admin())):
+def get_rep_progress(user_id: str, auth: AuthContext = Depends(require_admin())):
     """Get detailed progress for a specific rep."""
     service = HatchMonitoringService()
     result = service.get_rep_detailed_progress(auth.org_id, user_id, auth.user_id, auth.role)
@@ -331,14 +331,14 @@ async def get_rep_progress(user_id: str, auth: AuthContext = Depends(require_adm
 
 
 @router.get("/cohorts", response_model=AdminCohortsResponse)
-async def get_admin_cohorts(auth: AuthContext = Depends(require_admin())):
+def get_admin_cohorts(auth: AuthContext = Depends(require_admin())):
     """Hatch course cohorts for team skill analytics team selector."""
     service = HatchMonitoringService()
     return service.get_admin_cohorts(auth.org_id)
 
 
 @router.get("/reps/{user_id}/skill-analytics", response_model=RepSkillAnalyticsResponse)
-async def get_rep_skill_analytics(
+def get_rep_skill_analytics(
     user_id: str,
     range_days: int = 30,
     start_date: Optional[date] = None,
@@ -356,7 +356,7 @@ async def get_rep_skill_analytics(
 
 
 @router.get("/analytics/hatch-leaderboard")
-async def get_hatch_analytics_leaderboard(
+def get_hatch_analytics_leaderboard(
     course_id: Optional[str] = None,
     auth: AuthContext = Depends(require_admin()),
 ):
@@ -376,7 +376,7 @@ async def get_hatch_analytics_leaderboard(
 
 
 @router.get("/analytics/module-time", response_model=ModuleTimeSpentResponse)
-async def get_module_time_spent_route(
+def get_module_time_spent_route(
     course_id: Optional[str] = None,
     auth: AuthContext = Depends(require_admin()),
 ):
@@ -392,7 +392,7 @@ async def get_module_time_spent_route(
 
 
 @router.get("/analytics/module-attempts-to-pass", response_model=ModuleAttemptsToPassResponse)
-async def get_module_attempts_to_pass_route(
+def get_module_attempts_to_pass_route(
     course_id: Optional[str] = None,
     auth: AuthContext = Depends(require_admin()),
 ):
@@ -408,13 +408,13 @@ async def get_module_attempts_to_pass_route(
 
 
 @router.get("/rep-flags", response_model=RepFlagsListResponse)
-async def list_rep_flags(auth: AuthContext = Depends(require_admin())):
+def list_rep_flags(auth: AuthContext = Depends(require_admin())):
     service = HatchMonitoringService()
     return service.list_rep_flags(auth.org_id, auth.user_id)
 
 
 @router.post("/rep-flags", status_code=201)
-async def create_rep_flag(
+def create_rep_flag(
     payload: RepFlagCreateRequest,
     auth: AuthContext = Depends(require_admin()),
 ):

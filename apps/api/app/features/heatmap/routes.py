@@ -22,7 +22,7 @@ router = APIRouter()
 
 
 @router.get("/team", response_model=TeamHeatmapResponse)
-async def get_team_heatmap(
+def get_team_heatmap(
     team_id: Optional[str] = Query(None, description="Organization/team ID"),
     role_id: Optional[str] = Query(None, description="Role filter (rep, manager, admin)"),
     start_date: Optional[datetime] = Query(None, description="Start date (ISO format)"),
@@ -81,7 +81,7 @@ async def get_team_heatmap(
 
 
 @router.get("/rep", response_model=RepHeatmapResponse)
-async def get_rep_heatmap(
+def get_rep_heatmap(
     rep_id: Optional[str] = Query(None, description="Rep ID (defaults to current user)"),
     start_date: Optional[datetime] = Query(None, description="Start date (ISO format)"),
     end_date: Optional[datetime] = Query(None, description="End date (ISO format)"),
@@ -119,7 +119,7 @@ async def get_rep_heatmap(
 
 
 @router.get("/cell-detail", response_model=CellDetailResponse)
-async def get_cell_detail(
+def get_cell_detail(
     rep_id: str = Query(..., description="Rep ID"),
     skill_id: str = Query(..., description="Skill ID"),
     start_date: Optional[datetime] = Query(None, description="Start date (ISO format)"),
@@ -152,7 +152,7 @@ async def get_cell_detail(
 
 
 @router.post("/recompute")
-async def recompute_scores(
+def recompute_scores(
     request: RecomputeRequest,
     auth: AuthContext = Depends(require_admin()),
 ):

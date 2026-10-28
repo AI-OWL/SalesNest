@@ -87,7 +87,7 @@ export default function SessionsPageClient({
               </>
             }
           />
-          <div className="mx-auto w-full max-w-[1400px] space-y-4 px-7 pb-7">
+          <div className="mx-auto w-full min-w-0 max-w-none space-y-4 px-4 pb-7 sm:px-7">
             <SessionsMetrics metrics={data.metrics} onViewNeedsSessions={() => setFilterTab('needs')} />
 
             <button

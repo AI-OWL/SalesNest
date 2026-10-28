@@ -211,7 +211,7 @@ async def manual_sync(
 
 
 @router.get("/connections/{provider}/sync/latest", response_model=WorkspaceSyncResultResponse)
-async def latest_sync_result(provider: str, auth: AuthContext = Depends(require_org())):
+def latest_sync_result(provider: str, auth: AuthContext = Depends(require_org())):
     org_id = auth.org_id
     engine = get_engine()
     connection_id = engine.data.get_connection_id(org_id, provider)
@@ -350,7 +350,7 @@ router.include_router(coaching_alerts_router)
 
 
 @router.get("/team-connection-status", response_model=TeamConnectionStatusResponse)
-async def team_connection_status(auth: AuthContext = Depends(require_manager())):
+def team_connection_status(auth: AuthContext = Depends(require_manager())):
     """Admin view: which reps have connected the workspace tools the team uses."""
     from app.database import get_db_session
 
@@ -400,7 +400,7 @@ def _load_rep_connect_reminder_context(db, auth: AuthContext, profile_id: UUID):
 @router.get(
     "/notify-rep-connect/{profile_id}/draft", response_model=RepWorkspaceConnectDraftResponse
 )
-async def get_rep_connect_reminder_draft(
+def get_rep_connect_reminder_draft(
     profile_id: UUID,
     auth: AuthContext = Depends(require_manager()),
 ):
@@ -429,7 +429,7 @@ async def get_rep_connect_reminder_draft(
 
 
 @router.post("/notify-rep-connect/{profile_id}")
-async def notify_rep_connect_workspace(
+def notify_rep_connect_workspace(
     profile_id: UUID,
     payload: Optional[RepWorkspaceConnectNotifyRequest] = None,
     auth: AuthContext = Depends(require_manager()),

@@ -20,7 +20,7 @@ router = APIRouter()
 
 
 @router.post("/courses/{job_id}/resume")
-async def resume_paused_course_graph(
+def resume_paused_course_graph(
     job_id: UUID,
     auth: AuthContext = Depends(require_admin()),
 ):

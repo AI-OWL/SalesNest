@@ -1,13 +1,17 @@
 'use client';
 
-import { motion, useReducedMotion } from 'framer-motion';
 import {
   Activity,
+  AlertCircle,
   BookOpen,
   CalendarClock,
-  ChevronLeft,
+  Check,
   ChevronRight,
+  CircleDashed,
   ClipboardCheck,
+  Clock,
+  Layers,
+  Loader2,
   Mic,
   Pause,
   Play,
@@ -18,7 +22,6 @@ import {
   Target,
   TrendingUp,
   Users,
-  Loader2,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
@@ -40,6 +43,12 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import {
+  APP_FILTER_SELECT_CONTENT,
+  APP_FILTER_SELECT_ITEM,
+  APP_FILTER_SELECT_TRIGGER,
+  WORKSPACE_KPI_ICON_SHELL,
+} from '@/components/hatch/hatchUiTokens';
+import {
   fetchModuleAnalytics,
   patchModuleHealth,
   type ModuleAnalyticsPayload,
@@ -53,6 +62,14 @@ import {
   type ModulePerformanceSort,
   type ModulePerformanceStatus,
 } from '@/features/team/getModulePerformanceStatus';
+import {
+  TeamTableCell,
+  TeamTableDataRow,
+  TeamTableHeadCell,
+  TeamTableHeadRow,
+  TeamTablePanel,
+  useTeamTablePagination,
+} from '@/features/team/TeamTablePanel';
 import { cn } from '@/lib/utils';
 
 export type ModuleFormat = 'live_sim' | 'async' | 'quiz' | 'milestone';
@@ -201,35 +218,29 @@ const DEFAULT_MODULES: ModulePerformanceRow[] = [
   },
 ];
 
+const FORMAT_ICON: Record<
+  ModuleFormat,
+  { Icon: typeof Mic; tone: string }
+> = {
+  live_sim: { Icon: Mic, tone: WORKSPACE_KPI_ICON_SHELL.sky },
+  async: { Icon: BookOpen, tone: WORKSPACE_KPI_ICON_SHELL.violet },
+  quiz: { Icon: ClipboardCheck, tone: WORKSPACE_KPI_ICON_SHELL.amber },
+  milestone: { Icon: Sparkles, tone: WORKSPACE_KPI_ICON_SHELL.emerald },
+};
+
 function formatIcon(fmt: ModuleFormat) {
-  const shell =
-    'flex size-7 shrink-0 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)]';
-  switch (fmt) {
-    case 'live_sim':
-      return (
-        <div className={shell} aria-hidden>
-          <Mic className="size-3.5" strokeWidth={2} />
-        </div>
-      );
-    case 'async':
-      return (
-        <div className={shell} aria-hidden>
-          <BookOpen className="size-3.5" strokeWidth={2} />
-        </div>
-      );
-    case 'quiz':
-      return (
-        <div className={shell} aria-hidden>
-          <ClipboardCheck className="size-3.5" strokeWidth={2} />
-        </div>
-      );
-    case 'milestone':
-      return (
-        <div className={shell} aria-hidden>
-          <Sparkles className="size-3.5" strokeWidth={2} />
-        </div>
-      );
-  }
+  const { Icon, tone } = FORMAT_ICON[fmt];
+  return (
+    <div
+      className={cn(
+        'flex size-8 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset',
+        tone,
+      )}
+      aria-hidden
+    >
+      <Icon className="size-3.5" strokeWidth={2} />
+    </div>
+  );
 }
 
 const FORMAT_LABELS: Record<ModuleFormat, string> = {
@@ -438,6 +449,9 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
     setHealthSaving(false);
   };
 
+  const formatMeta = FORMAT_ICON[view.format];
+  const FormatIcon = formatMeta.Icon;
+
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <div className="relative shrink-0 border-b border-[color:var(--line2)] bg-[color:var(--s2)] px-5 pb-4 pt-5 sm:px-6 sm:pb-5 sm:pt-6">
@@ -447,12 +461,21 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
         />
         <DialogHeader className="space-y-3 text-left">
           <div className="flex items-start gap-3 pr-8 sm:pr-10">
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)]">
-              {formatIcon(view.format)}
+            <div
+              className={cn(
+                'flex size-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset',
+                formatMeta.tone,
+              )}
+              aria-hidden
+            >
+              <FormatIcon className="size-5" strokeWidth={2} />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <span className={SECTION_LABEL}>Module {view.number}</span>
+                <span className="text-sn-xs font-medium text-[color:var(--t3)]">
+                  {FORMAT_LABELS[view.format]}
+                </span>
                 {statusBadge(view.status)}
                 {detail?.health_status_source === 'manual' || healthOverride ? (
                   <span className="rounded-md border border-[color:var(--line2)] bg-[color:var(--s3)] px-2 py-0.5 text-sn-xs font-medium text-[color:var(--t2)]">
@@ -729,54 +752,73 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
   );
 }
 
+function scoreTone(pct: number): string {
+  if (pct >= 80) return 'text-emerald-700 dark:text-emerald-400';
+  if (pct >= 60) return 'text-amber-700 dark:text-amber-400';
+  return 'text-rose-700 dark:text-rose-400';
+}
+
 function avgScoreDisplay(score: number | null) {
   if (score == null) {
     return (
-      <span className="text-xs font-medium tabular-nums text-[color:var(--t3)]" title="No valid attempts yet">
+      <span className="text-sn-sm font-medium tabular-nums text-[color:var(--t3)]" title="No scored attempts yet">
         —
       </span>
     );
   }
+  const n = Math.round(Math.min(100, Math.max(0, score)));
   return (
-    <span className="text-xs font-semibold tabular-nums text-[color:var(--t1)] sm:text-sm">
-      {Math.round(Math.min(100, Math.max(0, score)))}%
-    </span>
+    <span className={cn('text-sn-sm font-semibold tabular-nums', scoreTone(n))}>{n}%</span>
   );
 }
 
 function passRateDisplay(rate: number | null) {
   if (rate == null) {
-    return <span className="text-xs font-medium tabular-nums text-[color:var(--t3)]">0</span>;
+    return <span className="text-sn-sm font-medium tabular-nums text-[color:var(--t3)]">0%</span>;
   }
-  return <span className="text-xs font-semibold tabular-nums text-[color:var(--t1)]">{rate}%</span>;
+  return (
+    <span className={cn('text-sn-sm font-semibold tabular-nums', scoreTone(rate))}>{rate}%</span>
+  );
 }
 
 function statusBadge(status: ModulePerformanceStatus) {
   const label = MODULE_PERFORMANCE_STATUS_LABELS[status];
+  const base =
+    'inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-sn-xs font-medium ring-1 ring-inset';
   switch (status) {
-    case 'on_track':
     case 'completed':
       return (
-        <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 text-sn-xs font-medium text-emerald-600 dark:text-emerald-400">
+        <span className={cn(base, 'bg-sky-500/10 text-sky-700 ring-sky-500/25 dark:text-sky-300')}>
+          <Check className="size-3" strokeWidth={2.5} aria-hidden />
+          {label}
+        </span>
+      );
+    case 'on_track':
+      return (
+        <span className={cn(base, 'bg-emerald-500/10 text-emerald-700 ring-emerald-500/25 dark:text-emerald-400')}>
+          <Check className="size-3" strokeWidth={2.5} aria-hidden />
           {label}
         </span>
       );
     case 'needs_coaching':
       return (
-        <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-rose-500/35 bg-rose-500/10 px-2 py-0.5 text-sn-xs font-medium text-rose-700 dark:text-rose-300">
+        <span className={cn(base, 'bg-rose-500/10 text-rose-700 ring-rose-500/25 dark:text-rose-300')}>
+          <AlertCircle className="size-3" strokeWidth={2.25} aria-hidden />
           {label}
         </span>
       );
     case 'in_progress':
       return (
-        <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 text-sn-xs font-medium text-amber-700 dark:text-amber-300">
+        <span className={cn(base, 'bg-amber-500/10 text-amber-800 ring-amber-500/30 dark:text-amber-300')}>
+          <Clock className="size-3" strokeWidth={2.25} aria-hidden />
           {label}
         </span>
       );
     case 'not_started':
     default:
       return (
-        <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-[color:var(--line2)] bg-[color:var(--s3)] px-2 py-0.5 text-sn-xs font-medium text-[color:var(--t2)]">
+        <span className={cn(base, 'bg-[color:var(--s3)] text-[color:var(--t2)] ring-[color:var(--line2)]')}>
+          <CircleDashed className="size-3" strokeWidth={2.25} aria-hidden />
           {label}
         </span>
       );
@@ -805,16 +847,10 @@ export function ModulePerformanceTable({
   const [selected, setSelected] = useState<ModulePerformanceRow | null>(null);
   const [sort, setSort] = useState<ModulePerformanceSort>('training_order');
   const [courseFilter, setCourseFilter] = useState('all');
-  const [page, setPage] = useState(0);
-  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     setModules(initialModules ?? DEFAULT_MODULES);
   }, [initialModules]);
-
-  useEffect(() => {
-    setPage(0);
-  }, [courseFilter, sort, modules.length]);
 
   const courseOptions = useMemo(() => {
     const seen = new Map<string, string>();
@@ -822,7 +858,7 @@ export function ModulePerformanceTable({
       const id = m.courseId || m.track || 'program';
       if (!seen.has(id)) seen.set(id, m.track || 'Program');
     }
-    return [...seen.entries()].map(([id, title]) => ({ id, title }));
+    return [...seen.entries()].map(([id, courseTitle]) => ({ id, title: courseTitle }));
   }, [modules]);
 
   const filteredModules = useMemo(() => {
@@ -835,12 +871,12 @@ export function ModulePerformanceTable({
     [filteredModules, sort],
   );
 
-  const pageCount = Math.max(1, Math.ceil(sortedModules.length / MODULE_PAGE_SIZE));
-  const safePage = Math.min(page, pageCount - 1);
-  const pagedModules = useMemo(() => {
-    const start = safePage * MODULE_PAGE_SIZE;
-    return sortedModules.slice(start, start + MODULE_PAGE_SIZE);
-  }, [sortedModules, safePage]);
+  const pagination = useTeamTablePagination(
+    sortedModules,
+    MODULE_PAGE_SIZE,
+    `${courseFilter}:${sort}`,
+  );
+  const pagedModules = pagination.slice;
 
   const groupedForTrainingOrder = useMemo(() => {
     if (sort !== 'training_order' || courseFilter !== 'all' || courseOptions.length < 2) {
@@ -850,12 +886,12 @@ export function ModulePerformanceTable({
     const index = new Map<string, number>();
     for (const m of pagedModules) {
       const id = m.courseId || m.track || 'program';
-      const title = m.track || 'Program';
+      const groupTitle = m.track || 'Program';
       let gi = index.get(id);
       if (gi == null) {
         gi = groups.length;
         index.set(id, gi);
-        groups.push({ id, title, rows: [] });
+        groups.push({ id, title: groupTitle, rows: [] });
       }
       groups[gi]!.rows.push(m);
     }
@@ -885,33 +921,22 @@ export function ModulePerformanceTable({
     return tally;
   }, [modules]);
 
-  const rowVariants = reduceMotion
-    ? { hidden: { opacity: 0 }, visible: { opacity: 1 } }
-    : {
-        hidden: { opacity: 0, x: -16, scale: 0.98 },
-        visible: {
-          opacity: 1,
-          x: 0,
-          scale: 1,
-          transition: { type: 'spring' as const, stiffness: 420, damping: 28, mass: 0.55 },
-        },
-      };
-
-  const sortControl = (
-    <div className="flex flex-wrap items-center gap-2">
+  const tableToolbar = (
+    <>
       {courseOptions.length > 1 ? (
         <Select value={courseFilter} onValueChange={setCourseFilter}>
           <SelectTrigger
-            size="sm"
-            className="h-7 min-w-[9.5rem] border-[color:var(--line2)] bg-[color:var(--s2)] text-sn-xs text-[color:var(--t1)]"
+            className={cn(APP_FILTER_SELECT_TRIGGER, 'min-w-[9.5rem]')}
             aria-label="Filter by course"
           >
             <SelectValue placeholder="All courses" />
           </SelectTrigger>
-          <SelectContent className="border-[color:var(--line2)] bg-[color:var(--s2)]">
-            <SelectItem value="all">All courses</SelectItem>
+          <SelectContent className={APP_FILTER_SELECT_CONTENT}>
+            <SelectItem value="all" className={APP_FILTER_SELECT_ITEM}>
+              All courses
+            </SelectItem>
             {courseOptions.map((c) => (
-              <SelectItem key={c.id} value={c.id}>
+              <SelectItem key={c.id} value={c.id} className={APP_FILTER_SELECT_ITEM}>
                 {c.title}
               </SelectItem>
             ))}
@@ -920,203 +945,168 @@ export function ModulePerformanceTable({
       ) : null}
       <Select value={sort} onValueChange={(v) => setSort(v as ModulePerformanceSort)}>
         <SelectTrigger
-          size="sm"
-          className="h-7 min-w-[9.5rem] border-[color:var(--line2)] bg-[color:var(--s2)] text-sn-xs text-[color:var(--t1)]"
+          className={cn(APP_FILTER_SELECT_TRIGGER, 'min-w-[10rem]')}
           aria-label="Sort modules"
         >
           <SelectValue placeholder="Sort" />
         </SelectTrigger>
-        <SelectContent className="border-[color:var(--line2)] bg-[color:var(--s2)]">
+        <SelectContent className={APP_FILTER_SELECT_CONTENT}>
           {MODULE_PERFORMANCE_SORT_OPTIONS.map((opt) => (
-            <SelectItem key={opt.value} value={opt.value}>
+            <SelectItem key={opt.value} value={opt.value} className={APP_FILTER_SELECT_ITEM}>
               {opt.label}
             </SelectItem>
           ))}
         </SelectContent>
       </Select>
-    </div>
+    </>
   );
 
-  const listScroll = (
-    <div
-      className={cn(
-        'overflow-x-hidden',
-        bare ? 'px-0 py-0' : 'min-h-0 flex-1 overflow-y-auto px-2 py-2 sm:px-3',
-      )}
-    >
-      <div className="min-w-0 space-y-1">
-        <div className="flex flex-wrap items-center justify-between gap-2 px-0.5 pb-0.5">
-          <p className="text-sn-xs text-[color:var(--t3)]">
-            {sortedModules.length} module{sortedModules.length === 1 ? '' : 's'}
-            {sortedModules.length > MODULE_PAGE_SIZE
-              ? ` · showing ${safePage * MODULE_PAGE_SIZE + 1}–${Math.min(
-                  (safePage + 1) * MODULE_PAGE_SIZE,
-                  sortedModules.length,
-                )}`
-              : null}
-          </p>
-          {sortControl}
-        </div>
+  const bodyRows = useMemo(() => {
+    type BodyItem =
+      | { kind: 'group'; id: string; title: string }
+      | { kind: 'row'; module: ModulePerformanceRow };
+    const items: BodyItem[] = [];
+    if (groupedForTrainingOrder) {
+      for (const group of groupedForTrainingOrder) {
+        items.push({ kind: 'group', id: group.id, title: group.title });
+        for (const row of group.rows) items.push({ kind: 'row', module: row });
+      }
+    } else {
+      for (const row of pagedModules) items.push({ kind: 'row', module: row });
+    }
+    return items;
+  }, [groupedForTrainingOrder, pagedModules]);
 
-        <div className="hidden grid-cols-12 gap-x-3 rounded-md border border-[color:var(--line2)] bg-[color:var(--s1)] px-2.5 py-2 text-sn-xs font-medium text-[color:var(--t2)] sm:grid">
-          <div className="col-span-1">#</div>
-          <div className="col-span-3">Module</div>
-          <div className="col-span-3">Participation</div>
-          <div className="col-span-1">Pass rate</div>
-          <div className="col-span-1">Score</div>
-          <div className="col-span-1">Requirement</div>
-          <div className="col-span-2 text-right">Status</div>
-        </div>
-
-        <motion.div
-          className="space-y-1"
-          variants={{ visible: { transition: { staggerChildren: 0.04, delayChildren: 0.02 } } }}
-          initial="hidden"
-          animate="visible"
-          key={`module-page-${safePage}`}
-        >
-          {(groupedForTrainingOrder ?? [{ id: 'flat', title: '', rows: pagedModules }]).map((group) => (
-            <div key={group.id} className="space-y-1">
-              {group.title ? (
-                <p className="px-1 pt-2 text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)] first:pt-0">
-                  {group.title}
-                </p>
-              ) : null}
-              {group.rows.map((m) => (
-            <motion.div
-              key={m.id}
-              variants={rowVariants}
-              role="button"
-              tabIndex={0}
-              aria-label={`${m.moduleTitle}. Open module summary.`}
-              className={cn(
-                'group relative cursor-pointer rounded-md border border-[color:var(--line2)] shadow-sm transition-[border-color,background-color,box-shadow] duration-200 ease-out hover:border-[color:var(--bb)] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)] focus-visible:ring-offset-2',
-                bare
-                  ? 'bg-[color:var(--s1)] hover:bg-[color:color-mix(in_oklab,var(--s3)_55%,var(--s1)_45%)] focus-visible:ring-offset-[color:var(--bg)]'
-                  : 'bg-[color:var(--s1)] hover:bg-[color:var(--s3)] focus-visible:ring-offset-[color:var(--s3)]',
-              )}
-              onClick={() => setSelected(m)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  setSelected(m);
-                }
-              }}
-            >
-              <div className="relative rounded-[inherit] px-2.5 py-1.5 sm:px-2.5 sm:py-1.5">
-                <div className="relative grid grid-cols-1 gap-1.5 sm:grid-cols-12 sm:items-center sm:gap-x-3 sm:gap-y-0">
-                  <div className="flex items-center justify-between gap-2 sm:col-span-1 sm:block">
-                    <span className="text-lg font-bold tabular-nums leading-none text-[color:var(--t3)] sm:text-xl">
-                      {m.number}
-                    </span>
-                    <span className="text-sn-xs uppercase tracking-wider text-[color:var(--t3)] sm:hidden">Module</span>
-                  </div>
-                  <div className="flex min-w-0 items-center gap-2 sm:col-span-3">
+  return (
+    <div className={cn('flex min-w-0 flex-col', className)}>
+      <TeamTablePanel
+        title={title}
+        description={
+          bare
+            ? `${sortedModules.length} module${sortedModules.length === 1 ? '' : 's'}`
+            : `${subtitle} · ${counts.on_track + counts.completed} on track · ${counts.needs_coaching} need coaching · ${counts.not_started} not started`
+        }
+        icon={Layers}
+        count={sortedModules.length}
+        pageSize={pagination.pageSize}
+        currentPage={pagination.page}
+        totalPages={pagination.totalPages}
+        totalItems={pagination.totalItems}
+        onPageChange={pagination.setPage}
+        onPageSizeChange={pagination.setPageSize}
+        hideTitleBar={bare}
+        compact
+        fitContent
+        minWidth="920px"
+        tableToolbar={tableToolbar}
+        thead={
+          <TeamTableHeadRow>
+            <TeamTableHeadCell className="w-[4.5rem]">#</TeamTableHeadCell>
+            <TeamTableHeadCell className="w-[28%]">Module</TeamTableHeadCell>
+            <TeamTableHeadCell className="w-[22%]">Participation</TeamTableHeadCell>
+            <TeamTableHeadCell className="w-[10%]">Pass rate</TeamTableHeadCell>
+            <TeamTableHeadCell className="w-[10%]">Score</TeamTableHeadCell>
+            <TeamTableHeadCell className="w-[12%]">Requirement</TeamTableHeadCell>
+            <TeamTableHeadCell className="w-[14%] text-right">Status</TeamTableHeadCell>
+          </TeamTableHeadRow>
+        }
+      >
+        {bodyRows.length === 0 ? (
+          <tr>
+            <TeamTableCell colSpan={7} className="py-8 text-center text-sn-sm text-[color:var(--t3)]">
+              No modules match the current filters.
+            </TeamTableCell>
+          </tr>
+        ) : (
+          bodyRows.map((item, index) => {
+            if (item.kind === 'group') {
+              return (
+                <tr key={`group-${item.id}`} className="hover:bg-transparent">
+                  <td
+                    colSpan={7}
+                    className="border-b border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--bg)_18%,var(--s1))] px-4 py-2"
+                  >
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span
+                        className={cn(
+                          'flex size-5 shrink-0 items-center justify-center rounded-md ring-1 ring-inset',
+                          WORKSPACE_KPI_ICON_SHELL.blue,
+                        )}
+                        aria-hidden
+                      >
+                        <BookOpen className="size-3" strokeWidth={2.25} />
+                      </span>
+                      <span className="truncate text-sn-xs font-semibold tracking-[0.02em] text-[color:var(--t2)]">
+                        {item.title}
+                      </span>
+                    </div>
+                  </td>
+                </tr>
+              );
+            }
+            const m = item.module;
+            return (
+              <TeamTableDataRow
+                key={m.id}
+                index={index}
+                className="cursor-pointer"
+                role="button"
+                tabIndex={0}
+                aria-label={`${m.moduleTitle}. Open module summary.`}
+                onClick={() => setSelected(m)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setSelected(m);
+                  }
+                }}
+              >
+                <TeamTableCell compact className="w-[4.5rem] tabular-nums text-[color:var(--t3)]">
+                  <span className="text-sn-sm font-semibold">{m.number}</span>
+                </TeamTableCell>
+                <TeamTableCell compact>
+                  <div className="flex min-w-0 items-center gap-2.5">
                     {formatIcon(m.format)}
-                    <span className="truncate text-sn-sm font-semibold leading-tight text-[color:var(--t1)]">
-                      {m.moduleTitle}
-                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-sn-sm font-semibold text-[color:var(--t1)]">
+                        {m.moduleTitle}
+                      </p>
+                      <p className="truncate text-sn-xs text-[color:var(--t3)]">
+                        {FORMAT_LABELS[m.format]}
+                      </p>
+                    </div>
                   </div>
-                  <div className="min-w-0 space-y-0.5 sm:col-span-3">
-                    <p className="truncate text-sn-xs font-medium leading-5 text-[color:var(--t1)]">
+                </TeamTableCell>
+                <TeamTableCell compact>
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="truncate text-sn-xs font-medium text-[color:var(--t1)]">
                       {m.participationPrimary}
                     </p>
-                    <p className="truncate text-sn-xs leading-5 text-[color:var(--t2)]">
+                    <p className="truncate text-sn-xs text-[color:var(--t2)]">
                       {m.participationSecondary}
                     </p>
                   </div>
-                  <div className="sm:col-span-1">{passRateDisplay(m.passRate)}</div>
-                  <div className="min-w-0 sm:col-span-1">{avgScoreDisplay(m.avgScore)}</div>
-                  <div className="truncate text-xs text-[color:var(--t2)] sm:col-span-1">{m.requirementLabel}</div>
-                  <div className="flex min-w-0 items-center justify-end gap-1 sm:col-span-2">
+                </TeamTableCell>
+                <TeamTableCell compact>{passRateDisplay(m.passRate)}</TeamTableCell>
+                <TeamTableCell compact>{avgScoreDisplay(m.avgScore)}</TeamTableCell>
+                <TeamTableCell compact className="text-sn-xs text-[color:var(--t2)]">
+                  {m.requirementLabel}
+                </TeamTableCell>
+                <TeamTableCell compact className="text-right">
+                  <div className="inline-flex items-center justify-end gap-1.5">
                     {statusBadge(m.status)}
                     <ChevronRight
-                      className="size-3.5 shrink-0 text-[color:var(--t3)] opacity-60 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                      className="size-3.5 shrink-0 text-[color:var(--t3)] opacity-50 transition-opacity group-hover:opacity-100"
                       strokeWidth={2}
                       aria-hidden
                     />
                   </div>
-                </div>
-              </div>
-            </motion.div>
-              ))}
-            </div>
-          ))}
-        </motion.div>
-
-        {sortedModules.length > MODULE_PAGE_SIZE ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[color:var(--line2)] px-0.5 pt-2">
-            <p className="text-sn-xs text-[color:var(--t3)]">
-              Page {safePage + 1} of {pageCount}
-            </p>
-            <div className="flex items-center gap-1.5">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-7 gap-1 border-[color:var(--line2)] bg-[color:var(--s1)] px-2 text-sn-xs"
-                disabled={safePage <= 0}
-                onClick={() => setPage((p) => Math.max(0, p - 1))}
-                aria-label="Previous modules page"
-              >
-                <ChevronLeft className="size-3.5" aria-hidden />
-                Prev
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-7 gap-1 border-[color:var(--line2)] bg-[color:var(--s1)] px-2 text-sn-xs"
-                disabled={safePage >= pageCount - 1}
-                onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
-                aria-label="Next modules page"
-              >
-                Next
-                <ChevronRight className="size-3.5" aria-hidden />
-              </Button>
-            </div>
-          </div>
-        ) : null}
-      </div>
-    </div>
-  );
-
-  const headerCard = !bare ? (
-    <div className="shrink-0 border-b border-[color:var(--line)] px-4 py-3 sm:px-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="size-1.5 shrink-0 rounded-full bg-emerald-500/90" aria-hidden />
-            <h2 className="text-base font-semibold tracking-tight text-[color:var(--t1)] sm:text-lg">{title}</h2>
-          </div>
-          <p className="mt-1 max-w-[52ch] text-sn-xs leading-relaxed text-[color:var(--t2)]">{subtitle}</p>
-        </div>
-        <p className="text-right text-sn-xs tabular-nums text-[color:var(--t2)]">
-          <span className="text-[color:var(--t1)]">{counts.on_track + counts.completed}</span> on track ·{' '}
-          <span className="text-[color:var(--t1)]">{counts.needs_coaching}</span> need coaching ·{' '}
-          <span className="text-[color:var(--t1)]">{counts.not_started}</span> not started
-        </p>
-      </div>
-    </div>
-  ) : null;
-
-  return (
-    <div
-      className={cn(
-        'flex min-w-0 flex-col',
-        bare ? 'h-auto min-h-0 w-full shrink-0' : 'h-full min-h-0',
-        className,
-      )}
-    >
-      <div
-        className={cn(
-          'relative flex flex-col',
-          bare ? 'min-h-0 overflow-visible' : 'min-h-0 flex-1 overflow-hidden rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)]',
+                </TeamTableCell>
+              </TeamTableDataRow>
+            );
+          })
         )}
-      >
-        {headerCard}
-        {listScroll}
-      </div>
+      </TeamTablePanel>
 
       <Dialog open={Boolean(selected)} onOpenChange={(open) => !open && setSelected(null)}>
         {selected ? (

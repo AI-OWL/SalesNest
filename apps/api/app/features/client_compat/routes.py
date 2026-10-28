@@ -308,7 +308,7 @@ class NotificationPreferencesPatchPayload(BaseModel):
 
 
 @router.get("/notifications/unread-count")
-async def notifications_unread_count(current_user=Depends(get_current_user)):
+def notifications_unread_count(current_user=Depends(get_current_user)):
     uid = nf._as_uuid(current_user.id)
     with get_db_session() as db:
         profile = profile_for_user(db, uid)
@@ -322,7 +322,7 @@ async def notifications_unread_count(current_user=Depends(get_current_user)):
 
 
 @router.get("/notifications")
-async def notifications_list(
+def notifications_list(
     page: int = Query(1, ge=1),
     limit: int = Query(20, ge=1, le=100),
     filter: str = Query("all"),
@@ -355,7 +355,7 @@ async def notifications_list(
 
 
 @router.post("/notifications/{notification_id}/read")
-async def notification_mark_read(notification_id: str, current_user=Depends(get_current_user)):
+def notification_mark_read(notification_id: str, current_user=Depends(get_current_user)):
     uid = nf._as_uuid(current_user.id)
     with get_db_session() as db:
         if flock_mark_read(db, uid, notification_id):
@@ -375,7 +375,7 @@ async def notification_mark_read(notification_id: str, current_user=Depends(get_
 
 
 @router.delete("/notifications/{notification_id}")
-async def notification_delete(notification_id: str, current_user=Depends(get_current_user)):
+def notification_delete(notification_id: str, current_user=Depends(get_current_user)):
     uid = nf._as_uuid(current_user.id)
     with get_db_session() as db:
         if flock_dismiss(db, uid, notification_id):
@@ -395,7 +395,7 @@ async def notification_delete(notification_id: str, current_user=Depends(get_cur
 
 
 @router.post("/notifications/read-all")
-async def notifications_read_all(current_user=Depends(get_current_user)):
+def notifications_read_all(current_user=Depends(get_current_user)):
     uid = nf._as_uuid(current_user.id)
     with get_db_session() as db:
         profile = _notification_profile(db, uid)
@@ -420,7 +420,7 @@ async def notifications_read_all(current_user=Depends(get_current_user)):
 
 
 @router.get("/notifications/preferences")
-async def notifications_preferences_get(current_user=Depends(get_current_user)):
+def notifications_preferences_get(current_user=Depends(get_current_user)):
     uid = nf._as_uuid(current_user.id)
     with get_db_session() as db:
         profile = profile_for_user(db, uid)
@@ -430,7 +430,7 @@ async def notifications_preferences_get(current_user=Depends(get_current_user)):
 
 
 @router.patch("/notifications/preferences")
-async def notifications_preferences_patch(
+def notifications_preferences_patch(
     payload: Optional[NotificationPreferencesPatchPayload] = Body(None),
     current_user=Depends(get_current_user),
 ):
@@ -454,7 +454,7 @@ async def notifications_preferences_patch(
 
 
 @router.get("/settings/assistant")
-async def settings_assistant_get(current_user=Depends(get_current_user)):
+def settings_assistant_get(current_user=Depends(get_current_user)):
     uid = nf._as_uuid(current_user.id)
     with get_db_session() as db:
         profile = db.query(Profile).filter(Profile.id == uid).first()
@@ -466,7 +466,7 @@ async def settings_assistant_get(current_user=Depends(get_current_user)):
 
 
 @router.patch("/settings/assistant")
-async def settings_assistant_patch(
+def settings_assistant_patch(
     payload: Optional[Dict[str, Any]] = Body(None),
     current_user=Depends(get_current_user),
 ):
@@ -504,7 +504,7 @@ def _normalize_privacy_settings(raw: Any) -> Dict[str, Any]:
 
 
 @router.get("/settings/privacy")
-async def settings_privacy_get(current_user=Depends(get_current_user)):
+def settings_privacy_get(current_user=Depends(get_current_user)):
     uid = nf._as_uuid(current_user.id)
     with get_db_session() as db:
         profile = db.query(Profile).filter(Profile.id == uid).first()
@@ -515,7 +515,7 @@ async def settings_privacy_get(current_user=Depends(get_current_user)):
 
 
 @router.patch("/settings/privacy")
-async def settings_privacy_patch(
+def settings_privacy_patch(
     payload: Optional[Dict[str, Any]] = Body(None),
     current_user=Depends(get_current_user),
 ):
@@ -537,7 +537,7 @@ async def settings_privacy_patch(
 
 
 @router.post("/settings/export-data")
-async def settings_export_data(current_user=Depends(get_current_user)):
+def settings_export_data(current_user=Depends(get_current_user)):
     uid = nf._as_uuid(current_user.id)
     with get_db_session() as db:
         bundle = user_export.build_user_data_export(db, uid)
@@ -558,7 +558,7 @@ async def settings_export_data(current_user=Depends(get_current_user)):
 
 
 @router.delete("/settings/history")
-async def settings_delete_history(current_user=Depends(get_current_user)):
+def settings_delete_history(current_user=Depends(get_current_user)):
     uid = nf._as_uuid(current_user.id)
     deleted = 0
     with get_db_session() as db:
@@ -570,7 +570,7 @@ async def settings_delete_history(current_user=Depends(get_current_user)):
 
 
 @router.get("/confidence/me")
-async def confidence_me(current_user=Depends(get_current_user)):
+def confidence_me(current_user=Depends(get_current_user)):
     return {
         "overall_ccs": None,
         "price_defense": 0,
@@ -585,12 +585,12 @@ async def confidence_me(current_user=Depends(get_current_user)):
 
 
 @router.get("/nba/me/pending")
-async def nba_me_pending(current_user=Depends(get_current_user)):
+def nba_me_pending(current_user=Depends(get_current_user)):
     return None
 
 
 @router.post("/nba/sessions/{session_id}/generate")
-async def nba_generate_session(session_id: str, current_user=Depends(get_current_user)):
+def nba_generate_session(session_id: str, current_user=Depends(get_current_user)):
     return {
         "id": "stub",
         "action_type": "general_practice",
@@ -602,17 +602,17 @@ async def nba_generate_session(session_id: str, current_user=Depends(get_current
 
 
 @router.post("/nba/{nba_id}/complete")
-async def nba_complete(nba_id: str, current_user=Depends(get_current_user)):
+def nba_complete(nba_id: str, current_user=Depends(get_current_user)):
     return {"ok": True}
 
 
 @router.post("/nba/{nba_id}/dismiss")
-async def nba_dismiss(nba_id: str, current_user=Depends(get_current_user)):
+def nba_dismiss(nba_id: str, current_user=Depends(get_current_user)):
     return {"ok": True}
 
 
 @router.get("/meetings")
-async def meetings_list(
+def meetings_list(
     status: Optional[str] = None,
     current_user=Depends(get_current_user),
 ):
@@ -646,7 +646,7 @@ def _daily_challenge_stub() -> Dict[str, Any]:
 
 
 @router.get("/daily-challenge/today")
-async def daily_challenge_today(current_user=Depends(get_current_user)):
+def daily_challenge_today(current_user=Depends(get_current_user)):
     st = _daily_challenge_stub()["challenge"]
     return {
         "id": st["id"],
@@ -664,22 +664,22 @@ async def daily_challenge_current(current_user=Depends(get_current_user)):
 
 
 @router.get("/daily-challenge/dashboard")
-async def daily_challenge_dashboard(current_user=Depends(get_current_user)):
+def daily_challenge_dashboard(current_user=Depends(get_current_user)):
     return _daily_challenge_stub()
 
 
 @router.get("/daily-challenge/leaderboard")
-async def daily_challenge_leaderboard(current_user=Depends(get_current_user)):
+def daily_challenge_leaderboard(current_user=Depends(get_current_user)):
     return []
 
 
 @router.post("/daily-challenge/submit")
-async def daily_challenge_submit(current_user=Depends(get_current_user)):
+def daily_challenge_submit(current_user=Depends(get_current_user)):
     return {"ok": True, "recorded": False}
 
 
 @router.get("/analytics/skill-radar")
-async def analytics_skill_radar(
+def analytics_skill_radar(
     current_user=Depends(get_current_user),
     window: AnalyticsWindow = Depends(_analytics_window),
 ):
@@ -880,7 +880,7 @@ def _aggregate_call_profile(
 
 
 @router.get("/analytics/call-profile")
-async def analytics_call_profile(
+def analytics_call_profile(
     current_user=Depends(get_current_user),
     window: AnalyticsWindow = Depends(_analytics_window),
 ):
@@ -900,7 +900,7 @@ async def analytics_call_profile(
 # HatchModuleProgress columns are all null (which happens when only the voice assessment
 # path was used — the most common case for Hatch onboarding modules).
 @router.get("/analytics/module-scores")
-async def analytics_module_scores(current_user=Depends(get_current_user)):
+def analytics_module_scores(current_user=Depends(get_current_user)):
     uid = _uid(current_user)
 
     # Course analytics must describe the same primary enrollment as the learner
@@ -1135,7 +1135,7 @@ async def analytics_module_scores(current_user=Depends(get_current_user)):
 
 
 @router.get("/analytics/persona-compatibility")
-async def analytics_persona_compatibility(
+def analytics_persona_compatibility(
     current_user=Depends(get_current_user),
     window: AnalyticsWindow = Depends(_analytics_window),
 ):
@@ -1198,7 +1198,7 @@ async def analytics_persona_compatibility(
 
 
 @router.get("/analytics/friction-objections")
-async def analytics_friction_objections(
+def analytics_friction_objections(
     current_user=Depends(get_current_user),
     window: AnalyticsWindow = Depends(_analytics_window),
 ):
@@ -1306,7 +1306,7 @@ async def analytics_friction_objections(
 
 
 @router.get("/analytics/golden-patterns")
-async def analytics_golden_patterns(
+def analytics_golden_patterns(
     current_user=Depends(get_current_user),
     window: AnalyticsWindow = Depends(_analytics_window),
 ):
@@ -1388,7 +1388,7 @@ async def analytics_insight_ai(
 
 
 @router.get("/analytics/total-training-time")
-async def analytics_total_training_time(
+def analytics_total_training_time(
     current_user=Depends(get_current_user),
     window: AnalyticsWindow = Depends(_analytics_window),
 ):
@@ -1416,7 +1416,7 @@ def _utc_calendar_date(value: datetime) -> date:
 
 
 @router.get("/analytics/consistency-heatmap")
-async def analytics_consistency_heatmap(
+def analytics_consistency_heatmap(
     current_user=Depends(get_current_user),
     window: AnalyticsWindow = Depends(_analytics_window),
 ):
@@ -1479,7 +1479,7 @@ async def analytics_consistency_heatmap(
 
 
 @router.get("/analytics/growth-timeline")
-async def analytics_growth_timeline(current_user=Depends(get_current_user)):
+def analytics_growth_timeline(current_user=Depends(get_current_user)):
     uid = _uid(current_user)
     cache_key = f"growth-timeline:{uid}"
     cached = _analytics_cache_get(cache_key)
@@ -1515,7 +1515,7 @@ async def analytics_growth_timeline(current_user=Depends(get_current_user)):
 
 
 @router.get("/meeting-status-check")
-async def meeting_status_check(current_user=Depends(get_current_user)):
+def meeting_status_check(current_user=Depends(get_current_user)):
     return {"status": "ok", "meetings": []}
 
 
@@ -1551,7 +1551,7 @@ def _inject_assignment_notification(
 
 
 @router.patch("/modules/{module_id}/assign")
-async def assign_module(
+def assign_module(
     module_id: str,
     payload: ModuleAssignPayload,
     current_user=Depends(get_current_user),

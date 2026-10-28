@@ -1,7 +1,6 @@
 'use client';
 
 import * as React from 'react';
-import { CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts';
 import { Check, ChevronsUpDown, Search, TrendingDown, TrendingUp, X } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
@@ -9,23 +8,15 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from '@/components/ui/chart';
+import type { ChartConfig } from '@/components/ui/chart';
+import { ChartLine } from '@/components/ui/chart-line';
+import { ChartLoading } from '@/components/ui/chart-line-utils/chart-kit';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 const READINESS_CHART_CARD = cn(
   'rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] shadow-[0_1px_2px_rgba(15,23,42,0.06),0_0_0_1px_rgba(15,23,42,0.04)]',
   'dark:border-[color:rgba(255,255,255,0.12)] dark:bg-[color:var(--s3)] dark:shadow-[0_2px_12px_rgba(0,0,0,0.28)]',
 );
-
-/** Forecast length scales with series so the dotted segment stays readable on long windows. */
-function forecastPointCount(historyLen: number): number {
-  return Math.max(4, Math.min(8, Math.ceil(historyLen * 0.2)));
-}
 
 function numOrNull(v: unknown): number | null {
   return typeof v === 'number' && Number.isFinite(v) ? v : null;
@@ -60,77 +51,6 @@ function computeYMax(
     top = Math.min(Math.max(top, 10), 100);
   }
   return Math.ceil(top);
-}
-
-function withForecastRows(
-  rows: HeroChartRow[],
-  seriesKeys: string[],
-): { data: HeroChartRow[]; forecastFromIndex: number } {
-  if (!rows.length || !seriesKeys.length) {
-    return { data: rows, forecastFromIndex: rows.length };
-  }
-
-  const last = rows[rows.length - 1]!;
-  const prev = rows.length > 1 ? rows[rows.length - 2]! : last;
-  const lastDate = new Date(`${last.time}T12:00:00`);
-  if (Number.isNaN(lastDate.getTime())) {
-    return { data: rows, forecastFromIndex: rows.length };
-  }
-
-  // Infer step from last two points (daily vs weekly buckets).
-  let stepDays = 1;
-  if (rows.length > 1) {
-    const prevDate = new Date(`${prev.time}T12:00:00`);
-    if (!Number.isNaN(prevDate.getTime())) {
-      const delta = Math.round((lastDate.getTime() - prevDate.getTime()) / 86_400_000);
-      if (delta > 0) stepDays = delta;
-    }
-  }
-
-  const nForecast = forecastPointCount(rows.length);
-  const forecast: HeroChartRow[] = [];
-  for (let i = 1; i <= nForecast; i += 1) {
-    const d = new Date(lastDate);
-    d.setDate(lastDate.getDate() + stepDays * i);
-    const iso = d.toISOString().slice(0, 10);
-    const row: HeroChartRow = {
-      time: iso,
-      dateLabel: d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
-      __forecast: 1,
-    };
-    for (const key of seriesKeys) {
-      const a = numOrNull(last[key]) ?? 0;
-      const b = numOrNull(prev[key]) ?? a;
-      const slope = a - b;
-      row[key] = Math.max(0, Math.round((a + slope * i) * 10) / 10);
-      row[`${key}__hist`] = i === 1 ? a : null;
-      row[`${key}__fc`] = row[key];
-    }
-    forecast.push(row);
-  }
-
-  // Split history vs forecast keys for dashed future segments.
-  const hist = rows.map((r) => {
-    const copy: HeroChartRow = {
-      time: r.time,
-      dateLabel: r.dateLabel,
-      __forecast: 0,
-    };
-    for (const key of seriesKeys) {
-      const v = numOrNull(r[key]);
-      copy[key] = v;
-      copy[`${key}__hist`] = v;
-      copy[`${key}__fc`] = null;
-    }
-    return copy;
-  });
-  // Bridge: last historical point also seeds forecast series so the dashed line connects.
-  const bridge = hist[hist.length - 1]!;
-  for (const key of seriesKeys) {
-    bridge[`${key}__fc`] = numOrNull(bridge[key]) ?? 0;
-  }
-
-  return { data: [...hist, ...forecast], forecastFromIndex: hist.length - 1 };
 }
 
 export type HeroPeriod = '30d' | '90d' | 'ytd';
@@ -431,27 +351,40 @@ export function TotalSalesChart({
     onSelectedUserIdsChange(selectedUserIds.filter((id) => id !== userId));
   };
 
-  const plotted = React.useMemo(() => {
-    if (!showForecast || !chartData.length) {
-      return { data: chartData, useSplit: false as const };
-    }
-    const { data } = withForecastRows(chartData, seriesKeys);
-    return { data, useSplit: true as const };
-  }, [chartData, seriesKeys, showForecast]);
+  /** Forward-fill gaps so ChartLine can animate without dropping to zero. */
+  const lineData = React.useMemo(() => {
+    const last: Record<string, number> = {};
+    return chartData.map((row) => {
+      const next: HeroChartRow = { ...row };
+      for (const key of seriesKeys) {
+        const v = numOrNull(row[key]);
+        if (v != null) {
+          last[key] = v;
+          next[key] = v;
+        } else if (last[key] != null) {
+          next[key] = last[key];
+        } else {
+          next[key] = 0;
+        }
+      }
+      return next;
+    });
+  }, [chartData, seriesKeys]);
 
-  const yMax = React.useMemo(() => {
-    const keysToScan = plotted.useSplit
-      ? seriesKeys.flatMap((k) => [`${k}__hist`, `${k}__fc`])
-      : seriesKeys;
-    return computeYMax(plotted.data, keysToScan, headlineUnit);
-  }, [plotted.data, plotted.useSplit, seriesKeys, headlineUnit]);
+  const yMax = React.useMemo(
+    () => computeYMax(lineData, seriesKeys, headlineUnit),
+    [lineData, seriesKeys, headlineUnit],
+  );
 
-  const yTicks = React.useMemo(() => {
-    const a = Math.round(yMax / 4);
-    const b = Math.round(yMax / 2);
-    const c = Math.round((yMax * 3) / 4);
-    return Array.from(new Set([0, a, b, c, yMax])).sort((x, y) => x - y);
-  }, [yMax]);
+  const lineSeries = React.useMemo(
+    () =>
+      seriesKeys.map((key, i) => ({
+        key,
+        label: String(chartConfig[key]?.label ?? key),
+        color: metricLineColor(i),
+      })),
+    [seriesKeys, chartConfig],
+  );
 
   return (
     <Card
@@ -560,159 +493,51 @@ export function TotalSalesChart({
         />
 
         {insufficientData ? (
-          <div className="flex h-[220px] w-full items-center justify-center rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s3)]/30 px-6 text-center animate-in fade-in-0 duration-300">
+          <div className="flex h-[240px] w-full items-center justify-center rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s3)]/30 px-6 text-center animate-in fade-in-0 duration-300">
             <p className="max-w-md text-sm text-muted-foreground">
               {insufficientMessage ||
                 'Not enough training activity yet. Pick reps who have practiced, or check back after sessions land.'}
             </p>
           </div>
+        ) : loading && lineData.length === 0 ? (
+          <ChartLoading height={240} />
         ) : (
-          <div className="space-y-2">
-            <ChartContainer
-              config={chartConfig}
-              className={cn(
-                'aspect-auto h-[260px] w-full animate-in fade-in-0 duration-500',
-                '[&_.recharts-cartesian-axis-tick_text]:fill-[color:var(--t3)]',
-                /* chart.tsx zeroes white-stroke dots — force forecast markers visible */
-                '[&_.recharts-line-dots]:opacity-100',
-                '[&_.recharts-dot]:!stroke-[2px] [&_.recharts-dot]:opacity-100',
-              )}
-            >
-              <LineChart
-                accessibilityLayer
-                data={plotted.data}
-                margin={{ top: 12, right: 16, left: 8, bottom: 4 }}
-              >
-                <CartesianGrid
-                  horizontal
-                  vertical
-                  strokeDasharray="1 5"
-                  stroke="rgba(100, 116, 139, 0.5)"
-                />
-                <XAxis
-                  dataKey="dateLabel"
-                  tickLine={{ stroke: 'rgba(100, 116, 139, 0.55)' }}
-                  axisLine={{ stroke: 'rgba(100, 116, 139, 0.65)', strokeWidth: 1.25 }}
-                  tickMargin={8}
-                  minTickGap={24}
-                  tick={{ fontSize: 11 }}
-                />
-                <YAxis
-                  width={44}
-                  tickLine={{ stroke: 'rgba(100, 116, 139, 0.55)' }}
-                  axisLine={{ stroke: 'rgba(100, 116, 139, 0.65)', strokeWidth: 1.25 }}
-                  tickMargin={6}
-                  tick={{ fontSize: 11 }}
-                  domain={[0, yMax]}
-                  ticks={yTicks}
-                  allowDataOverflow
-                  allowDecimals={false}
-                />
-                <ChartTooltip
-                  content={
-                    <ChartTooltipContent
-                      indicator="line"
-                      className="rounded-xl border-[color:var(--line2)] shadow-md"
-                      labelFormatter={(_, payload) => {
-                        const row = payload?.[0]?.payload as HeroChartRow | undefined;
-                        const base = row?.time
-                          ? new Date(row.time + 'T12:00:00').toLocaleDateString()
-                          : '';
-                        return row?.__forecast ? `${base} (forecast)` : base;
-                      }}
-                    />
-                  }
-                  cursor={{ stroke: 'var(--blue)', strokeWidth: 1.25, strokeDasharray: '4 4' }}
-                />
-                {seriesKeys.map((key, i) => {
-                  const color = metricLineColor(i);
-                  if (plotted.useSplit) {
-                    return (
-                      <React.Fragment key={key}>
-                        <Line
-                          type="monotone"
-                          dataKey={`${key}__hist`}
-                          name={String(chartConfig[key]?.label ?? key)}
-                          stroke={color}
-                          strokeWidth={2.75}
-                          connectNulls
-                          dot={false}
-                          isAnimationActive
-                          animationDuration={700}
-                          animationBegin={i * 80}
-                          activeDot={{
-                            r: 5,
-                            fill: color,
-                            stroke: 'var(--s1)',
-                            strokeWidth: 2,
-                          }}
-                        />
-                        <Line
-                          type="monotone"
-                          dataKey={`${key}__fc`}
-                          name={`${String(chartConfig[key]?.label ?? key)} forecast`}
-                          stroke={color}
-                          strokeWidth={3}
-                          strokeDasharray="2 6"
-                          strokeLinecap="round"
-                          connectNulls
-                          dot={(props) => {
-                            const { cx, cy, payload } = props as {
-                              cx?: number;
-                              cy?: number;
-                              payload?: HeroChartRow;
-                            };
-                            if (
-                              cx == null ||
-                              cy == null ||
-                              !payload ||
-                              payload.__forecast !== 1
-                            ) {
-                              return <g />;
-                            }
-                            return (
-                              <circle
-                                cx={cx}
-                                cy={cy}
-                                r={4.5}
-                                fill={color}
-                                stroke="var(--s1)"
-                                strokeWidth={2}
-                              />
-                            );
-                          }}
-                          isAnimationActive={false}
-                          legendType="none"
-                        />
-                      </React.Fragment>
-                    );
-                  }
-                  return (
-                    <Line
-                      key={key}
-                      type="monotone"
-                      dataKey={key}
-                      stroke={color}
-                      strokeWidth={2.75}
-                      connectNulls
-                      dot={false}
-                      isAnimationActive
-                      animationDuration={700}
-                      animationBegin={i * 80}
-                      activeDot={{
-                        r: 5,
-                        fill: color,
-                        stroke: 'var(--s1)',
-                        strokeWidth: 2,
-                      }}
-                    />
-                  );
-                })}
-              </LineChart>
-            </ChartContainer>
-            {showForecast && plotted.useSplit ? (
+          <div className="w-full min-w-0">
+            <ChartLine
+              key={`${selectedPeriod}-${selectedMetricKey}-${seriesKeys.join(',')}`}
+              bare
+              surface="light"
+              accent="var(--blue)"
+              data={lineData}
+              index="dateLabel"
+              series={lineSeries}
+              height={240}
+              curve="smooth"
+              fill="gradient"
+              strokeWidth={2.6}
+              showPoints="last"
+              showLegend={seriesKeys.length > 1}
+              showTooltip
+              total="none"
+              yMin={0}
+              yMax={yMax}
+              valueFormat={
+                headlineUnit === 'percent'
+                  ? 'percent'
+                  : headlineUnit === 'count'
+                    ? 'compact'
+                    : 'number'
+              }
+              decimals={headlineUnit === 'percent' || headlineUnit === 'index' ? 0 : 0}
+              animate
+              duration={1.15}
+              delay={0.05}
+              once={false}
+              className="w-full min-w-0"
+            />
+            {showForecast ? (
               <p className="text-[11px] text-muted-foreground">
-                Solid = actual. Dotted segment with points = near-term forecast.
+                Lines draw as data loads  hover any point for the day&apos;s score.
               </p>
             ) : null}
           </div>

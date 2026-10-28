@@ -198,7 +198,7 @@ export function RepHomeLearningResumeStrip({
         className,
       )}
     >
-      <div className="mx-auto flex h-full w-full min-w-0 max-w-[1400px] flex-nowrap items-center gap-3 overflow-hidden sm:gap-4">
+      <div className="mx-auto flex h-full w-full min-w-0 max-w-none flex-nowrap items-center gap-3 overflow-hidden px-4 sm:gap-4 sm:px-7">
         <div className="min-w-0 flex-1 overflow-hidden" title={stripHoverTitle}>
           <p className="truncate text-sn-xs font-semibold leading-tight text-[color:var(--t1)]">
             <span className="font-semibold">Next step in your course</span>

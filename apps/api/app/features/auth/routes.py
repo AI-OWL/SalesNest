@@ -259,7 +259,7 @@ async def get_current_user(authorization: Optional[str] = Header(None, alias="Au
 
 
 @router.post("/signup", response_model=AuthResponse)
-async def sign_up(request: SignUpRequest):
+def sign_up(request: SignUpRequest):
     """Register a new user."""
     from supabase import Client
 
@@ -301,7 +301,7 @@ async def sign_up(request: SignUpRequest):
 
 
 @router.post("/signin", response_model=AuthResponse)
-async def sign_in(request: SignInRequest):
+def sign_in(request: SignInRequest):
     """Sign in existing user."""
     from supabase import Client
 
@@ -354,7 +354,7 @@ async def sign_in(request: SignInRequest):
 
 
 @router.post("/signout")
-async def sign_out(user=Depends(get_current_user)):
+def sign_out(user=Depends(get_current_user)):
     """Sign out current user"""
     from supabase import Client
 
@@ -368,7 +368,7 @@ async def sign_out(user=Depends(get_current_user)):
 
 
 @router.get("/me")
-async def get_me(
+def get_me(
     background_tasks: BackgroundTasks,
     user=Depends(get_current_user),
     fields: Optional[str] = Query(
@@ -466,7 +466,7 @@ async def get_me(
 
 
 @router.post("/me/complete-password-change")
-async def complete_password_change(user=Depends(get_current_user)):
+def complete_password_change(user=Depends(get_current_user)):
     """
     Clear the must_change_password flag after the user sets a new password
     (invite provisioning sets this on first login).
@@ -549,7 +549,7 @@ async def complete_password_change(user=Depends(get_current_user)):
 
 
 @router.post("/me/app-tour-seen")
-async def mark_app_tour_seen(user=Depends(get_current_user)):
+def mark_app_tour_seen(user=Depends(get_current_user)):
     """Record that the in-app product tour was shown (or skipped). First join only."""
     user_id = str(user.id)
     profile_data_after: Optional[dict] = None
@@ -583,7 +583,7 @@ async def mark_app_tour_seen(user=Depends(get_current_user)):
 
 
 @router.patch("/me/profile")
-async def patch_me_profile(body: UpdateMeProfileBody, user=Depends(get_current_user)):
+def patch_me_profile(body: UpdateMeProfileBody, user=Depends(get_current_user)):
     """
     Update the signed-in user's `profiles` row (SQLAlchemy source of truth).
     Mirrors onboarding fields under `onboarding_data` JSONB and optionally
@@ -649,7 +649,7 @@ async def patch_me_profile(body: UpdateMeProfileBody, user=Depends(get_current_u
 
 
 @router.post("/convert-anonymous")
-async def convert_anonymous(request: ConvertAnonRequest, user=Depends(get_current_user)):
+def convert_anonymous(request: ConvertAnonRequest, user=Depends(get_current_user)):
     """
     Convert an anonymous user to a permanent user.
     Uses the admin API to set email, password, and confirm email in one step
@@ -702,7 +702,7 @@ async def convert_anonymous(request: ConvertAnonRequest, user=Depends(get_curren
 
 
 @router.get("/my-permissions")
-async def get_my_permissions(user=Depends(get_current_user)):
+def get_my_permissions(user=Depends(get_current_user)):
     """
     Get the current user's permissions from the RBAC database table.
     Returns a list of permission keys that the user's role has been granted.
@@ -844,7 +844,7 @@ def forgot_password(body: ForgotPasswordRequest):
 
 
 @router.post("/register")
-async def register_user(request: ConvertAnonRequest):
+def register_user(request: ConvertAnonRequest):
     """
     Create a new user account with email auto-confirmed.
     Uses the admin API so no email confirmation is needed.

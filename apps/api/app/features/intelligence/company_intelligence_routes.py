@@ -66,7 +66,7 @@ class ResearchBriefRequest(BaseModel):
 
 
 @router.get("/company-intelligence/research-brief/{company_id}")
-async def get_manager_research_brief(
+def get_manager_research_brief(
     company_id: str,
     auth: AuthContext = Depends(require_admin()),
 ):
@@ -103,7 +103,7 @@ async def post_manager_research_brief(
 
 
 @router.get("/company-intelligence/research-context/{company_id}")
-async def get_research_context_meta(
+def get_research_context_meta(
     company_id: str,
     auth: AuthContext = Depends(require_admin()),
 ):
@@ -154,7 +154,7 @@ async def post_research_context_upload(
 
 
 @router.delete("/company-intelligence/research-context/{company_id}")
-async def delete_research_context(
+def delete_research_context(
     company_id: str,
     auth: AuthContext = Depends(require_admin()),
 ):
@@ -177,7 +177,7 @@ async def generate_company_intelligence(
 
 
 @router.get("/company-intelligence/status/{task_id}")
-async def intelligence_status(
+def intelligence_status(
     task_id: str,
     auth: AuthContext = Depends(require_admin()),
 ):
@@ -197,7 +197,7 @@ async def intelligence_status(
 
 
 @router.get("/company-intelligence/{company_id}")
-async def get_company_intelligence(
+def get_company_intelligence(
     company_id: str,
     auth: AuthContext = Depends(require_admin()),
 ):

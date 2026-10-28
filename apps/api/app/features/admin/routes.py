@@ -21,7 +21,7 @@ router = APIRouter()
 
 
 @router.get("/users", response_model=list[UserSummary])
-async def list_users(
+def list_users(
     page: int = 1,
     per_page: int = 50,
     auth: AuthContext = Depends(require_admin()),
@@ -37,7 +37,7 @@ async def list_users(
 
 
 @router.post("/change-role")
-async def change_role(
+def change_role(
     payload: ChangeRoleRequest,
     request: Request,
     auth: AuthContext = Depends(require_admin()),
@@ -68,7 +68,7 @@ async def change_role(
 
 
 @router.get("/rbac-matrix", response_model=list[RbacPermissionRow])
-async def get_rbac_matrix(auth: AuthContext = Depends(require_admin())):
+def get_rbac_matrix(auth: AuthContext = Depends(require_admin())):
     with get_db_session() as db:
         rows = db.query(RbacRolePermission).all()
         return [RbacPermissionRow.model_validate(r) for r in rows]

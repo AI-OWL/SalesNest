@@ -1,26 +1,38 @@
 'use client';
 
 import { AppShell } from '@/components/layout/AppShell';
+import { RepRouteSkeleton } from '@/components/layout/rep-route-skeletons';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
+import { useAppTopLoader } from '@/hooks/useAppTopLoader';
 import type { LoadingContext } from '@/lib/copy/loadingCopy';
 
 type InAppRouteLoadingProps = {
   label: string;
   /** Set when parent layout already mounts AppShell (e.g. `(shell)/layout`). */
   embedded?: boolean;
-  /** Kept for call-site compatibility; morph loading uses `label` instead of layout skeletons. */
+  /** Layout placeholder for cold paint; drives top loader, no mid-page morph bar. */
   skeleton?: LoadingContext;
 };
 
 /**
  * Route fallback while NextTopLoader handles navigation feedback.
- * Embedded: top bar only (no mid-page dual loader).
+ * With `skeleton`: layout-shaped placeholder + top bar.
+ * Without: embedded morph (top bar only).
  */
 export function InAppRouteLoading({
   label,
   embedded = false,
+  skeleton,
 }: InAppRouteLoadingProps) {
-  const body = <RouteMorphLoading label={label} variant="embedded" />;
+  useAppTopLoader(Boolean(skeleton));
+
+  const body = skeleton ? (
+    <div aria-busy aria-label={label} className="min-h-0 flex-1">
+      <RepRouteSkeleton variant={skeleton} />
+    </div>
+  ) : (
+    <RouteMorphLoading label={label} variant="embedded" />
+  );
 
   if (embedded) return body;
 

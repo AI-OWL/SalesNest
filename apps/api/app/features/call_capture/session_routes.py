@@ -178,7 +178,7 @@ def _visible_pending_rows(rows):
 
 
 @router.get("", response_model=SessionListResponse)
-async def list_my_sessions(auth: AuthContext = Depends(require_org())):
+def list_my_sessions(auth: AuthContext = Depends(require_org())):
     if auth.is_admin:
         rows = _repo.list_for_org(
             organization_id=auth.org_id,
@@ -191,7 +191,7 @@ async def list_my_sessions(auth: AuthContext = Depends(require_org())):
 
 
 @router.get("/pending-review", response_model=SessionListResponse)
-async def list_pending_review(auth: AuthContext = Depends(require_org())):
+def list_pending_review(auth: AuthContext = Depends(require_org())):
     if auth.is_admin:
         rows = _repo.list_for_org(
             organization_id=auth.org_id,
@@ -209,7 +209,7 @@ async def list_pending_review(auth: AuthContext = Depends(require_org())):
 
 
 @router.get("/{session_id}", response_model=UnifiedSessionResponse)
-async def get_session(
+def get_session(
     session_id: UUID,
     ctx=Depends(require_session_access),
 ):
@@ -222,7 +222,7 @@ async def get_session(
 
 
 @router.post("/{session_id}/mark-viewed", response_model=UnifiedSessionResponse)
-async def mark_session_viewed(
+def mark_session_viewed(
     session_id: UUID,
     ctx=Depends(require_session_owner),
 ):
@@ -233,7 +233,7 @@ async def mark_session_viewed(
 
 
 @router.patch("/{session_id}/manager-review", response_model=UnifiedSessionResponse)
-async def update_manager_review(
+def update_manager_review(
     session_id: UUID,
     body: ManagerReviewUpdate,
     ctx=Depends(require_session_admin),
@@ -291,7 +291,7 @@ async def update_manager_review(
 
 
 @router.get("/{session_id}/coaching-context", response_model=CoachingContextResponse)
-async def get_coaching_context(
+def get_coaching_context(
     session_id: UUID,
     ctx=Depends(require_session_admin),
 ):
@@ -325,7 +325,7 @@ async def get_coaching_context(
 
 
 @router.post("/{session_id}/release", response_model=UnifiedSessionResponse)
-async def release_session(
+def release_session(
     session_id: UUID,
     body: ReleaseSessionRequest,
     ctx=Depends(require_session_owner),
@@ -344,7 +344,7 @@ async def release_session(
 
 
 @router.post("/{session_id}/reprocess")
-async def reprocess_session(
+def reprocess_session(
     session_id: UUID,
     background_tasks: BackgroundTasks,
     ctx=Depends(require_session_owner),

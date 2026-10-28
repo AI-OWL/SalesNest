@@ -3,6 +3,7 @@
 import type { LucideIcon } from 'lucide-react';
 
 import { AdminDenseKpi } from '@/components/analytics/ui/AdminDenseKpi';
+import { WorkspaceKpiStatisticCard, type WorkspaceKpiStatisticTone } from '@/components/ui/statistics-card-1';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { Reveal } from '@/components/analytics/ui/Reveal';
 import { MOTION, staggerDelay } from '@/components/analytics/ui/motion';
@@ -40,8 +41,63 @@ export function analyticsKpiGridClass(count: number): string {
   return cn(base, 'lg:grid-cols-4');
 }
 
-/** Workspace analytics KPI strip — same tiles as overview (Enrolled reps, Practice sessions, …). */
-export function WorkspaceKpiMetricStrip({ metrics }: { metrics: WorkspaceKpiMetric[] }) {
+function cardDelta(m: WorkspaceKpiMetric): { display?: string; tone: WorkspaceKpiStatisticTone } {
+  if (m.delta == null || !Number.isFinite(m.delta)) return { tone: 'neutral' };
+  const rounded = Math.round(m.delta * 10) / 10;
+  const display = `${rounded > 0 ? '+' : ''}${rounded}${m.deltaSuffix ?? ''}`;
+  if (rounded === 0) return { display, tone: 'neutral' };
+  const good = m.invertDelta ? rounded < 0 : rounded > 0;
+  return { display, tone: good ? 'up' : 'down' };
+}
+
+/**
+ * Workspace analytics KPI strip. `variant="card"` renders the admin overview
+ * Key metrics card; `dense` keeps the compact analytics tile.
+ */
+export function WorkspaceKpiMetricStrip({
+  metrics,
+  variant = 'dense',
+  caption,
+}: {
+  metrics: WorkspaceKpiMetric[];
+  variant?: 'dense' | 'card';
+  caption?: string;
+}) {
+  if (variant === 'card') {
+    return (
+      <section aria-label="Key metrics" className="w-full min-w-0 shrink-0">
+        {caption ? (
+          <p className="mb-2.5 text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">{caption}</p>
+        ) : null}
+        <div
+          className={cn(
+            'grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 sm:gap-5',
+            metrics.length === 3 ? 'lg:grid-cols-3' : metrics.length >= 5 ? 'lg:grid-cols-3 xl:grid-cols-5' : 'xl:grid-cols-4',
+          )}
+        >
+          {metrics.map((m, i) => {
+            const { display, tone } = cardDelta(m);
+            return (
+              <WorkspaceKpiStatisticCard
+                key={m.title}
+                title={m.title}
+                valueDisplay={m.value}
+                deltaDisplay={display}
+                tone={tone}
+                priorDisplay={m.caption}
+                headerIcon={m.icon}
+                headerIconShellClassName={m.iconShell ?? DEFAULT_SHELLS[i % DEFAULT_SHELLS.length]}
+                onClick={m.onClick}
+                selected={m.active}
+                motionDelayMs={70 + i * 75}
+              />
+            );
+          })}
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section aria-label="Key metrics" className="w-full min-w-0">
       <div className={analyticsKpiGridClass(metrics.length)}>

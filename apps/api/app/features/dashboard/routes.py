@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.features.auth import AuthContext, require_admin
+from app.features.auth import AuthContext, require_admin, require_org
 
 from .defaults import get_default_metrics_for_admin
 from .preferences import get_saved_chart_preference, upsert_chart_preference
@@ -138,6 +138,40 @@ def get_rep_improvement(
         metric=metric,
         custom_start=custom_start,
         custom_end=custom_end,
+    )
+    return RepImprovementResponse(**data)
+
+
+@router.get("/rep-improvement/me", response_model=RepImprovementResponse)
+def get_my_rep_improvement(
+    metric: str = Query("readiness", description="readiness | practice | completion"),
+    window: Optional[str] = Query("90d", description="Time window: 30d | 90d | ytd"),
+    auth: AuthContext = Depends(require_org()),
+    db: Session = Depends(get_db),
+):
+    """Signed-in rep's own improvement series. Never exposes teammates."""
+    time_window = window or "90d"
+    if time_window not in {"30d", "90d", "ytd"}:
+        raise HTTPException(status_code=400, detail="Invalid window")
+
+    me = str(auth.user_id)
+    data = build_rep_improvement(
+        db,
+        auth.org_id,
+        user_ids=[auth.user_id],
+        time_window=time_window,
+        metric=metric,
+    )
+    # The builder auto-picks other reps when the requested id is not on the roster.
+    data["series"] = [s for s in data["series"] if s["user_id"] == me]
+    data["selected_user_ids"] = [me] if data["series"] else []
+    data["reps"] = [r for r in data["reps"] if r["user_id"] == me]
+    if not data["series"]:
+        data["insufficient_data"] = True
+    data["insufficient_data_message"] = (
+        "Not enough practice yet. Finish a few scored roleplays and your trend shows up here."
+        if data["insufficient_data"]
+        else None
     )
     return RepImprovementResponse(**data)
 

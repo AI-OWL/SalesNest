@@ -315,6 +315,9 @@ export type TotalSalesChartProps = {
   loading?: boolean;
   /** Extend the chart with a dotted forecast segment. */
   showForecast?: boolean;
+  /** Single-person view (rep overview): no people picker or chips. */
+  hidePeoplePicker?: boolean;
+  headlineCaption?: string;
 };
 
 export function TotalSalesChart({
@@ -339,6 +342,8 @@ export function TotalSalesChart({
   insufficientMessage,
   loading,
   showForecast = false,
+  hidePeoplePicker = false,
+  headlineCaption,
 }: TotalSalesChartProps) {
   const deltaPositive = (headlineDelta ?? 0) >= 0;
   const deltaLabel =
@@ -403,12 +408,14 @@ export function TotalSalesChart({
               'Day-by-day skill and practice progress for the people you select'}
           </p>
         </div>
-        <PeopleMultiSelect
-          options={peopleOptions}
-          selectedIds={selectedUserIds}
-          onChange={onSelectedUserIdsChange}
-          disabled={loading || peopleOptions.length === 0}
-        />
+        {hidePeoplePicker ? null : (
+          <PeopleMultiSelect
+            options={peopleOptions}
+            selectedIds={selectedUserIds}
+            onChange={onSelectedUserIdsChange}
+            disabled={loading || peopleOptions.length === 0}
+          />
+        )}
       </CardHeader>
 
       <CardContent className="flex flex-col gap-4 p-0 pt-4">
@@ -430,7 +437,7 @@ export function TotalSalesChart({
             </Badge>
           ) : null}
           <span className="pb-0.5 text-xs text-muted-foreground">
-            {selectedUserIds.length === 1 ? 'Selected rep' : 'Avg of selected people'}
+            {headlineCaption ?? (selectedUserIds.length === 1 ? 'Selected rep' : 'Avg of selected people')}
           </span>
         </div>
 
@@ -486,11 +493,13 @@ export function TotalSalesChart({
           </div>
         </div>
 
-        <SelectedPeopleChips
-          selectedUserIds={selectedUserIds}
-          peopleOptions={peopleOptions}
-          removePerson={removePerson}
-        />
+        {hidePeoplePicker ? null : (
+          <SelectedPeopleChips
+            selectedUserIds={selectedUserIds}
+            peopleOptions={peopleOptions}
+            removePerson={removePerson}
+          />
+        )}
 
         {insufficientData ? (
           <div className="flex h-[240px] w-full items-center justify-center rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s3)]/30 px-6 text-center animate-in fade-in-0 duration-300">

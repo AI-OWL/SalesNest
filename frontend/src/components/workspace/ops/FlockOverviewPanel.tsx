@@ -421,7 +421,7 @@ export function FlockOverviewPanel({
             </p>
             <p className="max-w-sm text-sm text-muted-foreground">
               {tab === 'mentions'
-                ? 'When reps @mention you or engage on your posts, they show up here.'
+                ? 'When teammates @mention you or engage on your posts, they show up here.'
                 : 'Team posts and domain news will appear as your floor gets active.'}
             </p>
             <Link

@@ -7,6 +7,8 @@ import {
   ModuleArt,
   moduleArtBgStyle,
   resolveModuleArtMeta,
+  resolveModuleTagline,
+  looksLikeNewHireTemplate,
 } from '@/features/home/SalesRepHomeDashboard';
 import { RoadPathEndMarker } from '@/features/hatch-learning/components/roadPathMarkers';
 import { REP_HOME_MUTED_TEXT } from '@/features/home/repHomePageChrome';
@@ -28,6 +30,7 @@ export function SalesModuleCardsGrid({
   lockIncomplete = false,
   compact = false,
   showRoad = true,
+  isNewHireCourse,
   onOpenModule,
 }: {
   modules: ModuleSummary[];       // filtered list to display
@@ -36,10 +39,12 @@ export function SalesModuleCardsGrid({
   lockIncomplete?: boolean;
   compact?: boolean;
   showRoad?: boolean;
+  isNewHireCourse?: boolean;
   onOpenModule: (moduleId: string) => void;
 }) {
   // Use allModules for status resolution if provided, otherwise fall back to modules
   const sourceModules = allModules ?? modules;
+  const isNewHire = isNewHireCourse ?? looksLikeNewHireTemplate(sourceModules);
 
   const buildSnakeOrder = (n: number, cols: number) => {
     const ordered: number[] = [];
@@ -159,7 +164,7 @@ export function SalesModuleCardsGrid({
           <circle cx={startX} cy={startY} r="28" fill="none" stroke="color-mix(in oklab, var(--blue) 60%, transparent)" strokeWidth="8" opacity="0.3" />
           <circle cx={startX} cy={startY} r="20" fill="var(--map-start-fill, color-mix(in oklab, var(--blue) 22%, var(--s2)))" stroke="var(--map-start-stroke, color-mix(in oklab, var(--blue) 75%, transparent))" strokeWidth="2" />
           <text x={startX} y={startY + 5} textAnchor="middle" fontSize="14" fontWeight="800" fill="color-mix(in oklab, var(--blue) 95%, white)" fontFamily="monospace">S</text>
-          <text x={startX} y={startY + 32} textAnchor="middle" fontSize="10" fontWeight="700" fill="color-mix(in oklab, var(--blue) 80%, white)" fontFamily="monospace" letterSpacing="0.1em">START</text>
+          <text x={startX} y={startY - 40} textAnchor="middle" fontSize="11" fontWeight="800" fill="color-mix(in oklab, var(--blue) 85%, var(--t1))" fontFamily="monospace" letterSpacing="0.1em">START</text>
 
           <RoadPathEndMarker cx={finishX} cy={finishY} />
           <text
@@ -289,7 +294,7 @@ export function SalesModuleCardsGrid({
                       compact ? 'mt-0.5 text-sn-xs' : 'mt-1 text-sn-base',
                     )}
                   >
-                    {meta.role}
+                    {resolveModuleTagline(mod, meta, isNewHire)}
                   </p>
                 </div>
               </div>

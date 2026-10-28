@@ -241,7 +241,7 @@ export function LibraryCourseGridCard({
       headerSlot={<CourseCardHero audienceTag={audTag || null} />}
       title={formatLibraryCourseTitle(c.title)}
       meta={meta}
-      description={humanizeDisplayText(description)}
+      description={isRep ? undefined : humanizeDisplayText(description)}
       link={detailHref}
       linkText={isRep ? 'View program' : 'View course'}
       headerOverlay={

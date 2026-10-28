@@ -85,7 +85,11 @@ type NavGroupId =
   | 'admin-build'
   | 'admin-practice'
   | 'admin-team'
-  | 'admin-account';
+  | 'admin-account'
+  | 'rep-learn'
+  | 'rep-practice'
+  | 'rep-team'
+  | 'rep-account';
 
 /** Sidebar accordion sections start closed on login. */
 const NAV_GROUP_DEFAULTS: Record<NavGroupId, boolean> = {
@@ -96,6 +100,10 @@ const NAV_GROUP_DEFAULTS: Record<NavGroupId, boolean> = {
   'admin-practice': false,
   'admin-team': false,
   'admin-account': false,
+  'rep-learn': false,
+  'rep-practice': false,
+  'rep-team': false,
+  'rep-account': false,
 };
 
 function readStoredNavGroups(): Record<NavGroupId, boolean> {
@@ -116,6 +124,10 @@ function readStoredNavGroups(): Record<NavGroupId, boolean> {
       'admin-practice': parsed['admin-practice'] ?? NAV_GROUP_DEFAULTS['admin-practice'],
       'admin-team': parsed['admin-team'] ?? NAV_GROUP_DEFAULTS['admin-team'],
       'admin-account': parsed['admin-account'] ?? NAV_GROUP_DEFAULTS['admin-account'],
+      'rep-learn': parsed['rep-learn'] ?? NAV_GROUP_DEFAULTS['rep-learn'],
+      'rep-practice': parsed['rep-practice'] ?? NAV_GROUP_DEFAULTS['rep-practice'],
+      'rep-team': parsed['rep-team'] ?? NAV_GROUP_DEFAULTS['rep-team'],
+      'rep-account': parsed['rep-account'] ?? NAV_GROUP_DEFAULTS['rep-account'],
     };
   } catch {
     return { ...NAV_GROUP_DEFAULTS };
@@ -464,9 +476,7 @@ export function Sidebar() {
   const researchIndustry = (companyDna?.industry && companyDna.industry.trim()) || '';
 
   const showLearnNav =
-    role != null &&
-    (role === 'salesrep' ||
-      (isStaffRole(role) && Boolean(pathname?.startsWith('/hatch/learn'))));
+    role != null && isStaffRole(role) && Boolean(pathname?.startsWith('/hatch/learn'));
 
   const learnNavItems = useMemo(() => [...HATCH_LEARN_NAV_BASE], []);
 
@@ -563,8 +573,6 @@ export function Sidebar() {
     Boolean(pathname?.startsWith('/hatch')) && hatchLearnIsImmersivePathname(pathname ?? '');
 
   const workspaceHref = role ? defaultAppHomeForRole(role) : '/workspace';
-  const workspaceLabel = 'Workspace';
-
   const { data: dnaSidebar } = useQuery({
     ...companyDnaWorkspaceQueryOptions(),
     enabled: Boolean(user && isStaffRole(role)),
@@ -643,12 +651,43 @@ export function Sidebar() {
     }
     if (role === 'salesrep') {
       return [
-        { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
-        { label: 'Training', href: '/home/programs', icon: BookOpen },
-        { label: 'Analytics', href: '/hatch/learn/analytics', icon: BarChart3 },
-        { label: 'Leaderboard', href: '/hatch/learn/leaderboard', icon: Trophy },
-        { label: 'Flock', href: '/flock', icon: MessageSquare },
-        { label: 'Practice desk', href: '/open-house', icon: DoorOpen },
+        { label: 'Overview', href: workspaceHref, icon: 'workspaceGrid' as const },
+        {
+          kind: 'group',
+          id: 'rep-learn',
+          label: 'Learn',
+          items: [
+            { label: 'Courses', href: '/home/programs', icon: BookOpen },
+            { label: 'Analytics', href: '/hatch/learn/analytics', icon: BarChart3 },
+          ],
+        },
+        {
+          kind: 'group',
+          id: 'rep-practice',
+          label: 'Practice',
+          items: [
+            { label: 'Training Hub', href: '/training', icon: Phone },
+            { label: 'Practice desk', href: '/open-house', icon: DoorOpen },
+            { label: 'Practice history', href: '/hatch/learn/history', icon: History },
+          ],
+        },
+        {
+          kind: 'group',
+          id: 'rep-team',
+          label: 'Team',
+          items: [
+            { label: 'Leaderboard', href: '/hatch/learn/leaderboard', icon: Trophy },
+            { label: 'Flock', href: '/flock', icon: MessageSquare },
+          ],
+        },
+        {
+          kind: 'group',
+          id: 'rep-account',
+          label: 'Account',
+          items: [
+            { label: 'Connected apps', href: SALES_REP_CONNECTED_APPS_PATH, icon: Plug },
+          ],
+        },
       ];
     }
 
@@ -980,7 +1019,7 @@ export function Sidebar() {
             <>
               {learnNavItems.map((item) => {
                 const Icon = HATCH_LEARN_ICONS[item.key];
-                const navLink = (
+                return (
                   <SidebarNavLink
                     key={item.key}
                     href={item.href}
@@ -991,24 +1030,6 @@ export function Sidebar() {
                     onNavigate={isMobile ? closeMobileMenu : undefined}
                   />
                 );
-
-                if (role === 'salesrep' && item.key === 'learnScenarios') {
-                  return (
-                    <Fragment key={item.key}>
-                      {navLink}
-                      <SidebarNavLink
-                        href={SALES_REP_CONNECTED_APPS_PATH}
-                        label="Connected apps"
-                        icon={Plug}
-                        active={isActiveHref(SALES_REP_CONNECTED_APPS_PATH)}
-                        collapsed={effectiveCollapsed}
-                        onNavigate={isMobile ? closeMobileMenu : undefined}
-                      />
-                    </Fragment>
-                  );
-                }
-
-                return navLink;
               })}
             </>
           ) : null}

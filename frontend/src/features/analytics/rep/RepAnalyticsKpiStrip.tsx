@@ -42,7 +42,7 @@ function cardDelta(
   return { delta: null, suffix: '' };
 }
 
-export function RepAnalyticsKpiStrip(input: RepAnalyticsPanelInput) {
+export function RepAnalyticsKpiStrip({ caption, ...input }: RepAnalyticsPanelInput & { caption?: string }) {
   const cards = useMemo(() => buildRepAnalyticsCards(input), [input]);
   const [openId, setOpenId] = useState<RepAnalyticsCardModel['id'] | null>(null);
   const open = cards.find((card) => card.id === openId) ?? null;
@@ -68,7 +68,7 @@ export function RepAnalyticsKpiStrip(input: RepAnalyticsPanelInput) {
 
   return (
     <section aria-label="Summary metrics">
-      <WorkspaceKpiMetricStrip metrics={metrics} />
+      <WorkspaceKpiMetricStrip metrics={metrics} variant="card" caption={caption} />
       <AnalyticsNumberBreakdown open={open != null} onClose={() => setOpenId(null)} panel={open?.panel ?? null} />
     </section>
   );

@@ -29,6 +29,17 @@ export async function fetchRepImprovement(params: {
   return unwrap(api.get<RepImprovementResponse>(`/api/dashboard/rep-improvement${q ? `?${q}` : ''}`));
 }
 
+export async function fetchMyRepImprovement(params: {
+  metric?: ImprovementMetricKey;
+  window?: HeroChartWindowKey;
+}): Promise<RepImprovementResponse> {
+  const search = new URLSearchParams();
+  if (params.metric) search.set('metric', params.metric);
+  if (params.window) search.set('window', params.window);
+  const q = search.toString();
+  return unwrap(api.get<RepImprovementResponse>(`/api/dashboard/rep-improvement/me${q ? `?${q}` : ''}`));
+}
+
 export async function fetchHeroChart(params: {
   metrics?: string[];
   window?: HeroChartWindowKey;

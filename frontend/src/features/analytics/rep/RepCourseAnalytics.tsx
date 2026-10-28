@@ -345,6 +345,7 @@ function CourseKpis({
   return (
     <section aria-label="Course summary metrics">
       <WorkspaceKpiMetricStrip
+        variant="card"
         metrics={cards.map((card) => ({
           title: card.title,
           value: card.value,

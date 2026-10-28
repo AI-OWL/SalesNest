@@ -1,9 +1,9 @@
 import type { LucideIcon } from 'lucide-react';
 
-import { AdminDenseKpi } from '@/components/analytics/ui/AdminDenseKpi';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
+import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
 
-/** Rep skill row — same shell as workspace analytics KPIs. */
+/** Rep KPI tile — same card as the admin overview Key metrics. */
 export function RepKpiCard({
   label,
   value,
@@ -26,14 +26,13 @@ export function RepKpiCard({
   tone?: string;
 }) {
   return (
-    <AdminDenseKpi
-      label={label}
-      value={value}
-      caption={change}
-      hint={change}
-      icon={icon}
-      iconShell={iconShell ?? WORKSPACE_KPI_ICON_SHELL.neutral}
-      active={selected}
+    <WorkspaceKpiStatisticCard
+      title={label}
+      valueDisplay={value}
+      priorDisplay={change}
+      headerIcon={icon}
+      headerIconShellClassName={iconShell ?? WORKSPACE_KPI_ICON_SHELL.neutral}
+      selected={selected}
       onClick={onClick}
     />
   );

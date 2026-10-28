@@ -264,7 +264,7 @@ export function HatchLearnCourseLanding({
       completedAt: progress.completed_at,
     });
   }, [progress.course_id, progress.status, progress.completed_at, modules, lessonProgressTick]);
-  const progressPct = lessonProgress.pct;
+  const progressPct = lessonProgress.modulePct;
 
   return (
     <div
@@ -309,11 +309,7 @@ export function HatchLearnCourseLanding({
               <StatChip label={`${modules.length} sections`} />
               {totalLessons > 0 ? <StatChip label={`${totalLessons} lessons`} /> : null}
               <StatChip
-                label={
-                  lessonProgress.totalLessons > 0
-                    ? `${lessonProgress.completedLessons} of ${lessonProgress.totalLessons} lessons`
-                    : `${progress.completed_modules} of ${progress.total_modules} modules`
-                }
+                label={`${lessonProgress.completedModules} of ${lessonProgress.totalModules} modules`}
               />
               {hasPracticeTime ? <StatChip label={`${practicedLabel} practiced`} /> : null}
             </div>
@@ -326,9 +322,7 @@ export function HatchLearnCourseLanding({
                   Your progress
                 </p>
                 <p className="mt-1 text-sn-base font-medium text-[color:var(--t1)]">
-                  {lessonProgress.totalLessons > 0
-                    ? `${lessonProgress.completedLessons} of ${lessonProgress.totalLessons} lessons`
-                    : `${lessonProgress.completedModules} of ${lessonProgress.totalModules} modules`}
+                  {`${lessonProgress.completedModules} of ${lessonProgress.totalModules} modules`}
                 </p>
                 <p className="mt-1 text-sn-xl font-semibold tabular-nums leading-none tracking-[-0.04em] text-[color:var(--blue)]">
                   {progressPct}

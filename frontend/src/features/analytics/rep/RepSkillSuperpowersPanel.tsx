@@ -203,6 +203,7 @@ export function RepSkillSuperpowersPanel({
   return (
     <div className={repAnalyticsUi.sectionGap}>
       <WorkspaceKpiMetricStrip
+        variant="card"
         metrics={skillKpis.map((tile) => ({
           title: tile.title,
           value: tile.value,

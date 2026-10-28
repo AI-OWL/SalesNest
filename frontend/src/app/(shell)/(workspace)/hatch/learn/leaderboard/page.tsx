@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
 import { useCallback, useEffect, useMemo, useState, type MouseEvent } from 'react';
 import {
   Search,
@@ -71,16 +72,6 @@ interface PeerInsightResponse {
   target_stats?: LeaderboardInsightStats | null;
   viewer_stats?: LeaderboardInsightStats | null;
 }
-
-/** Same KPI shell as Performance Report / Learning Analytics program view. */
-const KPI_TILE = cn(
-  'isolate flex min-h-[152px] min-w-0 flex-col overflow-hidden',
-  'rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)]',
-  'shadow-[0_2px_12px_rgba(0,0,0,0.22)]',
-  'transition-[transform,border-color,box-shadow] duration-200',
-  'motion-safe:hover:-translate-y-px',
-  'hover:border-[color:rgba(255,255,255,0.12)] hover:shadow-[0_4px_18px_rgba(0,0,0,0.28)]',
-);
 
 function initials(name: string) {
   const parts = name.trim().split(/\s+/).slice(0, 2);
@@ -222,7 +213,7 @@ function PodiumCard({
     <button
       type="button"
       onClick={onOpen}
-      className={cn(PODIUM_CARD_BASE, theme.card, theme.shell, isMe && theme.youRing)}
+      className={cn(PODIUM_CARD_BASE, theme.card, theme.shell)}
     >
       <div className="mb-3 flex items-center gap-2">
         <span
@@ -638,60 +629,20 @@ export default function HatchLeaderboardPage() {
 
         <section aria-label="Sales Podium" className="space-y-4">
           <h2 className="text-sn-base font-semibold tracking-[-0.01em] text-[color:var(--t1)]">Sales Podium</h2>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
-            {snapshotKpi.map((item) => {
-              const Icon = item.Icon;
-              return (
-                <button
-                  key={item.name}
-                  type="button"
-                  onClick={() => setSelectedKpi(item.name)}
-                  className={cn(KPI_TILE, 'text-left', selectedKpi === item.name && 'border-[color:var(--blue)]')}
-                  aria-pressed={selectedKpi === item.name}
-                >
-                  <div className="flex flex-1 flex-col justify-between gap-3 p-5">
-                    <div className="flex items-start justify-between gap-3">
-                      <dt className="min-w-0 flex-1 text-sn-sm font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">
-                        {item.name}
-                      </dt>
-                      <div
-                        className={cn(
-                          'flex size-9 shrink-0 items-center justify-center rounded-xl',
-                          item.iconShell,
-                        )}
-                        aria-hidden
-                      >
-                        <Icon className="size-[18px]" strokeWidth={2} />
-                      </div>
-                    </div>
-                    <div className="space-y-1.5">
-                      <dd
-                        className={cn(
-                          '[font-variant-numeric:tabular-nums]',
-                          item.isEmpty
-                            ? 'text-[1.35rem] font-semibold leading-tight tracking-[-0.03em] text-[color:var(--t2)]'
-                            : 'text-[clamp(1.75rem,3.4vw,2.25rem)] font-semibold leading-[1.05] tracking-[-0.045em] text-[color:var(--t1)]',
-                        )}
-                      >
-                        {item.value}
-                      </dd>
-                      {item.isEmpty ? (
-                        <p className="text-sn-xs leading-snug text-[color:var(--t2)]">{item.hint}</p>
-                      ) : (
-                        <span
-                          className={cn(
-                            'inline-flex shrink-0 items-center rounded-full bg-white/[0.06] px-2.5 py-1 text-sn-xs font-semibold tabular-nums ring-1 ring-inset ring-[color:var(--line2)]',
-                            item.hintClass,
-                          )}
-                        >
-                          {item.hint}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
+          <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-4">
+            {snapshotKpi.map((item, i) => (
+              <WorkspaceKpiStatisticCard
+                key={item.name}
+                title={item.name}
+                valueDisplay={String(item.value)}
+                priorDisplay={item.hint}
+                headerIcon={item.Icon}
+                headerIconShellClassName={item.iconShell}
+                onClick={() => setSelectedKpi(item.name)}
+                selected={selectedKpi === item.name}
+                motionDelayMs={70 + i * 75}
+              />
+            ))}
           </div>
 
           {top3.length > 0 && (

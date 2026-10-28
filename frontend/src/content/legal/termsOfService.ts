@@ -3,11 +3,11 @@ import type { LegalDocument } from './types'
 export const TERMS_OF_SERVICE: LegalDocument = {
   id: 'terms',
   title: 'Terms of Service',
-  summary: 'The rules for using SalesNest — written in plain language.',
+  summary: 'The rules for using SalesNest, written in plain language.',
   highlights: [
-    'SalesNest is a sales training platform with AI-powered practice.',
+    'SalesNest is a sales training platform with AI powered practice.',
     'Your company keeps ownership of the content you upload.',
-    'AI coaching is for practice only — not legal or financial advice.',
+    'AI coaching is for practice only, not legal or financial advice.',
     'Use the platform responsibly and keep your login secure.',
   ],
   lastUpdated: 'July 8, 2026',
@@ -33,11 +33,11 @@ export const TERMS_OF_SERVICE: LegalDocument = {
     },
     {
       title: 'What SalesNest is for',
-      lead: 'Training and coaching — not professional advice.',
+      lead: 'Training and coaching, not professional advice.',
       bullets: [
         'Practice calls, scores, and AI feedback are for skill development.',
         'SalesNest does not replace lawyers, accountants, doctors, or other professionals.',
-        'AI answers can be wrong or incomplete — review before using them with real customers.',
+        'AI answers can be wrong or incomplete. Review before using them with real customers.',
         'You are responsible for following your company policies and applicable laws.',
       ],
     },
@@ -55,13 +55,13 @@ export const TERMS_OF_SERVICE: LegalDocument = {
         'You keep ownership of company materials, training content, and uploads.',
         'You give us permission to host and process that content so we can run SalesNest for you.',
         'We do not sell your content as a standalone data product.',
-        'We do not use your confidential uploads to train general-purpose AI models for unrelated products.',
+        'We do not use your confidential uploads to train general purpose AI models for unrelated products.',
       ],
     },
     {
       title: 'Plans and billing',
       bullets: [
-        'Some features require a paid plan — pricing is shown before you buy.',
+        'Some features require a paid plan. Pricing is shown before you buy.',
         'Plans may renew automatically until you cancel.',
         'Taxes may apply based on your location.',
       ],
@@ -77,7 +77,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
       title: 'If something goes wrong',
       lead: 'Standard protections for a business software product.',
       bullets: [
-        'The Service is provided as-is. We do not guarantee perfect uptime or specific sales results.',
+        'The Service is provided as is. We do not guarantee perfect uptime or specific sales results.',
         'We are not responsible for indirect losses (such as lost profits) beyond what the law allows.',
         'Our total liability is limited to what you paid us in the 12 months before a claim (minimum $100), except where law requires otherwise.',
         'You agree to cover claims caused by your misuse of the Service or your content, except where we are at fault.',

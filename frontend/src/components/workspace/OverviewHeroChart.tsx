@@ -87,14 +87,14 @@ function writeChartDataCache(key: string, data: RepImprovementResponse) {
   }
 }
 
-function formatValue(value: number | null | undefined, unit: string): string {
+export function formatImprovementValue(value: number | null | undefined, unit: string): string {
   if (value == null || Number.isNaN(value)) return 'None';
   if (unit === 'percent') return `${Math.round(value * 10) / 10}%`;
   if (unit === 'count') return `${Math.round(value)}`;
   return `${Math.round(value * 10) / 10}`;
 }
 
-function buildChartRows(data: RepImprovementResponse): {
+export function buildImprovementChartRows(data: RepImprovementResponse): {
   rows: HeroChartRow[];
   keys: string[];
   config: ChartConfig;
@@ -241,7 +241,7 @@ export function OverviewHeroChart() {
 
   const { rows, keys, config } = useMemo(() => {
     if (!data) return { rows: [] as HeroChartRow[], keys: [] as string[], config: {} as ChartConfig };
-    return buildChartRows(data);
+    return buildImprovementChartRows(data);
   }, [data]);
 
   const peopleRows: HeroMetricRow[] = useMemo(() => {
@@ -253,7 +253,7 @@ export function OverviewHeroChart() {
         key: s.user_id,
         name: s.label,
         initials: s.initials,
-        amountLabel: formatValue(s.current_value, data.unit),
+        amountLabel: formatImprovementValue(s.current_value, data.unit),
         change:
           delta == null ? 'None' : `${isPositive ? '+' : ''}${Math.round(delta * 10) / 10}%`,
         isPositive,

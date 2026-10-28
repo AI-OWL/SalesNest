@@ -261,12 +261,9 @@ export function LibraryCourseDetailRepClient({ courseId }: { courseId: string })
                 <p className="mb-2 text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
                   {isNewHire ? 'Sales ramp program' : 'Training program'}
                 </p>
-                <h1 className="mb-2 text-sn-xl font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
+                <h1 className="mb-3 text-sn-xl font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
                   {data.title}
                 </h1>
-                <p className="mb-3 max-w-2xl text-sn-sm font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
-                  {description}
-                </p>
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
                   <StatChip
                     icon={<BookOpen className="size-3.5" />}

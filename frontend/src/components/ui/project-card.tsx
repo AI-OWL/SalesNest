@@ -9,7 +9,7 @@ export interface ProjectCardProps extends React.HTMLAttributes<HTMLDivElement> {
   imgSrc?: string
   imgAlt?: string
   title: string
-  description: string
+  description?: string
   link: string
   linkText?: string
   onCtaClick?: () => void
@@ -106,9 +106,13 @@ const ProjectCard = React.forwardRef<HTMLDivElement, ProjectCardProps>(
           {meta ? (
             <p className="mt-1.5 line-clamp-1 text-sm text-[color:var(--t2)]">{meta}</p>
           ) : null}
-          <p className="mt-3 line-clamp-3 flex-1 text-sm leading-relaxed text-[color:var(--t1)]">
-            {description}
-          </p>
+          {description ? (
+            <p className="mt-3 line-clamp-3 flex-1 text-sm leading-relaxed text-[color:var(--t1)]">
+              {description}
+            </p>
+          ) : (
+            <div className="flex-1" />
+          )}
 
           {badges ? <div className="mt-4 flex flex-wrap gap-1.5">{badges}</div> : null}
 

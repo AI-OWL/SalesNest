@@ -34,9 +34,9 @@ const TONE = {
   },
   coaching: {
     label: 'Rework',
-    dot: 'bg-[color:var(--pu)]',
-    chip: 'bg-[color:color-mix(in_oklab,var(--pu)_12%,var(--s2))] text-[color:var(--pu)]',
-    band: 'bg-[color:color-mix(in_oklab,var(--pu)_10%,transparent)]',
+    dot: 'bg-amber-500',
+    chip: 'bg-amber-500/12 text-amber-700 dark:text-amber-300',
+    band: 'bg-amber-500/10',
   },
   handled: {
     label: 'Handled',
@@ -276,11 +276,14 @@ export function CallRecordingReplay({
   }
   if (hideWhenMissing && loading && !pendingUpload) return null;
 
-  const shell = cn(
-    ENTERPRISE_SURFACE_STATIC,
-    'overflow-hidden border-t-[3px] border-t-[color:color-mix(in_oklab,var(--blue)_50%,var(--line2))]',
-    className,
-  );
+  const shell = compact
+    ? cn('flex flex-col gap-6', className)
+    : cn(
+        ENTERPRISE_SURFACE_STATIC,
+        'overflow-hidden border-t-[3px] border-t-[color:color-mix(in_oklab,var(--blue)_50%,var(--line2))]',
+        className,
+      );
+  const sectionBg = compact ? '' : 'bg-[color:var(--s1)]';
 
   const headerPad = compact ? 'px-4 py-4' : 'px-5 py-4 sm:px-6';
 
@@ -315,8 +318,14 @@ export function CallRecordingReplay({
   if (missing) {
     return (
       <section id="recording" className={shell} aria-label="Call recording">
-        {header}
-        <div className={cn('flex items-center gap-3 bg-[color:var(--s1)]', compact ? 'px-4 pb-5' : 'px-5 pb-6 sm:px-6')}>
+        {compact ? null : header}
+        <div
+          className={cn(
+            'flex items-center gap-3',
+            sectionBg,
+            compact ? 'rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-5' : 'px-5 pb-6 sm:px-6',
+          )}
+        >
           {pendingUpload || loading ? (
             <>
               <Loader2 className="size-4 shrink-0 animate-spin text-[color:var(--blue)]" aria-hidden />
@@ -346,16 +355,18 @@ export function CallRecordingReplay({
 
   return (
     <section id="recording" className={shell} aria-label="Call recording">
-      {header}
+      {compact ? null : header}
 
       {audioUrl ? <audio ref={audioRef} src={audioUrl} preload="auto" className="hidden" /> : null}
 
       {/* Player */}
-      <div className={cn('bg-[color:var(--s1)]', compact ? 'px-4 pb-4' : 'px-5 pb-5 sm:px-6')}>
+      <div className={cn(sectionBg, compact ? '' : 'px-5 pb-5 sm:px-6')}>
         <div
           className={cn(
-            'rounded-xl bg-[color:color-mix(in_oklab,var(--s2)_50%,var(--s1))] p-4 sm:p-5',
-            compact && 'p-3.5',
+            'rounded-xl p-4 sm:p-5',
+            compact
+              ? 'border border-[color:var(--line2)] bg-[color:var(--s1)] shadow-[0_1px_2px_rgba(0,0,0,0.04)]'
+              : 'bg-[color:color-mix(in_oklab,var(--s2)_50%,var(--s1))]',
           )}
         >
         <div className="flex items-center gap-3 sm:gap-4">
@@ -478,6 +489,17 @@ export function CallRecordingReplay({
             >
               {RATES[rateIndex]}×
             </button>
+            {compact && audioUrl ? (
+              <a
+                href={audioUrl}
+                download={`practice-call-${sessionId}.${extensionFor(payload?.recording?.content_type)}`}
+                aria-label="Download audio"
+                title="Download audio"
+                className="inline-flex size-8 items-center justify-center rounded-lg text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+              >
+                <Download className="size-3.5" aria-hidden />
+              </a>
+            ) : null}
           </div>
           <span className="text-sn-xs font-medium tabular-nums text-[color:var(--t2)]">
             {clock(currentMs)} / {clock(durationMs)}
@@ -520,10 +542,12 @@ export function CallRecordingReplay({
       </div>
 
       {/* Moments */}
-      <div className={cn('bg-[color:var(--s1)]', compact ? 'px-4 pb-5' : 'px-5 pb-6 sm:px-6')}>
+      <div className={cn(sectionBg, compact ? '' : 'px-5 pb-6 sm:px-6')}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-sn-base font-semibold text-[color:var(--t1)]">Moments on the recording</h3>
+            <h3 className={cn('font-semibold text-[color:var(--t1)]', compact ? 'text-sn-sm' : 'text-sn-base')}>
+              {compact ? 'Key moments' : 'Moments on the recording'}
+            </h3>
             <p className="mt-0.5 text-sn-xs text-[color:var(--t3)]">
               {moments.length
                 ? `${missedCount} to work on, ${moments.length - missedCount} handled well`
@@ -579,7 +603,8 @@ export function CallRecordingReplay({
               <li
                 key={m.id}
                 className={cn(
-                  'relative overflow-hidden rounded-xl bg-[color:var(--s2)]/50 transition-colors',
+                  'relative overflow-hidden rounded-xl transition-colors',
+                  compact ? 'border border-[color:var(--line2)] bg-[color:var(--s1)]' : 'bg-[color:var(--s2)]/50',
                   isActive || isRepActive
                     ? 'bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s2))] shadow-[0_2px_12px_-8px_rgba(0,0,0,0.25)]'
                     : '',
@@ -640,9 +665,9 @@ export function CallRecordingReplay({
 
                   {m.better_line && m.status !== 'handled' ? (
                     <div
-                      className="mt-3 rounded-[1rem] rounded-bl-sm bg-[color:color-mix(in_oklab,var(--pu)_11%,var(--s1))] px-3.5 py-2.5"
+                      className="mt-3 rounded-lg border-l-2 border-[color:var(--blue)] bg-[color:color-mix(in_oklab,var(--blue)_7%,var(--s1))] px-3.5 py-2.5"
                     >
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--pu)]">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--blue)]">
                         Say this instead
                       </p>
                       <p className="mt-1.5 text-sn-sm font-medium leading-relaxed text-[color:var(--t1)]">

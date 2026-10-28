@@ -183,6 +183,7 @@ export function RepAnalyticsChartBoard({
   sessions,
   charts = ['pace', 'rhythm', 'skills', 'weekdays'],
   baseDelaySeconds = TIMELINE.chartsRow2Start,
+  paceSubtitle = 'Solid line is what you already scored. Dashed line continues that pace.',
 }: {
   volume: RepSeriesPoint[];
   scores: RepSeriesPoint[];
@@ -190,6 +191,7 @@ export function RepAnalyticsChartBoard({
   sessions: { timeMs: number | null; score: number | null }[];
   charts?: Array<'pace' | 'rhythm' | 'skills' | 'weekdays'>;
   baseDelaySeconds?: number;
+  paceSubtitle?: string;
 }) {
   const outlook = useMemo(
     () =>
@@ -217,7 +219,7 @@ export function RepAnalyticsChartBoard({
             <Reveal key={key} delay={delay}>
               <ChartCard
                 title={copy.pace}
-                subtitle="Solid line is what you already scored. Dashed line continues that pace."
+                subtitle={paceSubtitle}
               >
                 <ForecastOutlookChart points={outlook} height={240} accent="var(--blue)" forecast="color-mix(in oklab, var(--blue) 55%, white)" />
               </ChartCard>

@@ -252,11 +252,11 @@ export function RepHomeCoursesPathGrid({
             </text>
             <text
               x={startX}
-              y={startY + 32}
+              y={startY - 40}
               textAnchor="middle"
-              fontSize="10"
-              fontWeight="700"
-              fill="color-mix(in oklab, var(--blue) 80%, white)"
+              fontSize="11"
+              fontWeight="800"
+              fill="color-mix(in oklab, var(--blue) 85%, var(--t1))"
               fontFamily="monospace"
               letterSpacing="0.1em"
             >

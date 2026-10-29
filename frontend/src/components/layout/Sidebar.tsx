@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo, useCallback, useRef, Fragment, type CSSProperties, type ReactNode } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef, Fragment, Suspense, type CSSProperties, type ReactNode } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -312,9 +312,17 @@ function SidebarNavLink({
   );
 }
 
+/** useSearchParams opts the caller out of static prerender unless it sits in Suspense; isolating it here keeps
+ *  every shell page prerenderable while the sidebar still tracks the analytics ?section= tab. */
+function AnalyticsSectionWatcher({ onChange }: { onChange: (section: string) => void }) {
+  const section = useSearchParams()?.get('section') ?? 'team';
+  useEffect(() => onChange(section), [section, onChange]);
+  return null;
+}
+
 export function Sidebar() {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
+  const [analyticsSection, setAnalyticsSection] = useState('team');
   const queryClient = useQueryClient();
   const { user, profile } = useAuthStore();
   const role = useAuthRole();
@@ -526,7 +534,7 @@ export function Sidebar() {
     if (href === '/workspace') return pathname === '/workspace';
     if (href.startsWith('/analytics?section=')) {
       const section = href.split('section=')[1];
-      return pathname === '/analytics' && (searchParams?.get('section') ?? 'team') === section;
+      return pathname === '/analytics' && analyticsSection === section;
     }
     if (href === '/analytics') return pathname === '/analytics' || pathname.startsWith('/analytics/');
     if (href === '/team')
@@ -883,6 +891,9 @@ export function Sidebar() {
           isMobile && mobileOpen && 'translate-x-0 shadow-xl',
         )}
       >
+        <Suspense fallback={null}>
+          <AnalyticsSectionWatcher onChange={setAnalyticsSection} />
+        </Suspense>
         {isMobile && mobileOpen ? (
           <div className="sn-sidebar__logo-row">
             <Link

@@ -62,6 +62,7 @@ from app.features.hatch_ai import routes as hatch_ai_routes
 from app.features.hatch_courses import routes as hatch_courses_routes
 from app.features.hatch_leaderboard import routes as hatch_leaderboard_routes
 from app.features.hatch_learning import routes as hatch_learning_routes
+from app.features.work_board import routes as work_board_routes
 from app.features.hatch_placement import routes as hatch_placement_routes
 from app.features.health import routes as health_routes
 from app.features.heatmap import routes as heatmap_routes
@@ -167,6 +168,13 @@ async def start_pulse_jobs() -> None:
     from app.features.pulse.scheduler import start_pulse_scheduler
 
     start_pulse_scheduler()
+
+
+@app.on_event("startup")
+async def start_work_board_jobs() -> None:
+    from app.features.work_board.scheduler import start_work_board_scheduler
+
+    start_work_board_scheduler()
 
 
 def _error_cors_headers(request: Request) -> dict[str, str]:
@@ -330,6 +338,7 @@ app.include_router(
     tags=["Company Information"],
 )
 app.include_router(hatch_admin_routes.router, prefix="/api/hatch/admin", tags=["Hatch Admin"])
+app.include_router(work_board_routes.router, prefix="/api/work-board", tags=["Work Board"])
 app.include_router(
     company_intelligence_router,
     prefix="/api/hatch/admin",

@@ -124,8 +124,11 @@ from .workspace import (
     WorkspaceUserConnection,
 )
 from .workspace_coaching import WorkspaceCoachingAlert, WorkspaceIdentityLink
+from .work_board import WorkBoardDigestLog, WorkBoardItem
 
 __all__ = [
+    "WorkBoardItem",
+    "WorkBoardDigestLog",
     "AuditLog",
     "BillingAccount",
     "BillingAccountLocation",

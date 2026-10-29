@@ -664,6 +664,29 @@ def enroll_profiles_in_hatch_course(
                     )
     except Exception as e:
         logger.debug("Course assigned email(s) failed (non-fatal): %s", e)
+
+    try:
+        from app.features.work_board.service import WorkBoardService
+        from app.models.hatch_courses import HatchCourse
+
+        with get_db_session() as db:
+            course = db.query(HatchCourse).filter(HatchCourse.id == cid).first()
+            course_title = course.title or "Course" if course else "Course"
+        assignments = [
+            (UUID(r["profile_id"]), UUID(r["enrollment_id"]))
+            for r in out.get("results", [])
+            if r.get("outcome") in ("enrolled", "reactivated") and r.get("enrollment_id")
+        ]
+        WorkBoardService().create_course_assignment_items(
+            organization_id=auth.org_id,
+            course_id=cid,
+            course_title=course_title,
+            assignments=assignments,
+            assigned_by_id=auth.user_id,
+        )
+    except Exception as e:
+        logger.debug("Work Board course assignment sync failed (non-fatal): %s", e)
+
     return out
 
 

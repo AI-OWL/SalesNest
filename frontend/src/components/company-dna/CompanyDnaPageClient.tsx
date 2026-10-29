@@ -1141,11 +1141,16 @@ export function CompanyDnaPageClient() {
               icon={TrendingUp}
               iconTone="sky"
               onClick={() => openMetricDrawer('profile-strength')}
+              progress={score}
             />
             <DnaMetricCard
               title="Sources saved"
               value={String(sourceInventory?.counts.total ?? 0)}
-              subtitle="All evidence"
+              subtitle={
+                sourceInventory
+                  ? `${sourceInventory.counts.urls} web · ${sourceInventory.counts.docs} docs`
+                  : 'All evidence'
+              }
               icon={Database}
               iconTone="blue"
               onClick={() => openMetricDrawer('sources')}

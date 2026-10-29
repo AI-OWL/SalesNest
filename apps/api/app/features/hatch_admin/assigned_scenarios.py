@@ -396,15 +396,16 @@ class AssignedScenarioService:
             db.flush()
             scenario.persona = persona
 
+            created_assignments: list[PlaygroundScenarioAssignment] = []
             for uid in valid_ids:
-                db.add(
-                    PlaygroundScenarioAssignment(
-                        organization_id=organization_id,
-                        scenario_id=scenario.id,
-                        user_id=uid,
-                        assigned_by_user_id=admin_user_id,
-                    )
+                assignment = PlaygroundScenarioAssignment(
+                    organization_id=organization_id,
+                    scenario_id=scenario.id,
+                    user_id=uid,
+                    assigned_by_user_id=admin_user_id,
                 )
+                db.add(assignment)
+                created_assignments.append(assignment)
             assignees = db.query(Profile).filter(Profile.id.in_(valid_ids)).all()
             row = _row_from_orm(
                 scenario,
@@ -417,8 +418,26 @@ class AssignedScenarioService:
                     for p in assignees
                 ],
             )
+            db.flush()
+            scenario_id = scenario.id
+            scenario_title = scenario.title or "Training scenario"
+            assignment_pairs = [(a.user_id, a.id) for a in created_assignments]
             db.commit()
-            return row
+
+        try:
+            from app.features.work_board.service import WorkBoardService
+
+            WorkBoardService().sync_scenario_assignment_items(
+                organization_id=organization_id,
+                scenario_id=scenario_id,
+                scenario_title=scenario_title,
+                assignments=assignment_pairs,
+                assigned_by_id=admin_user_id,
+            )
+        except Exception:
+            logger.exception("Work Board scenario assignment sync failed for scenario=%s", scenario_id)
+
+        return row
 
     def replace_assignees(
         self,
@@ -445,19 +464,23 @@ class AssignedScenarioService:
                 PlaygroundScenarioAssignment.scenario_id == scenario_id,
                 PlaygroundScenarioAssignment.organization_id == organization_id,
             ).delete(synchronize_session=False)
+            created_assignments: list[PlaygroundScenarioAssignment] = []
             for uid in valid_ids:
-                db.add(
-                    PlaygroundScenarioAssignment(
-                        organization_id=organization_id,
-                        scenario_id=scenario_id,
-                        user_id=uid,
-                        assigned_by_user_id=admin_user_id,
-                    )
+                assignment = PlaygroundScenarioAssignment(
+                    organization_id=organization_id,
+                    scenario_id=scenario_id,
+                    user_id=uid,
+                    assigned_by_user_id=admin_user_id,
                 )
+                db.add(assignment)
+                created_assignments.append(assignment)
+            db.flush()
+            scenario_title = scenario.title or "Training scenario"
+            assignment_pairs = [(a.user_id, a.id) for a in created_assignments]
             db.commit()
 
             assignees = db.query(Profile).filter(Profile.id.in_(valid_ids)).all()
-            return _row_from_orm(
+            result = _row_from_orm(
                 scenario,
                 [
                     AssignedScenarioAssignee(
@@ -468,6 +491,21 @@ class AssignedScenarioService:
                     for p in assignees
                 ],
             )
+
+        try:
+            from app.features.work_board.service import WorkBoardService
+
+            WorkBoardService().sync_scenario_assignment_items(
+                organization_id=organization_id,
+                scenario_id=scenario_id,
+                scenario_title=scenario_title,
+                assignments=assignment_pairs,
+                assigned_by_id=admin_user_id,
+            )
+        except Exception:
+            logger.exception("Work Board scenario assignment sync failed for scenario=%s", scenario_id)
+
+        return result
 
     def get_one(self, organization_id: UUID, scenario_id: UUID) -> AssignedScenarioRow:
         with get_db_session() as db:

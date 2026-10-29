@@ -65,6 +65,10 @@ class Settings(BaseSettings):
     PULSE_NUDGE_MAX_AGE_HOURS: int = 48
     PULSE_SCHEDULER_ENABLED: bool = True
 
+    # Work Board weekly digest email cadence (days between digests per profile).
+    WORK_BOARD_DIGEST_DAYS: int = 7
+    WORK_BOARD_SCHEDULER_ENABLED: bool = True
+
     # AWS (optional: SQS for async DNA → Hatch module generation)
     AWS_REGION: str = "us-east-1"
     AWS_ACCESS_KEY_ID: str = ""

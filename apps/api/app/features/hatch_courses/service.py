@@ -514,7 +514,7 @@ class HatchCourseService:
 
             logger.info(f"Course {course.id} published. Auto-enrolled {enrolled_count} users.")
 
-            return {
+            result = {
                 "course_id": str(course.id),
                 "version": course.version,
                 "published_at": course.published_at.isoformat(),
@@ -522,6 +522,23 @@ class HatchCourseService:
                 "enrolled_users": enrolled_count,
                 "message": f"Course published successfully. {enrolled_count} user(s) enrolled.",
             }
+            course_created_by = course.created_by
+            course_title = course.title or "Course"
+
+        try:
+            from app.features.work_board.service import WorkBoardService
+
+            WorkBoardService().ensure_course_unassigned_item(
+                organization_id=organization_id,
+                course_id=course_id,
+                course_title=course_title,
+                enrolled_count=enrolled_count,
+                admin_id=course_created_by,
+            )
+        except Exception:
+            logger.exception("Work Board course_unassigned sync failed for course=%s", course_id)
+
+        return result
 
     # ------------------------------------------------------------------
     # Module CRUD

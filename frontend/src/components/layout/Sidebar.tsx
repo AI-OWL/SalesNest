@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo, useCallback, useRef, Fragment, type CSSProperties, type ReactNode } from 'react';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
   ChevronDown,
@@ -31,6 +31,9 @@ import {
   CreditCard,
   MessageSquare,
   DoorOpen,
+  KanbanSquare,
+  ListChecks,
+  User,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -82,9 +85,8 @@ type NavGroupId =
   | 'executive'
   | 'analysis'
   | 'operations'
-  | 'admin-build'
-  | 'admin-practice'
-  | 'admin-team'
+  | 'admin-analytics'
+  | 'admin-training'
   | 'admin-account'
   | 'rep-learn'
   | 'rep-practice'
@@ -96,9 +98,8 @@ const NAV_GROUP_DEFAULTS: Record<NavGroupId, boolean> = {
   executive: false,
   analysis: false,
   operations: false,
-  'admin-build': false,
-  'admin-practice': false,
-  'admin-team': false,
+  'admin-analytics': false,
+  'admin-training': false,
   'admin-account': false,
   'rep-learn': false,
   'rep-practice': false,
@@ -120,9 +121,8 @@ function readStoredNavGroups(): Record<NavGroupId, boolean> {
       executive: parsed.executive ?? NAV_GROUP_DEFAULTS.executive,
       analysis: parsed.analysis ?? NAV_GROUP_DEFAULTS.analysis,
       operations: parsed.operations ?? NAV_GROUP_DEFAULTS.operations,
-      'admin-build': parsed['admin-build'] ?? NAV_GROUP_DEFAULTS['admin-build'],
-      'admin-practice': parsed['admin-practice'] ?? NAV_GROUP_DEFAULTS['admin-practice'],
-      'admin-team': parsed['admin-team'] ?? NAV_GROUP_DEFAULTS['admin-team'],
+      'admin-analytics': parsed['admin-analytics'] ?? NAV_GROUP_DEFAULTS['admin-analytics'],
+      'admin-training': parsed['admin-training'] ?? NAV_GROUP_DEFAULTS['admin-training'],
       'admin-account': parsed['admin-account'] ?? NAV_GROUP_DEFAULTS['admin-account'],
       'rep-learn': parsed['rep-learn'] ?? NAV_GROUP_DEFAULTS['rep-learn'],
       'rep-practice': parsed['rep-practice'] ?? NAV_GROUP_DEFAULTS['rep-practice'],
@@ -314,6 +314,7 @@ function SidebarNavLink({
 
 export function Sidebar() {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const { user, profile } = useAuthStore();
   const role = useAuthRole();
@@ -523,6 +524,10 @@ export function Sidebar() {
     }
     if (href === '/dashboard') return pathname === '/dashboard' || pathname === '/workspace';
     if (href === '/workspace') return pathname === '/workspace';
+    if (href.startsWith('/analytics?section=')) {
+      const section = href.split('section=')[1];
+      return pathname === '/analytics' && (searchParams?.get('section') ?? 'team') === section;
+    }
     if (href === '/analytics') return pathname === '/analytics' || pathname.startsWith('/analytics/');
     if (href === '/team')
       return pathname.startsWith('/team') || pathname.startsWith('/sessions') || pathname === '/leaderboard';
@@ -669,6 +674,7 @@ export function Sidebar() {
             { label: 'Training Hub', href: '/training', icon: Phone },
             { label: 'Practice desk', href: '/open-house', icon: DoorOpen },
             { label: 'Practice history', href: '/hatch/learn/history', icon: History },
+            { label: 'My Tasks', href: '/work-board', icon: ListChecks },
           ],
         },
         {
@@ -729,6 +735,7 @@ export function Sidebar() {
           id: 'operations',
           label: 'Operations',
           items: [
+            { label: 'Work Board', href: '/work-board', icon: KanbanSquare },
             { label: 'Billing', href: '/billing', icon: CreditCard },
             { label: 'Team & Managers', href: '/owner/managers', icon: UserCog },
             {
@@ -746,21 +753,39 @@ export function Sidebar() {
     }
 
     // ── Admin nav ─────────────────────────────────────────────────────────
-    // Grouping rationale (labels/hrefs/icons unchanged aside from Overview rename):
-    // - Build = set up what reps learn from (Company Information generates courses in Library).
-    // - Practice = before, during, after a call: Training Hub + Practice desk, then Practice history.
-    // - Team = people and how they are doing.
-    // - Account = rarely used, high stakes.
+    // Top-level (ungrouped): the things used every day — Overview, Work Board,
+    // My Team, Training Hub, Call History, Flock. Groups hold their own remaining items:
+    // - Analytics = the /analytics page's sections (Team, Training, Training Hub, CRM, Onboarding).
+    // - Training = everything used to build and run practice content (Company Information,
+    //   Library, Practice desk).
+    // - Account = rarely used, high stakes — integrations, billing, profile.
     const items: NavItem[] = [];
     if (canCreateModules) {
       items.push({ label: 'New Course', href: '/library/create', icon: Plus, variant: 'cta' as const });
     }
     items.push(
       { label: 'Overview', href: workspaceHref, icon: 'workspaceGrid' as const },
+      { label: 'Work Board', href: '/work-board', icon: KanbanSquare },
+      { label: 'My Team', href: '/team', icon: Users },
+      { label: 'Training Hub', href: '/training', icon: Phone },
+      { label: 'Call History', href: '/training/history', icon: History },
+      { label: 'Flock', href: '/flock', icon: MessageSquare },
       {
         kind: 'group',
-        id: 'admin-build',
-        label: 'Build',
+        id: 'admin-analytics',
+        label: 'Analytics',
+        items: [
+          { label: 'Team', href: '/analytics?section=team', icon: Users },
+          { label: 'Training', href: '/analytics?section=courses', icon: BookOpen },
+          { label: 'Training Hub', href: '/analytics?section=voice', icon: Phone },
+          { label: 'CRM', href: '/analytics?section=crm', icon: Building2 },
+          { label: 'Onboarding', href: '/analytics?section=onboarding', icon: ClipboardList },
+        ],
+      },
+      {
+        kind: 'group',
+        id: 'admin-training',
+        label: 'Training',
         items: [
           { label: 'Company Information', href: '/companydna', icon: Dna },
           {
@@ -769,26 +794,7 @@ export function Sidebar() {
             icon: 'modulesLines' as const,
             badge: libraryCourseCount > 0 ? libraryCourseCount : undefined,
           },
-        ],
-      },
-      {
-        kind: 'group',
-        id: 'admin-practice',
-        label: 'Practice',
-        items: [
-          { label: 'Training Hub', href: '/training', icon: Phone },
           { label: 'Practice desk', href: '/open-house', icon: DoorOpen },
-          { label: 'Practice history', href: '/training/history', icon: History },
-        ],
-      },
-      {
-        kind: 'group',
-        id: 'admin-team',
-        label: 'Team',
-        items: [
-          { label: 'Team', href: '/team', icon: Users },
-          { label: 'Analytics', href: '/analytics', icon: BarChart3 },
-          { label: 'Flock', href: '/flock', icon: MessageSquare },
         ],
       },
       {
@@ -798,6 +804,7 @@ export function Sidebar() {
         items: [
           { label: 'Integrations', href: '/settings/integrations', icon: Plug },
           { label: 'Billing', href: '/billing', icon: CreditCard },
+          { label: 'Profile', href: '/profile', icon: User },
         ],
       },
     );

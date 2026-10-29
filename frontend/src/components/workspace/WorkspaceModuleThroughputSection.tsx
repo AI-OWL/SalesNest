@@ -19,7 +19,7 @@ import { workspaceCopy } from '@/lib/branding/workspaceCopy';
 import { workspaceEmptyStateCopy } from '@/lib/workspace/workspaceOnboardingCta';
 import { cn } from '@/lib/utils';
 
-import { buildModulePerformanceRows } from '@/components/workspace/workspaceModuleRows';
+import { buildModulePerformanceRows, buildRepPerformanceRows } from '@/components/workspace/workspaceModuleRows';
 
 export type WorkspaceModuleThroughputSectionProps = {
   dashboard: EnhancedDashboardData;
@@ -42,6 +42,10 @@ export function WorkspaceModuleThroughputSection({
   const moduleRows = useMemo(
     () => buildModulePerformanceRows(teamAnalytics, dashboard, cc),
     [teamAnalytics, dashboard, cc],
+  );
+  const repRows = useMemo(
+    () => buildRepPerformanceRows(teamAnalytics?.heatmap),
+    [teamAnalytics],
   );
 
   const emptyCopy = emptyActionPhase ? workspaceEmptyStateCopy(emptyActionPhase) : null;
@@ -103,7 +107,7 @@ export function WorkspaceModuleThroughputSection({
         </Link>
       </div>
       {moduleRows?.length ? (
-        <ModulePerformanceTable bare modules={moduleRows} rangeDays={rangeDays} />
+        <ModulePerformanceTable bare modules={moduleRows} repRows={repRows} rangeDays={rangeDays} />
       ) : (
         <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-4 shadow-[0_1px_2px_rgba(15,23,42,0.06)]">
           <p className="text-sn-sm font-semibold text-[color:var(--t1)]">

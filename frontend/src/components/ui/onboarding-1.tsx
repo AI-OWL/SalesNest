@@ -87,7 +87,7 @@ export function OnboardingChecklistCard({
         className,
       )}
     >
-      <CardHeader className="gap-3 space-y-0 p-6 pb-4">
+      <CardHeader className="gap-2.5 space-y-0 p-5 pb-3.5">
         <div className="flex items-start justify-between gap-3">
           <CardTitle className="text-base font-semibold tracking-tight">{title}</CardTitle>
           {headerAction}
@@ -108,7 +108,7 @@ export function OnboardingChecklistCard({
         </div>
       </CardHeader>
 
-      <CardContent className="flex flex-col gap-0 px-6 pb-0">
+      <CardContent className="flex flex-col gap-0 px-5 pb-0">
         <Separator />
         {steps.map((step, index) => {
           const Icon = step.icon;
@@ -135,19 +135,20 @@ export function OnboardingChecklistCard({
                     : undefined
                 }
                 className={cn(
-                  "flex items-start gap-3 py-4 text-left",
+                  "group flex items-start gap-3 rounded-lg py-3 text-left transition-colors",
                   step.onSelect &&
-                    "cursor-pointer rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                    "-mx-2 cursor-pointer px-2 outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/50",
                 )}
               >
                 <div
                   className={cn(
-                    "flex size-8 shrink-0 items-center justify-center rounded-lg",
+                    "flex size-8 shrink-0 items-center justify-center rounded-lg transition-transform",
                     step.iconClassName
                       ? cn(step.iconClassName, !isDone && "opacity-80")
                       : isDone
                         ? "bg-primary text-primary-foreground"
                         : "bg-muted text-muted-foreground",
+                    step.onSelect && "group-hover:scale-105",
                   )}
                 >
                   <Icon className="size-4" />
@@ -165,7 +166,7 @@ export function OnboardingChecklistCard({
                 </div>
                 {trailing === "arrow" ? (
                   <span
-                    className="mt-0.5 flex size-5 shrink-0 items-center justify-center text-muted-foreground"
+                    className="mt-0.5 flex size-5 shrink-0 items-center justify-center text-muted-foreground transition-all group-hover:translate-x-0.5 group-hover:text-foreground"
                     aria-hidden
                   >
                     <ArrowRight className="size-4" />
@@ -196,7 +197,7 @@ export function OnboardingChecklistCard({
         <Separator />
       </CardContent>
 
-      <CardFooter className="border-t-0 bg-transparent p-6 pt-4">
+      <CardFooter className="border-t-0 bg-transparent p-5 pt-3.5">
         <Button className="w-full gap-2" disabled={ctaDisabled} onClick={onCta}>
           {ctaLabel}
           <ArrowRight aria-hidden="true" />

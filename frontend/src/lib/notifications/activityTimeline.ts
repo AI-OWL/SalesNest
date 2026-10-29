@@ -7,6 +7,7 @@ import {
   CreditCard,
   Flame,
   Info,
+  ListChecks,
   Package,
   Phone,
   Shield,
@@ -64,6 +65,7 @@ function initialsFrom(label: string): string {
 /** Category label for the left “actor” chip — billing, reps, calls, etc. */
 export function activityCategoryLabel(type: string): string {
   const t = (type || '').toLowerCase();
+  if (t.includes('work_board')) return 'Work Board';
   if (t.includes('billing') || t.includes('seat') || t.includes('invoice')) return 'Billing';
   if (t.includes('call') || t.includes('voice') || t.includes('practice')) return 'Calls';
   if (
@@ -115,8 +117,13 @@ function actionVerb(type: string): string {
   return '·';
 }
 
+/** Needs-attention style signals — checked first so they never get swallowed by a broader category match (e.g. "rep_stalled" vs "rep_"). */
+const WARNING_TYPE_MATCH = /stalled|risk|inactive|lost|overdue|expired|unhealthy|flagged|failed|gap/;
+
 function pickIcon(type: string): LucideIcon {
   const t = (type || '').toLowerCase();
+  if (t.includes('work_board')) return ListChecks;
+  if (WARNING_TYPE_MATCH.test(t)) return AlertTriangle;
   if (t.includes('billing') || t.includes('seat')) return CreditCard;
   if (t.includes('call') || t.includes('voice') || t.includes('practice')) return Phone;
   if (t.includes('security')) return Shield;
@@ -126,6 +133,8 @@ function pickIcon(type: string): LucideIcon {
 
 function pickTone(type: string): ActivityNoticeTone {
   const t = (type || '').toLowerCase();
+  if (t.includes('work_board')) return t.includes('unassigned_alert') ? 'amber' : 'blue';
+  if (WARNING_TYPE_MATCH.test(t)) return 'amber';
   if (t.includes('billing') || t.includes('seat')) return 'amber';
   if (t.includes('call') || t.includes('voice') || t.includes('practice')) return 'green';
   if (t.includes('security')) return 'red';

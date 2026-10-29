@@ -24,6 +24,8 @@ export type DnaMetricCardProps = {
   iconTone?: DnaMetricIconTone
   className?: string
   onClick?: () => void
+  /** 0–100 — shows an animated fill bar for point-in-time percentage metrics (e.g. profile strength). */
+  progress?: number
 }
 
 /** KPI tile — same chrome as owner portfolio / library (`WorkspaceKpiStatisticCard`). */
@@ -35,19 +37,22 @@ export function DnaMetricCard({
   iconTone = 'blue',
   className,
   onClick,
+  progress,
 }: DnaMetricCardProps) {
+  const isZero = progress === 0 || /^0(\.0+)?%?$/.test(value.trim())
   return (
     <WorkspaceKpiStatisticCard
       title={title}
       valueDisplay={value}
       comparisonLead=""
-      priorDisplay={subtitle}
-      priorMuted
       headerIcon={Icon}
       headerIconShellClassName={METRIC_ICON_SHELL[iconTone]}
       onClick={onClick}
       ariaLabel={onClick ? `${title} details` : undefined}
       className={cn(className)}
+      progress={isZero ? 0 : progress}
+      trend={isZero && progress == null ? [0, 0] : undefined}
+      explain={subtitle ? { meaning: subtitle } : undefined}
     />
   )
 }

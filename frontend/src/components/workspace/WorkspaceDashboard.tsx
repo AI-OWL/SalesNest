@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import type { EnhancedDashboardData, HatchRepProgressRow } from '@/features/hatch-admin/api';
@@ -9,9 +9,7 @@ import type {
   TeamAnalyticsLite,
 } from '@/features/hatch-admin/types/commandCenterTypes';
 import { useAuthStore } from '@/store/authStore';
-import { isStaffRole } from '@/lib/auth/roles';
 import { WorkspaceCourseDesignCards } from '@/components/ui/course-design-cards';
-import { CompanyDNACard } from '@/components/workspace/CompanyDNACard';
 import { KPICards } from '@/components/workspace/KPICards';
 import { WorkspacePageHeader } from '@/components/workspace/WorkspacePageHeader';
 import { WorkspaceOnboardingEmptyActions } from '@/components/workspace/WorkspaceOnboardingEmptyActions';
@@ -27,9 +25,12 @@ import { resolveWorkspaceDnaDisplayPct } from '@/lib/companyDna/dnaGuidance';
 import { useWorkspaceOnboardingPhase } from '@/hooks/useWorkspaceOnboardingPhase';
 import { WorkspaceModuleThroughputSection } from '@/components/workspace/WorkspaceModuleThroughputSection';
 import { WorkspaceAttentionPanel } from '@/components/workspace/WorkspaceAttentionPanel';
-import { WorkspaceCoachingAlertsPanel } from '@/components/workspace/WorkspaceCoachingAlertsPanel';
 import { OverviewHeroChart } from '@/components/workspace/OverviewHeroChart';
-import { WorkspaceOpsSection } from '@/components/workspace/ops/WorkspaceOpsSection';
+import { WorkspaceActiveRepsCard, WorkspaceAvgPracticeScoreCard, WorkspaceOpsSection } from '@/components/workspace/ops/WorkspaceOpsSection';
+import { FlockOverviewPanel } from '@/components/workspace/ops/FlockOverviewPanel';
+import { useFlockOverviewData } from '@/components/workspace/ops/useFlockOverviewData';
+import { ScrollPop } from '@/components/ui/scroll-pop';
+import { cn } from '@/lib/utils';
 
 import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
 
@@ -72,6 +73,8 @@ export function WorkspaceDashboard({
   belowLeaderboard,
 }: WorkspaceDashboardProps) {
   const { role } = useAuthStore();
+  const flock = useFlockOverviewData();
+  const [attentionEmpty, setAttentionEmpty] = useState(false);
   const { data: companyDna } = useQuery({
     queryKey: companyDnaQueryKeys.workspace,
     queryFn: loadCompanyDnaWire,
@@ -171,47 +174,36 @@ export function WorkspaceDashboard({
           />
         </motion.div>
 
-        <motion.div
-          className="w-full min-w-0 shrink-0 pb-3"
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1], delay: 0.04 }}
-        >
-          <OverviewHeroChart />
-        </motion.div>
+        <ScrollPop amount={0.05}>
+          <WorkspaceModuleThroughputSection
+            dashboard={dashboard}
+            cc={cc}
+            teamAnalytics={teamAnalytics}
+            rangeDays={rangeDays}
+            emptyActionPhase={repProgressActionPhase}
+          />
+        </ScrollPop>
 
         <motion.section
-          aria-label="Company Information and what to do next"
+          aria-label="Recent activity and Flock"
           className="min-w-0 pb-3"
-          initial={{ opacity: 0, y: 16 }}
+          initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1], delay: 0.32 }}
+          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1], delay: 0.08 }}
         >
-          <div className="mb-3 mt-2 flex flex-col gap-2">
-            <div>
-              <p className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
-                {workspaceCopy.whatToDoNext.eyebrow}
-              </p>
-              <h2 className="mt-0.5 text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-base">
-                {workspaceCopy.whatToDoNext.title}
-              </h2>
-            </div>
-          </div>
-
-          <div className="grid min-w-0 grid-cols-1 items-stretch gap-3 lg:grid-cols-2 lg:gap-4">
-            <motion.div
-              className="flex h-full min-h-[28rem] min-w-0 flex-1 flex-col"
-              initial={{ opacity: 0, y: 18, scale: 0.985 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ type: 'spring', stiffness: 380, damping: 30, delay: 0.38 }}
-            >
-              <CompanyDNACard />
-            </motion.div>
-            <motion.div
-              className="flex h-full min-h-[28rem] min-w-0 flex-1 flex-col"
-              initial={{ opacity: 0, y: 18, scale: 0.985 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ type: 'spring', stiffness: 380, damping: 30, delay: 0.46 }}
+          <div
+            className={cn(
+              'grid min-w-0 items-stretch gap-3 lg:gap-4',
+              attentionEmpty ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-2',
+            )}
+          >
+            {/* Stays mounted even when empty (just hidden) so its notification poll listener
+                keeps running and can flip the layout back once something arrives. */}
+            <div
+              className={cn(
+                'h-full min-h-[14rem] min-w-0 flex-1 flex-col',
+                attentionEmpty ? 'hidden' : 'flex',
+              )}
             >
               <WorkspaceAttentionPanel
                 cc={cc}
@@ -221,37 +213,72 @@ export function WorkspaceDashboard({
                 enrolledProgressReps={enrolledProgressReps}
                 dateRange={dateRange}
                 className="h-full min-h-0 flex-1"
+                onEmptyStateChange={setAttentionEmpty}
               />
-            </motion.div>
+            </div>
+            <div className="flex h-full min-h-[14rem] min-w-0 flex-1 flex-col">
+              <FlockOverviewPanel
+                drops={flock.drops}
+                news={flock.news}
+                mentionDrops={flock.mentionDrops}
+                mentionNotifications={flock.mentionNotifications}
+                loading={flock.loading}
+                className="h-full min-h-0 flex-1"
+              />
+            </div>
           </div>
         </motion.section>
 
-        <WorkspaceOpsSection
-          dateRange={dateRange}
-          dashboard={dashboard}
-          cc={cc}
-          teamAnalytics={teamAnalytics}
-          enrolledProgressReps={enrolledProgressReps}
-        />
+        <ScrollPop className="w-full min-w-0 shrink-0 pb-3">
+          <OverviewHeroChart />
+        </ScrollPop>
 
-        {isStaffRole(role) ? <WorkspaceCoachingAlertsPanel className="shrink-0" /> : null}
+        <ScrollPop className="min-w-0 pb-3">
+          <section
+            aria-label="Key Metrics and Average Practice Score"
+            className="grid min-w-0 grid-cols-1 items-stretch gap-3 lg:grid-cols-2 lg:gap-4"
+          >
+            <div className="flex h-full min-h-[22rem] min-w-0 flex-1 flex-col">
+              <WorkspaceActiveRepsCard
+                dateRange={dateRange}
+                dashboard={dashboard}
+                cc={cc}
+                teamAnalytics={teamAnalytics}
+                enrolledProgressReps={enrolledProgressReps}
+                className="h-full min-h-0 flex-1"
+              />
+            </div>
+            <div className="flex h-full min-h-[22rem] min-w-0 flex-1 flex-col">
+              <WorkspaceAvgPracticeScoreCard
+                dateRange={dateRange}
+                dashboard={dashboard}
+                cc={cc}
+                teamAnalytics={teamAnalytics}
+                enrolledProgressReps={enrolledProgressReps}
+                className="h-full min-h-0 flex-1"
+              />
+            </div>
+          </section>
+        </ScrollPop>
 
-        <div className="min-w-0 shrink-0">
+        <ScrollPop amount={0.05}>
+          <WorkspaceOpsSection
+            dateRange={dateRange}
+            dashboard={dashboard}
+            cc={cc}
+            teamAnalytics={teamAnalytics}
+            enrolledProgressReps={enrolledProgressReps}
+          />
+        </ScrollPop>
+
+        <ScrollPop className="min-w-0 shrink-0" amount={0.05}>
           <WorkspaceCourseDesignCards
             dashboard={dashboard}
             cc={cc}
             enrolledProgressReps={enrolledProgressReps}
             emptyActionPhase={repProgressActionPhase}
           />
-        </div>
-
-        <WorkspaceModuleThroughputSection
-          dashboard={dashboard}
-          cc={cc}
-          teamAnalytics={teamAnalytics}
-          rangeDays={rangeDays}
-          emptyActionPhase={repProgressActionPhase}
-        />
+        </ScrollPop>
 
         {belowLeaderboard ? <div className="mt-auto min-w-0 pb-2 pt-2">{belowLeaderboard}</div> : null}
       </div>

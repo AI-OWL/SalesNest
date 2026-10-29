@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import {
-  CheckCircle2, AlertTriangle, MessageSquareWarning, ListChecks, Flame, Minus, TrendingDown, TrendingUp, Users,
+  CheckCircle2, AlertTriangle, MessageSquareWarning, ListChecks, Flame, TrendingDown, TrendingUp, Users,
 } from 'lucide-react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { REP_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens'
@@ -71,11 +71,7 @@ function Change({ change }: { change: number }) {
       </span>
     )
   }
-  return (
-    <span className="inline-flex items-center gap-0.5 text-sn-xs font-medium text-[color:var(--t3)]">
-      <Minus className="size-3" aria-hidden />0
-    </span>
-  )
+  return null
 }
 
 /** Indeed-style board for admins: ranked members on the left, the selected rep's coaching on the right. */
@@ -202,23 +198,25 @@ function MemberCard({
   )
 }
 
-function RepDetail({ entry, team }: { entry: BoardEntry; team: BoardEntry[] }) {
-  const reduceMotion = useReducedMotion()
-  const [insight, setInsight] = useState<RepCoachInsight | null>(() => coachCache.get(entry.user_id) ?? null)
+/** Coaching read for one rep, shared by the detail card and the compare dialog so each rep is generated once. */
+export function useRepCoach(userId: string) {
+  const [insight, setInsight] = useState<RepCoachInsight | null>(() => coachCache.get(userId) ?? null)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
-    if (coachCache.has(entry.user_id)) return
+    const cached = coachCache.get(userId)
+    setInsight(cached ?? null)
+    if (cached) return
     let cancelled = false
     setFailed(false)
     ;(async () => {
       const res = await api.post<RepCoachInsight>('/api/gamification/leaderboard/insights/rep-coach', {
-        target_user_id: entry.user_id,
+        target_user_id: userId,
       })
       if (cancelled) return
       if (res.data) {
-        coachCache.set(entry.user_id, res.data)
+        coachCache.set(userId, res.data)
         setInsight(res.data)
       } else {
         setFailed(true)
@@ -227,7 +225,14 @@ function RepDetail({ entry, team }: { entry: BoardEntry; team: BoardEntry[] }) {
     return () => {
       cancelled = true
     }
-  }, [entry.user_id, attempt])
+  }, [userId, attempt])
+
+  return { insight, failed, retry: () => setAttempt((n) => n + 1) }
+}
+
+function RepDetail({ entry, team }: { entry: BoardEntry; team: BoardEntry[] }) {
+  const reduceMotion = useReducedMotion()
+  const { insight, failed, retry } = useRepCoach(entry.user_id)
 
   const scored = team.filter((e) => e.avgScore >= 0)
   const compare = [
@@ -304,7 +309,7 @@ function RepDetail({ entry, team }: { entry: BoardEntry; team: BoardEntry[] }) {
         {failed ? (
           <p className="text-sn-sm text-[color:var(--t2)]">
             Coaching insights did not load.{' '}
-            <button type="button" className="font-medium text-[color:var(--blue)] hover:underline" onClick={() => setAttempt((n) => n + 1)}>
+            <button type="button" className="font-medium text-[color:var(--blue)] hover:underline" onClick={retry}>
               Retry
             </button>
           </p>

@@ -84,7 +84,7 @@ interface InsightAxis {
 }
 
 type BoardCaps = { maxXp: number; maxSess: number; maxStreak: number; maxEff: number }
-type RangeKey = 'week' | 'month' | 'year'
+type RangeKey = 'all' | 'week' | 'month' | 'year'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -116,18 +116,14 @@ function ChangeIndicator({ change }: { change: number }) {
       </div>
     )
   }
-  return (
-    <div className="flex items-center gap-1 text-xs font-bold text-[color:var(--t3)]">
-      <Minus className="h-3 w-3" />
-      <span>0</span>
-    </div>
-  )
+  return null
 }
 
 const RANGE_PILL_GROUP =
   'inline-flex items-center gap-0.5 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] p-0.5'
 
 const RANGE_PILL_LABELS: Record<RangeKey, string> = {
+  all: 'All time',
   week: 'Week',
   month: 'Month',
   year: 'Year',
@@ -286,7 +282,7 @@ function InsightList({ title, items, accent, expanded }: {
 // ── Main component ────────────────────────────────────────────────────────────
 
 const PER_PAGE = 12
-const RANGE_LABELS: Record<RangeKey, string> = { week: 'This week', month: 'This month', year: 'This year' }
+const RANGE_LABELS: Record<RangeKey, string> = { all: 'All time', week: 'This week', month: 'This month', year: 'This year' }
 const RANKINGS_CACHE_TTL_MS = 60_000
 const rankingsCache = new Map<string, { data: Entry[]; fetchedAt: number }>()
 
@@ -424,7 +420,7 @@ export function RankingsTabContent({
   const split = role === 'admin' && !asManager && !embedded
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
-  const [uiRange, setUiRange] = useState<RangeKey>('week')
+  const [uiRange, setUiRange] = useState<RangeKey>('all')
   const cacheKey = user ? rankingsCacheKey(user.id, isOwner, uiRange) : null
   const cachedRankings = cacheKey ? rankingsCache.get(cacheKey) : undefined
   const [data, setData] = useState<Entry[]>(() => cachedRankings?.data ?? [])
@@ -692,7 +688,7 @@ export function RankingsTabContent({
             deltaDisplay=""
             tone="neutral"
             comparisonLead={RANGE_LABELS[uiRange].toLowerCase()}
-            priorDisplay="Lifetime points"
+            priorDisplay={uiRange === 'all' ? 'Lifetime points' : `Earned ${RANGE_LABELS[uiRange].toLowerCase()}`}
             headerIcon={Zap}
             headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.orange}
             selected={kpiTitle === 'Team XP'}
@@ -847,7 +843,7 @@ export function RankingsTabContent({
           <div className={cn('flex flex-col gap-3 pt-0 sm:flex-row sm:items-center sm:justify-between', split ? 'pb-1' : 'px-5 pb-4 sm:px-6 sm:pb-4')}>
             <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
               <div className={RANGE_PILL_GROUP} role="tablist" aria-label="Leaderboard time range">
-                {(['week', 'month', 'year'] as const).map((k) => (
+                {(['all', 'week', 'month', 'year'] as const).map((k) => (
                   <button
                     key={k}
                     type="button"
@@ -1153,18 +1149,23 @@ export function RankingsTabContent({
       {/* ── Compare Dialog ── */}
       <Dialog open={compareOpen} onOpenChange={setCompareOpen}>
         <DialogContent
-          style={{ width: 'min(94vw, 820px)', maxWidth: 'none' }}
+          style={{ width: 'min(94vw, 720px)', maxWidth: 'none' }}
           className="max-h-[min(90vh,820px)] overflow-y-auto rounded-[18px] border border-[color:var(--line)] bg-[color:var(--s1)] p-0 shadow-xl"
         >
-          <DialogHeader className="border-b border-[color:var(--line2)] px-6 py-4 text-left">
-            <DialogTitle className="text-sn-md font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Compare reps</DialogTitle>
-            <DialogDescription className="text-sn-xs text-[color:var(--t3)]">
-              How two reps stack up {RANGE_LABELS[uiRange].toLowerCase()}. The stronger value in each row is highlighted.
+          <DialogHeader className="border-b border-[color:var(--line2)] px-6 py-4 pr-12 text-left">
+            <div className="flex items-center gap-2">
+              <DialogTitle className="text-sn-md font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Compare reps</DialogTitle>
+              <span className="rounded-full bg-[color:var(--s3)] px-2 py-0.5 text-[11px] font-semibold text-[color:var(--t2)]">
+                {RANGE_LABELS[uiRange]}
+              </span>
+            </div>
+            <DialogDescription className={uiRange === 'all' ? 'sr-only' : 'text-sn-xs text-[color:var(--t3)]'}>
+              {uiRange === 'all' ? 'Two reps compared side by side.' : `Numbers cover ${RANGE_LABELS[uiRange].toLowerCase()} only.`}
             </DialogDescription>
           </DialogHeader>
           <div className="px-6 py-5">
             {comparePair ? (
-              <CompareRepsBody a={comparePair.a} b={comparePair.b} caps={caps} />
+              <CompareRepsBody a={comparePair.a} b={comparePair.b} />
             ) : (
               <p className="text-sn-sm text-[color:var(--t3)]">Select two reps on the board to compare them.</p>
             )}

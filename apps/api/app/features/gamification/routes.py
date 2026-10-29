@@ -218,18 +218,20 @@ def get_leaderboard(
 def get_team_leaderboard(
     limit: int = Query(200, ge=1, le=500),
     previous_days: int = Query(7, ge=1, le=30),
+    range: str = Query("all", pattern="^(week|month|year|all)$"),
     auth: AuthContext = Depends(get_auth_context),
 ):
     """
     Team-scoped standings for invited/accepted sales reps in the viewer's organization.
     Admins and sales reps may access; roster is always filtered to auth.org_id.
+    ``range`` limits XP and session stats to the current calendar week, month, or year.
     """
     if not auth.org_id:
         return []
 
     data = GamificationData()
     oid = str(auth.org_id)
-    rows = data.list_team_leaderboard(oid, limit=limit)
+    rows = data.list_team_leaderboard(oid, limit=limit, since=data.period_start(range))
     team_ids = [r["user_id"] for r in rows]
     prev_ranks = data.compute_previous_ranks_for_users(team_ids, days=previous_days)
 

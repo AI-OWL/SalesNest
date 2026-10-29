@@ -215,6 +215,17 @@ async def generate_peer_insight_llm(ctx: Dict[str, Any]) -> Dict[str, Any]:
         return _fallback_peer_insight(ctx)
 
 
+COACHING_ACTIONS_RULE = (
+    "coaching_actions must only use what the manager can do in SalesNest today: "
+    "(1) create a Training Hub practice scenario and assign it to this rep (e.g. a buyer who pushes back on price); "
+    "(2) assign a course or module from the library, which also lands on the rep's Work Board; "
+    "(3) review the rep's scored practice sessions and skill analytics to track a specific skill; "
+    "(4) set a practice target, like a number of scored scenarios on a skill before a given week ends. "
+    "Never suggest call recordings, listening to or sharing recordings, shadowing, ride-alongs, 1:1 meetings, "
+    "playbook documents, or any tool not listed. "
+)
+
+
 async def generate_coach_rep_insight_llm(ctx: Dict[str, Any]) -> Dict[str, Any]:
     key = (settings.OPENAI_API_KEY or "").strip()
     if not key:
@@ -232,7 +243,7 @@ async def generate_coach_rep_insight_llm(ctx: Dict[str, Any]) -> Dict[str, Any]:
             "Every bullet must be backed by a number in target or a strength/improvement in recent_sessions. "
             "Never mention meetings, attitude, enthusiasm, willingness, or anything else not in the data. "
             "A rank or XP of 0 is not a strength. When evidence is thin, return fewer bullets or an empty list. "
-            "Do not invent CRM deals or personal facts. Output valid JSON only."
+            "Do not invent CRM deals or personal facts. " + COACHING_ACTIONS_RULE + "Output valid JSON only."
         )
         user_prompt = json.dumps(
             {
@@ -245,7 +256,10 @@ async def generate_coach_rep_insight_llm(ctx: Dict[str, Any]) -> Dict[str, Any]:
                     "objections_focus": "3-6 bullets — objection themes / gaps to coach from session data",
                     "playbook_coaching": "3-6 bullets — tie to sales playbook / process",
                     "analysis": "2-5 sentences — narrative synthesis for the manager",
-                    "coaching_actions": "4-7 bullets — specific next steps for the manager with this rep",
+                    "coaching_actions": (
+                        "3-5 bullets — next steps the manager takes inside SalesNest, each using one of the "
+                        "allowed tools and naming the specific skill from the session data"
+                    ),
                 },
             },
             ensure_ascii=False,

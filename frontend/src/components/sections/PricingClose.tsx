@@ -55,7 +55,7 @@ export function PricingClose() {
           </p>
           <div className="mt-7 flex justify-center">
             <BookDemoButton className="inline-flex items-center gap-2 rounded-xl border-0 bg-[#4f8ef7] px-7 py-3.5 text-sn-base font-bold text-white shadow-[0_14px_44px_-10px_rgba(79,142,247,0.55)] hover:bg-[#3d7de0]">
-              Book a demo
+              Book a discovery call
               <ArrowRight className="h-4 w-4" aria-hidden />
             </BookDemoButton>
           </div>

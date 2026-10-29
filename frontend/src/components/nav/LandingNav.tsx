@@ -162,9 +162,9 @@ export function LandingNav() {
             Log in
           </Link>
           <BookDemoButton
-            className="hidden rounded-md bg-[var(--teal)] px-3 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[color:var(--brand-hover)] md:inline-block"
+            className="hidden rounded-md bg-[var(--teal)] px-3 py-2 text-sm font-semibold whitespace-nowrap text-white shadow-sm transition-colors hover:bg-[color:var(--brand-hover)] md:inline-block"
           >
-            Book a demo
+            Book a discovery call
           </BookDemoButton>
           <button
             type="button"
@@ -292,7 +292,7 @@ export function LandingNav() {
                 className="mx-3 mb-2 mt-1 w-[calc(100%-1.5rem)] rounded-lg bg-[var(--brand)] py-3 text-center text-base font-semibold text-white hover:bg-[color:var(--brand-hover)]"
                 onClick={() => setOpen(false)}
               >
-                Book a demo
+                Book a discovery call
               </BookDemoButton>
             </div>
           </motion.div>

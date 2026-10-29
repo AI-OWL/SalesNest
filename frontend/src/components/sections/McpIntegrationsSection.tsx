@@ -276,7 +276,7 @@ export function McpIntegrationsSection() {
 
           <div className="mt-8">
             <BookDemoButton className="inline-flex items-center gap-2 rounded-xl bg-[#4f8ef7] px-5 py-3 text-sm font-semibold text-white shadow-[0_12px_28px_-10px_rgba(79,142,247,0.5)] transition-colors hover:bg-[#3d7de0]">
-              Book a demo
+              Book a discovery call
               <ArrowRight className="size-4" aria-hidden />
             </BookDemoButton>
           </div>

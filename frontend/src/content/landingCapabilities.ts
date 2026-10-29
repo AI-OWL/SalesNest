@@ -55,7 +55,7 @@ export const LANDING_CAPABILITIES: LandingCapabilityData[] = [
   {
     id: 'see-it-live',
     label: 'See it on your motion',
-    story: 'Placement, library, quizzes, certifications. Book a demo and we run it on your product.',
+    story: 'Placement, library, quizzes, certifications. Book a discovery call and we run it on your product.',
     iconKey: 'ellipsis',
   },
 ]

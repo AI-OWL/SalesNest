@@ -42,7 +42,7 @@ export default function ProductFeaturePage({ params }: { params: { feature: stri
                   href="/lp/request-demo"
                   className="inline-flex h-12 items-center gap-2 rounded-xl bg-[color:var(--brand)] px-5 text-sm font-bold text-white transition-colors hover:bg-[color:var(--brand-hover)]"
                 >
-                  Book a demo
+                  Book a discovery call
                   <ArrowRight className="size-4" aria-hidden />
                 </Link>
                 <Link href="/lp/pricing" className="lp-feature-cta-secondary">

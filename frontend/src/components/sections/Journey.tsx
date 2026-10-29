@@ -226,22 +226,6 @@ export function Journey() {
                     />
                   </motion.div>
                 </AnimatePresence>
-
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={`badge-${step.word}`}
-                    initial={reduceMotion ? false : { opacity: 0, y: -8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -8 }}
-                    transition={{ duration: 0.3, ease: EASE }}
-                    className="absolute left-4 top-4 flex items-center gap-2 rounded-full bg-white/90 px-3 py-1.5 text-[0.78rem] font-semibold text-[#1d4ed8] shadow-[0_6px_18px_-8px_rgba(15,23,42,0.35)] backdrop-blur-sm"
-                  >
-                    <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#2f6fe0] text-[0.68rem] font-bold text-white">
-                      {index + 1}
-                    </span>
-                    {step.word}
-                  </motion.div>
-                </AnimatePresence>
               </Card>
               <AnimatePresence mode="wait">
                 <motion.p

@@ -195,7 +195,7 @@ export function LandingNav() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className="landing-mega-backdrop absolute left-0 right-0 top-full hidden border-y border-[color:var(--border)] text-[color:var(--text)] md:block"
+            className="landing-mega-backdrop absolute left-0 right-0 top-full hidden max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain border-y border-[color:var(--border)] text-[color:var(--text)] md:block"
           >
             {activeMenu === 'Product' ? (
               <ProductMegaMenuPanel onNavigate={closeMegaMenu} />

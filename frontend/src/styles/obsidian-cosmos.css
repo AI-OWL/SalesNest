@@ -131,6 +131,30 @@ html[data-marketing-light] .obsidian-cosmos .cosmos-landing-screen + .cosmos-lan
   overflow-x: hidden;
 }
 
+/* Journey section — autoplay progress rail on the active step */
+@keyframes journey-step-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.journey-progress-fill {
+  transform-origin: left;
+  animation-name: journey-step-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .journey-progress-fill {
+    animation: none;
+    transform: scaleX(1);
+  }
+}
+
 .obsidian-cosmos .cosmos-main {
   position: relative;
   z-index: 1;

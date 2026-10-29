@@ -1,55 +1,70 @@
 'use client'
 
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type KeyboardEvent,
-} from 'react'
+import { useEffect, useState } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import {
   AlertTriangle,
+  Bot,
+  ChevronLeft,
+  ChevronRight,
   ClipboardX,
   Clock,
+  Compass,
   DollarSign,
   DoorOpen,
+  EyeOff,
   FileX,
+  Flame,
+  Gauge,
+  HelpCircle,
   Hourglass,
   LineChart,
+  Lock,
   Repeat,
   Shuffle,
+  Target,
+  Timer,
   TrendingDown,
   UserCheck,
   UserMinus,
   UsersRound,
+  Zap,
   type LucideIcon,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { FlipCard, FlipCardBack, FlipCardFront } from '@/components/animata/card/flip-card'
 
-const AUTO_MS = 8000
+type Tone = 'amber' | 'blue' | 'rose' | 'slate'
 
-type Tone = 'rose' | 'amber' | 'slate'
-
-const TONE: Record<Tone, { text: string; chip: string; glow: string }> = {
-  rose: {
-    text: 'text-[#d2405f]',
-    chip: 'bg-[#d2405f]/[0.08] text-[#d2405f] ring-[#d2405f]/15',
-    glow: 'bg-[#d2405f]/10',
-  },
+/** Flat, calm pastel per tone — color comes from the fill itself, not borders or glows. */
+const TONE: Record<Tone, { bg: string; icon: string; text: string; hint: string }> = {
   amber: {
-    text: 'text-[#d07a12]',
-    chip: 'bg-[#d07a12]/[0.08] text-[#d07a12] ring-[#d07a12]/15',
-    glow: 'bg-[#d07a12]/10',
+    bg: 'bg-[#fdecd3]',
+    icon: 'bg-white/60 text-[#b4650d]',
+    text: 'text-[#b4650d]',
+    hint: 'text-[#b4650d]/60',
+  },
+  blue: {
+    bg: 'bg-[#dde9ff]',
+    icon: 'bg-white/60 text-[#2659c4]',
+    text: 'text-[#2659c4]',
+    hint: 'text-[#2659c4]/60',
+  },
+  rose: {
+    bg: 'bg-[#fbe1e7]',
+    icon: 'bg-white/60 text-[#b32f49]',
+    text: 'text-[#b32f49]',
+    hint: 'text-[#b32f49]/60',
   },
   slate: {
-    text: 'text-slate-500',
-    chip: 'bg-slate-100 text-slate-500 ring-slate-200',
-    glow: 'bg-slate-400/10',
+    bg: 'bg-[#e7ecf2]',
+    icon: 'bg-white/60 text-slate-600',
+    text: 'text-slate-600',
+    hint: 'text-slate-500/70',
   },
 }
 
-type MetricCard = {
+type Problem = {
   metric: string
   title: string
   body: string
@@ -57,373 +72,293 @@ type MetricCard = {
   tone: Tone
 }
 
-type InsightCard = {
-  role: string
-  title: string
-  body: string
+type Tab = {
+  key: string
+  label: string
   icon: LucideIcon
+  items: Problem[]
 }
 
-type PainSlide = {
-  id: string
-  audience: string
-  stake: string
-  metrics: [MetricCard, MetricCard, MetricCard]
-  insights: [InsightCard, InsightCard]
-}
-
-/** Short copy. No hyphens in marketing lines. */
-const SLIDES: PainSlide[] = [
+const TABS: Tab[] = [
   {
-    id: 'floor',
-    audience: 'Reps and the floor',
-    stake: 'Where the process actually breaks for people doing the work',
-    metrics: [
-      {
-        metric: '4×',
-        title: 'Versions of great',
-        body: 'Same company, four talk tracks. Each rep invents good.',
-        icon: Shuffle,
-        tone: 'amber',
-      },
-      {
-        metric: 'Late',
-        title: 'Find out after the call',
-        body: 'Weak discovery stays hidden until the deal goes cold.',
-        icon: Clock,
-        tone: 'rose',
-      },
-      {
-        metric: 'Live',
-        title: 'Practice on the buyer',
-        body: 'Hard objections get tried first with a real prospect.',
-        icon: AlertTriangle,
-        tone: 'rose',
-      },
-    ],
-    insights: [
-      {
-        role: 'Managers',
-        title: 'Two of six got coached',
-        body: 'You cannot sit every call. The rest of the floor waits.',
-        icon: UserCheck,
-      },
-      {
-        role: 'Business',
-        title: 'Pipeline pays the tuition',
-        body: 'Training happens on live revenue. Quota covers learning.',
-        icon: DollarSign,
-      },
+    key: 'reps',
+    label: 'Reps',
+    icon: UsersRound,
+    items: [
+      { metric: '4×', title: 'Every rep sells differently', body: 'Same company, four talk tracks. New hires just copy whoever is loudest.', icon: Shuffle, tone: 'amber' },
+      { metric: 'Late', title: 'Weak spots surface too late', body: 'Discovery gaps stay hidden until the deal is already going cold.', icon: Clock, tone: 'rose' },
+      { metric: 'Live', title: 'Reps practice on real buyers', body: 'Hard objections get tried for the first time on an actual prospect.', icon: AlertTriangle, tone: 'rose' },
+      { metric: '3.2mo', title: 'Ramp eats three months of salary', body: 'New hires take over three months before they carry real pipeline.', icon: Hourglass, tone: 'amber' },
+      { metric: 'Unused', title: 'Scripts gather dust in Drive', body: 'The official playbook sits unread while reps wing every call.', icon: FileX, tone: 'slate' },
+      { metric: 'Guess', title: 'Objection handling is guesswork', body: 'Nobody knows which response actually works until the deal is lost.', icon: HelpCircle, tone: 'amber' },
+      { metric: 'Freeze', title: 'Confidence drops under pressure', body: 'Reps who sound sharp in practice go quiet on a real, hard call.', icon: Gauge, tone: 'amber' },
+      { metric: '27%', title: 'Reps quit before they ramp', body: 'New hires leave in the first 90 days, before the investment pays back.', icon: UserMinus, tone: 'rose' },
+      { metric: 'Higher bar', title: 'Buyers expect more than a pitch', body: 'Prospects arrive pre-researched and expect a consultative seller.', icon: Target, tone: 'blue' },
+      { metric: 'Repeat', title: 'Every deal reinvents the wheel', body: 'No one captures what worked, so the next rep starts from zero.', icon: Repeat, tone: 'slate' },
+      { metric: 'Shift', title: 'AI changed what buyers already know', body: 'Prospects show up with answers reps used to lead with.', icon: Zap, tone: 'blue' },
+      { metric: 'None', title: 'No proof anyone practiced', body: 'Training happens in theory. There is no record it happened at all.', icon: UserCheck, tone: 'slate' },
     ],
   },
   {
-    id: 'money',
-    audience: 'Owners and finance',
-    stake: 'Cash leaving the building before you see it on a dashboard',
-    metrics: [
-      {
-        metric: '$157K',
-        title: 'Cost to replace one seat',
-        body: 'Three years, two replacement cycles. Senior roles near $298K.',
-        icon: DollarSign,
-        tone: 'rose',
-      },
-      {
-        metric: '41%',
-        title: 'Teams lose half the floor',
-        body: 'Churn restarts ramp every year and burns training already paid for.',
-        icon: UserMinus,
-        tone: 'amber',
-      },
-      {
-        metric: '84%',
-        title: 'Reps who miss quota',
-        body: 'Missed number is not a soft skill problem. It is planned cash.',
-        icon: TrendingDown,
-        tone: 'rose',
-      },
-    ],
-    insights: [
-      {
-        role: 'Owners',
-        title: 'Ramp eats three months of salary',
-        body: 'New seats take 3.1 to 3.2 months before they are productive.',
-        icon: Hourglass,
-      },
-      {
-        role: 'Finance',
-        title: 'Forecast lies until quarter end',
-        body: 'Skill gaps hide in pipeline until you cannot hire out of it.',
-        icon: LineChart,
-      },
+    key: 'managers',
+    label: 'Managers',
+    icon: UserCheck,
+    items: [
+      { metric: '1:12', title: 'Coaching doesn’t scale', body: 'One manager, a dozen seats. You coach who you can see, not who needs it most.', icon: UsersRound, tone: 'blue' },
+      { metric: 'None', title: 'No shared scorecard', body: 'Admins can’t tell who’s ready to carry a quota. Gut feel replaces evidence.', icon: ClipboardX, tone: 'rose' },
+      { metric: 'Unread', title: 'Playbooks die in Drive', body: 'The official deck sits unread while new hires copy the nearest peer.', icon: FileX, tone: 'slate' },
+      { metric: 'Late', title: 'Forecasts lie until quarter end', body: 'Skill gaps hide in the pipeline until you can’t hire your way out of it.', icon: LineChart, tone: 'amber' },
+      { metric: 'Undefined', title: 'No standard for what great looks like', body: 'Every manager coaches to a different bar, so reps get mixed signals.', icon: Compass, tone: 'amber' },
+      { metric: '1 hr/wk', title: 'Live ride-alongs don’t scale', body: 'You can sit in on one call a week. The other eleven go unheard.', icon: Timer, tone: 'amber' },
+      { metric: 'Invisible', title: 'Quiet reps never get seen', body: 'The ones who need coaching most rarely raise their hand for it.', icon: EyeOff, tone: 'slate' },
+      { metric: 'Gone', title: 'Institutional knowledge walks out', body: 'When your best coach leaves, their method leaves with them.', icon: DoorOpen, tone: 'rose' },
+      { metric: 'Shallow', title: 'AI notes summarize, they don’t teach', body: 'A transcript tells you what was said. It doesn’t build the skill.', icon: Bot, tone: 'amber' },
+      { metric: 'Rising', title: 'Burnout hits your best coaches first', body: 'The managers covering the most ground wear out fastest.', icon: Flame, tone: 'rose' },
+      { metric: 'Guess', title: 'Feedback is a hunch, not a score', body: 'Without a rubric, "good call" means something different every time.', icon: HelpCircle, tone: 'amber' },
+      { metric: 'Siloed', title: 'Best practice lives in one person’s head', body: 'The top performer’s method never becomes the team’s method.', icon: Lock, tone: 'slate' },
     ],
   },
   {
-    id: 'managers',
-    audience: 'Managers and admins',
-    stake: 'What it feels like to run a team without a shared standard',
-    metrics: [
-      {
-        metric: '1:12',
-        title: 'Coaching ratio that breaks',
-        body: 'One manager, a dozen seats. Live ride alongs do not scale.',
-        icon: UsersRound,
-        tone: 'amber',
-      },
-      {
-        metric: 'None',
-        title: 'No shared scorecard',
-        body: 'Admins cannot tell who is ready. Gut feel replaces evidence.',
-        icon: ClipboardX,
-        tone: 'rose',
-      },
-      {
-        metric: 'Unread',
-        title: 'Playbooks die in Drive',
-        body: 'The official deck sits unread. New hires copy the closest peer.',
-        icon: FileX,
-        tone: 'slate',
-      },
-    ],
-    insights: [
-      {
-        role: 'Managers',
-        title: 'You coach who you can see',
-        body: 'Quiet reps who need help most never get the hour.',
-        icon: UserCheck,
-      },
-      {
-        role: 'Admins',
-        title: 'Content with no proof of use',
-        body: 'You ship modules and never know if anyone practiced.',
-        icon: FileX,
-      },
-    ],
-  },
-  {
-    id: 'compound',
-    audience: 'The whole company',
-    stake: 'How small cracks turn into a bad year',
-    metrics: [
-      {
-        metric: '70%',
-        title: 'Time away from selling',
-        body: 'Hard calls get leftover scraps of prep after non selling work.',
-        icon: Clock,
-        tone: 'amber',
-      },
-      {
-        metric: 'Gone',
-        title: 'Tribal knowledge walks out',
-        body: 'When a top rep leaves, the talk track leaves with them.',
-        icon: DoorOpen,
-        tone: 'rose',
-      },
-      {
-        metric: 'No loop',
-        title: 'Enablement without proof',
-        body: 'Kickoffs and checkmarks. No practice. No score. No stick.',
-        icon: Repeat,
-        tone: 'slate',
-      },
-    ],
-    insights: [
-      {
-        role: 'Owners',
-        title: 'You buy seats, not skill',
-        body: 'Headcount looks fine. The number slips without a system.',
-        icon: DollarSign,
-      },
-      {
-        role: 'Everyone',
-        title: 'Trust erodes between floors',
-        body: 'Sales, managers, and reps never share one picture of ready.',
-        icon: UsersRound,
-      },
+    key: 'owners',
+    label: 'Owners',
+    icon: DollarSign,
+    items: [
+      { metric: '41%', title: 'Churn resets the clock', body: 'Teams lose nearly half the floor every year, and ramp starts over.', icon: DollarSign, tone: 'rose' },
+      { metric: '84%', title: 'Revenue leaks quietly', body: 'Missed quota shows up on the forecast long after the call went cold.', icon: TrendingDown, tone: 'amber' },
+      { metric: 'Gone', title: 'Tribal knowledge walks out', body: 'When a top rep leaves, the talk track that worked leaves with them.', icon: DoorOpen, tone: 'amber' },
+      { metric: '3.1mo', title: 'New seats cost months before they pay back', body: 'Every hire is a bet that takes a quarter to know if it paid off.', icon: Hourglass, tone: 'slate' },
+      { metric: 'Hidden', title: 'Pipeline pays the training tuition', body: 'Reps learn on live revenue, so coaching costs show up as lost deals.', icon: LineChart, tone: 'blue' },
+      { metric: '$157K', title: 'One seat costs more to replace than to keep', body: 'Sourcing, ramp, and lost pipeline add up fast across a full cycle.', icon: UserMinus, tone: 'rose' },
+      { metric: 'Blind', title: 'Risk hides in untracked calls', body: 'Nobody reviews most calls, so you find out about a problem too late.', icon: AlertTriangle, tone: 'rose' },
+      { metric: 'Compounds', title: 'Quota misses compound every quarter', body: 'A bad quarter without a fix quietly becomes a bad year.', icon: TrendingDown, tone: 'amber' },
+      { metric: 'Flat', title: 'Headcount grows faster than skill', body: 'More seats don’t fix the floor if the floor was never trained well.', icon: Gauge, tone: 'amber' },
+      { metric: 'Behind', title: 'Competitors are moving faster with AI', body: 'Teams practicing with AI coaching ramp new reps in weeks, not months.', icon: Zap, tone: 'blue' },
+      { metric: 'Dark', title: 'No visibility into what is actually said', body: 'Reviews rely on memory and secondhand summaries, not the real call.', icon: Lock, tone: 'slate' },
+      { metric: 'Delayed', title: 'Owners see the damage last', body: 'Ramp, churn, and missed number show up on the P&L a quarter late.', icon: EyeOff, tone: 'rose' },
     ],
   },
 ]
 
-export function Features() {
-  const [index, setIndex] = useState(0)
-  const baseId = useId()
-  const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
-  const count = SLIDES.length
-  const slide = SLIDES[index]!
+const PAGE_SIZE = 6
+const AUTO_MS = 5000
 
-  const go = useCallback(
-    (next: number, focus = false) => {
-      const i = ((next % count) + count) % count
-      setIndex(i)
-      const tab = tabRefs.current[i]
-      if (focus) tab?.focus({ preventScroll: true })
-      const strip = tab?.parentElement
-      if (tab && strip) {
-        strip.scrollTo({
-          left: tab.offsetLeft - (strip.clientWidth - tab.offsetWidth) / 2,
-          behavior: 'smooth',
-        })
-      }
-    },
-    [count],
-  )
+function PainPointCard({ item, index }: { item: Problem; index: number }) {
+  const reduceMotion = useReducedMotion()
+  const [pinned, setPinned] = useState(false)
+  const tone = TONE[item.tone]
+  const Icon = item.icon
 
-  useEffect(() => {
-    const id = window.setTimeout(() => go(index + 1), AUTO_MS)
-    return () => window.clearTimeout(id)
-  }, [go, index])
-
-  const onTabKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
-    const keys: Record<string, number> = {
-      ArrowRight: index + 1,
-      ArrowLeft: index - 1,
-      Home: 0,
-      End: count - 1,
-    }
-    if (!(e.key in keys)) return
-    e.preventDefault()
-    go(keys[e.key]!, true)
+  if (reduceMotion) {
+    return (
+      <article className={cn('flex h-full flex-col gap-3 rounded-2xl p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]', tone.bg)}>
+        <div className="flex items-start justify-between gap-2">
+          <span className={cn('flex size-11 shrink-0 items-center justify-center rounded-xl', tone.icon)}>
+            <Icon className="size-[1.2rem]" strokeWidth={2} />
+          </span>
+          <span className={cn('font-[family-name:var(--font-display)] text-[1.3rem] font-extrabold leading-none tracking-tight', tone.text)}>
+            {item.metric}
+          </span>
+        </div>
+        <h3 className="text-[0.95rem] font-semibold leading-snug text-slate-900">{item.title}</h3>
+        <p className="text-[0.82rem] leading-relaxed text-slate-700/80">{item.body}</p>
+      </article>
+    )
   }
 
-  const [hero, ...restMetrics] = slide.metrics
-  const heroTone = TONE[hero.tone]
+  return (
+    <FlipCard
+      rotate="y"
+      flipped={pinned}
+      role="button"
+      tabIndex={0}
+      aria-pressed={pinned}
+      aria-label={`${item.title}. Press to see why this hurts.`}
+      onClick={() => setPinned((p) => !p)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          setPinned((p) => !p)
+        }
+      }}
+      className="h-full w-full cursor-pointer outline-none transition-transform duration-200 hover:-translate-y-1"
+    >
+      <FlipCardFront
+        className={cn(
+          'flex flex-col gap-3 rounded-2xl p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-shadow duration-200 group-hover/card:shadow-[0_14px_30px_-14px_rgba(15,23,42,0.25)] focus-visible:ring-2 focus-visible:ring-[#2f6fe0]/50',
+          tone.bg,
+        )}
+      >
+        <div className="flex items-start justify-between gap-2">
+          <motion.span
+            aria-hidden
+            animate={{ y: [0, -3, 0] }}
+            transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut', delay: index * 0.15 }}
+            className={cn('flex size-11 shrink-0 items-center justify-center rounded-xl', tone.icon)}
+          >
+            <Icon className="size-[1.2rem]" strokeWidth={2} />
+          </motion.span>
+          <span className={cn('font-[family-name:var(--font-display)] text-[1.3rem] font-extrabold leading-none tracking-tight', tone.text)}>
+            {item.metric}
+          </span>
+        </div>
+        <h3 className="text-[0.95rem] font-semibold leading-snug text-slate-900">{item.title}</h3>
+        <span className={cn('mt-auto flex items-center gap-1 text-[0.72rem] font-medium', tone.hint)}>
+          Why it hurts
+          <ChevronRight className="size-3" aria-hidden />
+        </span>
+      </FlipCardFront>
+      <FlipCardBack className={cn('flex flex-col gap-2.5 rounded-2xl p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]', tone.bg)}>
+        <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg', tone.icon)}>
+          <Icon className="size-[1rem]" strokeWidth={2} />
+        </span>
+        <h3 className="text-[0.92rem] font-semibold leading-snug text-slate-900">{item.title}</h3>
+        <p className="text-[0.84rem] leading-relaxed text-slate-700/80">{item.body}</p>
+      </FlipCardBack>
+    </FlipCard>
+  )
+}
+
+export function Features() {
+  const reduceMotion = useReducedMotion()
+  const [tabIndex, setTabIndex] = useState(0)
+  const [page, setPage] = useState(0)
+  const [direction, setDirection] = useState(0)
+  const [paused, setPaused] = useState(false)
+
+  const tab = TABS[tabIndex]!
+  const pageCount = Math.ceil(tab.items.length / PAGE_SIZE)
+  const items = tab.items.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE)
+
+  useEffect(() => {
+    if (paused || reduceMotion || pageCount <= 1) return
+    const id = window.setInterval(() => {
+      setDirection(1)
+      setPage((p) => (p + 1) % pageCount)
+    }, AUTO_MS)
+    return () => window.clearInterval(id)
+  }, [paused, reduceMotion, pageCount, tabIndex])
+
+  const switchTab = (i: number) => {
+    setTabIndex(i)
+    setPage(0)
+    setDirection(0)
+  }
+
+  const goTo = (next: number) => {
+    const i = ((next % pageCount) + pageCount) % pageCount
+    setDirection(i > page || (page === pageCount - 1 && i === 0) ? 1 : -1)
+    setPage(i)
+  }
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col items-center gap-[clamp(0.9rem,2.6vh,2rem)]">
-      <div
-        role="tablist"
-        aria-label="Who the problem hits"
-        className="flex max-w-full gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {SLIDES.map((s, i) => {
-          const active = i === index
+    <div className="mx-auto flex w-full max-w-5xl flex-col items-center gap-5">
+      <div role="tablist" aria-label="Who feels this" className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-white p-1 shadow-sm">
+        {TABS.map((t, i) => {
+          const active = i === tabIndex
+          const TabIcon = t.icon
           return (
             <button
-              key={s.id}
-              ref={(el) => {
-                tabRefs.current[i] = el
-              }}
-              id={`${baseId}-tab-${s.id}`}
+              key={t.key}
               type="button"
               role="tab"
               aria-selected={active}
-              aria-controls={`${baseId}-panel`}
-              tabIndex={active ? 0 : -1}
-              onClick={() => go(i)}
-              onKeyDown={onTabKeyDown}
+              onClick={() => switchTab(i)}
               className={cn(
-                'relative shrink-0 overflow-hidden whitespace-nowrap rounded-full px-4 py-2 text-[0.8rem] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4f8ef7]/40 sm:px-5 sm:text-[0.84rem]',
-                active ? 'bg-[#2f6fe0] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900',
+                'relative isolate flex items-center gap-1.5 rounded-full px-4 py-2 text-[0.82rem] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2f6fe0]/40',
+                active ? 'text-white' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900',
               )}
             >
-              {s.audience}
+              {active ? (
+                <motion.span
+                  layoutId="problem-tab-pill"
+                  className="absolute inset-0 -z-10 rounded-full bg-[#2f6fe0] shadow-[0_6px_16px_-4px_rgba(47,111,224,0.5)]"
+                  transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 32 }}
+                />
+              ) : null}
+              <TabIcon className="relative z-10 size-[0.95rem]" aria-hidden />
+              <span className="relative z-10">{t.label}</span>
             </button>
           )
         })}
       </div>
+
       <div
-        key={slide.id}
-        id={`${baseId}-panel`}
-        role="tabpanel"
-        aria-labelledby={`${baseId}-tab-${slide.id}`}
-        className="grid w-full overflow-hidden rounded-[1.5rem] border border-slate-200/80 bg-white shadow-[0_24px_60px_-36px_rgba(15,31,61,0.35),0_2px_6px_-2px_rgba(15,23,42,0.05)] motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]"
+        className="relative w-full"
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+        onTouchStart={() => setPaused(true)}
+        onTouchEnd={() => setPaused(false)}
       >
-        <div className="relative flex flex-col justify-between gap-4 overflow-hidden bg-[#f8fafc] p-5 sm:gap-6 sm:p-[clamp(1.25rem,4vh,2.5rem)] sm:px-10">
-          <div
-            aria-hidden
-            className={cn('pointer-events-none absolute -bottom-24 -right-20 size-64 rounded-full blur-3xl', heroTone.glow)}
-          />
-          <div className="relative">
-            <p className="text-[0.68rem] font-semibold uppercase tracking-[0.2em] text-[#2f6fe0]">
-              {slide.audience}
-            </p>
-            <h3 className="mt-2 max-w-sm font-[family-name:var(--font-display)] text-[clamp(1.2rem,min(2.2vw,3.6vh),1.6rem)] font-semibold leading-snug tracking-tight text-slate-900 text-balance">
-              {slide.stake}
-            </h3>
-          </div>
+        <AnimatePresence mode="wait" custom={direction} initial={false}>
+          <motion.div
+            key={`${tab.key}-${page}`}
+            custom={direction}
+            initial={reduceMotion ? false : { opacity: 0, x: direction * 28 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: direction * -28 }}
+            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+            className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3"
+          >
+            {items.map((item, idx) => (
+              <motion.div
+                key={item.title}
+                initial={reduceMotion ? false : { opacity: 0, y: 14, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ type: 'spring', stiffness: 380, damping: 30, delay: reduceMotion ? 0 : idx * 0.04 }}
+                className="h-[12.5rem] sm:h-[13rem]"
+              >
+                <PainPointCard item={item} index={idx} />
+              </motion.div>
+            ))}
+          </motion.div>
+        </AnimatePresence>
 
-          <div className="relative">
-            <span
-              aria-hidden
-              className={cn(
-                'mb-3 flex size-10 items-center justify-center rounded-xl ring-1 ring-inset motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-500',
-                heroTone.chip,
-              )}
+        {pageCount > 1 ? (
+          <>
+            <button
+              type="button"
+              onClick={() => goTo(page - 1)}
+              aria-label="Previous pain points"
+              className="absolute -left-4 top-1/2 hidden size-9 -translate-y-1/2 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-[0_2px_10px_rgba(0,0,0,0.1)] transition-colors hover:bg-slate-50 hover:text-slate-900 lg:-left-12 lg:flex"
             >
-              <hero.icon className="size-[1.1rem]" strokeWidth={1.9} />
-            </span>
-            <p
-              className={cn(
-                'font-[family-name:var(--font-display)] text-[clamp(2.75rem,min(6vw,10vh),5rem)] font-extrabold leading-[0.9] tracking-tight motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-500',
-                heroTone.text,
-              )}
+              <ChevronLeft className="size-4" aria-hidden />
+            </button>
+            <button
+              type="button"
+              onClick={() => goTo(page + 1)}
+              aria-label="Next pain points"
+              className="absolute -right-4 top-1/2 hidden size-9 -translate-y-1/2 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-[0_2px_10px_rgba(0,0,0,0.1)] transition-colors hover:bg-slate-50 hover:text-slate-900 lg:-right-12 lg:flex"
             >
-              {hero.metric}
-            </p>
-            <h4 className="mt-[clamp(0.6rem,1.6vh,1rem)] text-[1.05rem] font-semibold text-slate-900 sm:text-[1.15rem]">
-              {hero.title}
-            </h4>
-            <p className="mt-1 max-w-xs text-[0.86rem] leading-relaxed text-slate-600">{hero.body}</p>
+              <ChevronRight className="size-4" aria-hidden />
+            </button>
+          </>
+        ) : null}
+      </div>
+
+      {pageCount > 1 ? (
+        <div className="flex items-center gap-3">
+          <div role="tablist" aria-label="Pain point pages" className="flex items-center gap-2">
+            {Array.from({ length: pageCount }).map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                role="tab"
+                aria-selected={i === page}
+                aria-label={`Show page ${i + 1}`}
+                onClick={() => goTo(i)}
+                className={cn(
+                  'h-1.5 rounded-full transition-all duration-300',
+                  i === page ? 'w-6 bg-[#2f6fe0]' : 'w-1.5 bg-slate-300 hover:bg-slate-400',
+                )}
+              />
+            ))}
           </div>
+          <span className="text-[0.72rem] font-medium tabular-nums text-slate-400">
+            {page + 1} / {pageCount}
+          </span>
         </div>
-
-        <ul className="flex flex-col justify-center divide-y divide-slate-100 px-[clamp(1.25rem,3vw,2.5rem)] py-[clamp(0.25rem,1.6vh,1.25rem)]">
-          {restMetrics.map((card) => {
-            const t = TONE[card.tone]
-            return (
-              <PanelRow key={card.title} title={card.title} body={card.body} icon={card.icon} iconClass={t.chip}>
-                <span className={cn('font-[family-name:var(--font-display)] text-[clamp(1.15rem,1.8vw,1.4rem)] font-bold leading-none tracking-tight', t.text)}>
-                  {card.metric}
-                </span>
-              </PanelRow>
-            )
-          })}
-          {slide.insights.map((card) => (
-            <PanelRow
-              key={card.title}
-              title={card.title}
-              body={card.body}
-              icon={card.icon}
-              iconClass="bg-slate-100 text-slate-500 ring-slate-200"
-            >
-              <span className="rounded-full bg-[#eaf1ff] px-3 py-1 text-[0.62rem] font-bold uppercase tracking-[0.16em] text-[#2f6fe0] ring-1 ring-inset ring-[#4f8ef7]/15">
-                {card.role}
-              </span>
-            </PanelRow>
-          ))}
-        </ul>
-      </div>
+      ) : null}
     </div>
-  )
-}
-
-function PanelRow({
-  title,
-  body,
-  icon: Icon,
-  iconClass,
-  children,
-}: {
-  title: string
-  body: string
-  icon: LucideIcon
-  iconClass: string
-  children: React.ReactNode
-}) {
-  return (
-    <li className="flex items-center gap-3 py-[clamp(0.6rem,1.7vh,1.15rem)]">
-      <span
-        aria-hidden
-        className={cn('flex size-8 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset', iconClass)}
-      >
-        <Icon className="size-[0.95rem]" strokeWidth={1.9} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <h4 className="text-[0.92rem] font-semibold leading-snug text-slate-900 sm:text-[0.95rem]">{title}</h4>
-        <p className="mt-0.5 text-[0.8rem] leading-snug text-slate-500 sm:text-[0.82rem]">{body}</p>
-      </div>
-      <div className="shrink-0">{children}</div>
-    </li>
   )
 }
 

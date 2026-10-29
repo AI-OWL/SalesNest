@@ -1,23 +1,42 @@
 'use client'
 
+import { useRef } from 'react'
+import { useReducedMotion, useScroll } from 'framer-motion'
 import { Features } from '@/components/ui/features-8'
+import { LandingSectionBackdrop } from '@/components/landing/LandingSectionBackdrop'
+import { useLandingScrollRoot } from '@/hooks/useLandingScrollRoot'
 
 /**
  * Landing section 2 — problem statement for reps, managers, owners, admins.
  * Sized to fit one snap viewport; on very short screens it scrolls inside rather than clipping copy.
  */
 export function ProblemEvidence() {
+  const sectionRef = useRef<HTMLElement>(null)
+  const scrollRoot = useLandingScrollRoot()
+  const reduceMotion = useReducedMotion()
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    container: scrollRoot,
+    offset: ['start end', 'start 0.25'],
+  })
+
   return (
     <section
+      ref={sectionRef}
       id="evidence"
-      className="relative z-10 flex h-full min-h-0 flex-col overflow-hidden bg-[#f4f7fc]"
+      className="relative z-10 flex h-full min-h-0 flex-col overflow-hidden"
       aria-labelledby="evidence-heading"
     >
-      <div className="flex h-full min-h-0 w-full flex-col overflow-y-auto px-[clamp(1.25rem,4vw,2.75rem)] pb-[clamp(0.75rem,2.5vh,2rem)] pt-[calc(4rem+clamp(0.5rem,2vh,1.75rem))] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <div className="my-auto flex w-full flex-col gap-[clamp(0.9rem,2.6vh,2.25rem)]">
-          <header className="mx-auto max-w-3xl text-center">
+      <LandingSectionBackdrop variant="signal" scrollProgress={reduceMotion ? undefined : scrollYProgress} />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-[8%] z-[1] mx-auto h-[min(42vh,340px)] w-[min(94vw,760px)] bg-[radial-gradient(ellipse_at_center,rgba(79,142,247,0.1)_0%,transparent_68%)]"
+      />
+      <div className="relative flex h-full min-h-0 w-full flex-col overflow-y-auto px-[clamp(1.25rem,4vw,2.75rem)] py-[clamp(1.5rem,4vh,3rem)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="my-auto mx-auto flex w-full max-w-5xl flex-col gap-[clamp(1.5rem,3.6vh,2.75rem)]">
+          <header className="text-center">
             <p className="reveal text-[0.68rem] font-semibold uppercase tracking-[0.28em] text-[#2f6fe0] sm:text-[0.72rem]">
-              Problem statement
+              Problem
             </p>
             <h2
               id="evidence-heading"
@@ -31,9 +50,7 @@ export function ProblemEvidence() {
             </p>
           </header>
 
-          <div className="reveal reveal-delay-3">
-            <Features />
-          </div>
+          <Features />
         </div>
       </div>
     </section>

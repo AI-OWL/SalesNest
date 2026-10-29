@@ -88,10 +88,13 @@ export function LandingNav() {
   const [activeMenu, setActiveMenu] = useState<MegaMenuKey | null>(null)
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8)
-    window.addEventListener('scroll', onScroll, { passive: true })
+    const root = document.querySelector<HTMLElement>('.cosmos-landing-root')
+    const getScrollTop = () => root?.scrollTop ?? window.scrollY
+    const onScroll = () => setScrolled(getScrollTop() > window.innerHeight * 0.55)
+    const target: HTMLElement | Window = root ?? window
+    target.addEventListener('scroll', onScroll, { passive: true })
     onScroll()
-    return () => window.removeEventListener('scroll', onScroll)
+    return () => target.removeEventListener('scroll', onScroll)
   }, [])
 
   useEffect(() => {
@@ -105,19 +108,25 @@ export function LandingNav() {
   const closeMegaMenu = () => setActiveMenu(null)
 
   return (
+    <div className="fixed inset-x-0 top-0 z-[100] flex justify-center">
     <motion.header
+      layout
       initial={{ y: -10, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+      transition={{
+        opacity: { duration: 0.45, ease: [0.16, 1, 0.3, 1] },
+        y: { duration: 0.45, ease: [0.16, 1, 0.3, 1] },
+        layout: { duration: 0.4, ease: [0.16, 1, 0.3, 1] },
+      }}
       onMouseLeave={() => setActiveMenu(null)}
       className={cn(
-        'fixed left-0 right-0 top-0 z-[100] h-16 border-b transition-[background,backdrop-filter,border-color,box-shadow] duration-300',
+        'w-full transition-[background,backdrop-filter,box-shadow,border-radius] duration-300',
         scrolled
-          ? 'border-[color:var(--border)] bg-[color:color-mix(in_oklab,var(--bg2)_92%,transparent)] shadow-[0_8px_24px_color-mix(in_oklab,var(--text)_6%,transparent)] backdrop-blur-xl'
-          : 'border-[color:var(--border)] bg-[color:color-mix(in_oklab,var(--bg2)_88%,transparent)] backdrop-blur-xl',
+          ? 'mt-3 h-14 max-w-[min(92%,72rem)] rounded-2xl border border-[color:var(--border)] bg-[color:color-mix(in_oklab,var(--bg2)_94%,transparent)] shadow-[0_12px_32px_color-mix(in_oklab,var(--text)_10%,transparent)] backdrop-blur-xl'
+          : 'mt-0 h-16 max-w-full rounded-none border-b border-[color:var(--border)] bg-[color:color-mix(in_oklab,var(--bg2)_88%,transparent)] backdrop-blur-xl',
       )}
     >
-      <nav className="relative mx-auto flex h-full w-full max-w-[min(100%,160rem)] items-center justify-between gap-4 px-4 sm:px-8 lg:px-12">
+      <nav className="relative mx-auto flex h-full w-full max-w-[min(100%,160rem)] items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
         <Link
           href="/"
           className="shrink-0 leading-none"
@@ -299,5 +308,6 @@ export function LandingNav() {
         ) : null}
       </AnimatePresence>
     </motion.header>
+    </div>
   )
 }

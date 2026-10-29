@@ -28,7 +28,7 @@ TESTIMONIALS: dict[str, LandingTestimonial] = {
         ),
         "script": (
             "We used to light a quarter on fire... just ramping reps. "
-            "Then Hatch started running our real deals. "
+            "Then SalesNest started running our real deals. "
             "Week four — a brand-new hire closed a six-figure discovery I would've given to a veteran. "
             "Ramp went from ninety days... to thirty-eight. "
             "Quota stopped being a prayer."
@@ -47,7 +47,7 @@ TESTIMONIALS: dict[str, LandingTestimonial] = {
             "Contractions. Real pitch changes. Never flat, never announcer."
         ),
         "script": (
-            "Two weeks in, an AE told me... Hatch knows our product better than half the sales floor. "
+            "Two weeks in, an AE told me... SalesNest knows our product better than half the sales floor. "
             "Managers stopped guessing who was ready. "
             "Practice hours exploded. "
             "Live-call disasters? They just... stopped. "
@@ -68,7 +68,7 @@ TESTIMONIALS: dict[str, LandingTestimonial] = {
         ),
         "script": (
             "I used to walk into QBRs with vibes. Now I walk in with receipts. "
-            "Hatch notes after every session are... scary accurate. "
+            "The coaching notes after every session are... scary accurate. "
             "Win rate moved. The board asked what changed. "
             "We stopped training on Looms — and started training like the deal was already live."
         ),

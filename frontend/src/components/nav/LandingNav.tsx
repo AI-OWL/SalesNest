@@ -73,7 +73,7 @@ const MEGA_MENUS = {
           { icon: BarChart3, title: 'Readiness guides', body: 'How to measure whether training is working.' },
           {
             icon: BrainCircuit,
-            title: 'Hatch training notes',
+            title: 'Training notes',
             body: 'Best practices for Company Information and module creation.',
           },
         ],

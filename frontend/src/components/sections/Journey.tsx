@@ -21,13 +21,13 @@ const STEPS: JourneyStep[] = [
   {
     word: 'Capture',
     title: 'One living source of truth',
-    caption: 'No more digging through decks, threads, and tribal memory — your playbook, captured once and kept current.',
+    caption: 'No more digging through decks, threads, and tribal memory. Your playbook, captured once and kept current.',
     image: '/landing/journey/capture.png',
   },
   {
     word: 'Train',
     title: 'Training built from your playbook',
-    caption: 'Skip the shadow-and-hope onboarding. Hatch turns your playbook into modules and drills automatically.',
+    caption: 'Skip the shadow and hope onboarding. SalesNest turns your playbook into modules and drills automatically.',
     image: '/landing/journey/train.png',
   },
   {

@@ -43,12 +43,12 @@ export function PeopleSearch() {
           value={text}
           onChange={(event) => setText(event.target.value)}
           placeholder={flockCopy.searchPlaceholder}
-          className="w-full rounded-full border border-transparent bg-[color:var(--s4)] py-2.5 pl-11 pr-4 text-[15px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)] focus:border-[color:var(--blue)] focus:bg-[color:var(--s1)]"
+          className="w-full rounded-full border border-[color:var(--line)] bg-[color:var(--s1)] py-2.5 pl-11 pr-4 text-sm shadow-[0_1px_2px_rgba(15,23,42,0.05)] text-[color:var(--t1)] outline-none transition-colors placeholder:text-[color:var(--t3)] focus:border-[color:var(--blue)] focus:ring-1 focus:ring-[color:var(--blue)]"
           autoComplete="off"
         />
       </div>
       {active ? (
-        <div className="mt-3 flex flex-col gap-4">
+        <div className="mt-2 flex max-h-[70vh] flex-col gap-4 overflow-y-auto rounded-2xl border border-[color:var(--line)] bg-[color:var(--s1)] py-3 shadow-lg">
           {topic ? (
             <Link
               href={hubHref('hashtag', topic)}

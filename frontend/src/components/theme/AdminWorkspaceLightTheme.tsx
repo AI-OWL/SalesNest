@@ -2,25 +2,23 @@
 
 import { useEffect } from 'react';
 import { useTheme } from 'next-themes';
-import { useAuthRole } from '@/lib/auth/useAuthRole';
-import { isStaffRole } from '@/lib/auth/roles';
 import { patchAppearancePrefs } from '@/lib/appearance/applyAppearance';
 
-/** Owner / dealership admin workspace uses light mode only (no dark theme toggle). */
-export function useManagerWorkspaceLightThemeOnly(): boolean {
-  const role = useAuthRole();
-  return isStaffRole(role);
+/**
+ * The signed-in workspace is light mode only for every role, with no dark theme toggle.
+ * It does not depend on the role, so the toggle cannot flash in while the role loads or clears on sign-out.
+ */
+export function useWorkspaceLightThemeOnly(): boolean {
+  return true;
 }
 
 export function AdminWorkspaceLightTheme() {
-  const lockLight = useManagerWorkspaceLightThemeOnly();
   const { setTheme } = useTheme();
 
   useEffect(() => {
-    if (!lockLight) return;
     setTheme('light');
     patchAppearancePrefs({ theme: 'light' });
-  }, [lockLight, setTheme]);
+  }, [setTheme]);
 
   return null;
 }

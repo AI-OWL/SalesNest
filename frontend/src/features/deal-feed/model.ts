@@ -373,6 +373,115 @@ export function toggleList(text: string, start: number, end: number, kind: 'ul' 
   return { text: text.slice(0, lineStart) + block + text.slice(lineEnd), start: caret, end: caret };
 }
 
+/** One **bold** or *italic* run inside a line, with offsets relative to the line. `inner` excludes the markers. */
+export type InlineSpan = { kind: 'bold' | 'italic'; start: number; end: number; innerStart: number; innerEnd: number };
+
+/** The same runs `parseFloorInline` renders, with positions, so the editor can style and toggle them in place. */
+export function inlineSpans(line: string, offset = 0): InlineSpan[] {
+  const spans: InlineSpan[] = [];
+  for (const match of line.matchAll(INLINE_MARK)) {
+    const at = (match.index ?? 0) + offset;
+    const bold = match[1] != null;
+    const m = bold ? 2 : 1;
+    const inner = bold ? match[1] : match[2];
+    const span: InlineSpan = {
+      kind: bold ? 'bold' : 'italic',
+      start: at,
+      end: at + match[0].length,
+      innerStart: at + m,
+      innerEnd: at + m + inner.length,
+    };
+    spans.push(span, ...inlineSpans(inner, span.innerStart));
+  }
+  return spans;
+}
+
+const LIST_PREFIX = /^(\s*)([-•]|(\d{1,3})([.)]))\s+/;
+
+function lineBounds(text: string, at: number): [number, number] {
+  const start = text.lastIndexOf('\n', at - 1) + 1;
+  const next = text.indexOf('\n', at);
+  return [start, next === -1 ? text.length : next];
+}
+
+export type FormatState = { bold: boolean; italic: boolean; ul: boolean; ol: boolean };
+
+/** What the caret (or selection start) sits inside, for lighting up toolbar buttons. */
+export function formatStateAt(text: string, start: number, end = start): FormatState {
+  const [lineStart, lineEnd] = lineBounds(text, start);
+  const line = text.slice(lineStart, lineEnd);
+  const inside = (kind: InlineSpan['kind']) =>
+    inlineSpans(line, lineStart).some((span) => span.kind === kind && span.innerStart <= start && end <= span.innerEnd);
+  return {
+    bold: inside('bold'),
+    italic: inside('italic'),
+    ul: BULLET_LINE.test(line),
+    ol: !BULLET_LINE.test(line) && NUMBER_LINE.test(line),
+  };
+}
+
+/**
+ * Bold or italic like a rich-text editor: with no selection it formats the word under the caret,
+ * or opens an empty pair to type into; inside an existing run it removes that run's markers.
+ */
+export function toggleInline(text: string, start: number, end: number, kind: 'bold' | 'italic'): TextEdit {
+  const marker = kind === 'bold' ? '**' : '*';
+  const m = marker.length;
+  const [lineStart, lineEnd] = lineBounds(text, start);
+  const enclosing = inlineSpans(text.slice(lineStart, lineEnd), lineStart)
+    .filter((span) => span.kind === kind && span.innerStart <= start && end <= span.innerEnd)
+    .pop();
+  if (enclosing) {
+    const unwrapped =
+      text.slice(0, enclosing.start) + text.slice(enclosing.innerStart, enclosing.innerEnd) + text.slice(enclosing.end);
+    return { text: unwrapped, start: start - m, end: end - m };
+  }
+  if (start === end) {
+    let from = start;
+    let to = end;
+    while (from > lineStart && /[\p{L}\p{N}_'’-]/u.test(text[from - 1])) from -= 1;
+    while (to < lineEnd && /[\p{L}\p{N}_'’-]/u.test(text[to])) to += 1;
+    if (from === to) {
+      return { text: text.slice(0, start) + marker + marker + text.slice(end), start: start + m, end: start + m };
+    }
+    const wrapped = text.slice(0, from) + marker + text.slice(from, to) + marker + text.slice(to);
+    return { text: wrapped, start: start + m, end: start + m };
+  }
+  let from = start;
+  let to = end;
+  while (from < to && /\s/.test(text[from])) from += 1;
+  while (to > from && /\s/.test(text[to - 1])) to -= 1;
+  if (from === to) return { text, start, end };
+  const wrapped = text.slice(0, from) + marker + text.slice(from, to) + marker + text.slice(to);
+  return { text: wrapped, start: from + m, end: to + m };
+}
+
+/**
+ * Enter inside a list: continues it ("- " or the next number). Enter on an empty item ends the list.
+ * Returns null when the caret is not on a list line, so the browser inserts a plain newline.
+ */
+export function continueList(text: string, start: number, end: number): TextEdit | null {
+  const [lineStart] = lineBounds(text, start);
+  const line = text.slice(lineStart, lineBounds(text, start)[1]);
+  const prefix = LIST_PREFIX.exec(line);
+  if (!prefix || start - lineStart < prefix[0].length) return null;
+  if (!line.slice(prefix[0].length).trim()) {
+    return { text: text.slice(0, lineStart) + text.slice(lineStart + line.length), start: lineStart, end: lineStart };
+  }
+  const nextMarker = prefix[3] ? `${Number(prefix[3]) + 1}${prefix[4]}` : prefix[2];
+  const insert = `\n${prefix[1]}${nextMarker} `;
+  return insertAtSelection(text, start, end, insert);
+}
+
+/** Backspace right after a list marker removes the marker instead of one space. */
+export function removeListMarker(text: string, start: number, end: number): TextEdit | null {
+  if (start !== end) return null;
+  const [lineStart] = lineBounds(text, start);
+  const prefix = LIST_PREFIX.exec(text.slice(lineStart, start));
+  if (!prefix || lineStart + prefix[0].length !== start) return null;
+  return { text: text.slice(0, lineStart) + text.slice(start), start: lineStart, end: lineStart };
+}
+
 export const NEWS_LENSES = ['all', 'industry', 'company', 'store'] as const;
 export type NewsLensId = (typeof NEWS_LENSES)[number];
 export const NEWS_KINDS = ['market', 'company', 'store'] as const;

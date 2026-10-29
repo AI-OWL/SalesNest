@@ -14,7 +14,8 @@ import {
 import { CredLedger } from '@/features/deal-feed/components/CredLedger';
 import { DropCard } from '@/features/deal-feed/components/DropCard';
 import { DROP_COLUMN_FRAME, DropColumn, DropSkeletons } from '@/features/deal-feed/components/DropColumn';
-import { FlockShell, flockButtonClass } from '@/features/deal-feed/components/FlockFrame';
+import { FlockShell, FlockTopBar, flockButtonClass } from '@/features/deal-feed/components/FlockFrame';
+import { avatarTone } from '@/components/ui/tweet-card';
 import { useInfiniteSentinel } from '@/features/deal-feed/components/NewsPost';
 import { floorInitials, floorName } from '@/features/deal-feed/model';
 import { useAuthRole } from '@/lib/auth/useAuthRole';
@@ -81,41 +82,35 @@ export function FlockProfile({ userId }: { userId: string }) {
   return (
     <FlockShell>
       <div className={cn(DROP_COLUMN_FRAME, 'overflow-visible')}>
-        <header className="flex items-start gap-4 border-b border-[color:var(--line)] px-4 py-4">
-          {cred.isLoading ? (
-            <div className="flex flex-1 animate-pulse items-center gap-4" aria-busy>
-              <span className="sr-only">{flockCopy.loading}</span>
-              <div className="size-16 shrink-0 rounded-full bg-[color:var(--s4)]" />
-              <div className="flex flex-1 flex-col gap-2">
-                <div className="h-4 w-40 rounded-full bg-[color:var(--s4)]" />
-                <div className="h-3 w-24 rounded-full bg-[color:var(--s4)]" />
-              </div>
-            </div>
-          ) : null}
-          {cred.isError ? (
-            <p className="flex-1 text-[15px] text-[color:var(--t2)]">
-              {flockCopy.loadError}{' '}
-              <button type="button" className="font-medium text-[color:var(--blue)]" onClick={() => void cred.refetch()}>
-                {flockCopy.retry}
-              </button>
-            </p>
-          ) : null}
-          {cred.data ? (
-            <>
-              <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-[color:var(--s3)] text-xl font-bold text-[color:var(--t1)]">
-                {floorInitials(name) || 'F'}
+        <FlockTopBar
+          title={name || flockCopy.profileTab}
+          subtitle={cred.data ? `${cred.data.total} ${flockCopy.cred}` : undefined}
+        />
+        <section className="border-b border-[color:var(--line)]">
+          <div
+            className="h-28 border-b border-[color:var(--line)] bg-gradient-to-br from-slate-100 via-slate-50 to-sky-50 dark:from-slate-800 dark:via-slate-900 dark:to-slate-800 sm:h-36"
+            aria-hidden
+          />
+          <div className="px-4 pb-4">
+            <div className="flex items-end justify-between gap-3">
+              <span
+                className={cn(
+                  '-mt-10 flex size-20 shrink-0 items-center justify-center rounded-full border-4 border-[color:var(--s1)] text-2xl font-semibold sm:-mt-12 sm:size-24 sm:text-3xl',
+                  cred.data ? avatarTone(name) : 'bg-[color:var(--s4)]',
+                )}
+                aria-hidden
+              >
+                {cred.data ? floorInitials(name) || 'F' : null}
               </span>
-              <div className="min-w-0 flex-1">
-                <h1 className="truncate text-xl font-extrabold text-[color:var(--t1)]">{name}</h1>
-                {handle ? <p className="truncate text-[15px] text-[color:var(--t3)]">@{handle}</p> : null}
-                <p className="mt-2 text-[15px] text-[color:var(--t3)]">
-                  <span className="font-bold text-[color:var(--t1)]">{cred.data.total}</span> {flockCopy.cred}
-                </p>
-              </div>
-              {cred.data.can_track ? (
+              {cred.data?.can_track ? (
                 <button
                   type="button"
-                  className={flockButtonClass(cred.data.tracking)}
+                  className={cn(
+                    'mt-3 rounded-full px-4 py-1.5 text-sm font-semibold transition-colors',
+                    cred.data.tracking
+                      ? 'border border-[color:var(--line2)] text-[color:var(--t1)] hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-500'
+                      : 'bg-[color:var(--t1)] text-[color:var(--s1)] hover:opacity-90',
+                  )}
                   aria-pressed={cred.data.tracking}
                   disabled={track.isPending}
                   onClick={() => track.mutate(!cred.data?.tracking)}
@@ -123,9 +118,33 @@ export function FlockProfile({ userId }: { userId: string }) {
                   {cred.data.tracking ? flockCopy.tracking : flockCopy.track(floorName(name))}
                 </button>
               ) : null}
-            </>
-          ) : null}
-        </header>
+            </div>
+            {cred.isLoading ? (
+              <div className="mt-3 flex animate-pulse flex-col gap-2" aria-busy>
+                <span className="sr-only">{flockCopy.loading}</span>
+                <div className="h-5 w-40 rounded-full bg-[color:var(--s4)]" />
+                <div className="h-3.5 w-24 rounded-full bg-[color:var(--s4)]" />
+              </div>
+            ) : null}
+            {cred.isError ? (
+              <p className="mt-3 text-[15px] text-[color:var(--t2)]">
+                {flockCopy.loadError}{' '}
+                <button type="button" className="font-medium text-[color:var(--blue)]" onClick={() => void cred.refetch()}>
+                  {flockCopy.retry}
+                </button>
+              </p>
+            ) : null}
+            {cred.data ? (
+              <div className="mt-3">
+                <h2 className="truncate !text-[20px] font-semibold !leading-6 text-[color:var(--t1)]">{name}</h2>
+                {handle ? <p className="truncate text-[15px] text-[color:var(--t3)]">@{handle}</p> : null}
+                <p className="mt-3 text-[15px] text-[color:var(--t3)]">
+                  <span className="font-bold text-[color:var(--t1)]">{cred.data.total}</span> {flockCopy.cred}
+                </p>
+              </div>
+            ) : null}
+          </div>
+        </section>
 
         <nav className="flex border-b border-[color:var(--line)]" role="tablist" aria-label={name || flockCopy.drops}>
           {(
@@ -145,12 +164,12 @@ export function FlockProfile({ userId }: { userId: string }) {
             >
               <span
                 className={cn(
-                  'relative py-4 text-[15px]',
-                  tab === id ? 'font-bold text-[color:var(--t1)]' : 'font-medium text-[color:var(--t3)]',
+                  'relative py-3.5 text-[14px] transition-colors',
+                  tab === id ? 'font-semibold text-[color:var(--t1)]' : 'font-medium text-[color:var(--t3)] hover:text-[color:var(--t1)]',
                 )}
               >
                 {label}
-                {tab === id ? <span className="absolute inset-x-0 bottom-0 h-1 rounded-full bg-[color:var(--blue)]" aria-hidden /> : null}
+                {tab === id ? <span className="absolute inset-x-0 bottom-0 h-[3px] rounded-t-full bg-[color:var(--blue)]" aria-hidden /> : null}
               </span>
             </button>
           ))}

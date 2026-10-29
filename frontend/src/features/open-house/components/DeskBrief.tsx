@@ -100,7 +100,7 @@ const ORIGIN_STYLE: Record<FactOrigin | 'running', { text: string; chip: string;
   running: { text: 'text-[color:var(--t2)]', chip: 'bg-[var(--s2)] text-[color:var(--t2)]', label: 'Working' },
 };
 
-const CARD = 'rounded-2xl bg-[var(--s1)] p-5 ring-1 ring-[color:var(--line)]';
+const CARD = 'border-t border-[color:var(--line)] pt-7';
 
 export type BriefBusy = 'practice' | 'save' | 'assign' | null;
 
@@ -131,9 +131,9 @@ export function DeskBriefView({
 }) {
   const DomainIcon = DOMAIN_ICONS[turn.domain];
   return (
-    <div className={cn('flex flex-col gap-6', !selected && 'opacity-80')} onClick={onSelect}>
+    <div className={cn('flex flex-col gap-7', !selected && 'opacity-80')} onClick={onSelect}>
       <div className="flex justify-end">
-        <div className="max-w-[85%] rounded-2xl bg-[var(--s1)] px-4 py-3 text-sm leading-relaxed">
+        <div className="max-w-[75%] rounded-3xl bg-[var(--s3)] px-5 py-2.5 text-[15px] leading-relaxed">
           <p className="whitespace-pre-wrap">{turn.prompt || 'Link only'}</p>
           {turn.sourceUrl ? (
             <p className="mt-2 flex items-center gap-1.5 break-all text-xs text-[color:var(--t3)]">
@@ -150,17 +150,17 @@ export function DeskBriefView({
         <BriefSkeleton />
       ) : (
         <>
-          <section className={cn(CARD, 'p-6')}>
+          <section>
             {DomainIcon ? (
-              <p className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-[var(--s2)] px-2.5 py-1 text-xs text-[color:var(--t2)]">
+              <p className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-[var(--s3)] px-2.5 py-1 text-xs text-[color:var(--t2)]">
                 <DomainIcon className="h-3.5 w-3.5" aria-hidden />
                 {turn.domain}
               </p>
             ) : null}
             <h3 className="text-xl font-semibold leading-snug">{turn.title}</h3>
-            <p className="mt-3 text-[15px] leading-7 text-[color:var(--t1)]">{turn.overview}</p>
+            <p className="mt-3 text-base leading-7 text-[color:var(--t1)]">{turn.overview}</p>
             {turn.coaching ? (
-              <p className="mt-3 text-sm leading-6 text-[color:var(--t2)]">
+              <p className="mt-3 text-[15px] leading-7 text-[color:var(--t2)]">
                 <span className="font-medium text-[color:var(--t1)]">How to run the call. </span>
                 {turn.coaching}
               </p>
@@ -192,7 +192,7 @@ export function DeskBriefView({
                 {turn.insights.map((item) => {
                   const Icon = INSIGHT_ICONS.find((entry) => entry.match.test(`${item.category} ${item.title}`))?.icon ?? Lightbulb;
                   return (
-                    <div key={`${item.category}-${item.title}`} className="rounded-xl bg-[var(--bg)] p-4">
+                    <div key={`${item.category}-${item.title}`} className="rounded-xl bg-[var(--s3)] p-4">
                       <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-[color:var(--t3)]">
                         <Icon className="h-3.5 w-3.5" aria-hidden />
                         {item.category}
@@ -211,7 +211,7 @@ export function DeskBriefView({
             <Section icon={Users} title="Who it is for" note="Described by need, never by who someone is.">
               <div className="grid gap-3 sm:grid-cols-2">
                 {turn.audiences.map((item) => (
-                  <div key={item.segment} className="rounded-xl bg-[var(--bg)] p-4">
+                  <div key={item.segment} className="rounded-xl bg-[var(--s3)] p-4">
                     <p className="text-sm font-medium">{item.segment}</p>
                     {item.why ? <p className="mt-1 text-sm leading-6 text-[color:var(--t2)]">{item.why}</p> : null}
                     {item.pitch ? (
@@ -340,7 +340,7 @@ function Section({
 }) {
   return (
     <section className={CARD}>
-      <h4 className="flex items-center gap-2 text-base font-semibold">
+      <h4 className="flex items-center gap-2 text-lg font-semibold">
         <Icon className="h-4 w-4 text-[color:var(--t3)]" aria-hidden />
         {title}
       </h4>
@@ -384,7 +384,7 @@ function PointsCard({
   const Icon = tone === 'pro' ? ThumbsUp : ThumbsDown;
   return (
     <section className={CARD}>
-      <h4 className="flex items-center gap-2 text-base font-semibold">
+      <h4 className="flex items-center gap-2 text-lg font-semibold">
         <Icon className={cn('h-4 w-4', tone === 'pro' ? 'text-emerald-500' : 'text-[color:var(--amber)]')} aria-hidden />
         {title}
       </h4>
@@ -427,13 +427,13 @@ function OutreachCard({ outreach }: { outreach: BriefOutreach }) {
       {(outreach.bestChannel || outreach.bestTime) ? (
         <div className="flex flex-wrap gap-2">
           {outreach.bestChannel ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg)] px-3 py-1.5 text-xs">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--s3)] px-3 py-1.5 text-xs">
               <PhoneCall className="h-3.5 w-3.5 text-[color:var(--t3)]" aria-hidden />
               {outreach.bestChannel}
             </span>
           ) : null}
           {outreach.bestTime ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg)] px-3 py-1.5 text-xs">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--s3)] px-3 py-1.5 text-xs">
               <Clock className="h-3.5 w-3.5 text-[color:var(--t3)]" aria-hidden />
               {outreach.bestTime}
             </span>
@@ -442,7 +442,7 @@ function OutreachCard({ outreach }: { outreach: BriefOutreach }) {
       ) : null}
 
       {outreach.opener ? (
-        <div className="mt-4 rounded-xl bg-[var(--bg)] p-4">
+        <div className="mt-4 rounded-xl bg-[var(--s3)] p-4">
           <div className="flex items-center justify-between gap-3">
             <p className="text-xs font-medium uppercase tracking-wide text-[color:var(--t3)]">Opening line</p>
             <CopyButton text={outreach.opener} />
@@ -492,7 +492,7 @@ function OutreachCard({ outreach }: { outreach: BriefOutreach }) {
       {scripts.length ? (
         <div className="mt-4 flex flex-col gap-2">
           {scripts.map((item) => (
-            <details key={item.label} className="group rounded-xl bg-[var(--bg)] px-4 py-3">
+            <details key={item.label} className="group rounded-xl bg-[var(--s3)] px-4 py-3">
               <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium">
                 <item.icon className="h-4 w-4 text-[color:var(--t3)]" aria-hidden />
                 {item.label}
@@ -531,7 +531,7 @@ function ObjectionCard({
   onPractice: () => void;
 }) {
   return (
-    <div className="rounded-xl bg-[var(--bg)] p-4">
+    <div className="rounded-xl bg-[var(--s3)] p-4">
       <p className="text-[15px] font-medium leading-6">“{question}”</p>
       {why ? (
         <p className="mt-1 text-xs leading-5 text-[color:var(--t3)]">
@@ -577,7 +577,7 @@ export function PracticeRunCard({ run, compact = false }: { run: PracticeRun; co
             ? 'Call ended early'
             : result.headline || 'Post-call analysis ready';
   return (
-    <div className="rounded-xl bg-[var(--bg)] p-4">
+    <div className="rounded-xl bg-[var(--s3)] p-4">
       <div className="flex items-start gap-4">
         <ScoreRing score={score} pending={pending && result?.status !== 'in_progress'} />
         <div className="min-w-0 flex-1">
@@ -637,7 +637,7 @@ function ScoreRing({ score, pending }: { score: number | null; pending: boolean 
       style={{ background: `conic-gradient(${tone} ${value * 3.6}deg, var(--s2) 0deg)` }}
       aria-label={score == null ? 'No score yet' : `Score ${value}`}
     >
-      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--bg)] text-sm font-semibold">
+      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--s3)] text-sm font-semibold">
         {pending ? <Loader2 className="h-4 w-4 animate-spin text-[color:var(--t3)]" aria-hidden /> : score == null ? '–' : value}
       </span>
     </div>
@@ -655,7 +655,7 @@ function SourcesCard({ sources }: { sources: { url: string; host: string }[] }) 
               target="_blank"
               rel="noreferrer noopener"
               onClick={(event) => event.stopPropagation()}
-              className="flex items-center gap-2 rounded-lg bg-[var(--bg)] px-3 py-2 text-sm hover:bg-[var(--s2)]"
+              className="flex items-center gap-2 rounded-lg bg-[var(--s3)] px-3 py-2 text-sm hover:bg-[var(--s2)]"
             >
               <Globe className="h-3.5 w-3.5 shrink-0 text-[color:var(--t3)]" aria-hidden />
               <span className="min-w-0 flex-1 truncate">{item.host}</span>
@@ -765,7 +765,7 @@ export function FactGrid({ facts, columns = 2 }: { facts: DeskFact[]; columns?: 
         const tone = factTone(item);
         const missing = tone === 'missing';
         return (
-          <div key={`${item.key}-${item.value}`} className="flex items-start gap-3 rounded-xl bg-[var(--bg)] p-3.5 text-sm">
+          <div key={`${item.key}-${item.value}`} className="flex items-start gap-3 rounded-xl bg-[var(--s3)] p-3.5 text-sm">
             <Icon className={cn('mt-0.5 h-4 w-4 shrink-0', ORIGIN_STYLE[tone].text)} aria-hidden />
             <div className="min-w-0">
               <dt className="text-xs text-[color:var(--t3)]">{item.label}</dt>

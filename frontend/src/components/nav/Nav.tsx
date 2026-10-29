@@ -53,7 +53,7 @@ export function Nav() {
           Log in
         </Link>
         <Link href="/lp/request-demo" className={styles.demoBtn}>
-          Book a demo
+          Book a discovery call
         </Link>
       </div>
     </motion.nav>

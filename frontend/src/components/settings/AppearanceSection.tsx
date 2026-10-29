@@ -12,7 +12,7 @@ import {
 } from '@/lib/appearance/applyAppearance';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { SidebarThemeSwitcher } from '@/components/theme/SidebarThemeSwitcher';
-import { useManagerWorkspaceLightThemeOnly } from '@/components/theme/AdminWorkspaceLightTheme';
+import { useWorkspaceLightThemeOnly } from '@/components/theme/AdminWorkspaceLightTheme';
 
 const SCALE_MIN = 1;
 const SCALE_MAX = 2;
@@ -91,7 +91,7 @@ export function SettingsAppearanceSection({
 
   const fontPct = scaleToPct(fontScale);
   const densityPct = scaleToPct(densityScale);
-  const managerLightOnly = useManagerWorkspaceLightThemeOnly();
+  const lightOnly = useWorkspaceLightThemeOnly();
 
   return (
     <div className="space-y-6">
@@ -101,7 +101,7 @@ export function SettingsAppearanceSection({
       </div>
       <div className="h-px bg-border" />
 
-      {!managerLightOnly ? (
+      {!lightOnly ? (
         <Card className="border-border shadow-soft">
           <CardHeader>
             <CardTitle className="text-base font-semibold text-foreground tracking-tight">

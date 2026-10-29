@@ -52,6 +52,11 @@ import {
   toggleWrap,
   toggleList,
   insertAtSelection,
+  inlineSpans,
+  formatStateAt,
+  toggleInline,
+  continueList,
+  removeListMarker,
 } from './model';
 
 const banned = [
@@ -271,6 +276,24 @@ assert.equal(toggleList('- one\n\ntwo', 0, 10, 'ol').text, '1. one\n\n2. two');
 assert.equal(toggleList('intro\nitem', 7, 7, 'ul').text, 'intro\n- item');
 assert.equal(toggleList('', 0, 0, 'ul').text, '- ');
 assert.deepEqual(insertAtSelection('nice deal', 5, 9, '🔥'), { text: 'nice 🔥', start: 7, end: 7 });
+
+// Live editor: spans with positions, rich-text style toggles, and list typing.
+assert.deepEqual(inlineSpans('a **big** win'), [{ kind: 'bold', start: 2, end: 9, innerStart: 4, innerEnd: 7 }]);
+assert.deepEqual(inlineSpans('**a *b* c**').map((span) => span.kind), ['bold', 'italic']);
+assert.deepEqual(formatStateAt('a **big** win', 5), { bold: true, italic: false, ul: false, ol: false });
+assert.deepEqual(formatStateAt('x\n2. item', 6), { bold: false, italic: false, ul: false, ol: true });
+assert.equal(formatStateAt('- item', 3).ul, true);
+assert.deepEqual(toggleInline('great save', 2, 2, 'bold'), { text: '**great** save', start: 4, end: 4 });
+assert.deepEqual(toggleInline('**great** save', 4, 4, 'bold'), { text: 'great save', start: 2, end: 2 });
+assert.deepEqual(toggleInline('hi ', 3, 3, 'italic'), { text: 'hi **', start: 4, end: 4 });
+assert.deepEqual(toggleInline('great save', 0, 6, 'italic'), { text: '*great* save', start: 1, end: 6 });
+assert.equal(toggleInline('**great**', 2, 7, 'italic').text, '***great***');
+assert.deepEqual(continueList('- one', 5, 5), { text: '- one\n- ', start: 8, end: 8 });
+assert.deepEqual(continueList('2. two', 6, 6), { text: '2. two\n3. ', start: 10, end: 10 });
+assert.deepEqual(continueList('- one\n- ', 8, 8), { text: '- one\n', start: 6, end: 6 });
+assert.equal(continueList('plain', 5, 5), null);
+assert.deepEqual(removeListMarker('a\n- ', 4, 4), { text: 'a\n', start: 2, end: 2 });
+assert.equal(removeListMarker('- x', 3, 3), null);
 
 assert.deepEqual([...NEWS_LENSES], ['all', 'industry', 'company', 'store']);
 assert.equal(parseNewsLens('industry'), 'industry');

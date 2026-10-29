@@ -5,7 +5,7 @@ import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-q
 import { entityHub, followEntity, removeDrop, unfollowEntity, type Hub, type HubType } from '@/features/deal-feed/api';
 import { DropCard } from '@/features/deal-feed/components/DropCard';
 import { DROP_COLUMN_FRAME, DropColumn, DropSkeletons } from '@/features/deal-feed/components/DropColumn';
-import { FlockShell, flockButtonClass } from '@/features/deal-feed/components/FlockFrame';
+import { FlockShell, FlockTopBar, flockButtonClass } from '@/features/deal-feed/components/FlockFrame';
 import { useInfiniteSentinel } from '@/features/deal-feed/components/NewsPost';
 import { useAuthRole } from '@/lib/auth/useAuthRole';
 import { flockCopy } from '@/lib/wording/flock';
@@ -50,24 +50,27 @@ export function EntityHub({ entityType, entityId }: { entityType: HubType; entit
   return (
     <FlockShell>
       <div className={cn(DROP_COLUMN_FRAME, 'overflow-visible')}>
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[color:var(--line)] px-4 py-3">
-          <div className="min-w-0">
-            <p className="text-[13px] text-[color:var(--t3)]">{flockCopy.hubLabels[entityType]}</p>
-            <h1 className="truncate text-xl font-extrabold text-[color:var(--t1)]">{title}</h1>
-            {first ? <p className="text-[13px] text-[color:var(--t3)]">{flockCopy.hubMentions30d(first.mention_count_30d)}</p> : null}
-          </div>
-          {first?.can_track && entityType !== 'hashtag' ? (
-            <button
-              type="button"
-              className={flockButtonClass(first.tracking)}
-              aria-pressed={first.tracking}
-              disabled={track.isPending}
-              onClick={() => track.mutate(!first.tracking)}
-            >
-              {first.tracking ? flockCopy.tracking : flockCopy.track(title)}
-            </button>
-          ) : null}
-        </header>
+        <FlockTopBar
+          title={title}
+          subtitle={
+            first
+              ? `${flockCopy.hubLabels[entityType]} · ${flockCopy.hubMentions30d(first.mention_count_30d)}`
+              : flockCopy.hubLabels[entityType]
+          }
+          action={
+            first?.can_track && entityType !== 'hashtag' ? (
+              <button
+                type="button"
+                className={flockButtonClass(first.tracking)}
+                aria-pressed={first.tracking}
+                disabled={track.isPending}
+                onClick={() => track.mutate(!first.tracking)}
+              >
+                {first.tracking ? flockCopy.tracking : flockCopy.track(title)}
+              </button>
+            ) : undefined
+          }
+        />
         {error ? (
           <p role="alert" className="px-4 py-3 text-sm text-[color:var(--t1)]">
             {error}

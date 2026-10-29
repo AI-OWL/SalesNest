@@ -177,7 +177,7 @@ export function VoicePracticeBuyerPanel({
         ) : null}
         {callQuotaUsed && !inCall ? (
           <p className="mt-3 max-w-xs text-center text-xs leading-relaxed" style={{ color: VP.textSecondary }}>
-            You&apos;ve used your free practice call for this number. Book a demo for unlimited practice.
+            You&apos;ve used your free practice call for this number. Book a discovery call for unlimited practice.
           </p>
         ) : null}
       </div>
@@ -187,7 +187,7 @@ export function VoicePracticeBuyerPanel({
       <div className="flex shrink-0 flex-col items-center gap-3">
         {callQuotaUsed && !inCall ? (
           <BookDemoButton className="inline-flex items-center rounded-xl bg-[#4f8ef7] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#3d7de0]">
-            Book a demo
+            Book a discovery call
           </BookDemoButton>
         ) : inCall ? (
           <button

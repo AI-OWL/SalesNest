@@ -100,6 +100,7 @@ export const flockCopy = {
   reactedTab: 'Reacted',
   savedTab: 'Saved',
   profileTab: 'Profile',
+  moreTab: 'More',
   followingEmpty: 'Track someone on this floor. Their Drops show up here.',
   emptySaved: 'No saved Drops yet. Save one and it stays here.',
   retry: 'Try again',

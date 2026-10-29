@@ -47,7 +47,7 @@ export function DemoBookingModal({ open, onClose }: DemoBookingModalProps) {
           <motion.div
             role="dialog"
             aria-modal="true"
-            aria-label={hasCalendar ? 'Book a demo' : 'Request a demo'}
+            aria-label={hasCalendar ? 'Book a discovery call' : 'Request a demo'}
             className={cn(
               'relative z-[1] flex w-full flex-col overflow-hidden',
               hasCalendar

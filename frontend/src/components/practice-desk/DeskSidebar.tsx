@@ -123,7 +123,7 @@ export function DeskSidebar({
     return (
       <nav
         aria-label="Practice desk sidebar"
-        className="flex w-[52px] shrink-0 flex-col items-center gap-1 border-l border-[color:var(--line)] bg-[var(--s1)] py-3"
+        className="flex w-[52px] shrink-0 flex-col items-center gap-1 bg-[var(--s3)] py-3 dark:bg-[var(--bg)]"
       >
         <StripButton label="Open sidebar" onClick={() => onOpenChange(true)}>
           <PanelRightOpen className="h-[18px] w-[18px]" />
@@ -178,10 +178,8 @@ export function DeskSidebar({
         aria-label="Practice desk sidebar"
         style={desktop ? { width } : undefined}
         className={cn(
-          'flex shrink-0 flex-col bg-[var(--s1)]',
-          desktop
-            ? 'relative border-l border-[color:var(--line)]'
-            : 'absolute inset-y-0 right-0 z-30 w-[min(100%,22rem)] shadow-2xl',
+          'flex shrink-0 flex-col bg-[var(--s3)] dark:bg-[var(--bg)]',
+          desktop ? 'relative' : 'absolute inset-y-0 right-0 z-30 w-[min(100%,22rem)] shadow-2xl',
           dragging && 'select-none',
         )}
       >
@@ -230,7 +228,7 @@ export function DeskSidebar({
         </div>
 
         <div className="shrink-0 px-3 pb-3">
-          <div role="tablist" aria-label="Sidebar view" className="grid grid-cols-2 gap-1 rounded-xl bg-[var(--bg)] p-1">
+          <div role="tablist" aria-label="Sidebar view" className="grid grid-cols-2 gap-1 rounded-xl bg-[color:color-mix(in_oklab,var(--t1)_6%,transparent)] p-1">
             <ViewTab selected={view === 'chats'} onClick={() => onView('chats')} icon={<MessageSquare className="h-4 w-4" />}>
               Chats
             </ViewTab>

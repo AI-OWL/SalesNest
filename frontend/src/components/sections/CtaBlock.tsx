@@ -58,7 +58,7 @@ export function CtaBlock() {
           <motion.div variants={fadeUp} className="mt-10 flex flex-col items-center justify-center">
             <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
               <BookDemoButton className="inline-flex items-center gap-2 rounded-xl border-0 bg-[#4f8ef7] px-7 py-3.5 text-sn-base font-bold text-white no-underline shadow-[0_0_0_1px_rgba(79,142,247,0.28),0_14px_44px_-10px_rgba(79,142,247,0.55)] transition-[background,box-shadow] hover:bg-[#3d7de0] hover:shadow-[0_0_0_1px_rgba(79,142,247,0.4),0_18px_52px_-8px_rgba(79,142,247,0.6)]">
-                Book a demo
+                Book a discovery call
                 <ArrowRight className="h-4 w-4" aria-hidden />
               </BookDemoButton>
             </motion.div>

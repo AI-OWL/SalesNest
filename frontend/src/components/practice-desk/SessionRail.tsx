@@ -296,7 +296,7 @@ export function SessionRail({
           New chat
         </button>
         {showSearch ? (
-          <label className="mt-1 flex h-9 items-center gap-2 rounded-lg bg-[var(--bg)] px-2.5 text-[color:var(--t3)] ring-1 ring-[color:var(--line)] focus-within:ring-[color:var(--blue)]">
+          <label className="mt-1 flex h-9 items-center gap-2 rounded-lg bg-[var(--s1)] px-2.5 text-[color:var(--t3)] ring-1 ring-[color:var(--line)] focus-within:ring-[color:var(--blue)]">
             <Search className="h-4 w-4 shrink-0" aria-hidden />
             <span className="sr-only">Search chats</span>
             <input
@@ -579,7 +579,7 @@ const BarButton = forwardRef<
     type="button"
     {...props}
     className={cn(
-      'inline-flex h-8 items-center justify-center gap-1.5 rounded-lg bg-[var(--bg)] text-xs ring-1 ring-[color:var(--line)] hover:bg-[color:color-mix(in_oklab,var(--t1)_6%,transparent)] disabled:pointer-events-none disabled:opacity-40',
+      'inline-flex h-8 items-center justify-center gap-1.5 rounded-lg bg-[var(--s1)] text-xs ring-1 ring-[color:var(--line)] hover:bg-[color:color-mix(in_oklab,var(--t1)_6%,transparent)] disabled:pointer-events-none disabled:opacity-40',
       destructive && 'text-destructive',
       className,
     )}

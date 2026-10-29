@@ -1,14 +1,17 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import Link from 'next/link';
+import { Bookmark, ChevronDown, Feather, Flame, PenLine, User, type LucideIcon } from 'lucide-react';
 import { useMutation, useQueryClient, useInfiniteQuery } from '@tanstack/react-query';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { flockCopy } from '@/lib/wording/flock';
 import { forYou, listDrops, removeDrop, type FeedView } from '@/features/deal-feed/api';
 import { Composer } from '@/features/deal-feed/components/Composer';
 import { DropCard } from '@/features/deal-feed/components/DropCard';
 import { DropColumn, DropSkeletons } from '@/features/deal-feed/components/DropColumn';
 import { FlockAccount } from '@/features/deal-feed/components/FlockAccount';
-import { FlockShell, flockButtonClass } from '@/features/deal-feed/components/FlockFrame';
+import { FLOCK_COLUMN, FLOCK_TOP_BAR, FlockShell, flockButtonClass } from '@/features/deal-feed/components/FlockFrame';
 import { NewsList } from '@/features/deal-feed/components/NewsList';
 import { useInfiniteSentinel } from '@/features/deal-feed/components/NewsPost';
 import { showsNewsFallback } from '@/features/deal-feed/model';
@@ -17,15 +20,18 @@ import { cn } from '@/lib/utils';
 
 type FlockTab = FeedView | 'forYou' | 'news' | 'profile';
 
-const VIEWS: { id: FlockTab; label: string }[] = [
+const PRIMARY_VIEWS: { id: FlockTab; label: string }[] = [
   { id: 'floor', label: flockCopy.floorTab },
   { id: 'forYou', label: flockCopy.forYouTab },
-  { id: 'news', label: flockCopy.newsTab },
   { id: 'tracking', label: flockCopy.followingTab },
-  { id: 'mine', label: flockCopy.mineTab },
-  { id: 'reacted', label: flockCopy.reactedTab },
-  { id: 'saved', label: flockCopy.savedTab },
-  { id: 'profile', label: flockCopy.profileTab },
+  { id: 'news', label: flockCopy.newsTab },
+];
+
+const MORE_VIEWS: { id: FlockTab; label: string; icon: LucideIcon }[] = [
+  { id: 'mine', label: flockCopy.mineTab, icon: PenLine },
+  { id: 'reacted', label: flockCopy.reactedTab, icon: Flame },
+  { id: 'saved', label: flockCopy.savedTab, icon: Bookmark },
+  { id: 'profile', label: flockCopy.profileTab, icon: User },
 ];
 
 export function FlockFeed() {
@@ -85,8 +91,14 @@ export function FlockFeed() {
 
   return (
     <FlockShell>
-      <div className="rounded-2xl border border-[color:var(--line)] bg-[color:var(--s1)]">
-        <FeedTabs view={view} onChange={setView} />
+      <div className={FLOCK_COLUMN}>
+        <header className={FLOCK_TOP_BAR}>
+          <div className="flex items-baseline gap-2.5 px-5 pb-0.5 pt-4">
+            <h1 className="!text-[20px] font-semibold !leading-7 tracking-[-0.01em] text-[color:var(--t1)]">{flockCopy.tab}</h1>
+            <p className="truncate text-[13px] text-[color:var(--t3)]">{flockCopy.lede}</p>
+          </div>
+          <FeedTabs view={view} onChange={setView} />
+        </header>
 
         {view === 'profile' ? (
           <div className="p-4">
@@ -95,7 +107,9 @@ export function FlockFeed() {
         ) : null}
 
         {dropsTab && first ? (
-          <Composer canWrite={canWrite} dealers={first.dealers} needsAssignment={first.needs_assignment} />
+          <div className="hidden sm:block">
+            <Composer canWrite={canWrite} dealers={first.dealers} needsAssignment={first.needs_assignment} />
+          </div>
         ) : null}
 
         {dropsTab && feed.isLoading ? <DropSkeletons /> : null}
@@ -122,8 +136,11 @@ export function FlockFeed() {
           />
         ) : null}
         {dropsTab && !newsFallback && !feed.isLoading && !feed.isError && drops.length === 0 ? (
-          <div className="px-6 py-16 text-center sm:px-10">
-            <p className="mx-auto max-w-md text-base leading-relaxed text-[color:var(--t2)]">
+          <div className="flex flex-col items-center px-8 py-16 text-center">
+            <span className="mb-4 flex size-14 items-center justify-center rounded-full bg-[color:var(--bt)] text-[color:var(--blue)]">
+              <Feather className="size-6" aria-hidden />
+            </span>
+            <p className="max-w-sm text-[15px] leading-relaxed text-[color:var(--t3)]">
               {first?.needs_assignment ? flockCopy.notAssignedFeed : empty}
             </p>
           </div>
@@ -145,40 +162,87 @@ export function FlockFeed() {
         {dropsTab ? <div ref={sentinel} aria-hidden /> : null}
         {dropsTab && feed.isFetchingNextPage ? <DropSkeletons count={2} /> : null}
       </div>
+      {canWrite ? (
+        <Link
+          href="/flock/compose"
+          aria-label={flockCopy.dropCta}
+          className="fixed bottom-6 right-5 z-30 flex size-14 items-center justify-center rounded-full bg-[color:var(--blue)] text-white shadow-lg shadow-[color:var(--bb)] transition-colors hover:bg-[color:var(--blue-h)] sm:hidden"
+        >
+          <Feather className="size-6" aria-hidden />
+        </Link>
+      ) : null}
     </FlockShell>
   );
 }
 
 function FeedTabs({ view, onChange }: { view: FlockTab; onChange: (view: FlockTab) => void }) {
+  const moreActive = MORE_VIEWS.find((item) => item.id === view);
   return (
-    <div
-      className="sticky top-0 z-20 flex overflow-x-auto rounded-t-2xl border-b border-[color:var(--line)] bg-[color-mix(in_srgb,var(--s1)_88%,transparent)] backdrop-blur-md [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      role="tablist"
-      aria-label={flockCopy.title}
-    >
-      {VIEWS.map((item) => {
-        const active = view === item.id;
-        return (
+    <div className="flex" role="tablist" aria-label={flockCopy.title}>
+      {PRIMARY_VIEWS.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          role="tab"
+          aria-selected={view === item.id}
+          className="flex min-w-0 flex-1 justify-center px-2 transition-colors hover:bg-[color:var(--s3)]"
+          onClick={() => onChange(item.id)}
+        >
+          <TabLabel active={view === item.id}>{item.label}</TabLabel>
+        </button>
+      ))}
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger asChild>
           <button
-            key={item.id}
             type="button"
             role="tab"
-            aria-selected={active}
-            className="flex min-w-[5.5rem] flex-1 justify-center px-3 transition-colors hover:bg-[color:var(--s3)]"
-            onClick={() => onChange(item.id)}
+            aria-selected={Boolean(moreActive)}
+            className="flex min-w-0 flex-1 justify-center px-2 transition-colors hover:bg-[color:var(--s3)]"
           >
-            <span
-              className={cn(
-                'relative whitespace-nowrap py-4 text-[15px]',
-                active ? 'font-bold text-[color:var(--t1)]' : 'font-medium text-[color:var(--t3)]',
-              )}
-            >
-              {item.label}
-              {active ? <span className="absolute inset-x-0 bottom-0 h-1 rounded-full bg-[color:var(--blue)]" aria-hidden /> : null}
-            </span>
+            <TabLabel active={Boolean(moreActive)}>
+              <span className="inline-flex items-center gap-1">
+                {moreActive?.label ?? flockCopy.moreTab}
+                <ChevronDown className="size-4" aria-hidden />
+              </span>
+            </TabLabel>
           </button>
-        );
-      })}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="end"
+          className="w-56 rounded-2xl border border-[color:var(--line)] bg-[color:var(--s1)] p-0 py-1 text-[color:var(--t1)] shadow-xl"
+        >
+          {MORE_VIEWS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <DropdownMenuItem
+                key={item.id}
+                className={cn(
+                  'cursor-pointer gap-3 rounded-none px-4 py-3 text-[15px] focus:bg-[color:var(--s3)]',
+                  view === item.id ? 'font-bold' : 'font-medium',
+                )}
+                onSelect={() => onChange(item.id)}
+              >
+                <Icon className="size-[18px]" aria-hidden />
+                {item.label}
+              </DropdownMenuItem>
+            );
+          })}
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
+  );
+}
+
+function TabLabel({ active, children }: { active: boolean; children: ReactNode }) {
+  return (
+    <span
+      className={cn(
+        'relative truncate whitespace-nowrap py-3.5 text-[14px] transition-colors',
+        active ? 'font-semibold text-[color:var(--t1)]' : 'font-medium text-[color:var(--t3)] hover:text-[color:var(--t1)]',
+      )}
+    >
+      {children}
+      {active ? <span className="absolute inset-x-0 bottom-0 h-[3px] rounded-t-full bg-[color:var(--blue)]" aria-hidden /> : null}
+    </span>
   );
 }

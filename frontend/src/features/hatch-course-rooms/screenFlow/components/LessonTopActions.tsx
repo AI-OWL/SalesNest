@@ -9,7 +9,7 @@ import { Star, Zap } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { ThemeToggleButton } from '@/components/theme/ThemeToggleButton';
-import { useManagerWorkspaceLightThemeOnly } from '@/components/theme/AdminWorkspaceLightTheme';
+import { useWorkspaceLightThemeOnly } from '@/components/theme/AdminWorkspaceLightTheme';
 import { useTutorSessionXpStore } from '../tutorShell/tutorSessionXp';
 import { CoachSettingsPopover } from '../tutorShell/coach/CoachSettingsPopover';
 
@@ -105,7 +105,7 @@ function LessonXpBadge({ xp }: { xp: number }) {
 }
 
 export function LessonTopActions({ moduleId }: { moduleId?: string }) {
-  const managerLightOnly = useManagerWorkspaceLightThemeOnly();
+  const lightOnly = useWorkspaceLightThemeOnly();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const xp = useTutorSessionXpStore((s) => s.xp);
   const score = useTutorSessionXpStore((s) => s.score);
@@ -117,7 +117,7 @@ export function LessonTopActions({ moduleId }: { moduleId?: string }) {
 
   return (
     <div className="flex items-center gap-0.5">
-      {!managerLightOnly ? (
+      {!lightOnly ? (
         <ThemeToggleButton
           className="size-8 rounded-md text-[color:var(--t3)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
           iconClassName="size-4"

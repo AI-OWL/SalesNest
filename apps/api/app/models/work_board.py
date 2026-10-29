@@ -28,7 +28,9 @@ class WorkBoardItem(Base):
     created_by = Column(
         UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="CASCADE"), nullable=False
     )
-    source_course_id = Column(UUID(as_uuid=True), ForeignKey("hatch_courses.id", ondelete="CASCADE"))
+    source_course_id = Column(
+        UUID(as_uuid=True), ForeignKey("hatch_courses.id", ondelete="CASCADE")
+    )
     source_scenario_id = Column(
         UUID(as_uuid=True), ForeignKey("playground_scenarios.id", ondelete="CASCADE")
     )
@@ -57,6 +59,9 @@ class WorkBoardDigestLog(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     profile_id = Column(
-        UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True),
+        ForeignKey("profiles.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     sent_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)

@@ -151,6 +151,24 @@ class DealFeedRepository:
             .all()
         )
 
+    def recent_drop_counts(
+        self, dealership_ids: tuple[UUID, ...], since: datetime
+    ) -> dict[UUID, int]:
+        if not dealership_ids:
+            return {}
+        rows = (
+            self.db.query(FeedPost.author_id, func.count(FeedPost.id))
+            .filter(
+                FeedPost.dealership_id.in_(_as_list(dealership_ids)),
+                FeedPost.is_deleted.is_(False),
+                FeedPost.safety_status == "approved",
+                FeedPost.created_at >= since,
+            )
+            .group_by(FeedPost.author_id)
+            .all()
+        )
+        return {author_id: int(count) for author_id, count in rows}
+
     def search_people(
         self, dealership_ids: tuple[UUID, ...], needle: str, limit: int = 8
     ) -> list[Profile]:

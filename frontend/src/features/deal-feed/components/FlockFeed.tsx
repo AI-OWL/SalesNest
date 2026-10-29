@@ -14,6 +14,7 @@ import { FlockAccount } from '@/features/deal-feed/components/FlockAccount';
 import { FLOCK_COLUMN, FLOCK_TOP_BAR, FlockShell, flockButtonClass } from '@/features/deal-feed/components/FlockFrame';
 import { NewsList } from '@/features/deal-feed/components/NewsList';
 import { useInfiniteSentinel } from '@/features/deal-feed/components/NewsPost';
+import { TrackingStrip } from '@/features/deal-feed/components/TrackingStrip';
 import { showsNewsFallback } from '@/features/deal-feed/model';
 import { useAuthRole } from '@/lib/auth/useAuthRole';
 import { cn } from '@/lib/utils';
@@ -112,6 +113,7 @@ export function FlockFeed() {
           </div>
         ) : null}
 
+        {view === 'tracking' ? <TrackingStrip /> : null}
         {dropsTab && feed.isLoading ? <DropSkeletons /> : null}
         {dropsTab && feed.isError && !feed.isFetching ? (
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[color:var(--line)] px-4 py-4">

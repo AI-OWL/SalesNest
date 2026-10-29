@@ -49,7 +49,7 @@ export function TodayNewsPanel() {
   const news = useRailNews('all');
   const items = news.data?.items ?? [];
   return (
-    <RailPanel title={flockCopy.news.todayTitle} busy={news.isLoading} moreHref={items.length ? newsLensHref('all') : undefined}>
+    <RailPanel title={flockCopy.news.todayTitle} busy={news.isLoading} moreHref={newsLensHref('all')}>
       <PanelState
         loading={news.isLoading}
         failed={news.isError}

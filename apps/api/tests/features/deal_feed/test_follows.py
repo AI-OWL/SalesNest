@@ -23,6 +23,7 @@ from app.features.deal_feed.algorithms import (
     follow_block_reason,
     highest_tenant_role,
     normalize_follow_entity_id,
+    rank_suggestions,
 )
 from tests.features.deal_feed.asgi_client import AsgiClient
 
@@ -179,6 +180,20 @@ class _FakeRepo:
 
     def members_of_dealer(self, _user_ids, _dealership_id):
         return set()
+
+    def teammates(self, dealership_ids):
+        return [
+            self.w.profiles[user_id]
+            for user_id, roles in self.w.roles.items()
+            if any(tenant in dealership_ids for tenant, _ in roles)
+        ]
+
+    def recent_drop_counts(self, dealership_ids, since):
+        counts: dict[UUID, int] = {}
+        for post in self.w.posts:
+            if post.dealership_id in dealership_ids and post.created_at >= since:
+                counts[post.author_id] = counts.get(post.author_id, 0) + 1
+        return counts
 
     def commit(self):
         return None
@@ -393,6 +408,38 @@ def test_legacy_track_routes_use_the_same_rules(world, as_user):
     assert client.post(f"/api/feed/users/{staff_c}/track").status_code == 403
     assert client.delete(f"/api/feed/users/{staff_b}/track").status_code == 200
     assert world.follows == {}
+
+
+def test_who_to_follow_skips_self_tracked_and_other_floors_busiest_first(world, as_user):
+    me = world.person((DEALER_A, "staff"))
+    quiet = world.person((DEALER_A, "staff"))
+    busy = world.person((DEALER_A, "staff"))
+    tracked = world.person((DEALER_A, "staff"))
+    elsewhere = world.person((DEALER_B, "staff"))
+    world.drop_by(busy, DEALER_A)
+    world.drop_by(busy, DEALER_A)
+    world.drop_by(elsewhere, DEALER_B)
+    client = as_user(me)
+    assert _follow(client, "user", tracked) == 201
+
+    people = client.get("/api/feed/people/suggested?limit=5").json()["people"]
+    assert [person["id"] for person in people] == [str(busy), str(quiet)]
+    assert [person["recent_drops"] for person in people] == [2, 0]
+    for person in people:
+        assert _follow(client, "user", person["id"]) == 201
+    assert client.get("/api/feed/people/suggested").json()["people"] == []
+    tracked_ids = {person["id"] for person in client.get("/api/feed/people/tracked").json()["teammates"]}
+    assert tracked_ids == {str(tracked), str(busy), str(quiet)}
+    assert as_user(elsewhere).get("/api/feed/people/tracked").json()["teammates"] == []
+
+
+def test_rank_suggestions_keeps_caller_order_on_ties_and_caps():
+    viewer, a, b, c = uuid4(), uuid4(), uuid4(), uuid4()
+    ranked = rank_suggestions(
+        [viewer, a, b, c, a], viewer_id=viewer, followed_ids=[], recent_drops={c: 1}, limit=2
+    )
+    assert ranked == [c, a]
+    assert rank_suggestions([a], viewer_id=viewer, followed_ids=[a], recent_drops={}, limit=3) == []
 
 
 def test_pure_follow_rules():

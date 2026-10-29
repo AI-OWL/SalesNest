@@ -351,6 +351,14 @@ class TeammateListOut(_Strict):
     teammates: List[TeammateOut]
 
 
+class SuggestedPersonOut(TeammateOut):
+    recent_drops: int
+
+
+class SuggestedPeopleOut(_Strict):
+    people: List[SuggestedPersonOut]
+
+
 class CredRulesOut(_Strict):
     points_by_reason: dict[str, int]
     reason_labels: dict[str, str]

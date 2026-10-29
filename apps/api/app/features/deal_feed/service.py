@@ -31,6 +31,8 @@ from .algorithms import (
     PUBLISHING_CRED,
     REACTION_LABELS,
     REASON_LABELS,
+    SUGGESTION_LIMIT,
+    SUGGESTION_WINDOW_DAYS,
     RECOGNITION_AUDIT_DAYS,
     REPLY_CRED,
     TREND_DEFAULT_HOURS,
@@ -71,6 +73,7 @@ from .algorithms import (
     pending_milestones,
     people_search_needle,
     points_by_reason,
+    rank_suggestions,
     post_rate_limited,
     recognition_key,
     recognition_points,
@@ -143,6 +146,8 @@ from .schemas import (
     SharedDropListOut,
     SharedDropOut,
     ShareOut,
+    SuggestedPeopleOut,
+    SuggestedPersonOut,
     TeammateListOut,
     TeammateOut,
     ThreadOut,
@@ -1065,6 +1070,54 @@ class DealFeedService:
                 )
                 for person in people
                 if person.id != auth.user_id
+            ]
+        )
+
+    def tracked_people(self, auth: AuthContext) -> TeammateListOut:
+        """Everyone the viewer Tracks, newest first. Only the caller's own follow rows are read."""
+        followed = [
+            UUID(row.entity_id)
+            for row in self.repo.follows_of(auth.user_id)
+            if row.entity_type == "user"
+        ]
+        people = self.repo.profiles_by_ids(followed)
+        return TeammateListOut(
+            teammates=[
+                TeammateOut(
+                    id=person_id,
+                    name=display_name(people[person_id].full_name),
+                    handle=getattr(people[person_id], "handle", None),
+                )
+                for person_id in followed
+                if person_id in people
+            ]
+        )
+
+    def suggested_people(self, auth: AuthContext, limit: int = SUGGESTION_LIMIT) -> SuggestedPeopleOut:
+        """Teammates on the viewer's floors they do not Track yet. Every one is Trackable."""
+        scope = self.scope_for(auth)
+        people = {person.id: person for person in self.repo.teammates(scope.readable_ids)}
+        followed = [
+            UUID(row.entity_id)
+            for row in self.repo.follows_of(auth.user_id)
+            if row.entity_type == "user"
+        ]
+        recent = self.repo.recent_drop_counts(
+            scope.readable_ids,
+            datetime.now(timezone.utc) - timedelta(days=SUGGESTION_WINDOW_DAYS),
+        )
+        picked = rank_suggestions(
+            people, viewer_id=auth.user_id, followed_ids=followed, recent_drops=recent, limit=limit
+        )
+        return SuggestedPeopleOut(
+            people=[
+                SuggestedPersonOut(
+                    id=person_id,
+                    name=display_name(people[person_id].full_name),
+                    handle=getattr(people[person_id], "handle", None),
+                    recent_drops=recent.get(person_id, 0),
+                )
+                for person_id in picked
             ]
         )
 

@@ -3,18 +3,24 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
+import re
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
+from typing import Optional
+from urllib.parse import parse_qs, urlparse
 from xml.etree import ElementTree
 
 import httpx
 
 from .algorithms import strip_html
-from .catalog import rss_urls, search_url
+from .catalog import NewsSource, channel_url, news_sources
 
 logger = logging.getLogger(__name__)
 
 _UA = "SalesNestPulse/1.0"
+MAX_ARTICLE_AGE_DAYS = 7
+_FETCH_WORKERS = 6
 
 
 def parse_rss(xml_text: str, source_name: str) -> list[dict]:
@@ -25,7 +31,7 @@ def parse_rss(xml_text: str, source_name: str) -> list[dict]:
     articles = []
     for node in root.iter("item"):
         title = strip_html(_text(node, "title"))
-        link = _text(node, "link").strip()
+        link = _article_url(_text(node, "link").strip())
         excerpt = strip_html(_text(node, "description"))
         if not title or not link:
             continue
@@ -41,54 +47,100 @@ def parse_rss(xml_text: str, source_name: str) -> list[dict]:
     return articles
 
 
+def story_key(article: dict) -> str:
+    """Same story from two channels: one says "Headline - Reuters", the other just "Headline"."""
+    title = (article.get("title") or "").strip()
+    source = (article.get("source_name") or "").strip()
+    if source and title.endswith(f" - {source}"):
+        title = title[: -len(source) - 3]
+    return re.sub(r"[^a-z0-9]+", " ", title.lower()).strip()[:90]
+
+
 def dedupe_articles(articles: list[dict]) -> list[dict]:
-    seen = set()
+    seen_urls: set[str] = set()
+    seen_stories: set[str] = set()
     unique = []
     for article in articles:
         url = (article.get("url") or "").strip()
-        if not url or url in seen:
+        story = story_key(article)
+        if not url or url in seen_urls or (story and story in seen_stories):
             continue
-        seen.add(url)
+        seen_urls.add(url)
+        if story:
+            seen_stories.add(story)
         unique.append(article)
     return unique
 
 
-def fetch_industry_articles(industry: str, *, limit: int = 18, per_topic: int = 3) -> list[dict]:
-    """A few articles from every topic, so one busy search cannot fill the whole industry feed."""
-    urls = rss_urls(industry)
-    if not urls:
+def is_fresh(article: dict, now: datetime, *, days: int = MAX_ARTICLE_AGE_DAYS) -> bool:
+    """Trade feeds and Bing have no date filter of their own. Undated items are kept."""
+    published = article.get("published_at")
+    return published is None or published >= now - timedelta(days=days)
+
+
+def interleave(buckets: list[list[dict]], limit: int) -> list[dict]:
+    """Round-robin across sources so one busy channel cannot fill the whole feed."""
+    picked: list[dict] = []
+    depth = 0
+    while len(picked) < limit and any(depth < len(bucket) for bucket in buckets):
+        for bucket in buckets:
+            if depth < len(bucket):
+                picked.append(bucket[depth])
+        depth += 1
+    return dedupe_articles(picked)[:limit]
+
+
+def fetch_industry_articles(
+    industry: str, *, limit: int = 24, per_topic: int = 3, now: Optional[datetime] = None
+) -> list[dict]:
+    """A few articles from every keyword on every channel, plus the industry's trade outlets."""
+    sources = news_sources(industry)
+    if not sources:
         return []
-    found: list[dict] = []
+    now = now or datetime.now(timezone.utc)
+    by_host: dict[str, list[int]] = {}
+    for index, source in enumerate(sources):
+        by_host.setdefault(urlparse(source.url).hostname or "", []).append(index)
+    results: list[list[dict]] = [[] for _ in sources]
+
+    def read_host(indexes: list[int]) -> None:
+        for index in indexes:
+            results[index] = _read(client, sources[index])
+
+    # One request at a time per site, so a search engine never sees a burst from us.
     with httpx.Client(timeout=8.0, follow_redirects=True, headers={"User-Agent": _UA}) as client:
-        for keyword, url in urls:
-            try:
-                response = client.get(url)
-                response.raise_for_status()
-            except httpx.HTTPError:
-                logger.warning("pulse rss failed for %s", keyword)
-                continue
-            seen = {item.get("url") for item in found}
-            fresh = [
-                item
-                for item in dedupe_articles(parse_rss(response.text, "Google News"))
-                if item.get("url") not in seen
-            ]
-            found.extend({**item, "topic": keyword} for item in fresh[:per_topic])
-    return dedupe_articles(found)[:limit]
+        with ThreadPoolExecutor(max_workers=_FETCH_WORKERS) as pool:
+            list(pool.map(read_host, by_host.values()))
+    buckets = []
+    for source, articles in zip(sources, results):
+        fresh = [item for item in dedupe_articles(articles) if is_fresh(item, now)]
+        buckets.append([{**item, "topic": source.topic} for item in fresh[:per_topic]])
+    return interleave(buckets, limit)
 
 
 def fetch_query_articles(query: str, *, limit: int = 5) -> list[dict]:
-    """One Google News search. A failed fetch is an empty list, never an error on a page load."""
+    """One search on every channel. A failed fetch is an empty list, never an error on a page load."""
+    now = datetime.now(timezone.utc)
+    sources = [
+        NewsSource(query, "Google News", channel_url("google_news", query)),
+        NewsSource(query, "Bing News", channel_url("bing_news", query)),
+    ]
+    with httpx.Client(timeout=8.0, follow_redirects=True, headers={"User-Agent": _UA}) as client:
+        buckets = [
+            [item for item in dedupe_articles(_read(client, source)) if is_fresh(item, now)]
+            for source in sources
+        ]
+    return interleave(buckets, limit)
+
+
+def _read(client: httpx.Client, source: NewsSource) -> list[dict]:
     try:
-        with httpx.Client(
-            timeout=8.0, follow_redirects=True, headers={"User-Agent": _UA}
-        ) as client:
-            response = client.get(search_url(query))
-            response.raise_for_status()
+        response = client.get(source.url)
+        response.raise_for_status()
     except httpx.HTTPError:
-        logger.warning("pulse news fetch failed for %s", query)
+        logger.warning("pulse news fetch failed for %s on %s", source.topic, source.name)
         return []
-    return dedupe_articles(parse_rss(response.text, "Google News"))[:limit]
+    return parse_rss(response.text, source.name)
 
 
 def _text(node: ElementTree.Element, tag: str) -> str:
@@ -98,10 +150,22 @@ def _text(node: ElementTree.Element, tag: str) -> str:
     return child.text
 
 
+def _article_url(link: str) -> str:
+    """Bing wraps every article in a click-tracking redirect; keep the publisher's own link."""
+    parsed = urlparse(link)
+    if parsed.hostname and parsed.hostname.endswith("bing.com") and "apiclick" in parsed.path:
+        target = parse_qs(parsed.query).get("url", [""])[0]
+        if target.startswith(("http://", "https://")):
+            return target
+    return link
+
+
 def _source_name(node: ElementTree.Element) -> str:
-    source = node.find("source")
-    if source is not None and source.text:
-        return source.text.strip()
+    """Google uses <source>; Bing uses <News:Source> under a namespace that changes per search."""
+    for child in node:
+        if child.tag.rsplit("}", 1)[-1].lower() == "source" and child.text:
+            name = child.text.strip()
+            return name[: -len(" on MSN")] if name.endswith(" on MSN") else name
     return ""
 
 

@@ -62,7 +62,6 @@ from app.features.hatch_ai import routes as hatch_ai_routes
 from app.features.hatch_courses import routes as hatch_courses_routes
 from app.features.hatch_leaderboard import routes as hatch_leaderboard_routes
 from app.features.hatch_learning import routes as hatch_learning_routes
-from app.features.work_board import routes as work_board_routes
 from app.features.hatch_placement import routes as hatch_placement_routes
 from app.features.health import routes as health_routes
 from app.features.heatmap import routes as heatmap_routes
@@ -90,6 +89,7 @@ from app.features.support_agent import routes as support_agent_routes
 from app.features.training import routes as training_routes
 from app.features.user import routes as user_routes
 from app.features.webhooks import router as webhooks_router
+from app.features.work_board import routes as work_board_routes
 from app.features.workspace import routes as workspace_routes
 from app.middleware.library_courses_path_rewrite import LibraryCoursesPathRewriteMiddleware
 from app.middleware.request_tracing import CORRELATION_HEADER, RequestTracingMiddleware

@@ -109,7 +109,7 @@ export function FlockProfile({ userId }: { userId: string }) {
                     'mt-3 rounded-full px-4 py-1.5 text-sm font-semibold transition-colors',
                     cred.data.tracking
                       ? 'border border-[color:var(--line2)] text-[color:var(--t1)] hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-500'
-                      : 'bg-[color:var(--t1)] text-[color:var(--s1)] hover:opacity-90',
+                      : 'bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)]',
                   )}
                   aria-pressed={cred.data.tracking}
                   disabled={track.isPending}

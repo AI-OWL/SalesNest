@@ -15,7 +15,7 @@ from pydantic import ValidationError
 import app.features.deal_feed.service as deal_feed_service
 from app.features.deal_feed.errors import DealFeedError
 from app.features.deal_feed.schemas import CreateDropBody, DropOut, NewsRefIn
-from app.features.pulse.catalog import industry_config_key, rss_urls, source_config
+from app.features.pulse.catalog import industry_config_key, news_sources, rss_urls, source_config
 from app.features.pulse.errors import PulseError
 from app.features.pulse.news import (
     NewsRow,
@@ -472,16 +472,56 @@ def test_industry_fetch_takes_a_few_from_every_topic(monkeypatch):
             return _Response(url)
 
     def parse(text, _source):
-        return [{"url": f"{text}#{n}", "title": str(n)} for n in range(10)]
+        return [{"url": f"{text}#{n}", "title": f"{text} story {n}"} for n in range(10)]
 
     monkeypatch.setattr(fetch.httpx, "Client", _Client)
     monkeypatch.setattr(fetch, "parse_rss", parse)
     found = fetch.fetch_industry_articles("B2B SaaS", limit=18, per_topic=3)
     topics = [item["topic"] for item in found]
+    counts = {topic: topics.count(topic) for topic in set(topics)}
     assert len(found) == 18
-    assert {topic: topics.count(topic) for topic in set(topics)} == {
-        k: 3 for k in source_config("B2B SaaS")["keywords"]
+    block = source_config("B2B SaaS")
+    assert set(counts) == set(block["keywords"]) | {name for name, _url in block["feeds"]}
+    assert max(counts.values()) <= 3
+
+
+def test_every_keyword_runs_on_google_and_bing_plus_trade_feeds():
+    sources = news_sources("Automotive retail")
+    keywords = source_config("Automotive retail")["keywords"]
+    assert {(s.topic, s.name) for s in sources if s.name in {"Google News", "Bing News"}} == {
+        (k, channel) for k in keywords for channel in ("Google News", "Bing News")
     }
+    assert any(s.url.startswith("https://www.bing.com/news/search?q=auto+loan+rates") for s in sources)
+    assert {s.name for s in sources} >= {"CBT News", "Autoblog", "Electrek"}
+    assert {s.name for s in news_sources("Plumbing")} == {"Google News", "Bing News"}
+    assert all("gl=US" in s.url or "cc=US" in s.url for s in sources if s.name in {"Google News", "Bing News"})
+
+
+def test_bing_items_keep_the_publisher_link_and_name():
+    import app.features.pulse.fetch as fetch
+
+    xml = """<?xml version="1.0"?><rss xmlns:News="https://www.bing.com/news/search?q=x&amp;format=rss">
+      <channel><item><title>Car loan rates climb</title>
+      <link>http://www.bing.com/news/apiclick.aspx?ref=FexRss&amp;url=https%3a%2f%2fwww.msn.com%2fstory&amp;c=1</link>
+      <description>Rates rose.</description><pubDate>Thu, 29 Oct 2026 06:57:00 GMT</pubDate>
+      <News:Source>MarketWatch on MSN</News:Source></item></channel></rss>"""
+    [row] = fetch.parse_rss(xml, "Bing News")
+    assert row["url"] == "https://www.msn.com/story"
+    assert row["source_name"] == "MarketWatch"
+
+
+def test_one_story_from_two_channels_is_kept_once_and_old_news_is_dropped():
+    import app.features.pulse.fetch as fetch
+
+    now = datetime(2026, 10, 29, tzinfo=timezone.utc)
+    google = {"url": "https://g/1", "title": "Fed holds rates - Reuters", "source_name": "Reuters", "published_at": now}
+    bing = {"url": "https://b/1", "title": "Fed holds rates", "source_name": "Reuters", "published_at": now}
+    stale = {"url": "https://b/2", "title": "Old", "source_name": "X", "published_at": now - timedelta(days=9)}
+    assert [a["url"] for a in fetch.dedupe_articles([google, bing])] == ["https://g/1"]
+    assert fetch.is_fresh(google, now) and not fetch.is_fresh(stale, now)
+    assert fetch.is_fresh({**stale, "published_at": None}, now)
+    picked = fetch.interleave([[google, {**google, "url": "https://g/2", "title": "Second"}], [bing, stale]], 3)
+    assert [a["url"] for a in picked] == ["https://g/1", "https://g/2", "https://b/2"]
 
 
 def test_bad_lens_and_cursor_are_rejected():

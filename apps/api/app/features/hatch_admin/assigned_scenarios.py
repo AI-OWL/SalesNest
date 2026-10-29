@@ -435,7 +435,9 @@ class AssignedScenarioService:
                 assigned_by_id=admin_user_id,
             )
         except Exception:
-            logger.exception("Work Board scenario assignment sync failed for scenario=%s", scenario_id)
+            logger.exception(
+                "Work Board scenario assignment sync failed for scenario=%s", scenario_id
+            )
 
         return row
 
@@ -503,7 +505,9 @@ class AssignedScenarioService:
                 assigned_by_id=admin_user_id,
             )
         except Exception:
-            logger.exception("Work Board scenario assignment sync failed for scenario=%s", scenario_id)
+            logger.exception(
+                "Work Board scenario assignment sync failed for scenario=%s", scenario_id
+            )
 
         return result
 

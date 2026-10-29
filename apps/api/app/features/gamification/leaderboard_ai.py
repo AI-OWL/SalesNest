@@ -243,7 +243,9 @@ async def generate_coach_rep_insight_llm(ctx: Dict[str, Any]) -> Dict[str, Any]:
             "Every bullet must be backed by a number in target or a strength/improvement in recent_sessions. "
             "Never mention meetings, attitude, enthusiasm, willingness, or anything else not in the data. "
             "A rank or XP of 0 is not a strength. When evidence is thin, return fewer bullets or an empty list. "
-            "Do not invent CRM deals or personal facts. " + COACHING_ACTIONS_RULE + "Output valid JSON only."
+            "Do not invent CRM deals or personal facts. "
+            + COACHING_ACTIONS_RULE
+            + "Output valid JSON only."
         )
         user_prompt = json.dumps(
             {

@@ -35,6 +35,7 @@ CATEGORY_LABELS = {
     "team_momentum": "Momentum",
 }
 
+
 @dataclass(frozen=True)
 class NewsSource:
     topic: str
@@ -44,8 +45,14 @@ class NewsSource:
 
 # Keyword searches across every publisher. Each industry keyword runs on every channel listed.
 SEARCH_CHANNELS = {
-    "google_news": ("Google News", "https://news.google.com/rss/search?q={query}&hl=en-US&gl=US&ceid=US:en"),
-    "bing_news": ("Bing News", "https://www.bing.com/news/search?q={query}&format=rss&mkt=en-US&cc=US"),
+    "google_news": (
+        "Google News",
+        "https://news.google.com/rss/search?q={query}&hl=en-US&gl=US&ceid=US:en",
+    ),
+    "bing_news": (
+        "Bing News",
+        "https://www.bing.com/news/search?q={query}&format=rss&mkt=en-US&cc=US",
+    ),
 }
 DEFAULT_CHANNELS = ["google_news", "bing_news"]
 

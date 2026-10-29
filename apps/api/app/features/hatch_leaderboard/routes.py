@@ -1,11 +1,12 @@
 import logging
-from typing import List
+from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from starlette.concurrency import run_in_threadpool
 
 from app.database import get_db_session
 from app.features.auth.dependencies import get_current_user
+from app.features.gamification.data import GamificationData
 from app.features.gamification.dto import (
     InsightSection,
     LeaderboardInsightStats,
@@ -14,6 +15,7 @@ from app.features.gamification.dto import (
     LeaderboardRankInsightRequest,
     LeaderboardRankInsightResponse,
 )
+from app.features.gamification.leaderboard_ai import recurring_session_notes
 from app.features.hatch_learning.schemas import CoachingNudgeResponse
 from app.features.hatch_learning.service import HatchLearningService
 from app.models.profiles import Profile
@@ -39,6 +41,32 @@ logger = logging.getLogger(__name__)
 
 def _fetch_coaching_nudge(user_id: str):
     return HatchLearningService().get_coaching_nudge(user_id)
+
+
+def has_training_activity(stats: Optional[LeaderboardInsightStats]) -> bool:
+    """With nothing scored or finished there is nothing true to say, so no model call is made."""
+    if stats is None:
+        return False
+    return (
+        stats.hatch_xp > 0
+        or stats.scored_sessions > 0
+        or stats.modules_completed > 0
+        or stats.blocks_completed > 0
+    )
+
+
+def team_axes(axes: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The model echoes key names, so 'cohort' becomes 'team_average' before it sees the payload."""
+    return [
+        {"label": a.get("label"), "you": a.get("you"), "team_average": a.get("cohort")}
+        for a in axes or []
+    ]
+
+
+def practice_strengths(user_id: str) -> List[str]:
+    """What scorers repeatedly praised in the rep's recent practice calls."""
+    sessions = GamificationData().list_scored_sessions_compact(user_id, 24)
+    return recurring_session_notes(sessions, "strengths_sample", limit=6)
 
 
 def _require_salesrep(user) -> None:
@@ -69,6 +97,8 @@ async def hatch_leaderboard_rank_insight(
     stats = (
         LeaderboardInsightStats(**_leaderboard_stats_from_row(viewer_row)) if viewer_row else None
     )
+    if stats is not None and not has_training_activity(stats):
+        return LeaderboardRankInsightResponse(stats=stats)
 
     payload = {
         "viewer_id": str(current_user.id),
@@ -78,9 +108,11 @@ async def hatch_leaderboard_rank_insight(
         "viewer_avg_score": body.viewer_avg_score,
         "viewer_best_score": body.viewer_best_score,
         "viewer_streak": body.viewer_streak,
-        "cohort_label": body.cohort_label,
         "leading_the_board": body.leading_the_board,
-        "axes": body.axes,
+        "axes": team_axes(body.axes),
+        "what_went_well_in_practice": await run_in_threadpool(
+            practice_strengths, str(current_user.id)
+        ),
     }
     if stats:
         payload.update(
@@ -132,9 +164,11 @@ async def hatch_leaderboard_peer_insight(
         build_peer_hatch_context, str(current_user.id), str(body.target_user_id)
     )
     if not ctx:
-        raise HTTPException(status_code=404, detail="Could not load Hatch peer context")
+        raise HTTPException(status_code=404, detail="Could not load teammate highlights")
+    ctx["target_what_went_well_in_practice"] = await run_in_threadpool(
+        practice_strengths, str(body.target_user_id)
+    )
 
-    raw = await generate_hatch_peer_insight_llm(ctx)
     rows, _total = await run_in_threadpool(build_hatch_leaderboard, str(current_user.id))
     target_row = next((r for r in rows if r.user_id == str(body.target_user_id)), None)
     viewer_row = next((r for r in rows if r.user_id == str(current_user.id)), None)
@@ -144,6 +178,14 @@ async def hatch_leaderboard_peer_insight(
     viewer_stats = (
         LeaderboardInsightStats(**_leaderboard_stats_from_row(viewer_row)) if viewer_row else None
     )
+    if not has_training_activity(target_stats):
+        return LeaderboardPeerInsightResponse(
+            target_name=str(ctx.get("target_name") or ""),
+            target_rank=ctx.get("target_rank"),
+            target_stats=target_stats,
+            viewer_stats=viewer_stats,
+        )
+    raw = await generate_hatch_peer_insight_llm(ctx)
     return LeaderboardPeerInsightResponse(
         target_name=str(ctx.get("target_name") or ""),
         target_rank=ctx.get("target_rank"),

@@ -428,7 +428,9 @@ def test_who_to_follow_skips_self_tracked_and_other_floors_busiest_first(world, 
     for person in people:
         assert _follow(client, "user", person["id"]) == 201
     assert client.get("/api/feed/people/suggested").json()["people"] == []
-    tracked_ids = {person["id"] for person in client.get("/api/feed/people/tracked").json()["teammates"]}
+    tracked_ids = {
+        person["id"] for person in client.get("/api/feed/people/tracked").json()["teammates"]
+    }
     assert tracked_ids == {str(tracked), str(busy), str(quiet)}
     assert as_user(elsewhere).get("/api/feed/people/tracked").json()["teammates"] == []
 

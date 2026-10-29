@@ -31,10 +31,10 @@ from .algorithms import (
     PUBLISHING_CRED,
     REACTION_LABELS,
     REASON_LABELS,
-    SUGGESTION_LIMIT,
-    SUGGESTION_WINDOW_DAYS,
     RECOGNITION_AUDIT_DAYS,
     REPLY_CRED,
+    SUGGESTION_LIMIT,
+    SUGGESTION_WINDOW_DAYS,
     TREND_DEFAULT_HOURS,
     TREND_LIMIT,
     EntityTagError,
@@ -73,8 +73,8 @@ from .algorithms import (
     pending_milestones,
     people_search_needle,
     points_by_reason,
-    rank_suggestions,
     post_rate_limited,
+    rank_suggestions,
     recognition_key,
     recognition_points,
     reply_allowed,
@@ -1093,7 +1093,9 @@ class DealFeedService:
             ]
         )
 
-    def suggested_people(self, auth: AuthContext, limit: int = SUGGESTION_LIMIT) -> SuggestedPeopleOut:
+    def suggested_people(
+        self, auth: AuthContext, limit: int = SUGGESTION_LIMIT
+    ) -> SuggestedPeopleOut:
         """Teammates on the viewer's floors they do not Track yet. Every one is Trackable."""
         scope = self.scope_for(auth)
         people = {person.id: person for person in self.repo.teammates(scope.readable_ids)}

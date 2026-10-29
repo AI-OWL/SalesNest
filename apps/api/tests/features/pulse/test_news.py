@@ -491,10 +491,16 @@ def test_every_keyword_runs_on_google_and_bing_plus_trade_feeds():
     assert {(s.topic, s.name) for s in sources if s.name in {"Google News", "Bing News"}} == {
         (k, channel) for k in keywords for channel in ("Google News", "Bing News")
     }
-    assert any(s.url.startswith("https://www.bing.com/news/search?q=auto+loan+rates") for s in sources)
+    assert any(
+        s.url.startswith("https://www.bing.com/news/search?q=auto+loan+rates") for s in sources
+    )
     assert {s.name for s in sources} >= {"CBT News", "Autoblog", "Electrek"}
     assert {s.name for s in news_sources("Plumbing")} == {"Google News", "Bing News"}
-    assert all("gl=US" in s.url or "cc=US" in s.url for s in sources if s.name in {"Google News", "Bing News"})
+    assert all(
+        "gl=US" in s.url or "cc=US" in s.url
+        for s in sources
+        if s.name in {"Google News", "Bing News"}
+    )
 
 
 def test_bing_items_keep_the_publisher_link_and_name():
@@ -514,13 +520,30 @@ def test_one_story_from_two_channels_is_kept_once_and_old_news_is_dropped():
     import app.features.pulse.fetch as fetch
 
     now = datetime(2026, 10, 29, tzinfo=timezone.utc)
-    google = {"url": "https://g/1", "title": "Fed holds rates - Reuters", "source_name": "Reuters", "published_at": now}
-    bing = {"url": "https://b/1", "title": "Fed holds rates", "source_name": "Reuters", "published_at": now}
-    stale = {"url": "https://b/2", "title": "Old", "source_name": "X", "published_at": now - timedelta(days=9)}
+    google = {
+        "url": "https://g/1",
+        "title": "Fed holds rates - Reuters",
+        "source_name": "Reuters",
+        "published_at": now,
+    }
+    bing = {
+        "url": "https://b/1",
+        "title": "Fed holds rates",
+        "source_name": "Reuters",
+        "published_at": now,
+    }
+    stale = {
+        "url": "https://b/2",
+        "title": "Old",
+        "source_name": "X",
+        "published_at": now - timedelta(days=9),
+    }
     assert [a["url"] for a in fetch.dedupe_articles([google, bing])] == ["https://g/1"]
     assert fetch.is_fresh(google, now) and not fetch.is_fresh(stale, now)
     assert fetch.is_fresh({**stale, "published_at": None}, now)
-    picked = fetch.interleave([[google, {**google, "url": "https://g/2", "title": "Second"}], [bing, stale]], 3)
+    picked = fetch.interleave(
+        [[google, {**google, "url": "https://g/2", "title": "Second"}], [bing, stale]], 3
+    )
     assert [a["url"] for a in picked] == ["https://g/1", "https://g/2", "https://b/2"]
 
 

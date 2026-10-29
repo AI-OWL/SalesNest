@@ -629,6 +629,8 @@ async def leaderboard_rep_coach_insight(
     target_sum = await run_in_threadpool(build_gamification_summary, target_id)
     sessions = await run_in_threadpool(data.list_scored_sessions_compact, target_id, 24)
     t_name = data.get_profile_name(target_id)
+    if not sessions:
+        return RepCoachInsightResponse(target_name=t_name, target_team_rank=team_rank)
 
     ctx = {
         "viewer_name": data.get_profile_name(str(auth.user_id)),
@@ -644,6 +646,7 @@ async def leaderboard_rep_coach_insight(
         target_team_rank=team_rank,
         headline=str(raw.get("headline") or ""),
         doing_well=list(raw.get("doing_well") or []),
+        needs_work=list(raw.get("needs_work") or []),
         objections_focus=list(raw.get("objections_focus") or []),
         playbook_coaching=list(raw.get("playbook_coaching") or []),
         analysis=str(raw.get("analysis") or ""),

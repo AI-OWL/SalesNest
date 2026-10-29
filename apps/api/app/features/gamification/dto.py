@@ -158,6 +158,7 @@ class RepCoachInsightResponse(BaseModel):
     target_team_rank: Optional[int] = None
     headline: str = ""
     doing_well: List[str] = Field(default_factory=list)
+    needs_work: List[str] = Field(default_factory=list)
     objections_focus: List[str] = Field(default_factory=list)
     playbook_coaching: List[str] = Field(default_factory=list)
     analysis: str = ""

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   ArrowUp,
@@ -8,11 +8,14 @@ import {
   CircleHelp,
   FileText,
   History,
+  House,
   ListChecks,
   Loader2,
+  MessageCircleWarning,
   MessageSquare,
   Mic,
   PanelRight,
+  Paperclip,
   Pencil,
   Plus,
   TriangleAlert,
@@ -96,6 +99,15 @@ type ComposerUpload = {
 
 type BusyState = { turnId: string; kind: Exclude<BriefBusy, null>; focus: string } | null;
 
+type Starter = { label: string; icon: LucideIcon; text: string; files?: boolean };
+
+const STARTERS: Starter[] = [
+  { label: 'Prep a listing call', icon: House, text: 'Help me prep for a call about this listing: ' },
+  { label: 'Handle a price objection', icon: MessageCircleWarning, text: 'The buyer says the price is too high. Help me answer it for: ' },
+  { label: 'Practice a first call', icon: Mic, text: 'Set up a first-call practice for: ' },
+  { label: 'Add files', icon: Paperclip, text: '', files: true },
+];
+
 export function PracticeDesk() {
   const router = useRouter();
   const [desk, setDesk] = useState<DeskState>(emptyDesk);
@@ -112,6 +124,7 @@ export function PracticeDesk() {
   const [dropActive, setDropActive] = useState(false);
   const [listening, setListening] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const draftRef = useRef<HTMLTextAreaElement>(null);
   const listenRef = useRef<{ stop: () => void } | null>(null);
   const [titleOverride, setTitleOverride] = useState('');
   const [focusTurnId, setFocusTurnId] = useState<string | null>(null);
@@ -163,6 +176,13 @@ export function PracticeDesk() {
   useEffect(() => {
     if (ready && !demo) saveDesk(desk);
   }, [desk, ready, demo]);
+
+  useLayoutEffect(() => {
+    const node = draftRef.current;
+    if (!node) return;
+    node.style.height = 'auto';
+    node.style.height = `${Math.min(node.scrollHeight, 200)}px`;
+  }, [draft, desk.activeChatId]);
 
   useEffect(() => () => {
     if (noticeTimer.current) clearTimeout(noticeTimer.current);
@@ -623,10 +643,180 @@ export function PracticeDesk() {
     </>
   );
 
+  const empty = !active || active.turns.length === 0;
+  const canSend = !sending && !reading && Boolean(draft.trim() || link.trim() || readyUploads.length);
+
+  function applyStarter(starter: Starter) {
+    if (starter.files) {
+      fileRef.current?.click();
+      return;
+    }
+    setDraft(starter.text);
+    requestAnimationFrame(() => {
+      const node = draftRef.current;
+      if (!node) return;
+      node.focus();
+      node.setSelectionRange(starter.text.length, starter.text.length);
+    });
+  }
+
+  const noticeBar = notice ? (
+    <div className="pointer-events-none flex justify-center px-6">
+      <p
+        role="status"
+        aria-live="polite"
+        className="mb-2 max-w-xl truncate rounded-full bg-[var(--s1)] px-4 py-2 text-xs text-[color:var(--t1)] shadow-sm ring-1 ring-[color:var(--line)]"
+        title={notice}
+      >
+        {notice}
+      </p>
+    </div>
+  ) : null;
+
+  const composer = (
+    <form
+      className="w-full"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void send();
+      }}
+      onDragOver={(event) => {
+        if (!event.dataTransfer.types.includes('Files')) return;
+        event.preventDefault();
+        setDropActive(true);
+      }}
+      onDragLeave={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropActive(false);
+      }}
+      onDrop={(event) => {
+        const dropped = Array.from(event.dataTransfer.files ?? []);
+        setDropActive(false);
+        if (!dropped.length) return;
+        event.preventDefault();
+        onPickFiles(dropped);
+      }}
+    >
+      <div
+        className={cn(
+          'flex w-full cursor-text flex-col gap-1.5 rounded-[28px] bg-[var(--s1)] px-3 pb-2.5 pt-3 shadow-[0_4px_16px_rgba(15,23,42,0.06)] ring-1 ring-[color:var(--line)] transition-shadow focus-within:shadow-[0_6px_22px_rgba(15,23,42,0.09)] dark:bg-[var(--s3)]',
+          dropActive && 'ring-2 ring-[color:var(--blue)]',
+        )}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) draftRef.current?.focus();
+        }}
+      >
+        {uploads.length ? (
+          <ul className="flex flex-wrap gap-2 px-1 pb-1" aria-label="Attached files">
+            {uploads.map((item) => (
+              <li
+                key={item.key}
+                title={item.error || item.name}
+                className={cn(
+                  'inline-flex max-w-[16rem] items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs ring-1',
+                  item.status === 'failed'
+                    ? 'text-destructive ring-destructive/40'
+                    : 'bg-[var(--s3)] text-[color:var(--t2)] ring-[color:var(--line)]',
+                )}
+              >
+                {item.status === 'reading' ? (
+                  <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden />
+                ) : item.status === 'failed' ? (
+                  <TriangleAlert className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                ) : (
+                  <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                )}
+                <span className="min-w-0 truncate">{item.name}</span>
+                <span className="shrink-0 text-[10px] text-[color:var(--t3)]">
+                  {item.status === 'reading'
+                    ? 'Reading…'
+                    : item.status === 'failed'
+                      ? 'Failed'
+                      : `${item.file?.chunks ?? 0} passages`}
+                </span>
+                {item.status === 'reading' ? null : (
+                  <button
+                    type="button"
+                    aria-label={`Remove ${item.name}`}
+                    className="shrink-0 text-[color:var(--t3)] hover:text-[color:var(--t1)]"
+                    onClick={() => removeUpload(item)}
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <textarea
+          ref={draftRef}
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              void send();
+            }
+          }}
+          rows={1}
+          aria-label="Message the practice desk"
+          placeholder={dropActive ? 'Drop files to add them to this chat' : 'Paste a listing link, or describe the offer'}
+          className="max-h-[200px] w-full resize-none bg-transparent px-2 text-base leading-6 outline-none placeholder:text-[color:var(--t3)]"
+        />
+        <div className="flex items-center gap-1">
+          <input
+            ref={fileRef}
+            type="file"
+            multiple
+            accept={FILE_ACCEPT}
+            className="hidden"
+            onChange={(event) => {
+              onPickFiles(Array.from(event.target.files ?? []));
+              event.target.value = '';
+            }}
+          />
+          <button
+            type="button"
+            aria-label="Add files"
+            title="Add files"
+            onClick={() => fileRef.current?.click()}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[color:var(--t1)] hover:bg-[color:color-mix(in_oklab,var(--t1)_7%,transparent)]"
+          >
+            <Plus className="h-5 w-5" />
+          </button>
+          <span className="flex-1" />
+          {reading ? <span className="mr-1 text-xs text-[color:var(--t3)]">Reading files…</span> : null}
+          <button
+            type="button"
+            aria-label={listening ? 'Stop voice typing' : 'Voice typing'}
+            title={listening ? 'Stop voice typing' : 'Voice typing'}
+            onClick={toggleMic}
+            className={cn(
+              'inline-flex h-9 w-9 items-center justify-center rounded-full',
+              listening
+                ? 'bg-[var(--blue)] text-white'
+                : 'text-[color:var(--t1)] hover:bg-[color:color-mix(in_oklab,var(--t1)_7%,transparent)]',
+            )}
+          >
+            <Mic className="h-[18px] w-[18px]" />
+          </button>
+          <button
+            type="submit"
+            disabled={!canSend}
+            aria-label={sending ? 'Building brief' : reading ? 'Waiting for files' : 'Send'}
+            title={reading ? 'Files are still being read' : 'Send'}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--t1)] text-[color:var(--s1)] transition-colors hover:opacity-85 disabled:bg-[color:color-mix(in_oklab,var(--t1)_14%,transparent)] disabled:text-[color:var(--s1)] dark:disabled:text-[color:var(--t3)]"
+          >
+            {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUp className="h-[18px] w-[18px]" strokeWidth={2.5} />}
+          </button>
+        </div>
+      </div>
+    </form>
+  );
+
   return (
-    <div className="relative flex h-full min-h-0 w-full flex-1 overflow-hidden bg-[var(--bg)] text-[color:var(--t1)]">
+    <div className="relative flex h-full min-h-0 w-full flex-1 overflow-hidden bg-[var(--s1)] text-[color:var(--t1)]">
       <section className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between gap-3 px-6 py-4 sm:px-10 lg:px-14">
+        <header className="flex h-14 shrink-0 items-center justify-between gap-3 px-4 sm:px-6">
           <EditableTitle
             key={active?.id ?? 'draft'}
             value={headerTitle}
@@ -645,179 +835,75 @@ export function PracticeDesk() {
           ) : null}
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-6 sm:px-10 lg:px-14">
-          <div className="mx-auto flex w-full max-w-4xl flex-col gap-14">
-            {!active || active.turns.length === 0 ? (
-              <div className="flex flex-col items-center pt-24 text-center">
-                <h2 className="text-2xl font-semibold">What should this practice be about?</h2>
-                <p className="mt-2 max-w-md text-sm text-[color:var(--t2)]">
-                  Write the offer, paste a listing link, or add files. The desk reads what you give it, opens the link, and checks public sources, then lays out answers and voice practice. Every line shows where it came from.
-                </p>
+        {empty ? (
+          <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-4 sm:px-6">
+            <div className="flex w-full max-w-3xl flex-1 flex-col items-center justify-center pb-[12vh]">
+              <h2 className="text-center text-[28px] font-semibold tracking-tight">
+                What should this practice be about?
+              </h2>
+              <div className="mt-8 w-full">
+                {noticeBar}
+                {composer}
               </div>
-            ) : (
-              active.turns.map((turn) => (
-                <DeskBriefView
-                  key={turn.id}
-                  turn={turn}
-                  selected={focus?.id === turn.id}
-                  onSelect={() => setFocusTurnId(turn.id)}
-                  runs={runs.filter((run) => run.turnId === turn.id)}
-                  actions={briefActions(turn)}
-                />
-              ))
-            )}
-            {error ? (
-              <p className="flex items-start gap-2 text-sm text-[color:var(--t2)]">
-                <CircleHelp className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-                {error}
-              </p>
-            ) : null}
-          </div>
-        </div>
-
-        {notice ? (
-          <div className="pointer-events-none flex justify-center px-6">
-            <p
-              role="status"
-              aria-live="polite"
-              className="mb-2 max-w-xl truncate rounded-full bg-[var(--s2)] px-4 py-2 text-xs text-[color:var(--t1)] shadow-sm ring-1 ring-[color:var(--line)]"
-              title={notice}
-            >
-              {notice}
-            </p>
-          </div>
-        ) : null}
-
-        <form
-          className="px-6 pb-5 sm:px-10 lg:px-14"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void send();
-          }}
-          onDragOver={(event) => {
-            if (!event.dataTransfer.types.includes('Files')) return;
-            event.preventDefault();
-            setDropActive(true);
-          }}
-          onDragLeave={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropActive(false);
-          }}
-          onDrop={(event) => {
-            const dropped = Array.from(event.dataTransfer.files ?? []);
-            setDropActive(false);
-            if (!dropped.length) return;
-            event.preventDefault();
-            onPickFiles(dropped);
-          }}
-        >
-          <div
-            className={cn(
-              'mx-auto flex w-full max-w-3xl flex-col gap-4 rounded-[28px] bg-[var(--s1)] px-4 py-4 transition-shadow sm:px-5',
-              dropActive && 'ring-2 ring-[color:var(--blue)]',
-            )}
-          >
-            <textarea
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' && !event.shiftKey) {
-                  event.preventDefault();
-                  void send();
-                }
-              }}
-              rows={3}
-              placeholder={dropActive ? 'Drop files to add them to this chat' : 'Paste a listing link, or describe the offer'}
-              className="max-h-48 min-h-[4.5rem] w-full resize-none bg-transparent px-2 py-1 text-[15px] leading-relaxed outline-none"
-            />
-            {uploads.length ? (
-              <ul className="flex flex-wrap gap-2 px-1" aria-label="Attached files">
-                {uploads.map((item) => (
-                  <li
-                    key={item.key}
-                    title={item.error || item.name}
-                    className={cn(
-                      'inline-flex max-w-[16rem] items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs ring-1',
-                      item.status === 'failed'
-                        ? 'text-destructive ring-destructive/40'
-                        : 'bg-[var(--bg)] text-[color:var(--t2)] ring-[color:var(--line)]',
-                    )}
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                {STARTERS.map((starter) => (
+                  <button
+                    key={starter.label}
+                    type="button"
+                    onClick={() => applyStarter(starter)}
+                    className="inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-sm text-[color:var(--t2)] ring-1 ring-[color:var(--line)] transition-colors hover:bg-[color:color-mix(in_oklab,var(--t1)_5%,transparent)] hover:text-[color:var(--t1)]"
                   >
-                    {item.status === 'reading' ? (
-                      <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden />
-                    ) : item.status === 'failed' ? (
-                      <TriangleAlert className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                    ) : (
-                      <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                    )}
-                    <span className="min-w-0 truncate">{item.name}</span>
-                    <span className="shrink-0 text-[10px] text-[color:var(--t3)]">
-                      {item.status === 'reading'
-                        ? 'Reading…'
-                        : item.status === 'failed'
-                          ? 'Failed'
-                          : `${item.file?.chunks ?? 0} passages`}
-                    </span>
-                    {item.status === 'reading' ? null : (
-                      <button
-                        type="button"
-                        aria-label={`Remove ${item.name}`}
-                        className="shrink-0 text-[color:var(--t3)] hover:text-[color:var(--t1)]"
-                        onClick={() => removeUpload(item)}
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                  </li>
+                    <starter.icon className="h-4 w-4 text-[color:var(--t3)]" aria-hidden />
+                    {starter.label}
+                  </button>
                 ))}
-              </ul>
-            ) : null}
-            <div className="flex items-center gap-2 px-1">
-              <input
-                ref={fileRef}
-                type="file"
-                multiple
-                accept={FILE_ACCEPT}
-                className="hidden"
-                onChange={(event) => {
-                  onPickFiles(Array.from(event.target.files ?? []));
-                  event.target.value = '';
-                }}
-              />
-              <button
-                type="button"
-                aria-label="Add files"
-                title="Add files"
-                onClick={() => fileRef.current?.click()}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[color:var(--t2)] hover:bg-[var(--s2)]"
-              >
-                <Plus className="h-5 w-5" />
-              </button>
-              <span className="flex-1" />
-              {reading ? <span className="text-xs text-[color:var(--t3)]">Reading files…</span> : null}
-              <button
-                type="button"
-                aria-label={listening ? 'Stop voice typing' : 'Voice typing'}
-                title={listening ? 'Stop voice typing' : 'Voice typing'}
-                onClick={toggleMic}
-                className={cn(
-                  'inline-flex h-9 w-9 items-center justify-center rounded-full',
-                  listening ? 'bg-[var(--blue)] text-white' : 'text-[color:var(--t2)] hover:bg-[var(--s2)]',
-                )}
-              >
-                <Mic className="h-4 w-4" />
-              </button>
-              <button
-                type="submit"
-                disabled={sending || reading || (!draft.trim() && !link.trim() && !readyUploads.length)}
-                aria-label={sending ? 'Building brief' : reading ? 'Waiting for files' : 'Send'}
-                title={reading ? 'Files are still being read' : undefined}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--blue)] text-white disabled:opacity-40"
-              >
-                <ArrowUp className="h-4 w-4" />
-              </button>
+              </div>
+              {error ? (
+                <p className="mt-6 flex items-start gap-2 text-sm text-[color:var(--t2)]">
+                  <CircleHelp className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                  {error}
+                </p>
+              ) : null}
             </div>
           </div>
-        </form>
+        ) : (
+          <>
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-10 pt-4 sm:px-6">
+              <div className="mx-auto flex w-full max-w-3xl flex-col gap-16">
+                {(active?.turns ?? []).map((turn) => (
+                  <DeskBriefView
+                    key={turn.id}
+                    turn={turn}
+                    selected={focus?.id === turn.id}
+                    onSelect={() => setFocusTurnId(turn.id)}
+                    runs={runs.filter((run) => run.turnId === turn.id)}
+                    actions={briefActions(turn)}
+                  />
+                ))}
+                {error ? (
+                  <p className="flex items-start gap-2 text-sm text-[color:var(--t2)]">
+                    <CircleHelp className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                    {error}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="relative shrink-0 px-4 pb-3 sm:px-6">
+              <div
+                className="pointer-events-none absolute inset-x-0 -top-8 h-8 bg-gradient-to-t from-[var(--s1)] to-transparent"
+                aria-hidden
+              />
+              <div className="mx-auto w-full max-w-3xl">
+                {noticeBar}
+                {composer}
+                <p className="mt-2 text-center text-xs text-[color:var(--t3)]">
+                  The desk can get things wrong. Check anything marked {NOT_VERIFIED.toLowerCase()} before you quote it.
+                </p>
+              </div>
+            </div>
+          </>
+        )}
       </section>
 
       <DeskSidebar

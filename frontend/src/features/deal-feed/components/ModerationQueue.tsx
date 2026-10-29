@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isStaffRole } from '@/lib/auth/roles';
 import { useAuthRole } from '@/lib/auth/useAuthRole';
 import { moderateItem, moderationQueue } from '@/features/deal-feed/api';
-import { FlockFrame, flockButtonClass } from '@/features/deal-feed/components/FlockFrame';
+import { FlockBackButton, FlockFrame, flockButtonClass } from '@/features/deal-feed/components/FlockFrame';
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
 import { flockCopy } from '@/lib/wording/flock';
 import { cn } from '@/lib/utils';
@@ -33,7 +33,10 @@ export function ModerationQueue() {
 
   return (
     <FlockFrame>
-      <h1 className="text-sn-xl font-bold text-[color:var(--t1)]">{flockCopy.moderation}</h1>
+      <div className="flex items-center gap-4">
+        <FlockBackButton />
+        <h1 className="text-sn-xl font-bold text-[color:var(--t1)]">{flockCopy.moderation}</h1>
+      </div>
       {role && !isStaffRole(role) ? <p>{flockCopy.staffDenied}</p> : null}
       {queue.isLoading ? <p className="text-sm text-[color:var(--t2)]">{flockCopy.loading}</p> : null}
       {queue.isError ? <p className="text-sm">{flockCopy.loadError}</p> : null}

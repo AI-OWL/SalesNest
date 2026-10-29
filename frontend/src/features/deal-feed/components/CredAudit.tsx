@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { isStaffRole } from '@/lib/auth/roles';
 import { useAuthRole } from '@/lib/auth/useAuthRole';
 import { recognitionAudit } from '@/features/deal-feed/api';
-import { FlockFrame } from '@/features/deal-feed/components/FlockFrame';
+import { FlockBackButton, FlockFrame } from '@/features/deal-feed/components/FlockFrame';
 import { formatFloorTime } from '@/features/deal-feed/model';
 import { flockCopy } from '@/lib/wording/flock';
 
@@ -18,7 +18,10 @@ export function CredAudit() {
 
   return (
     <FlockFrame>
-      <h1 className="text-sn-xl font-bold text-[color:var(--t1)]">{flockCopy.credAudit}</h1>
+      <div className="flex items-center gap-4">
+        <FlockBackButton />
+        <h1 className="text-sn-xl font-bold text-[color:var(--t1)]">{flockCopy.credAudit}</h1>
+      </div>
       {role && !isStaffRole(role) ? <p>{flockCopy.staffDenied}</p> : null}
       {audit.isLoading ? <p className="text-sm text-[color:var(--t2)]">{flockCopy.loading}</p> : null}
       {audit.isError ? <p className="text-sm">{flockCopy.loadError}</p> : null}

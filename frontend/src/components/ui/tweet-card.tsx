@@ -4,11 +4,21 @@ import { cn } from "@/lib/utils";
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { motion, useMotionTemplate, useMotionValue } from "framer-motion";
+import { motion } from "framer-motion";
 import { InlineNavLink } from "@/components/ui/inline-nav-link";
 
 const TAG_PILL =
-  "inline-flex items-center rounded-full bg-sky-500/10 px-2.5 py-0.5 text-xs font-semibold text-sky-700 dark:text-sky-300";
+  "inline-flex items-center rounded-md border border-[color:var(--line2)] bg-[color:var(--s3)] px-2 py-0.5 text-[12px] font-medium text-[color:var(--t2)]";
+
+export const ACTION_TONES = {
+  blue: { hover: "hover:text-[color:var(--blue)]", circle: "group-hover/action:bg-[color:var(--bt)]", active: "text-[color:var(--blue)]" },
+  green: { hover: "hover:text-emerald-500", circle: "group-hover/action:bg-emerald-500/10", active: "text-emerald-500" },
+  pink: { hover: "hover:text-pink-500", circle: "group-hover/action:bg-pink-500/10", active: "text-pink-500" },
+  orange: { hover: "hover:text-orange-500", circle: "group-hover/action:bg-orange-500/10", active: "text-orange-500" },
+  amber: { hover: "hover:text-amber-500", circle: "group-hover/action:bg-amber-500/10", active: "text-amber-500" },
+} as const;
+
+export type ActionTone = keyof typeof ACTION_TONES;
 
 const NEXT_IMAGE_HOSTS = new Set([
   "avatars.slack-edge.com",
@@ -39,9 +49,7 @@ const Icons = {
     <svg
       viewBox="0 0 24 24"
       aria-hidden="true"
-      fill={filled ? "currentColor" : "none"}
-      stroke="currentColor"
-      strokeWidth={filled ? "0" : "2"}
+      fill="currentColor"
       {...p}
     >
       <g>
@@ -49,8 +57,6 @@ const Icons = {
           <path d="M20.884 13.19c-1.351 2.48-4.001 5.12-8.379 7.67l-.503.3-.504-.3c-4.379-2.55-7.029-5.19-8.382-7.67-1.36-2.5-1.41-4.86-.514-6.67.887-1.79 2.647-2.91 4.601-3.01 1.651-.09 3.368.5 4.798 2.01 1.429-1.51 3.147-2.1 4.796-2.01 1.954.1 3.714 1.22 4.601 3.01.896 1.81.846 4.17-.514 6.67z"></path>
         ) : (
           <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
             d="M16.697 5.5c-1.222-.06-2.679.51-3.89 2.16l-.805 1.09-.806-1.09C9.984 6.01 8.526 5.44 7.304 5.5c-1.243.07-2.349.78-2.91 1.91-.928 1.88-.872 4.01.46 6.47 1.256 2.3 3.746 4.7 7.946 7.11 4.199-2.41 6.69-4.81 7.946-7.11 1.332-2.46 1.388-4.59.46-6.47-.56-1.13-1.667-1.84-2.908-1.91zM2.529 6.55c.986-1.98 2.89-3.3 5.088-3.41 2.046-.11 3.992.83 5.432 2.45 1.44-1.62 3.385-2.56 5.431-2.45 2.199.11 4.103 1.43 5.089 3.41 1.526 3.07 1.289 6.29-.462 9.5-1.66 3.04-4.66 5.92-9.456 8.58l-1.002.56-1.002-.56c-4.796-2.66-7.796-5.54-9.457-8.58-1.75-3.21-1.987-6.43-.46-9.5z"
           ></path>
         )}
@@ -134,6 +140,10 @@ export interface TweetProps {
   moreMenu?: React.ReactNode;
   footer?: React.ReactNode;
   headerBadge?: React.ReactNode;
+  /** Extra action buttons placed after Like in the action row. */
+  extraActions?: React.ReactNode;
+  /** Buttons grouped with Share at the end of the action row, e.g. a bookmark. */
+  trailingActions?: React.ReactNode;
 }
 
 export default function TweetCard({
@@ -158,6 +168,8 @@ export default function TweetCard({
   moreMenu,
   footer,
   headerBadge,
+  extraActions,
+  trailingActions,
 }: TweetProps) {
   const likeControlled = typeof onLike === "function";
   const retweetControlled = typeof onRetweet === "function";
@@ -169,22 +181,6 @@ export default function TweetCard({
   const isRetweeted = retweetControlled ? Boolean(retweeted) : localRetweeted;
   const shownLikes = likeControlled ? stats.likes : likeCount;
   const shownRetweets = retweetControlled ? stats.retweets : retweetCount;
-
-  const mouseX = useMotionValue(0);
-  const mouseY = useMotionValue(0);
-  const spotlight = useMotionTemplate`
-    radial-gradient(650px circle at ${mouseX}px ${mouseY}px, rgba(56, 189, 248, 0.15), transparent 80%)
-  `;
-
-  function handleMouseMove({
-    currentTarget,
-    clientX,
-    clientY,
-  }: React.MouseEvent) {
-    const { left, top } = currentTarget.getBoundingClientRect();
-    mouseX.set(clientX - left);
-    mouseY.set(clientY - top);
-  }
 
   const handleLike = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -214,14 +210,14 @@ export default function TweetCard({
     <>
       {content}
       {tags?.length ? (
-        <div className="mt-3 flex flex-wrap gap-1.5">
+        <div className="mt-2 flex flex-wrap gap-1.5">
           {tags.map((tag) =>
             typeof tag === "string" ? (
               <span key={tag} className={TAG_PILL}>
                 {/^[a-z0-9_]+$/i.test(tag) ? `#${tag}` : tag}
               </span>
             ) : (
-              <InlineNavLink key={tag.href} href={tag.href} className={cn(TAG_PILL, "hover:no-underline hover:bg-sky-500/15")}>
+              <InlineNavLink key={tag.href} href={tag.href} className={cn(TAG_PILL, "hover:border-[color:var(--bb)] hover:text-[color:var(--blue)] hover:no-underline")}>
                 {tag.label}
               </InlineNavLink>
             ),
@@ -232,24 +228,13 @@ export default function TweetCard({
   );
 
   return (
-    <motion.article
-      initial={{ opacity: 0, scale: 0.95 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.4, type: "spring" }}
-      onMouseMove={handleMouseMove}
+    <article
       className={cn(
-        "group relative w-full max-w-lg overflow-hidden rounded-2xl p-5 backdrop-blur-xl transition-all duration-300",
-        "bg-white/90 border border-gray-200 shadow-sm",
-        "dark:bg-black/60 dark:border-white/10 dark:shadow-none",
+        "group relative w-full rounded-2xl border border-[color:var(--line)] bg-[color:var(--s1)] px-4 py-3 text-[color:var(--t1)]",
         className
       )}
     >
-      <motion.div
-        className="pointer-events-none absolute -inset-px opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-        style={{ background: spotlight }}
-      />
-
-      <div className="relative flex gap-4">
+      <div className="flex gap-3">
         <div className="flex-shrink-0">
           <AuthorAvatar author={author} />
         </div>
@@ -257,7 +242,7 @@ export default function TweetCard({
         <div className="min-w-0 flex-1">
           <Header author={author} timestamp={timestamp} onMore={onMore} moreMenu={moreMenu} badge={headerBadge} />
 
-          <div className="mt-2 whitespace-pre-wrap text-[15px] leading-relaxed text-gray-700 dark:text-gray-200">
+          <div className="mt-1 whitespace-pre-wrap break-words text-[15px] leading-5 text-[color:var(--t1)]">
             {contentHref ? (
               <Link href={contentHref} className="block">
                 {body}
@@ -267,90 +252,82 @@ export default function TweetCard({
             )}
           </div>
 
-          {media ? <div className="mt-4 flex flex-col gap-3">{media}</div> : null}
+          {media ? <div className="mt-3 flex flex-col gap-3">{media}</div> : null}
 
           {mediaUrl ? (
-            <motion.div
-              className="relative mt-4 overflow-hidden rounded-xl border border-gray-100 bg-gray-50 dark:border-white/10 dark:bg-gray-900/50"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 }}
-            >
-              <div className="absolute inset-0 z-10 bg-gradient-to-t from-black/5 to-transparent dark:from-black/20" />
+            <div className="relative mt-3 overflow-hidden rounded-2xl border border-[color:var(--line)]">
               {/* eslint-disable-next-line @next/next/no-img-element -- signed media URL */}
-              <img
-                src={mediaUrl}
-                alt=""
-                className="h-auto w-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
-              />
-            </motion.div>
+              <img src={mediaUrl} alt="" className="h-auto w-full object-cover" />
+            </div>
           ) : null}
 
-          <div className="mt-4 flex justify-between gap-2 pr-4 text-gray-500 dark:text-gray-400">
-            <ActionButton
-              icon={<Icons.Reply className="w-[18px]" />}
-              count={stats.replies}
-              colorClass="hover:text-sky-500"
-              onClick={onReply ? (e) => { e.stopPropagation(); onReply(e); } : undefined}
-              disabled={actionsDisabled && !onReply}
-              label={stats.replies > 0 ? undefined : ""}
-            />
-            {onRetweet || !likeControlled ? (
+          <div className="-ml-2 mt-1.5 flex items-center justify-between gap-1 text-[color:var(--t3)]">
+            <div className="flex min-w-0 max-w-[460px] flex-1 items-center justify-between gap-1 pr-2">
               <ActionButton
-                icon={<Icons.Retweet className="w-[18px]" />}
-                count={shownRetweets}
-                active={isRetweeted}
-                colorClass="hover:text-green-500"
-                activeClass="text-green-500"
-                onClick={handleRetweet}
+                icon={<Icons.Reply className="w-[18px]" />}
+                count={stats.replies}
+                tone="blue"
+                label="Reply"
+                onClick={onReply ? (e) => { e.stopPropagation(); onReply(e); } : undefined}
+                disabled={actionsDisabled && !onReply}
+              />
+              {onRetweet || !likeControlled ? (
+                <ActionButton
+                  icon={<Icons.Retweet className="w-[18px]" />}
+                  count={shownRetweets}
+                  active={isRetweeted}
+                  tone="green"
+                  label="Repost"
+                  onClick={handleRetweet}
+                  disabled={actionsDisabled}
+                />
+              ) : null}
+              <ActionButton
+                icon={
+                  <motion.span
+                    className="flex"
+                    animate={{ scale: isLiked ? [1, 1.25, 1] : 1 }}
+                    transition={{ duration: 0.3 }}
+                  >
+                    <Icons.Like filled={isLiked} className="w-[18px]" />
+                  </motion.span>
+                }
+                count={shownLikes}
+                active={isLiked}
+                tone="pink"
+                label="Like"
+                onClick={handleLike}
                 disabled={actionsDisabled}
               />
-            ) : null}
-            <ActionButton
-              icon={
-                <motion.div
-                  animate={{ scale: isLiked ? 1.2 : 1 }}
-                  transition={{ type: "spring", stiffness: 400 }}
-                >
-                  <Icons.Like filled={isLiked} className="w-[18px]" />
-                </motion.div>
-              }
-              count={shownLikes}
-              active={isLiked}
-              colorClass="hover:text-pink-500"
-              activeClass="text-pink-500"
-              onClick={handleLike}
-              disabled={actionsDisabled}
-            />
-            {stats.views ? (
+              {extraActions}
+              {stats.views ? (
+                <ActionButton icon={<Icons.Chart className="w-[18px]" />} text={stats.views} tone="blue" label="Views" />
+              ) : null}
+            </div>
+            <div className="flex shrink-0 items-center">
+              {trailingActions}
               <ActionButton
-                icon={<Icons.Chart className="w-[18px]" />}
-                label={stats.views}
-                colorClass="hover:text-sky-500"
+                icon={<Icons.Share className="w-[18px]" />}
+                text={shareLabel}
+                tone="blue"
+                label="Share"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onShare?.(e);
+                }}
               />
-            ) : null}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onShare?.(e);
-              }}
-              className="flex h-8 items-center gap-1.5 rounded-full px-1 text-[13px] transition-colors hover:bg-sky-500/10 hover:text-sky-500"
-            >
-              <Icons.Share className="w-[18px]" />
-              {shareLabel ? <span className="font-medium">{shareLabel}</span> : null}
-            </button>
+            </div>
           </div>
           {footer}
         </div>
       </div>
-    </motion.article>
+    </article>
   );
 }
 
 function AuthorAvatar({ author }: { author: TweetAuthor }) {
   const face = (
-    <div className="relative aspect-square h-12 w-12 overflow-hidden rounded-full ring-2 ring-transparent transition-all group-hover:ring-sky-500/50">
+    <div className="relative aspect-square h-10 w-10 overflow-hidden rounded-full transition-opacity hover:opacity-90">
       <AvatarImage src={author.avatarSrc} name={author.name} />
     </div>
   );
@@ -366,7 +343,7 @@ function AvatarImage({ src, name }: { src?: string; name: string }) {
   const [broken, setBroken] = React.useState(false);
   if (!src || broken) {
     return (
-      <span className="flex h-full w-full items-center justify-center bg-sky-600 text-sm font-semibold text-white">
+      <span className={cn("flex h-full w-full items-center justify-center text-[13px] font-semibold tracking-wide", avatarTone(name))}>
         {initials(name)}
       </span>
     );
@@ -377,7 +354,7 @@ function AvatarImage({ src, name }: { src?: string; name: string }) {
         src={src}
         alt={name}
         fill
-        sizes="48px"
+        sizes="40px"
         className="object-cover"
         onError={() => setBroken(true)}
       />
@@ -416,44 +393,42 @@ const Header = ({
   moreMenu?: React.ReactNode;
   badge?: React.ReactNode;
 }) => {
-  const name = (
-    <span className="font-bold text-gray-900 transition-colors group-hover:text-sky-500 dark:text-white">
-      {author.name}
-    </span>
-  );
+  const name = <span className="truncate font-semibold text-[color:var(--t1)] hover:underline">{author.name}</span>;
   return (
     <div className="flex items-start justify-between gap-2">
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-1.5 text-[15px] leading-5">
+      <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 items-center gap-1 text-[15px] leading-5">
           {author.userId ? (
-            <Link href={`/flock/profile/${author.userId}`}>{name}</Link>
+            <Link href={`/flock/profile/${author.userId}`} className="flex min-w-0 shrink">
+              {name}
+            </Link>
           ) : (
             name
           )}
           {author.isVerified ? (
-            <span className="text-sky-500">
+            <span className="shrink-0 text-[color:var(--blue)]">
               <Icons.Verified className="w-[18px]" />
             </span>
           ) : null}
-          <span className="text-gray-500 dark:text-gray-400">@{author.handle}</span>
+          <span className="min-w-0 shrink truncate text-[color:var(--t3)]">@{author.handle}</span>
           {timestamp ? (
             <>
-              <span className="text-gray-400">·</span>
-              <span className="text-gray-500">{timestamp}</span>
+              <span className="shrink-0 text-[color:var(--t3)]" aria-hidden>
+                ·
+              </span>
+              <span className="shrink-0 whitespace-nowrap text-[color:var(--t3)] hover:underline">{timestamp}</span>
             </>
           ) : null}
-          {badge}
+          {badge ? <span className="ml-1 hidden shrink-0 sm:inline-flex">{badge}</span> : null}
         </div>
-        <p className="mt-0.5 text-[13px] text-gray-500 dark:text-gray-400">
-          {profileLine(author.role, author.exp)}
-        </p>
+        <p className="text-[13px] leading-4 text-[color:var(--t3)]">{profileLine(author.role, author.exp)}</p>
       </div>
       {moreMenu ? (
         moreMenu
       ) : onMore ? (
         <button
           type="button"
-          className="text-gray-400 hover:text-gray-700 dark:hover:text-white"
+          className="text-[color:var(--t3)] hover:text-[color:var(--blue)]"
           onClick={(e) => {
             e.stopPropagation();
             onMore(e);
@@ -470,41 +445,46 @@ const Header = ({
 interface ActionButtonProps {
   icon: React.ReactNode;
   count?: number;
-  label?: string;
+  /** Shown instead of the count, e.g. "Link copied". */
+  text?: string;
+  /** Accessible name; the row is icon-only. */
+  label: string;
   active?: boolean;
-  colorClass: string;
-  activeClass?: string;
+  tone: ActionTone;
   onClick?: (e: React.MouseEvent) => void;
   disabled?: boolean;
+  /** Not clickable for this viewer, but still shown at full strength (e.g. marks on your own post). */
+  locked?: boolean;
+  title?: string;
 }
 
-function ActionButton({
-  icon,
-  count,
-  label,
-  active,
-  colorClass,
-  activeClass,
-  onClick,
-  disabled,
-}: ActionButtonProps) {
+/** X-style action: icon in a circle that tints on hover, with the count beside it. */
+export function ActionButton({ icon, count, text, label, active, tone, onClick, disabled, locked, title }: ActionButtonProps) {
+  const colors = ACTION_TONES[tone];
+  const shown = text ?? (count && count > 0 ? formatCount(count) : "");
   return (
     <button
       type="button"
       onClick={onClick}
-      disabled={disabled}
+      disabled={disabled || locked}
+      aria-label={label}
+      aria-pressed={active}
+      title={title ?? label}
       className={cn(
-        "group/action flex items-center gap-1.5 text-[13px] transition-all hover:scale-105 active:scale-95 disabled:pointer-events-none disabled:opacity-40",
-        colorClass,
-        active && activeClass
+        "group/action relative z-10 flex min-w-0 items-center text-[13px] transition-colors",
+        locked ? "cursor-default" : cn("disabled:cursor-not-allowed disabled:opacity-40", colors.hover),
+        active && colors.active
       )}
     >
-      <div className="flex h-8 w-8 items-center justify-center rounded-full transition-colors group-hover/action:bg-current/10">
+      <span
+        className={cn(
+          "flex size-[34px] shrink-0 items-center justify-center rounded-full transition-colors group-active/action:scale-90",
+          !locked && colors.circle
+        )}
+      >
         {icon}
-      </div>
-      <span className={cn("font-medium tabular-nums", active && activeClass)}>
-        {label ?? (count && count > 0 ? formatCount(count) : "")}
       </span>
+      {shown ? <span className="-ml-0.5 pr-1 tabular-nums">{shown}</span> : null}
     </button>
   );
 }
@@ -513,6 +493,24 @@ function profileLine(role?: string, exp?: number): string {
   const title = (role || "").trim() || "Sales rep";
   const xp = typeof exp === "number" && Number.isFinite(exp) ? Math.max(0, Math.floor(exp)) : 0;
   return `${title} · ${xp.toLocaleString("en-US")} XP`;
+}
+
+const AVATAR_TONES = [
+  "bg-sky-100 text-sky-800 dark:bg-sky-400/15 dark:text-sky-200",
+  "bg-indigo-100 text-indigo-800 dark:bg-indigo-400/15 dark:text-indigo-200",
+  "bg-emerald-100 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200",
+  "bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-200",
+  "bg-rose-100 text-rose-800 dark:bg-rose-400/15 dark:text-rose-200",
+  "bg-teal-100 text-teal-800 dark:bg-teal-400/15 dark:text-teal-200",
+  "bg-violet-100 text-violet-800 dark:bg-violet-400/15 dark:text-violet-200",
+  "bg-slate-200 text-slate-800 dark:bg-slate-400/15 dark:text-slate-200",
+];
+
+/** A stable, muted tint per person, so initials-only avatars are easy to tell apart. Sets background and text color. */
+export function avatarTone(name: string): string {
+  let hash = 0;
+  for (const char of name.trim().toLowerCase()) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  return AVATAR_TONES[hash % AVATAR_TONES.length];
 }
 
 function initials(full: string): string {

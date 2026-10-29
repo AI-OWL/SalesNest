@@ -27,7 +27,7 @@ function TodayRow({ item }: { item: NewsItem }) {
   return (
     <li>
       <Link href={newsHref(item.kind, item.id)} className="block px-4 py-3 transition-colors hover:bg-[color:var(--s3)]">
-        <span className="line-clamp-3 text-[15px] font-bold leading-5 text-[color:var(--t1)]">{item.headline}</span>
+        <span className="line-clamp-2 text-[14px] font-semibold leading-5 text-[color:var(--t1)]">{item.headline}</span>
         <span className="mt-1.5 flex min-w-0 items-center gap-2 text-[13px] text-[color:var(--t3)]">
           <span className="flex shrink-0 -space-x-1.5" aria-hidden>
             <span className="rounded-full ring-2 ring-[color:var(--s1)]">

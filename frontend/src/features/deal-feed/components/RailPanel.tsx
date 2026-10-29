@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { flockCopy } from '@/lib/wording/flock';
 
-export const PANEL = 'overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--s1)]';
+export const PANEL =
+  'overflow-hidden rounded-[20px] border border-[color:var(--line)] bg-[color:var(--s1)] shadow-[0_1px_2px_rgba(15,23,42,0.05)]';
 export const PANEL_ROW = 'block px-4 py-3 transition-colors hover:bg-[color:var(--s3)]';
 
 export function RailPanel({
@@ -18,10 +19,13 @@ export function RailPanel({
 }) {
   return (
     <section className={PANEL} aria-busy={busy}>
-      <h3 className="px-4 pb-1 pt-3 text-xl font-extrabold text-[color:var(--t1)]">{title}</h3>
+      <h3 className="px-4 pb-1.5 pt-3.5 text-[15px] font-semibold tracking-[-0.01em] text-[color:var(--t1)]">{title}</h3>
       {children}
       {moreHref ? (
-        <Link href={moreHref} className="block px-4 py-3 text-[15px] text-[color:var(--blue)] transition-colors hover:bg-[color:var(--s3)]">
+        <Link
+          href={moreHref}
+          className="block border-t border-[color:var(--line)] px-4 py-3 text-[13px] font-medium text-[color:var(--blue)] transition-colors hover:bg-[color:var(--s3)]"
+        >
           {flockCopy.news.showMore}
         </Link>
       ) : null}
@@ -52,7 +56,7 @@ export function RailRow({
           <span className="shrink-0 text-[color:var(--t3)]">{icon}</span>
           <span className="truncate">{meta}</span>
         </span>
-        <span className={`mt-0.5 line-clamp-2 text-[15px] font-bold leading-5 text-[color:var(--t1)] ${capitalize ? 'capitalize' : ''}`}>
+        <span className={`mt-0.5 line-clamp-2 text-[14px] font-semibold leading-5 text-[color:var(--t1)] ${capitalize ? 'capitalize' : ''}`}>
           {title}
         </span>
         {sub ? <span className="mt-0.5 block truncate text-[13px] text-[color:var(--t3)]">{sub}</span> : null}

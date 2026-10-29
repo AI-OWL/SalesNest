@@ -846,7 +846,6 @@ export function RankingsTabContent({
 
           <div className={cn('flex flex-col gap-3 pt-0 sm:flex-row sm:items-center sm:justify-between', split ? 'pb-1' : 'px-5 pb-4 sm:px-6 sm:pb-4')}>
             <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-              <span className="text-sn-xs font-medium text-[color:var(--t3)]">Period</span>
               <div className={RANGE_PILL_GROUP} role="tablist" aria-label="Leaderboard time range">
                 {(['week', 'month', 'year'] as const).map((k) => (
                   <button
@@ -861,12 +860,6 @@ export function RankingsTabContent({
                   </button>
                 ))}
               </div>
-              <span className="text-sn-xs text-[color:var(--t3)]" aria-live="polite">
-                {RANGE_LABELS[uiRange]}
-                {filtered.length > 0
-                  ? ` · ${filtered.length} rep${filtered.length === 1 ? '' : 's'}`
-                  : ''}
-              </span>
             </div>
 
             {isOwner ? (

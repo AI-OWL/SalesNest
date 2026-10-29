@@ -32,7 +32,9 @@ import { SessionRail } from '@/components/practice-desk/SessionRail';
 import {
   deleteDeskFile,
   getDeskPracticeResult,
+  getDeskState,
   purgeDeskScope,
+  putDeskState,
   researchDesk,
   saveDeskScenario,
   startDeskPractice,
@@ -68,7 +70,7 @@ import {
   type OrganizedTurn,
 } from '@/features/open-house/desk/model';
 import { demoDesk, toDeskFile } from '@/features/open-house/desk/rail';
-import { loadDesk, saveDesk } from '@/features/open-house/desk/storage';
+import { loadDesk, mergeDesks, saveDesk } from '@/features/open-house/desk/storage';
 
 type SpeechRec = {
   continuous: boolean;
@@ -111,7 +113,24 @@ const STARTERS: Starter[] = [
 export function PracticeDesk() {
   const router = useRouter();
   const [desk, setDesk] = useState<DeskState>(emptyDesk);
-  const [ready, setReady] = useState(false);
+  const userId = useAuthStore((state) => state.user?.id ?? '');
+  /** Account whose desk is loaded. Nothing is shown or saved while it differs from the signed-in one. */
+  const [owner, setOwner] = useState('');
+  /** Account whose server copy has been read; until then the server is never overwritten. */
+  const [serverOwner, setServerOwner] = useState('');
+  const pendingSync = useRef<{ owner: string; desk: DeskState } | null>(null);
+
+  /** Sends one account's desk to the server, but only while that account is still the one signed in. */
+  async function pushDesk(account: string, state: DeskState) {
+    if (useAuthStore.getState().user?.id !== account) return;
+    try {
+      await putDeskState(state);
+      if (pendingSync.current?.desk === state) pendingSync.current = null;
+      saveDesk(account, state, true);
+    } catch {
+      // Kept in this account's browser copy and retried on the next change or visit.
+    }
+  }
   const [sideOpen, setSideOpen] = useState(true);
   const [sideView, setSideView] = useState<SidebarView>('chats');
   const [detailTab, setDetailTab] = useState<DetailTab>('facts');
@@ -139,29 +158,46 @@ export function PracticeDesk() {
   const canAssign = role === 'owner' || role === 'admin';
 
   useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
     const params = new URLSearchParams(window.location.search);
     const preview = params.get('railDemo') === '1';
-    let initial = preview ? demoDesk() : loadDesk();
     const returnChat = params.get('chat');
     const scored = params.get('scored');
-    const chat = returnChat ? initial.chats.find((item) => item.id === returnChat) : undefined;
-    if (chat) {
-      initial = { ...initial, activeChatId: chat.id };
-      if (scored && !(chat.practice ?? []).some((run) => run.sessionId === scored)) {
-        initial = addPracticeRun(initial, chat.id, {
-          sessionId: scored,
-          turnId: chat.turns[chat.turns.length - 1]?.id ?? '',
-          focus: '',
-          title: chat.title,
-          startedAt: new Date().toISOString(),
-        });
-      }
-    }
+
+    /** Coming back from a scored practice call: reopen that chat and attach the run. */
+    const withReturn = (state: DeskState) => {
+      const chat = returnChat ? state.chats.find((item) => item.id === returnChat) : undefined;
+      if (!chat) return state;
+      const next = { ...state, activeChatId: chat.id };
+      if (!scored || (chat.practice ?? []).some((run) => run.sessionId === scored)) return next;
+      return addPracticeRun(next, chat.id, {
+        sessionId: scored,
+        turnId: chat.turns[chat.turns.length - 1]?.id ?? '',
+        focus: '',
+        title: chat.title,
+        startedAt: new Date().toISOString(),
+      });
+    };
+
+    const cached = preview ? { desk: demoDesk(), synced: false } : loadDesk(userId);
+    const initial = withReturn(cached.desk);
     setDemo(preview);
     setDesk(initial);
-    setReady(true);
+    setOwner(userId);
+    setServerOwner('');
+    setDraft('');
+    setLink('');
+    setUploads([]);
+    setTitleOverride('');
+    setFocusTurnId(null);
+    setDraftChatId(newId());
+    setQuery('');
+    setError(null);
+    setBusy(null);
+    setAssignTurn(null);
     const mobile = !window.matchMedia('(min-width: 768px)').matches;
-    if (chat && scored) {
+    if (initial.activeChatId === returnChat && scored) {
       setDetailTab('practice');
       setSideView('details');
       setSideOpen(!mobile);
@@ -171,11 +207,38 @@ export function PracticeDesk() {
     if (returnChat || scored) {
       window.history.replaceState(null, '', preview ? '/open-house?railDemo=1' : '/open-house');
     }
-  }, []);
+    if (preview) return;
+
+    void getDeskState()
+      .then(({ state }) => {
+        if (cancelled) return;
+        if (state) {
+          setDesk((current) => withReturn(cached.synced ? state : mergeDesks(state, current)));
+        }
+        setServerOwner(userId);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
 
   useEffect(() => {
-    if (ready && !demo) saveDesk(desk);
-  }, [desk, ready, demo]);
+    if (!owner || owner !== userId || demo) return;
+    saveDesk(owner, desk);
+    if (serverOwner !== owner) return;
+    pendingSync.current = { owner, desk };
+    const timer = setTimeout(() => void pushDesk(owner, desk), 800);
+    return () => clearTimeout(timer);
+  }, [desk, owner, serverOwner, userId, demo]);
+
+  useEffect(
+    () => () => {
+      const pending = pendingSync.current;
+      if (pending) void pushDesk(pending.owner, pending.desk);
+    },
+    [],
+  );
 
   useLayoutEffect(() => {
     const node = draftRef.current;
@@ -454,7 +517,10 @@ export function PracticeDesk() {
         startedAt: new Date().toISOString(),
       });
       setDesk(next);
-      if (!demo) saveDesk(next);
+      if (!demo && owner === userId) {
+        saveDesk(owner, next);
+        if (serverOwner === owner) pendingSync.current = { owner, desk: next };
+      }
       router.push(started.training_path);
     } catch (err) {
       setBusy(null);
@@ -812,6 +878,10 @@ export function PracticeDesk() {
       </div>
     </form>
   );
+
+  if (!owner || owner !== userId) {
+    return <div className="flex h-full min-h-0 w-full flex-1 bg-[var(--s1)]" aria-busy="true" />;
+  }
 
   return (
     <div className="relative flex h-full min-h-0 w-full flex-1 overflow-hidden bg-[var(--s1)] text-[color:var(--t1)]">

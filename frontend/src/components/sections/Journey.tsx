@@ -189,8 +189,8 @@ function NewWayCard({ step }: { step: JourneyStep }) {
         src={src}
         alt={`SalesNest ${step.word}: ${step.next.title}`}
         fill
-        sizes="(min-width: 768px) 42vw, 100vw"
-        className="object-cover object-left-top"
+        sizes="(min-width: 768px) 52vw, 100vw"
+        className="object-contain object-top"
         onError={() => setFailed(true)}
       />
     </div>
@@ -339,7 +339,7 @@ export function Journey() {
           </div>
 
           <div
-            className="reveal reveal-delay-2 grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(10rem,12.5rem)_minmax(0,1fr)] md:items-stretch md:gap-[clamp(0.75rem,2vw,1.75rem)]"
+            className="reveal reveal-delay-2 grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(9rem,11rem)_minmax(0,1.35fr)] md:items-stretch md:gap-[clamp(0.75rem,2vw,1.75rem)]"
             role="tabpanel"
             aria-live="polite"
             aria-label={`Step ${index + 1} of ${STEPS.length}: ${step.word}`}
@@ -353,7 +353,7 @@ export function Journey() {
                   The old way
                 </span>
               </figcaption>
-              <div className="relative md:aspect-[1.6]">
+              <div className="relative md:min-h-0 md:flex-1">
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.div key={`old-${index}`} className="h-full" {...cardMotion}>
                     <OldWayCard step={step} />
@@ -422,7 +422,7 @@ export function Journey() {
                   With SalesNest
                 </span>
               </figcaption>
-              <div className="relative aspect-[1.6]">
+              <div className="relative aspect-[1.55]">
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.div key={`new-${index}`} className="h-full" {...cardMotion}>
                     <NewWayCard step={step} />

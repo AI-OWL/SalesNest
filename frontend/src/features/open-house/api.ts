@@ -1,5 +1,5 @@
 import { api, authFetch, type AuthFetchResult } from '@/lib/api/authFetch';
-import type { practiceBrief, SourcePull } from '@/features/open-house/desk/model';
+import type { DeskState, practiceBrief, SourcePull } from '@/features/open-house/desk/model';
 
 export const NOT_VERIFIED = 'Not verified';
 
@@ -248,6 +248,15 @@ export function researchDesk(body: {
   library_id?: string;
 }) {
   return unwrap<ResearchBrief>(api.post('/api/open-house/desk/research', body, { timeoutMs: 120_000 }));
+}
+
+/** The signed-in account's saved desk; `state` is null until it saves one. */
+export function getDeskState() {
+  return unwrap<{ state: DeskState | null; updated_at: string | null }>(api.get('/api/open-house/desk/state'));
+}
+
+export function putDeskState(state: DeskState) {
+  return unwrap<{ updated_at: string }>(api.put('/api/open-house/desk/state', { state }, { timeoutMs: 30_000 }));
 }
 
 export type DeskFileScope = 'chat' | 'library';

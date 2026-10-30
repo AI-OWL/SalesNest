@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import {
-  CheckCircle2, AlertTriangle, MessageSquareWarning, ListChecks, Flame, TrendingDown, TrendingUp, Users,
+  CheckCircle2, AlertTriangle, MessageSquareWarning, ListChecks, Flame, TrendingDown, TrendingUp, Users, Clock, Target,
 } from 'lucide-react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { REP_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens'
@@ -32,6 +32,8 @@ export interface RepCoachInsight {
   playbook_coaching: string[]
   analysis: string
   coaching_actions: string[]
+  best_performance_window?: string
+  customer_fit_strengths?: string[]
 }
 
 const coachCache = new Map<string, RepCoachInsight>()
@@ -41,7 +43,9 @@ const hasCoaching = (insight: RepCoachInsight) =>
   (insight.needs_work?.length ?? 0) > 0 ||
   insight.objections_focus.length > 0 ||
   insight.coaching_actions.length > 0 ||
-  Boolean(insight.analysis)
+  Boolean(insight.analysis) ||
+  Boolean(insight.best_performance_window) ||
+  (insight.customer_fit_strengths?.length ?? 0) > 0
 
 const initials = (name: string) =>
   name.trim().split(/\s+/).slice(0, 2).map((p) => p[0] ?? '').join('').toUpperCase() || 'U'
@@ -344,6 +348,27 @@ function RepDetail({ entry, team }: { entry: BoardEntry; team: BoardEntry[] }) {
                 empty="No repeated gaps in recent scored sessions."
               />
             </div>
+            {insight.customer_fit_strengths?.length || insight.best_performance_window ? (
+              <div className="grid gap-4 xl:grid-cols-2">
+                {insight.customer_fit_strengths?.length ? (
+                  <InsightBlock
+                    icon={Target}
+                    shell={REP_KPI_ICON_SHELL.violet}
+                    title="Best fit customers"
+                    items={insight.customer_fit_strengths}
+                    dot="bg-violet-500"
+                  />
+                ) : null}
+                {insight.best_performance_window ? (
+                  <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
+                    <SectionTitle icon={Clock} shell={REP_KPI_ICON_SHELL.sky}>Best time to coach</SectionTitle>
+                    <p className="mt-3 text-sn-sm leading-relaxed text-[color:var(--t1)]/90">
+                      {insight.best_performance_window}
+                    </p>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
             {insight.objections_focus.length ? (
               <InsightBlock
                 icon={MessageSquareWarning}

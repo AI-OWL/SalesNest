@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import type { EnhancedDashboardData, HatchRepProgressRow } from '@/features/hatch-admin/api';
@@ -75,6 +75,21 @@ export function WorkspaceDashboard({
   const { role } = useAuthStore();
   const flock = useFlockOverviewData();
   const [attentionEmpty, setAttentionEmpty] = useState(false);
+  const attentionCardRef = useRef<HTMLDivElement | null>(null);
+  const [attentionCardHeight, setAttentionCardHeight] = useState<number | undefined>(undefined);
+
+  useEffect(() => {
+    const node = attentionCardRef.current;
+    if (!node || attentionEmpty) {
+      setAttentionCardHeight(undefined);
+      return;
+    }
+    const observer = new ResizeObserver(([entry]) => {
+      setAttentionCardHeight(entry.contentRect.height);
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [attentionEmpty]);
   const { data: companyDna } = useQuery({
     queryKey: companyDnaQueryKeys.workspace,
     queryFn: loadCompanyDnaWire,
@@ -193,15 +208,19 @@ export function WorkspaceDashboard({
         >
           <div
             className={cn(
-              'grid min-w-0 items-stretch gap-3 lg:gap-4',
-              attentionEmpty ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-2',
+              'grid min-w-0 gap-3 lg:gap-4',
+              attentionEmpty ? 'grid-cols-1 items-stretch' : 'grid-cols-1 items-start lg:grid-cols-2',
             )}
           >
             {/* Stays mounted even when empty (just hidden) so its notification poll listener
-                keeps running and can flip the layout back once something arrives. */}
+                keeps running and can flip the layout back once something arrives.
+                Natural (unstretched) height here — Flock beside it is capped to match,
+                instead of this card stretching to Flock's taller row height and leaving
+                blank space below its shorter alert list. */}
             <div
+              ref={attentionCardRef}
               className={cn(
-                'h-full min-h-[14rem] min-w-0 flex-1 flex-col',
+                'min-h-[14rem] min-w-0 flex-col',
                 attentionEmpty ? 'hidden' : 'flex',
               )}
             >
@@ -212,11 +231,14 @@ export function WorkspaceDashboard({
                 onboardingPhase={onboardingPhase}
                 enrolledProgressReps={enrolledProgressReps}
                 dateRange={dateRange}
-                className="h-full min-h-0 flex-1"
+                className="h-auto min-h-0"
                 onEmptyStateChange={setAttentionEmpty}
               />
             </div>
-            <div className="flex h-full min-h-[14rem] min-w-0 flex-1 flex-col">
+            <div
+              className="flex min-h-[14rem] min-w-0 flex-1 flex-col overflow-hidden transition-[height] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+              style={!attentionEmpty && attentionCardHeight ? { height: attentionCardHeight } : undefined}
+            >
               <FlockOverviewPanel
                 drops={flock.drops}
                 news={flock.news}

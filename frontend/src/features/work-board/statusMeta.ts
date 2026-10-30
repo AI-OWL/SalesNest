@@ -1,45 +1,34 @@
 import type { WorkBoardStatus } from './api'
 
-/** Single source of truth for status color/label — column headers, column backgrounds, list pills, and people-view rows all read from here. */
-export const STATUS_META: Record<
-  WorkBoardStatus,
-  { label: string; dot: string; pill: string; columnBg: string; columnHeaderBg: string }
-> = {
+/** The board shows 4 columns. Legacy 'check' items display under 'in_progress'. */
+export type DisplayStatus = 'todo' | 'in_progress' | 'blocked' | 'done'
+
+export function normalizeStatus(status: WorkBoardStatus): DisplayStatus {
+  return status === 'check' ? 'in_progress' : status
+}
+
+/** Single source of truth for status label/dot/pill — column headers, list pills, and people-view rows all read from here. Neutral, no per-status color. */
+export const STATUS_META: Record<DisplayStatus, { label: string; dot: string; pill: string }> = {
   todo: {
     label: 'To do',
-    dot: 'bg-muted-foreground',
+    dot: 'bg-neutral-400 dark:bg-neutral-500',
     pill: 'bg-muted text-muted-foreground',
-    columnBg: 'bg-slate-500/[0.06] dark:bg-slate-400/[0.07]',
-    columnHeaderBg: 'bg-slate-500/10 dark:bg-slate-400/10',
   },
   in_progress: {
     label: 'In progress',
-    dot: 'bg-amber-500',
-    pill: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-    columnBg: 'bg-amber-500/[0.06] dark:bg-amber-400/[0.07]',
-    columnHeaderBg: 'bg-amber-500/10 dark:bg-amber-400/10',
-  },
-  check: {
-    label: 'Check',
-    dot: 'bg-violet-500',
-    pill: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',
-    columnBg: 'bg-violet-500/[0.06] dark:bg-violet-400/[0.07]',
-    columnHeaderBg: 'bg-violet-500/10 dark:bg-violet-400/10',
+    dot: 'bg-neutral-400 dark:bg-neutral-500',
+    pill: 'bg-muted text-muted-foreground',
   },
   blocked: {
     label: 'Blocked',
-    dot: 'bg-red-500',
-    pill: 'bg-red-500/10 text-red-600 dark:text-red-400',
-    columnBg: 'bg-red-500/[0.06] dark:bg-red-400/[0.07]',
-    columnHeaderBg: 'bg-red-500/10 dark:bg-red-400/10',
+    dot: 'bg-neutral-400 dark:bg-neutral-500',
+    pill: 'bg-muted text-muted-foreground',
   },
   done: {
     label: 'Done',
-    dot: 'bg-success',
-    pill: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-    columnBg: 'bg-emerald-500/[0.06] dark:bg-emerald-400/[0.07]',
-    columnHeaderBg: 'bg-emerald-500/10 dark:bg-emerald-400/10',
+    dot: 'bg-neutral-900 dark:bg-neutral-100',
+    pill: 'bg-foreground/10 text-foreground',
   },
 }
 
-export const STATUS_ORDER: WorkBoardStatus[] = ['todo', 'in_progress', 'check', 'blocked', 'done']
+export const STATUS_ORDER: DisplayStatus[] = ['todo', 'in_progress', 'blocked', 'done']

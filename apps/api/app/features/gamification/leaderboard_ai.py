@@ -87,6 +87,8 @@ def _fallback_coach_rep_insight(ctx: Dict[str, Any]) -> Dict[str, Any]:
         "playbook_coaching": [],
         "analysis": "",
         "coaching_actions": [],
+        "best_performance_window": "",
+        "customer_fit_strengths": [],
     }
 
 
@@ -244,6 +246,11 @@ async def generate_coach_rep_insight_llm(ctx: Dict[str, Any]) -> Dict[str, Any]:
             "Never mention meetings, attitude, enthusiasm, willingness, or anything else not in the data. "
             "A rank or XP of 0 is not a strength. When evidence is thin, return fewer bullets or an empty list. "
             "Do not invent CRM deals or personal facts. "
+            "recent_sessions carries a completed_at timestamp per session — only call out a best_performance_window "
+            "if several sessions cluster in the same time-of-day/day-of-week band and that band scores noticeably "
+            "higher than the rest; otherwise return an empty string. For customer_fit_strengths, only name a "
+            "customer/objection/deal type if it recurs across multiple scenario titles or strength samples; a single "
+            "session is never enough evidence — return an empty list rather than guess. "
             + COACHING_ACTIONS_RULE
             + "Output valid JSON only."
         )
@@ -261,6 +268,14 @@ async def generate_coach_rep_insight_llm(ctx: Dict[str, Any]) -> Dict[str, Any]:
                     "coaching_actions": (
                         "3-5 bullets — next steps the manager takes inside SalesNest, each using one of the "
                         "allowed tools and naming the specific skill from the session data"
+                    ),
+                    "best_performance_window": (
+                        "string, one short clause, or empty — a recurring time-of-day/day-of-week pattern in "
+                        "when this rep's scored sessions run highest, only if the timestamps actually show one"
+                    ),
+                    "customer_fit_strengths": (
+                        "0-4 bullets — the kinds of customers, objections, or deal types this rep handles best, "
+                        "drawn only from recurring scenario titles or strength samples"
                     ),
                 },
             },
@@ -286,6 +301,8 @@ async def generate_coach_rep_insight_llm(ctx: Dict[str, Any]) -> Dict[str, Any]:
             "playbook_coaching": _as_str_list(data.get("playbook_coaching"))[:12],
             "analysis": str(data.get("analysis") or "")[:4000],
             "coaching_actions": _as_str_list(data.get("coaching_actions"))[:12],
+            "best_performance_window": str(data.get("best_performance_window") or "")[:200],
+            "customer_fit_strengths": _as_str_list(data.get("customer_fit_strengths"))[:6],
         }
     except Exception as e:
         logger.warning("coach rep insight LLM failed: %s", e)

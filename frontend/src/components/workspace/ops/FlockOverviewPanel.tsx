@@ -38,7 +38,7 @@ import {
 import { cn } from '@/lib/utils';
 import type { OpsActivityItem } from './useWorkspaceOpsData';
 
-/** Matches Recent activity's page size so the two cards land at the same height. */
+/** Visible rows per page — the rest page through Prev/Next. */
 const PAGE_SIZE = 6;
 
 /** Short hover/focus tip — same idiom as `CardInfoTip` in WorkspaceOpsSection.tsx. */

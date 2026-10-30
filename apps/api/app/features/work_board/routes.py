@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from app.features.auth import AuthContext, require_org
 
 from .schemas import (
+    WorkBoardAssigneeAdd,
     WorkBoardItemCreate,
     WorkBoardItemListResponse,
     WorkBoardItemOut,
@@ -80,3 +81,33 @@ def delete_item(item_id: UUID, auth: AuthContext = Depends(require_org())):
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
     return {"ok": True}
+
+
+@router.post("/items/{item_id}/assignees", response_model=WorkBoardItemOut)
+def add_assignee(
+    item_id: UUID,
+    payload: WorkBoardAssigneeAdd,
+    auth: AuthContext = Depends(require_org()),
+):
+    service = WorkBoardService()
+    try:
+        return service.add_assignee(auth.org_id, auth.user_id, auth.role, item_id, payload.profile_id)
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=str(e)) from e
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+
+
+@router.delete("/items/{item_id}/assignees/{profile_id}", response_model=WorkBoardItemOut)
+def remove_assignee(
+    item_id: UUID,
+    profile_id: UUID,
+    auth: AuthContext = Depends(require_org()),
+):
+    service = WorkBoardService()
+    try:
+        return service.remove_assignee(auth.org_id, auth.user_id, auth.role, item_id, profile_id)
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=str(e)) from e
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e

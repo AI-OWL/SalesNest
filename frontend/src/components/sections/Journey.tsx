@@ -70,15 +70,36 @@ export function Journey() {
   const reduceMotion = useReducedMotion() ?? false
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
+  const [inView, setInView] = useState(false)
+  const hasEnteredRef = useRef(false)
   const step = STEPS[index]!
 
+  // All landing sections mount together at page load, so the timer must wait
+  // for this section to actually scroll into view rather than starting on mount.
   useEffect(() => {
-    if (paused || reduceMotion) return
+    const node = sectionRef.current
+    if (!node) return
+    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), {
+      threshold: 0.5,
+    })
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    if (inView && !hasEnteredRef.current) {
+      hasEnteredRef.current = true
+      setIndex(0)
+    }
+  }, [inView])
+
+  useEffect(() => {
+    if (!inView || paused || reduceMotion) return
     const id = window.setInterval(() => {
       setIndex((i) => (i + 1) % STEPS.length)
     }, AUTO_MS)
     return () => window.clearInterval(id)
-  }, [paused, reduceMotion])
+  }, [inView, paused, reduceMotion])
 
   const selectStep = (i: number) => setIndex(i)
 

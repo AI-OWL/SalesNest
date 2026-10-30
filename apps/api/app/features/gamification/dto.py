@@ -163,3 +163,5 @@ class RepCoachInsightResponse(BaseModel):
     playbook_coaching: List[str] = Field(default_factory=list)
     analysis: str = ""
     coaching_actions: List[str] = Field(default_factory=list)
+    best_performance_window: str = ""
+    customer_fit_strengths: List[str] = Field(default_factory=list)

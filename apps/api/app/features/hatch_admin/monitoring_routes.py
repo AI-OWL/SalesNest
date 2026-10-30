@@ -15,6 +15,7 @@ from .admin_analytics_schemas import (
     CoursesSectionResponse,
     ManagerBriefResponse,
     OnboardingSectionResponse,
+    TeamResultsResponse,
 )
 from .admin_analytics_service import AdminAnalyticsService
 from .analytics_range import period_metrics_caption, resolve_analytics_window
@@ -49,6 +50,11 @@ from .org_section_analytics import (
     get_module_time_spent,
     get_rag_jobs_this_month,
     get_voice_live_analytics,
+)
+from .team_results_analytics import (
+    get_team_results_people,
+    get_team_results_skills,
+    get_team_results_trend,
 )
 
 logger = logging.getLogger(__name__)
@@ -227,6 +233,41 @@ def get_courses_section_route(
         end_date=end_date,
         course_id=course_id,
     )
+
+
+@router.get("/analytics/team-results", response_model=TeamResultsResponse)
+def get_team_results_route(
+    range_days: int = 30,
+    start_date: Optional[date] = None,
+    end_date: Optional[date] = None,
+    auth: AuthContext = Depends(require_admin()),
+):
+    """Team Results page (Phase 1): team trend vs prior period + per-rep readiness/skills."""
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="User has no organization")
+    from app.database import get_db_session
+    from app.features.team.org_rep_roster import list_invited_accepted_rep_ids
+
+    window = resolve_analytics_window(range_days, start_date, end_date)
+    with get_db_session() as db:
+        rep_ids = list_invited_accepted_rep_ids(db, auth.org_id)
+
+    admin = AdminAnalyticsService()
+    courses = admin.get_courses_section(
+        auth.org_id,
+        auth.user_id,
+        auth.role,
+        range_days=range_days,
+        start_date=start_date,
+        end_date=end_date,
+    )
+    course_by_user = {row.user_id: row for row in courses.rep_rows}
+
+    trend = get_team_results_trend(rep_ids, window)
+    people = get_team_results_people(rep_ids, window, course_by_user)
+    skills = get_team_results_skills(rep_ids, window)
+
+    return TeamResultsResponse(trend=trend, people=people, skills=skills, range_days=window.days)
 
 
 @router.get("/analytics/onboarding-section", response_model=OnboardingSectionResponse)

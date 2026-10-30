@@ -338,8 +338,8 @@ export default function HatchLeaderboardPage() {
     <HatchLearnDashboardShell>
       <div className="sn-dashboard-readable w-full space-y-8">
         <RepPageHeader
-          roleLabel="Leaderboard"
-          pageTitle="Leaderboard"
+          roleLabel="Your Team"
+          pageTitle="Your Team"
           belowSubtitle={
             <>
               <Link
@@ -409,9 +409,9 @@ export default function HatchLeaderboardPage() {
 
         </section>
 
-        <section aria-label="Leaderboard" className="space-y-4">
+        <section aria-label="Your team" className="space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">Full leaderboard</h2>
+            <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">Full team</h2>
             <div className="relative w-full sm:max-w-[280px]">
               <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[color:var(--t2)]" aria-hidden />
               <input

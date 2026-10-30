@@ -86,6 +86,7 @@ from app.features.pulse import routes as pulse_routes
 from app.features.scoring import routes as scoring_routes
 from app.features.settings import routes as settings_routes
 from app.features.support_agent import routes as support_agent_routes
+from app.features.team import calls_routes as team_calls_routes
 from app.features.training import routes as training_routes
 from app.features.user import routes as user_routes
 from app.features.webhooks import router as webhooks_router
@@ -373,6 +374,7 @@ app.include_router(
     tags=["Internal Provisioning"],
 )
 app.include_router(settings_routes.router, prefix="/api", tags=["Settings"])
+app.include_router(team_calls_routes.router, prefix="/api/team", tags=["Team Calls"])
 app.include_router(support_agent_routes.router, prefix="/api/support", tags=["Support Agent"])
 app.include_router(
     hatch_courses_routes.router,

@@ -27,7 +27,7 @@ export type WorkBoardItem = {
   description?: string | null
   status: WorkBoardStatus
   priority: WorkBoardPriority
-  assignee?: WorkBoardAssignee | null
+  assignees: WorkBoardAssignee[]
   created_by: WorkBoardAssignee
   action_url?: string | null
   action_label?: string | null
@@ -117,4 +117,25 @@ export async function updateWorkBoardItem(
 
 export async function deleteWorkBoardItem(itemId: string, { token }: RequestOpts) {
   return authFetch(`/items/${itemId}`, token, { method: 'DELETE' })
+}
+
+export async function addWorkBoardAssignee(
+  itemId: string,
+  profileId: string,
+  { token }: RequestOpts,
+) {
+  return authFetch(`/items/${itemId}/assignees`, token, {
+    method: 'POST',
+    body: JSON.stringify({ profile_id: profileId }),
+  }) as Promise<WorkBoardItem>
+}
+
+export async function removeWorkBoardAssignee(
+  itemId: string,
+  profileId: string,
+  { token }: RequestOpts,
+) {
+  return authFetch(`/items/${itemId}/assignees/${profileId}`, token, {
+    method: 'DELETE',
+  }) as Promise<WorkBoardItem>
 }

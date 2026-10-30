@@ -34,6 +34,7 @@ import {
   KanbanSquare,
   ListChecks,
   User,
+  Headphones,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -87,6 +88,7 @@ type NavGroupId =
   | 'operations'
   | 'admin-analytics'
   | 'admin-training'
+  | 'admin-team'
   | 'admin-account'
   | 'rep-learn'
   | 'rep-practice'
@@ -100,6 +102,7 @@ const NAV_GROUP_DEFAULTS: Record<NavGroupId, boolean> = {
   operations: false,
   'admin-analytics': false,
   'admin-training': false,
+  'admin-team': false,
   'admin-account': false,
   'rep-learn': false,
   'rep-practice': false,
@@ -123,6 +126,7 @@ function readStoredNavGroups(): Record<NavGroupId, boolean> {
       operations: parsed.operations ?? NAV_GROUP_DEFAULTS.operations,
       'admin-analytics': parsed['admin-analytics'] ?? NAV_GROUP_DEFAULTS['admin-analytics'],
       'admin-training': parsed['admin-training'] ?? NAV_GROUP_DEFAULTS['admin-training'],
+      'admin-team': parsed['admin-team'] ?? NAV_GROUP_DEFAULTS['admin-team'],
       'admin-account': parsed['admin-account'] ?? NAV_GROUP_DEFAULTS['admin-account'],
       'rep-learn': parsed['rep-learn'] ?? NAV_GROUP_DEFAULTS['rep-learn'],
       'rep-practice': parsed['rep-practice'] ?? NAV_GROUP_DEFAULTS['rep-practice'],
@@ -537,8 +541,13 @@ export function Sidebar() {
       return pathname === '/analytics' && analyticsSection === section;
     }
     if (href === '/analytics') return pathname === '/analytics' || pathname.startsWith('/analytics/');
+    if (href === '/team/calls') return pathname.startsWith('/team/calls');
     if (href === '/team')
-      return pathname.startsWith('/team') || pathname.startsWith('/sessions') || pathname === '/leaderboard';
+      return (
+        (pathname.startsWith('/team') && !pathname.startsWith('/team/calls')) ||
+        pathname.startsWith('/sessions') ||
+        pathname === '/leaderboard'
+      );
     if (href === '/companydna') return pathname.startsWith('/companydna') || pathname.startsWith('/company-dna');
     if (href === '/training/history') {
       return pathname === '/training/history' || pathname.startsWith('/training/history/');
@@ -690,7 +699,7 @@ export function Sidebar() {
           id: 'rep-team',
           label: 'Team',
           items: [
-            { label: 'Leaderboard', href: '/hatch/learn/leaderboard', icon: Trophy },
+            { label: 'Your Team', href: '/hatch/learn/leaderboard', icon: Trophy },
             { label: 'Flock', href: '/flock', icon: MessageSquare },
           ],
         },
@@ -762,7 +771,8 @@ export function Sidebar() {
 
     // ── Admin nav ─────────────────────────────────────────────────────────
     // Top-level (ungrouped): the things used every day — Overview, Work Board,
-    // My Team, Training Hub, Call History, Flock. Groups hold their own remaining items:
+    // Training Hub, Call History. Groups hold their own remaining items:
+    // - Team = roster, org-wide call review, and Flock (My Team, Team Calls, Flock).
     // - Analytics = the /analytics page's sections (Team, Training, Training Hub, CRM, Onboarding).
     // - Training = everything used to build and run practice content (Company Information,
     //   Library, Practice desk).
@@ -774,10 +784,19 @@ export function Sidebar() {
     items.push(
       { label: 'Overview', href: workspaceHref, icon: 'workspaceGrid' as const },
       { label: 'Work Board', href: '/work-board', icon: KanbanSquare },
-      { label: 'My Team', href: '/team', icon: Users },
       { label: 'Training Hub', href: '/training', icon: Phone },
       { label: 'Call History', href: '/training/history', icon: History },
-      { label: 'Flock', href: '/flock', icon: MessageSquare },
+      {
+        kind: 'group',
+        id: 'admin-team',
+        label: 'Team',
+        items: [
+          { label: 'My Team', href: '/team', icon: Users },
+          { label: 'Team Calls', href: '/team/calls', icon: Headphones },
+          { label: 'Team Results', href: '/team/results', icon: BarChart3 },
+          { label: 'Flock', href: '/flock', icon: MessageSquare },
+        ],
+      },
       {
         kind: 'group',
         id: 'admin-analytics',

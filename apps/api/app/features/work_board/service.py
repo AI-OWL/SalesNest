@@ -17,7 +17,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Iterable, Optional
 from uuid import UUID
 
-from sqlalchemy import and_, or_
+from sqlalchemy import and_, exists, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -25,7 +25,7 @@ from app.core.database import get_db_session
 from app.features.auth.role_model import is_admin_role
 from app.models.hatch_enrollments import HatchEnrollment
 from app.models.profiles import Profile
-from app.models.work_board import WorkBoardItem
+from app.models.work_board import WorkBoardItem, WorkBoardItemAssignee
 
 from .notifications import push_work_board_notification
 from .schemas import (
@@ -67,8 +67,19 @@ class WorkBoardService:
         db: Session,
         item: WorkBoardItem,
         profiles_by_id: dict[UUID, Profile],
+        assignee_ids_by_item: dict[UUID, list[UUID]],
     ) -> WorkBoardItemOut:
-        assignee = profiles_by_id.get(item.assignee_id) if item.assignee_id else None
+        ordered_ids: list[UUID] = []
+        if item.assignee_id:
+            ordered_ids.append(item.assignee_id)
+        for pid in assignee_ids_by_item.get(item.id, []):
+            if pid not in ordered_ids:
+                ordered_ids.append(pid)
+        assignees = [
+            WorkBoardAssignee(id=p.id, full_name=p.full_name, email=p.email)
+            for p in (profiles_by_id.get(pid) for pid in ordered_ids)
+            if p is not None
+        ]
         creator = profiles_by_id.get(item.created_by)
         return WorkBoardItemOut(
             id=item.id,
@@ -77,13 +88,7 @@ class WorkBoardService:
             description=item.description,
             status=self._effective_status(db, item),
             priority=item.priority,
-            assignee=(
-                WorkBoardAssignee(
-                    id=assignee.id, full_name=assignee.full_name, email=assignee.email
-                )
-                if assignee
-                else None
-            ),
+            assignees=assignees,
             created_by=WorkBoardAssignee(
                 id=creator.id if creator else item.created_by,
                 full_name=creator.full_name if creator else None,
@@ -98,16 +103,49 @@ class WorkBoardService:
             updated_at=item.updated_at,
         )
 
+    def _owns_or_assigned_clause(self, user_id: UUID):
+        return or_(
+            WorkBoardItem.assignee_id == user_id,
+            WorkBoardItem.created_by == user_id,
+            exists().where(
+                and_(
+                    WorkBoardItemAssignee.work_board_item_id == WorkBoardItem.id,
+                    WorkBoardItemAssignee.profile_id == user_id,
+                )
+            ),
+        )
+
     def _visibility_filter(self, query, organization_id: UUID, user_id: UUID, role: str):
         query = query.filter(WorkBoardItem.organization_id == organization_id)
         if is_admin_role(role):
             return query
-        return query.filter(
-            or_(WorkBoardItem.assignee_id == user_id, WorkBoardItem.created_by == user_id)
-        )
+        return query.filter(self._owns_or_assigned_clause(user_id))
 
-    def _hydrate_profiles(self, db: Session, items: Iterable[WorkBoardItem]) -> dict[UUID, Profile]:
+    def _hydrate_assignee_ids(
+        self, db: Session, items: Iterable[WorkBoardItem]
+    ) -> dict[UUID, list[UUID]]:
+        item_ids = [i.id for i in items]
+        if not item_ids:
+            return {}
+        rows = (
+            db.query(WorkBoardItemAssignee.work_board_item_id, WorkBoardItemAssignee.profile_id)
+            .filter(WorkBoardItemAssignee.work_board_item_id.in_(item_ids))
+            .all()
+        )
+        out: dict[UUID, list[UUID]] = {}
+        for item_id, profile_id in rows:
+            out.setdefault(item_id, []).append(profile_id)
+        return out
+
+    def _hydrate_profiles(
+        self,
+        db: Session,
+        items: Iterable[WorkBoardItem],
+        assignee_ids_by_item: dict[UUID, list[UUID]],
+    ) -> dict[UUID, Profile]:
         ids = {i.assignee_id for i in items if i.assignee_id} | {i.created_by for i in items}
+        for extra in assignee_ids_by_item.values():
+            ids |= set(extra)
         if not ids:
             return {}
         rows = db.query(Profile).filter(Profile.id.in_(ids)).all()
@@ -129,20 +167,20 @@ class WorkBoardService:
             query = db.query(WorkBoardItem)
             query = self._visibility_filter(query, organization_id, user_id, role)
             if mine:
-                query = query.filter(
-                    or_(WorkBoardItem.assignee_id == user_id, WorkBoardItem.created_by == user_id)
-                )
+                query = query.filter(self._owns_or_assigned_clause(user_id))
             if status:
                 query = query.filter(WorkBoardItem.status == status)
             items = query.order_by(WorkBoardItem.created_at.desc()).all()
-            profiles_by_id = self._hydrate_profiles(db, items)
-            return [self._to_out(db, item, profiles_by_id) for item in items]
+            assignee_ids_by_item = self._hydrate_assignee_ids(db, items)
+            profiles_by_id = self._hydrate_profiles(db, items, assignee_ids_by_item)
+            return [self._to_out(db, item, profiles_by_id, assignee_ids_by_item) for item in items]
 
     def get_summary(self, organization_id: UUID, user_id: UUID, role: str) -> WorkBoardSummaryOut:
         with get_db_session() as db:
             query = db.query(WorkBoardItem)
             query = self._visibility_filter(query, organization_id, user_id, role)
             items = query.all()
+            assignee_ids_by_item = self._hydrate_assignee_ids(db, items)
             today = date.today()
             week_start = datetime.now(timezone.utc) - timedelta(
                 days=datetime.now(timezone.utc).weekday()
@@ -160,7 +198,7 @@ class WorkBoardService:
                         in_progress += 1
                     if item.due_date and item.due_date < today:
                         overdue += 1
-                    if item.assignee_id is None:
+                    if item.assignee_id is None and not assignee_ids_by_item.get(item.id):
                         no_owner += 1
                 elif item.completed_at and item.completed_at >= week_start:
                     done_this_week += 1
@@ -215,8 +253,9 @@ class WorkBoardService:
                         action_url="/work-board",
                         action_label="Open Work Board",
                     )
-            profiles_by_id = self._hydrate_profiles(db, [item])
-            return self._to_out(db, item, profiles_by_id)
+            assignee_ids_by_item = self._hydrate_assignee_ids(db, [item])
+            profiles_by_id = self._hydrate_profiles(db, [item], assignee_ids_by_item)
+            return self._to_out(db, item, profiles_by_id, assignee_ids_by_item)
 
     def update_item(
         self,
@@ -289,8 +328,9 @@ class WorkBoardService:
                         )
 
             db.flush()
-            profiles_by_id = self._hydrate_profiles(db, [item])
-            return self._to_out(db, item, profiles_by_id)
+            assignee_ids_by_item = self._hydrate_assignee_ids(db, [item])
+            profiles_by_id = self._hydrate_profiles(db, [item], assignee_ids_by_item)
+            return self._to_out(db, item, profiles_by_id, assignee_ids_by_item)
 
     def delete_item(self, organization_id: UUID, user_id: UUID, role: str, item_id: UUID) -> None:
         with get_db_session() as db:
@@ -306,6 +346,95 @@ class WorkBoardService:
             if item.created_by != user_id and not is_admin_role(role):
                 raise PermissionError("Not authorized to delete this item")
             db.delete(item)
+
+    def add_assignee(
+        self, organization_id: UUID, user_id: UUID, role: str, item_id: UUID, profile_id: UUID
+    ) -> WorkBoardItemOut:
+        with get_db_session() as db:
+            item = (
+                db.query(WorkBoardItem)
+                .filter(
+                    WorkBoardItem.id == item_id, WorkBoardItem.organization_id == organization_id
+                )
+                .first()
+            )
+            if not item:
+                raise ValueError("Work item not found")
+            if not is_admin_role(role) and item.created_by != user_id:
+                raise PermissionError("Only an admin or the ticket creator can assign people to it")
+
+            assignee = (
+                db.query(Profile)
+                .filter(Profile.id == profile_id, Profile.organization_id == organization_id)
+                .first()
+            )
+            if not assignee:
+                raise ValueError("Assignee not found in this organization")
+
+            already_assigned = item.assignee_id == profile_id or (
+                db.query(WorkBoardItemAssignee)
+                .filter(
+                    WorkBoardItemAssignee.work_board_item_id == item_id,
+                    WorkBoardItemAssignee.profile_id == profile_id,
+                )
+                .first()
+                is not None
+            )
+            if not already_assigned:
+                if item.assignee_id is None:
+                    item.assignee_id = profile_id
+                else:
+                    db.add(WorkBoardItemAssignee(work_board_item_id=item_id, profile_id=profile_id))
+                db.flush()
+                push_work_board_notification(
+                    assignee,
+                    notif_type="work_board.task_assigned",
+                    title="You were added to a task",
+                    body=item.title,
+                    action_url="/work-board",
+                    action_label="Open Work Board",
+                )
+
+            assignee_ids_by_item = self._hydrate_assignee_ids(db, [item])
+            profiles_by_id = self._hydrate_profiles(db, [item], assignee_ids_by_item)
+            return self._to_out(db, item, profiles_by_id, assignee_ids_by_item)
+
+    def remove_assignee(
+        self, organization_id: UUID, user_id: UUID, role: str, item_id: UUID, profile_id: UUID
+    ) -> WorkBoardItemOut:
+        with get_db_session() as db:
+            item = (
+                db.query(WorkBoardItem)
+                .filter(
+                    WorkBoardItem.id == item_id, WorkBoardItem.organization_id == organization_id
+                )
+                .first()
+            )
+            if not item:
+                raise ValueError("Work item not found")
+            if not is_admin_role(role) and item.created_by != user_id:
+                raise PermissionError("Only an admin or the ticket creator can remove people from it")
+
+            if item.assignee_id == profile_id:
+                # Promote another assignee into the primary slot so the ticket keeps an owner.
+                replacement = (
+                    db.query(WorkBoardItemAssignee)
+                    .filter(WorkBoardItemAssignee.work_board_item_id == item_id)
+                    .first()
+                )
+                item.assignee_id = replacement.profile_id if replacement else None
+                if replacement:
+                    db.delete(replacement)
+            else:
+                db.query(WorkBoardItemAssignee).filter(
+                    WorkBoardItemAssignee.work_board_item_id == item_id,
+                    WorkBoardItemAssignee.profile_id == profile_id,
+                ).delete()
+            db.flush()
+
+            assignee_ids_by_item = self._hydrate_assignee_ids(db, [item])
+            profiles_by_id = self._hydrate_profiles(db, [item], assignee_ids_by_item)
+            return self._to_out(db, item, profiles_by_id, assignee_ids_by_item)
 
     # ------------------------------------------------------------------
     # Auto-generated items (hooked from course publish / enroll / scenario assign)

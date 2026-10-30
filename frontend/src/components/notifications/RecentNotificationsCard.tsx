@@ -32,7 +32,7 @@ type InboxNotification = {
   created_at: string;
 };
 
-/** Visible rows per page — 3-6 keeps the card from towering over or dwarfing Flock beside it. */
+/** Visible rows per page — the rest page through Prev/Next. */
 const PAGE_SIZE = 6;
 /** Pull a larger window once; page client-side so Next/Prev is instant and reliable. */
 const FETCH_LIMIT = 60;

@@ -782,7 +782,7 @@ function avgScoreDisplay(score: number | null) {
   if (score == null) {
     return (
       <span className="text-sn-sm font-medium tabular-nums text-[color:var(--t3)]" title="No scored attempts yet">
-        —
+        0%
       </span>
     );
   }
@@ -1150,8 +1150,8 @@ function repInitials(name: string): string {
 const TH = 'px-4 py-2.5 text-left text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]';
 const TD = 'px-4 py-3 align-top';
 
-/** Rows per page — the table is scoped to one course at a time, so this rarely needs more than a page or two. */
-const PAGE_SIZE = 8;
+/** Rows per page. */
+const PAGE_SIZE = 3;
 
 export function ModulePerformanceTable({
   title = 'Module performance',
@@ -1365,7 +1365,7 @@ export function ModulePerformanceTable({
                     <tr
                       key={r.id}
                       onClick={() => setSelectedRep(r)}
-                      className="cursor-pointer border-b border-[color:var(--line)] transition-colors last:border-0 hover:bg-[color:var(--s3)]"
+                      className="cursor-pointer border-b border-[color:var(--line)] transition-colors last:border-0 hover:bg-[color:var(--s4)]"
                     >
                       <td className={TD}>
                         <div className="flex min-w-0 items-center gap-2.5">
@@ -1428,14 +1428,14 @@ export function ModulePerformanceTable({
                   <tr
                     key={m.id}
                     onClick={() => setSelected(m)}
-                    className="cursor-pointer border-b border-[color:var(--line)] transition-colors last:border-0 hover:bg-[color:var(--s3)]"
+                    className="cursor-pointer border-b border-[color:var(--line)] transition-colors last:border-0 hover:bg-[color:var(--s4)]"
                   >
                     <td className={TD}>
                       <div className="flex min-w-0 items-center gap-3">
                         {formatIcon(m.format)}
                         <div className="min-w-0">
                           <p className="truncate text-sn-xs font-semibold uppercase tracking-wide text-[color:var(--t3)]">
-                            Module {m.number} · {m.track}
+                            Module {m.number}
                           </p>
                           <p className="truncate text-sn-sm font-semibold text-[color:var(--t1)]">{m.moduleTitle}</p>
                           <p className="truncate text-sn-xs text-[color:var(--t3)]">{FORMAT_LABELS[m.format]}</p>

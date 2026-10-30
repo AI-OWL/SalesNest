@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, Award, BadgeCheck, GraduationCap, TrendingUp, type LucideIcon } from 'lucide-react';
+import { ArrowRight, Award, BadgeCheck, GraduationCap, Info, TrendingUp, type LucideIcon } from 'lucide-react';
 import { useMemo, type ReactNode } from 'react';
 
 import type { EnhancedDashboardData, HatchRepProgressRow } from '@/features/hatch-admin/api';
@@ -16,6 +16,7 @@ import {
   type TeamTrainingProgressStage,
   type TrainingProgressRep,
 } from '@/features/team/teamTrainingProgress';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 
 export type ProgramCohortId = TeamTrainingProgressStage;
@@ -212,19 +213,28 @@ export function ProgramCohortCards({
           panel ? 'shrink-0 border-b px-4 py-3' : 'mb-2.5',
         )}
       >
-        <div className="min-w-0">
-          <p className="text-sn-xs font-medium uppercase tracking-[0.04em] text-[color:var(--t2)]">Your team</p>
-          <h2 className="mt-0.5 text-sn-sm font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-sm">
+        <div className="flex min-w-0 items-center gap-1">
+          <h2 className="text-sn-sm font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-sm">
             Team training progress
           </h2>
-          <p
-            className={cn(
-              'mt-1.5 leading-relaxed text-[color:var(--t2)]',
-              panel ? 'max-w-[56ch] text-sn-xs' : 'text-sn-xs',
-            )}
-          >
-            See who&apos;s getting started, actively practicing, and ready for certification.
-          </p>
+          <TooltipProvider delayDuration={150}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35"
+                  aria-label="About Team training progress"
+                >
+                  <Info className="size-3.5" strokeWidth={2} aria-hidden />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="top" className="max-w-[240px] px-2.5 py-1.5">
+                <p className="text-xs leading-snug text-popover-foreground">
+                  See who&apos;s getting started, actively practicing, and ready for certification.
+                </p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
         </div>
       </div>
 

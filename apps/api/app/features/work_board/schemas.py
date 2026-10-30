@@ -32,7 +32,7 @@ class WorkBoardItemOut(BaseModel):
     description: Optional[str] = None
     status: WorkBoardStatus
     priority: WorkBoardPriority
-    assignee: Optional[WorkBoardAssignee] = None
+    assignees: list[WorkBoardAssignee] = Field(default_factory=list)
     created_by: WorkBoardAssignee
     action_url: Optional[str] = None
     action_label: Optional[str] = None
@@ -73,3 +73,7 @@ class WorkBoardItemUpdate(BaseModel):
     assignee_id: Optional[UUID] = None
     due_date: Optional[date] = None
     priority: Optional[WorkBoardPriority] = None
+
+
+class WorkBoardAssigneeAdd(BaseModel):
+    profile_id: UUID

@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Check, ChevronsUpDown, Search, TrendingDown, TrendingUp, X } from 'lucide-react';
+import { Check, ChevronsUpDown, Info, Search, TrendingDown, TrendingUp, X } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
@@ -12,6 +12,7 @@ import type { ChartConfig } from '@/components/ui/chart';
 import { ChartLine } from '@/components/ui/chart-line';
 import { ChartLoading } from '@/components/ui/chart-line-utils/chart-kit';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 const READINESS_CHART_CARD = cn(
   'rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] shadow-[0_1px_2px_rgba(15,23,42,0.06),0_0_0_1px_rgba(15,23,42,0.04)]',
@@ -399,14 +400,28 @@ export function TotalSalesChart({
       )}
     >
       <CardHeader className="flex flex-row items-start justify-between gap-3 p-0">
-        <div className="min-w-0">
+        <div className="flex min-w-0 items-center gap-1">
           <CardTitle className="text-base font-semibold leading-none text-muted-foreground">
             {title}
           </CardTitle>
-          <p className="mt-1.5 text-xs leading-snug text-muted-foreground">
-            {subtitle ||
-              'Day-by-day skill and practice progress for the people you select'}
-          </p>
+          <TooltipProvider delayDuration={150}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35"
+                  aria-label={`About ${title}`}
+                >
+                  <Info className="size-3.5" strokeWidth={2} aria-hidden />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="top" className="max-w-[240px] px-2.5 py-1.5">
+                <p className="text-xs leading-snug text-popover-foreground">
+                  {subtitle || 'Day-by-day skill and practice progress for the people you select'}
+                </p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
         </div>
         {hidePeoplePicker ? null : (
           <PeopleMultiSelect

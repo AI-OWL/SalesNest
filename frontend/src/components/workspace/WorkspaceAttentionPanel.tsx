@@ -36,7 +36,7 @@ export function WorkspaceAttentionPanel({
 
   return (
     <RecentNotificationsCard
-      className={cn('h-full min-h-0 w-full flex-1', className)}
+      className={cn('w-full', className)}
       trainingFallback={trainingFallback}
       onEmptyStateChange={onEmptyStateChange}
     />

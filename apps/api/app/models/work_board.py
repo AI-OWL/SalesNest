@@ -54,6 +54,24 @@ class WorkBoardItem(Base):
     )
 
 
+class WorkBoardItemAssignee(Base):
+    """Additional people assigned to a ticket, beyond its primary `assignee_id`."""
+
+    __tablename__ = "work_board_item_assignees"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    work_board_item_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("work_board_items.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    profile_id = Column(
+        UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
+
+
 class WorkBoardDigestLog(Base):
     __tablename__ = "work_board_digest_log"
 

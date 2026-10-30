@@ -653,4 +653,6 @@ async def leaderboard_rep_coach_insight(
         playbook_coaching=list(raw.get("playbook_coaching") or []),
         analysis=str(raw.get("analysis") or ""),
         coaching_actions=list(raw.get("coaching_actions") or []),
+        best_performance_window=str(raw.get("best_performance_window") or ""),
+        customer_fit_strengths=list(raw.get("customer_fit_strengths") or []),
     )

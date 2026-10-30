@@ -158,7 +158,7 @@ export function ProtectedRoute({
   }
 
   if (authState === "unauthenticated") {
-    return <RouteMorphLoading label="Redirecting to sign in…" />;
+    return <RouteMorphLoading label="Redirecting to sign in…" showProgress={false} />;
   }
 
   const currentPath = pathname ?? "";

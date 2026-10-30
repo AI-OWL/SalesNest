@@ -32,7 +32,7 @@ export function ProblemEvidence() {
         aria-hidden
         className="pointer-events-none absolute inset-x-0 top-[8%] z-[1] mx-auto h-[min(42vh,340px)] w-[min(94vw,760px)] bg-[radial-gradient(ellipse_at_center,rgba(79,142,247,0.1)_0%,transparent_68%)]"
       />
-      <div className="relative flex h-full min-h-0 w-full flex-col overflow-y-auto px-[clamp(1.25rem,4vw,2.75rem)] py-[clamp(1.5rem,4vh,3rem)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="relative flex h-full min-h-0 w-full flex-col overflow-y-auto px-[clamp(1.25rem,4vw,2.75rem)] pb-[clamp(1.5rem,4vh,3rem)] pt-[calc(4rem+clamp(0.5rem,1.6vh,1rem))] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <div className="my-auto mx-auto flex w-full max-w-5xl flex-col gap-[clamp(1.5rem,3.6vh,2.75rem)]">
           <header className="text-center">
             <p className="reveal text-[0.68rem] font-semibold uppercase tracking-[0.28em] text-[#2f6fe0] sm:text-[0.72rem]">

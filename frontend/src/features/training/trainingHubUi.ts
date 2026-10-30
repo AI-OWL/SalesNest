@@ -32,6 +32,14 @@ export const TRAINING_DISC_CHIP_CLASS = {
   C: cn('bg-violet-500/12', 'text-violet-800 dark:text-violet-300'),
 } as const;
 
+/** Standalone DISC text color (no card-scoped CSS var needed) — pairs with {@link TRAINING_DISC_CHIP_CLASS}. */
+export const TRAINING_DISC_SOLID_TEXT_CLASS = {
+  D: 'text-rose-800 dark:text-rose-300',
+  I: 'text-amber-800 dark:text-amber-300',
+  S: 'text-blue-800 dark:text-blue-300',
+  C: 'text-violet-800 dark:text-violet-300',
+} as const;
+
 /** Full-card DISC surface — see `.training-disc-card--*` in globals.css (opaque fills). */
 export const TRAINING_DISC_CARD_SURFACE_CLASS = 'training-disc-card';
 
@@ -148,3 +156,25 @@ export const TRAINING_DISC_RING_CLASS = {
   S: 'ring-[color:var(--line2)]',
   C: 'ring-[color:var(--line2)]',
 } as const;
+
+/** Avatar chip tinted by DISC accent — matches `TRAINING_DISC_PILL_CLASS`'s mix ratio. */
+export const TRAINING_DISC_AVATAR_CLASS = cn(
+  'text-[color:var(--training-disc-accent)]',
+  'bg-[color:color-mix(in_oklab,var(--training-disc-accent)_16%,var(--s1))]',
+  'dark:bg-[color:color-mix(in_oklab,var(--training-disc-accent)_20%,var(--s3))]',
+  'ring-2 ring-[color:color-mix(in_oklab,var(--training-disc-accent)_22%,transparent)]',
+);
+
+/** 1–3 filled dots: how tough a scenario is, same wording used across the Training Hub. */
+const DIFFICULTY_DOT_COUNT: Record<string, number> = { easy: 1, medium: 2, hard: 3 };
+
+export function trainingDifficultyDotCount(difficulty: string | null | undefined): number {
+  const key = difficulty?.trim().toLowerCase() ?? '';
+  return DIFFICULTY_DOT_COUNT[key] ?? 2;
+}
+
+export function formatTrainingDifficulty(difficulty: string | null | undefined): string {
+  const trimmed = difficulty?.trim().toLowerCase() ?? '';
+  if (!trimmed) return 'Medium';
+  return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+}

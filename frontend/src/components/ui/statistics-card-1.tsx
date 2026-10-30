@@ -407,7 +407,7 @@ export function WorkspaceKpiStatisticCard({
           <div className="flex min-w-0 flex-wrap items-baseline gap-2">
             <span
               className={cn(
-                'min-w-0 max-w-full truncate py-0.5 font-semibold leading-[1.2] tracking-normal',
+                'min-w-0 max-w-full overflow-x-hidden overflow-y-visible text-ellipsis whitespace-nowrap py-0.5 font-semibold leading-[1.35] tracking-normal',
                 'text-[color:var(--t1)] [font-variant-numeric:tabular-nums] [hyphens:none]',
                 compact
                   ? 'text-[clamp(1.35rem,2.2vw,1.75rem)]'

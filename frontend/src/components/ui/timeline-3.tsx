@@ -4,9 +4,10 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { LucideIcon } from 'lucide-react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Info } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Marker, MarkerContent } from '@/components/ui/timeline-3-utils/marker';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import type { ActivityNoticeTone } from '@/components/ui/activity-notice-card';
 import type { ActivityTimelineEvent, ActivityTimelineGroup } from '@/lib/notifications/activityTimeline';
@@ -176,7 +177,7 @@ export function ActivityTimeline({
       )}
     >
       <div className={cn('mb-4 flex shrink-0 items-start justify-between gap-4')}>
-        <div className="min-w-0">
+        <div className="flex min-w-0 items-center gap-1">
           <h2
             className={cn(
               'font-semibold tracking-tight text-foreground',
@@ -186,7 +187,22 @@ export function ActivityTimeline({
             {title}
           </h2>
           {description ? (
-            <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+            <TooltipProvider delayDuration={150}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35"
+                    aria-label={`About ${title}`}
+                  >
+                    <Info className="size-3.5" strokeWidth={2} aria-hidden />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="top" className="max-w-[240px] px-2.5 py-1.5">
+                  <p className="text-xs leading-snug text-popover-foreground">{description}</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           ) : null}
         </div>
         <div className="flex shrink-0 items-center gap-2">

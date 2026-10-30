@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Globe, Image as ImageIcon, Loader2, Sparkles, Trophy, Video, X } from 'lucide-react';
+import { ChevronDown, Globe, Image as ImageIcon, Trophy, Video, X } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,23 +11,20 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { createDrop, shapeDrop, uploadFloorMedia, type Dealer, type EntityTag, type NewsCard } from '@/features/deal-feed/api';
+import { avatarTone } from '@/components/ui/tweet-card';
+import { createDrop, uploadFloorMedia, type Dealer, type EntityTag, type NewsCard } from '@/features/deal-feed/api';
 import { DraftChip, EntityTagPicker } from '@/features/deal-feed/components/EntityTagPicker';
-import { FloorText } from '@/features/deal-feed/components/FloorText';
-import { FormatButtons, ToolButton, useTextFormatting } from '@/features/deal-feed/components/FormatTools';
+import { FormatButtons, LiveTextarea, ToolButton, useTextFormatting } from '@/features/deal-feed/components/FormatTools';
 import { useMentionAutocomplete } from '@/features/deal-feed/components/MentionAutocomplete';
 import { NewsEmbed } from '@/features/deal-feed/components/NewsPost';
 import {
   MAX_CAPTION_CHARS,
   MAX_DROP_CHARS,
   MAX_DROP_MEDIA,
-  MAX_SHAPE_CHARS,
   MAX_VIDEO_SECONDS,
   capAttachments,
   floorInitials,
   overallProgress,
-  parseFloorBlocks,
-  parseFloorInline,
   pickDefaultDealer,
 } from '@/features/deal-feed/model';
 import { flockCopy } from '@/lib/wording/flock';
@@ -144,16 +141,6 @@ export function Composer({
   const format = useTextFormatting(textRef, text, (next) => {
     setText(next);
     setFlagged(null);
-  });
-
-  const shape = useMutation({
-    mutationFn: () => shapeDrop(text.trim()),
-    onSuccess: (result) => {
-      setText(result.text);
-      setFlagged(result.flagged ? result.reason || flockCopy.flaggedDraft : null);
-      setError(null);
-    },
-    onError: (err: Error) => setError(err.message),
   });
 
   const mutation = useMutation({
@@ -309,7 +296,7 @@ export function Composer({
             </p>
           ) : null}
           <div className="relative">
-            <textarea
+            <LiveTextarea
               ref={textRef}
               value={text}
               onChange={(event) => {
@@ -319,14 +306,14 @@ export function Composer({
               }}
               onSelect={mention.syncCaret}
               onKeyDown={(event) => {
-                if (format.onShortcut(event)) return;
                 mention.onKeyDown(event);
+                format.onKeyDown(event);
               }}
               placeholder={placeholder ?? flockCopy.placeholder}
               maxLength={MAX_DROP_CHARS}
               rows={draftRows(text)}
               disabled={blocked}
-              className="w-full resize-none bg-transparent py-2 text-xl leading-snug text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)] disabled:opacity-60"
+              className="w-full resize-none bg-transparent py-2 text-[17px] leading-6 text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)] disabled:opacity-60"
             />
             {mention.panel}
           </div>
@@ -336,14 +323,6 @@ export function Composer({
               {news.kind === 'store' && multiDealer ? (
                 <p className="mt-1 text-xs text-[color:var(--t3)]">{flockCopy.news.shareStoreHint}</p>
               ) : null}
-            </div>
-          ) : null}
-          {hasFormatting(text) ? (
-            <div className="mb-2 rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)] px-4 py-3">
-              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[color:var(--t3)]">{flockCopy.formatPreview}</p>
-              <div className="text-[15px] leading-relaxed text-[color:var(--t2)]">
-                <FloorText text={text} />
-              </div>
             </div>
           ) : null}
           {files.length > 0 ? (
@@ -492,7 +471,12 @@ export function Composer({
                 <Video className="size-[18px]" aria-hidden />
               </ToolButton>
               <ToolDivider />
-              <FormatButtons onFormat={format.apply} onEmoji={format.insert} disabled={blocked || mutation.isPending} />
+              <FormatButtons
+                onFormat={format.apply}
+                onEmoji={format.insert}
+                active={format.active}
+                disabled={blocked || mutation.isPending}
+              />
               <ToolDivider />
               <EntityTagPicker tags={entityTags} onChange={setEntityTags} disabled={blocked || mutation.isPending} />
               <DropdownMenu>
@@ -512,13 +496,6 @@ export function Composer({
                   </DropdownMenuRadioGroup>
                 </DropdownMenuContent>
               </DropdownMenu>
-              <ToolButton
-                label={text.length > MAX_SHAPE_CHARS ? flockCopy.shapeTooLong : flockCopy.shape}
-                disabled={!trimmed || text.length > MAX_SHAPE_CHARS || shape.isPending || mutation.isPending}
-                onClick={() => shape.mutate()}
-              >
-                {shape.isPending ? <Loader2 className="size-[18px] animate-spin" aria-hidden /> : <Sparkles className="size-[18px]" aria-hidden />}
-              </ToolButton>
             </div>
             <div className="flex shrink-0 items-center gap-3">
               {text.length > 0 ? <CharRing used={text.length} max={MAX_DROP_CHARS} left={charsLeft} /> : null}
@@ -526,7 +503,7 @@ export function Composer({
                 type="submit"
                 disabled={!ready}
                 aria-busy={mutation.isPending}
-                className="rounded-full bg-[color:var(--blue)] px-5 py-2 text-[15px] font-bold text-white transition-opacity hover:bg-[color:var(--blue-h)] disabled:opacity-50"
+                className="rounded-full bg-[color:var(--blue)] px-5 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[color:var(--blue-h)] disabled:opacity-50 disabled:shadow-none"
               >
                 {mutation.isPending
                   ? files.length
@@ -550,14 +527,7 @@ const MENU_ITEM_CLASS =
 
 function draftRows(text: string): number {
   const lines = text.split('\n').reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / 60)), 0);
-  return Math.min(14, Math.max(2, lines));
-}
-
-function hasFormatting(text: string): boolean {
-  return (
-    parseFloorBlocks(text).some((block) => block.kind === 'ul' || block.kind === 'ol') ||
-    parseFloorInline(text).some((piece) => piece.bold || piece.italic)
-  );
+  return Math.min(14, Math.max(text ? 2 : 1, lines));
 }
 
 function ToolDivider() {
@@ -595,7 +565,7 @@ function CharRing({ used, max, left }: { used: number; max: number; left: number
   );
 }
 
-function AccountMark({ name, src }: { name: string; src: string }) {
+export function AccountMark({ name, src }: { name: string; src: string }) {
   const [broken, setBroken] = useState(false);
   const letters = floorInitials(name);
   if (src && !broken) {
@@ -604,13 +574,18 @@ function AccountMark({ name, src }: { name: string; src: string }) {
       <img
         src={src}
         alt=""
-        className="h-11 w-11 shrink-0 rounded-full object-cover"
+        className="h-10 w-10 shrink-0 rounded-full object-cover"
         onError={() => setBroken(true)}
       />
     );
   }
   return (
-    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[color:var(--s3)] text-sm font-semibold text-[color:var(--t1)]">
+    <span
+      className={cn(
+        'flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold tracking-wide',
+        avatarTone(name),
+      )}
+    >
       {letters || 'SN'}
     </span>
   );

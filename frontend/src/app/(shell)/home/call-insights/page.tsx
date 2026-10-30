@@ -69,7 +69,7 @@ function CallCoachingPageInner() {
       />
 
       {isAdmin ? (
-        <div className="mx-auto w-full max-w-[1400px] px-7 pt-2">
+        <div className="mx-auto w-full min-w-0 max-w-none px-4 pt-2 sm:px-7">
           <CallInsightsTabBar active={activeTab} onChange={switchTab} />
         </div>
       ) : null}

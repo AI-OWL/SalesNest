@@ -8,6 +8,8 @@ import { flockCopy } from '../../lib/wording/flock';
 import {
   NEWS_LENSES,
   countNewer,
+  happeningTopics,
+  trendingTerms,
   shortAge,
   newsAuthor,
   newsHandle,
@@ -52,6 +54,11 @@ import {
   toggleWrap,
   toggleList,
   insertAtSelection,
+  inlineSpans,
+  formatStateAt,
+  toggleInline,
+  continueList,
+  removeListMarker,
 } from './model';
 
 const banned = [
@@ -272,6 +279,24 @@ assert.equal(toggleList('intro\nitem', 7, 7, 'ul').text, 'intro\n- item');
 assert.equal(toggleList('', 0, 0, 'ul').text, '- ');
 assert.deepEqual(insertAtSelection('nice deal', 5, 9, '🔥'), { text: 'nice 🔥', start: 7, end: 7 });
 
+// Live editor: spans with positions, rich-text style toggles, and list typing.
+assert.deepEqual(inlineSpans('a **big** win'), [{ kind: 'bold', start: 2, end: 9, innerStart: 4, innerEnd: 7 }]);
+assert.deepEqual(inlineSpans('**a *b* c**').map((span) => span.kind), ['bold', 'italic']);
+assert.deepEqual(formatStateAt('a **big** win', 5), { bold: true, italic: false, ul: false, ol: false });
+assert.deepEqual(formatStateAt('x\n2. item', 6), { bold: false, italic: false, ul: false, ol: true });
+assert.equal(formatStateAt('- item', 3).ul, true);
+assert.deepEqual(toggleInline('great save', 2, 2, 'bold'), { text: '**great** save', start: 4, end: 4 });
+assert.deepEqual(toggleInline('**great** save', 4, 4, 'bold'), { text: 'great save', start: 2, end: 2 });
+assert.deepEqual(toggleInline('hi ', 3, 3, 'italic'), { text: 'hi **', start: 4, end: 4 });
+assert.deepEqual(toggleInline('great save', 0, 6, 'italic'), { text: '*great* save', start: 1, end: 6 });
+assert.equal(toggleInline('**great**', 2, 7, 'italic').text, '***great***');
+assert.deepEqual(continueList('- one', 5, 5), { text: '- one\n- ', start: 8, end: 8 });
+assert.deepEqual(continueList('2. two', 6, 6), { text: '2. two\n3. ', start: 10, end: 10 });
+assert.deepEqual(continueList('- one\n- ', 8, 8), { text: '- one\n', start: 6, end: 6 });
+assert.equal(continueList('plain', 5, 5), null);
+assert.deepEqual(removeListMarker('a\n- ', 4, 4), { text: 'a\n', start: 2, end: 2 });
+assert.equal(removeListMarker('- x', 3, 3), null);
+
 assert.deepEqual([...NEWS_LENSES], ['all', 'industry', 'company', 'store']);
 assert.equal(parseNewsLens('industry'), 'industry');
 assert.equal(parseNewsLens('everything'), 'all');
@@ -310,5 +335,62 @@ assert.equal(shortAge('2026-10-06T11:15:00Z', clock), '45m');
 assert.equal(shortAge('2026-10-06T09:00:00Z', clock), '3h');
 assert.equal(shortAge('2026-10-04T12:00:00Z', clock), '2d');
 assert.equal(shortAge('not a date', clock), '');
+
+const story = (id: string, category: string | null, at: string, source: string | null = 'Reuters') => ({
+  kind: 'market',
+  id,
+  headline: `Story ${id}`,
+  lens_label: 'Industry',
+  category_label: category,
+  source_name: source,
+  at,
+});
+const happening = happeningTopics(
+  [
+    story('r1', 'Rates and prices', '2026-10-28T10:00:00Z', 'MarketWatch'),
+    story('r2', 'Rates and prices', '2026-10-29T10:00:00Z', 'CBT News'),
+    story('r3', 'Rates and prices', '2026-10-27T10:00:00Z', 'MarketWatch'),
+    story('c1', 'Competitors', '2026-10-29T12:00:00Z', null),
+    story('u1', null, '2026-10-26T12:00:00Z'),
+  ],
+  new Set(['market:r2']),
+  2,
+);
+assert.deepEqual(
+  happening.map((t) => [t.label, t.lead.id, t.count, t.sources]),
+  [
+    ['Rates and prices', 'r1', 3, ['CBT News', 'MarketWatch']],
+    ['Competitors', 'c1', 1, []],
+  ],
+);
+assert.equal(happeningTopics([story('u1', null, '2026-10-26T12:00:00Z')])[0].label, 'Industry');
+assert.equal(flockCopy.topicStories(3, 'CBT News, MarketWatch'), '3 stories · CBT News, MarketWatch');
+assert.equal(flockCopy.topicStories(1, ''), '1 story');
+assert.equal(flockCopy.trendingIn('Automotive'), 'Trending in Automotive');
+
+const headline = (id: string, text: string, source: string, at: string) => ({
+  ...story(id, 'Market talk', at, source),
+  headline: text,
+  summary: '',
+});
+const trending = trendingTerms(
+  [
+    headline('a', "EV tax credit ends as Tesla's sales slow", 'CBT News', '2026-10-29T10:00:00Z'),
+    headline('b', 'Dealers rush buyers before the EV tax credit expires', 'Autoblog', '2026-10-28T10:00:00Z'),
+    headline('c', 'Tesla cuts Model Y prices again', 'Electrek', '2026-10-27T10:00:00Z'),
+    headline('d', 'Automotive retail sales climb in October', 'MarketWatch', '2026-10-26T10:00:00Z'),
+    headline('e', 'Why automotive lenders tighten auto loan terms', 'Reuters', '2026-10-25T10:00:00Z'),
+  ],
+  'Automotive',
+);
+assert.deepEqual(
+  trending.map((t) => [t.term, t.count, t.lead.id]),
+  [
+    ['EV tax credit', 2, 'a'],
+    ['Tesla', 2, 'a'],
+  ],
+);
+assert.deepEqual(trending[0].sources, ['CBT News', 'Autoblog']);
+assert.deepEqual(trendingTerms([headline('a', 'One story only', 'X', '2026-10-29T10:00:00Z')]), []);
 
 console.log('deal feed model tests passed');

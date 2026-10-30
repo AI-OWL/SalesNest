@@ -85,7 +85,7 @@ async def search_location(
 
 
 @router.post("/location/analyze")
-async def analyze_location(
+def analyze_location(
     payload: AnalyzeLocationRequest,
     auth: AuthContext = Depends(require_admin()),
 ):
@@ -110,7 +110,7 @@ async def analyze_location(
 
 
 @router.get("/location/status/{task_id}")
-async def location_analysis_status(
+def location_analysis_status(
     task_id: str,
     auth: AuthContext = Depends(require_admin()),
 ):
@@ -128,7 +128,7 @@ async def location_analysis_status(
 
 
 @router.get("/location/saved")
-async def get_saved_locations(
+def get_saved_locations(
     company_id: str = Query(..., min_length=1),
     auth: AuthContext = Depends(require_admin()),
 ):
@@ -137,7 +137,7 @@ async def get_saved_locations(
 
 
 @router.post("/location/saved")
-async def post_save_location(
+def post_save_location(
     payload: SaveLocationRequest,
     auth: AuthContext = Depends(require_admin()),
 ):
@@ -168,7 +168,7 @@ async def post_save_location(
 
 
 @router.delete("/location/saved/{location_key:path}")
-async def remove_saved_location(
+def remove_saved_location(
     location_key: str,
     company_id: str = Query(..., min_length=1),
     auth: AuthContext = Depends(require_admin()),

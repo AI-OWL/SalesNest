@@ -46,6 +46,19 @@ function titleCaseWord(word: string, index: number): string {
   return word.replace(core, (m) => m.charAt(0).toUpperCase() + m.slice(1).toLowerCase())
 }
 
+/** Applies known brand-token fixes (e.g. stray lowercase "salesnest") word-by-word, regardless of overall casing. */
+function applyBrandOverrides(text: string): string {
+  return text
+    .split(/(\s+)/)
+    .map((segment) => {
+      if (/^\s+$/.test(segment)) return segment
+      const core = segment.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, '')
+      const override = DISPLAY_WORD_OVERRIDES[core.toLowerCase()]
+      return override ? segment.replace(core, override) : segment
+    })
+    .join('')
+}
+
 /**
  * Normalize course titles for display: fixes ALL CAPS / all lower from imports and AI,
  * turns underscore/hyphen slugs into readable titles, and strips decorative dashes.
@@ -62,7 +75,17 @@ export function formatLibraryCourseTitle(raw: string | null | undefined): string
   const isAllUpper = letters === letters.toUpperCase()
   const isAllLower = letters === letters.toLowerCase()
   const hadSlugSeparators = /[_-]/.test(t)
-  if (!isAllUpper && !isAllLower && !hadSlugSeparators) return normalized
+  if (!isAllUpper && !isAllLower && !hadSlugSeparators) {
+    // Mixed-case titles are left alone word-for-word (e.g. preserves "DNA"), but every
+    // word still needs to start with a capital letter, and brand tokens still normalize.
+    return applyBrandOverrides(normalized)
+      .split(/(\s+)/)
+      .map((segment) => {
+        if (/^\s+$/.test(segment)) return segment
+        return segment.replace(/^[^A-Za-z0-9]*[a-z]/, (m) => m.toUpperCase())
+      })
+      .join('')
+  }
 
   return normalized
     .toLowerCase()

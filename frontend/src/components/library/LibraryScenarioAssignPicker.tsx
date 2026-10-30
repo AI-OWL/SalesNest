@@ -43,6 +43,7 @@ export function LibraryScenarioAssignPicker({
 }) {
   const [selectedIds, setSelectedIds] = useState<string[]>(() => [...initialIds]);
   const [searchRep, setSearchRep] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'not_practiced' | 'practiced' | 'selected'>('all');
   const hub = appearance === 'hub';
 
   const setIds = (next: string[] | ((prev: string[]) => string[])) => {
@@ -53,11 +54,34 @@ export function LibraryScenarioAssignPicker({
     });
   };
 
-  const filtered = useMemo(() => {
+  const searched = useMemo(() => {
     const q = searchRep.trim().toLowerCase();
     if (!q) return members;
     return members.filter((m) => `${m.full_name ?? ''} ${m.email ?? ''}`.toLowerCase().includes(q));
   }, [members, searchRep]);
+
+  const statusCounts = useMemo(
+    () => ({
+      all: members.length,
+      not_practiced: members.filter((m) => !practiceByUserId?.[m.user_id]?.completed).length,
+      practiced: members.filter((m) => practiceByUserId?.[m.user_id]?.completed).length,
+      selected: selectedIds.length,
+    }),
+    [members, practiceByUserId, selectedIds],
+  );
+
+  const filtered = useMemo(() => {
+    if (statusFilter === 'not_practiced') {
+      return searched.filter((m) => !practiceByUserId?.[m.user_id]?.completed);
+    }
+    if (statusFilter === 'practiced') {
+      return searched.filter((m) => practiceByUserId?.[m.user_id]?.completed);
+    }
+    if (statusFilter === 'selected') {
+      return searched.filter((m) => selectedIds.includes(m.user_id));
+    }
+    return searched;
+  }, [searched, statusFilter, practiceByUserId, selectedIds]);
 
   const allSelected = members.length > 0 && selectedIds.length === members.length;
 
@@ -91,6 +115,42 @@ export function LibraryScenarioAssignPicker({
               {allSelected ? 'Clear' : 'Select all'}
             </button>
           ) : null}
+        </div>
+      ) : null}
+
+      {hub && members.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(
+            [
+              { id: 'all', label: 'All' },
+              { id: 'not_practiced', label: 'Not practiced' },
+              { id: 'practiced', label: 'Practiced' },
+              { id: 'selected', label: 'Selected' },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setStatusFilter(tab.id)}
+              aria-pressed={statusFilter === tab.id}
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sn-xs font-medium transition-colors',
+                statusFilter === tab.id
+                  ? 'bg-[color:var(--blue)] text-white'
+                  : 'bg-[color:var(--s3)] text-[color:var(--t2)] hover:bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s3))] hover:text-[color:var(--t1)]',
+              )}
+            >
+              {tab.label}
+              <span
+                className={cn(
+                  'rounded-full px-1.5 text-[11px] font-semibold tabular-nums',
+                  statusFilter === tab.id ? 'bg-white/20' : 'bg-[color:var(--s2)] text-[color:var(--t3)]',
+                )}
+              >
+                {statusCounts[tab.id]}
+              </span>
+            </button>
+          ))}
         </div>
       ) : null}
 

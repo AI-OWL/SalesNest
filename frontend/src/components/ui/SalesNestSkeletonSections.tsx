@@ -3,9 +3,9 @@ import { HATCH_METRIC_KPI_TILE_CLASS } from '@/components/hatch/hatchUiTokens';
 import { SkBar, SkCard, SkCircle, SkRect, SkText } from '@/components/ui/SalesNestSkeleton';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 
-const shellBorder = '1px solid var(--border-1)';
-const shellBg = 'var(--bg-1)';
-const rowBorder = '1px solid var(--border-1)';
+const shellBorder = '1px solid var(--line2)';
+const shellBg = 'var(--s1)';
+const rowBorder = '1px solid var(--line2)';
 
 export function SkPageHeader() {
   return (
@@ -86,7 +86,7 @@ export function SkSkillRow() {
   return (
     <div className="mb-5 grid grid-cols-1 gap-3 lg:grid-cols-2">
       <div className="overflow-hidden rounded-[13px] border" style={{ background: shellBg, border: shellBorder }}>
-        <div className="border-b px-4 py-3.5" style={{ borderColor: 'var(--border-1)' }}>
+        <div className="border-b px-4 py-3.5" style={{ borderColor: 'var(--line2)' }}>
           <SkText width={160} height={14} borderRadius={5} className="mb-1" />
           <SkText width={220} height={10} borderRadius={4} />
         </div>
@@ -94,7 +94,7 @@ export function SkSkillRow() {
           <div
             key={i}
             className="flex items-center gap-3 border-b px-4 py-2.5 last:border-b-0"
-            style={{ borderColor: 'var(--border-1)' }}
+            style={{ borderColor: 'var(--line2)' }}
           >
             <SkCircle size={28} />
             <SkText className="min-w-0 flex-1" height={12} borderRadius={4} />
@@ -114,7 +114,7 @@ export function SkSkillRow() {
           <div
             key={i}
             className="flex items-center gap-2.5 border-b py-2 last:border-b-0"
-            style={{ borderColor: 'var(--border-1)' }}
+            style={{ borderColor: 'var(--line2)' }}
           >
             <SkCircle size={22} />
             <SkCircle size={26} />
@@ -133,9 +133,9 @@ export function SkIntelFeed() {
       {[1, 2, 3].map((i) => (
         <div
           key={i}
-          className="rounded-r-[10px] border border-l-[3px] border-l-[var(--border-2)] p-3.5 pl-3"
+          className="rounded-r-[10px] border border-l-[3px] border-l-[var(--line2)] p-3.5 pl-3"
           style={{
-            background: 'var(--bg-2)',
+            background: 'var(--s2)',
             borderTop: rowBorder,
             borderRight: rowBorder,
             borderBottom: rowBorder,
@@ -156,7 +156,7 @@ export function SkSetupBanner() {
   return (
     <div
       className="mb-5 flex min-h-[44px] flex-wrap items-center gap-3 rounded-[10px] border px-3 py-2.5 sm:px-4"
-      style={{ background: 'var(--bg-2)', borderColor: 'var(--border-2)' }}
+      style={{ background: 'var(--s2)', borderColor: 'var(--line2)' }}
     >
       <SkCircle size={16} />
       <div className="min-w-0 flex-1 space-y-1">
@@ -174,13 +174,13 @@ export function SkTable({ rows = 5, showFilter = true }: { rows?: number; showFi
     <div className="mb-5 overflow-hidden rounded-[13px] border" style={{ background: shellBg, border: shellBorder }}>
       <div
         className="flex items-center justify-between gap-3 border-b px-4 py-3.5"
-        style={{ borderColor: 'var(--border-1)' }}
+        style={{ borderColor: 'var(--line2)' }}
       >
         <SkText width={160} height={15} borderRadius={5} />
         <SkRect width={96} height={28} borderRadius={7} />
       </div>
       {showFilter ? (
-        <div className="flex flex-wrap gap-2 border-b px-4 py-2.5" style={{ borderColor: 'var(--border-1)' }}>
+        <div className="flex flex-wrap gap-2 border-b px-4 py-2.5" style={{ borderColor: 'var(--line2)' }}>
           {[80, 65, 90, 55, 75].map((w, i) => (
             <SkRect key={i} width={w} height={26} borderRadius={6} />
           ))}
@@ -190,7 +190,7 @@ export function SkTable({ rows = 5, showFilter = true }: { rows?: number; showFi
         <div
           key={i}
           className="flex items-center gap-3 border-b px-4 py-3 last:border-b-0"
-          style={{ borderColor: 'var(--border-1)' }}
+          style={{ borderColor: 'var(--line2)' }}
         >
           <SkCircle size={30} />
           <div className="min-w-0 flex-1 space-y-1">
@@ -206,14 +206,21 @@ export function SkTable({ rows = 5, showFilter = true }: { rows?: number; showFi
   );
 }
 
-/** Inner layout only — simple morph spinner (no dashboard skeleton chrome). */
+/** Cold-paint command-center layout (metrics + charts + table). */
 export function CommandCenterRouteSkeletonContent() {
-  return <RouteMorphLoading label="Loading workspace" variant="embedded" />;
+  return (
+    <div aria-busy aria-label="Loading workspace" className="page-enter space-y-1 px-1">
+      <SkPageHeader />
+      <SkMetricStrip />
+      <SkChartRow />
+      <SkTable rows={6} />
+    </div>
+  );
 }
 
-/** Full route loading — compact spinner inside AppShell. */
+/** Full route loading — layout skeleton for dashboard first paint. */
 export function CommandCenterRouteSkeleton() {
-  return <RouteMorphLoading label="Loading workspace" variant="embedded" />;
+  return <CommandCenterRouteSkeletonContent />;
 }
 
 /**

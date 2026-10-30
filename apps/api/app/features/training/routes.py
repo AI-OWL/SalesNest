@@ -282,7 +282,7 @@ def _transcript_upload_http(exc: Exception) -> HTTPException:
 
 
 @router.post("/transcript-analysis/preview")
-async def preview_transcript_analysis(
+def preview_transcript_analysis(
     body: TranscriptAnalysisBody,
     current_user=Depends(get_current_user),
 ):

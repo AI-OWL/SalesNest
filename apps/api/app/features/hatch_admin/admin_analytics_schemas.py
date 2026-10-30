@@ -458,4 +458,67 @@ class OnboardingSectionResponse(BaseModel):
     dna_quality: Optional[DnaQualityResponse] = None
     dna_coverage: Optional[DnaCoverageResponse] = None
     dna_freshness: Optional[DnaFreshnessResponse] = None
+
+
+# --- Team Results (Phase 1): "is the team getting better / who needs attention" ---
+
+
+class TeamResultsTrendPoint(BaseModel):
+    date: str
+    avg_score: Optional[float] = None
+    call_count: int = 0
+
+
+class TeamResultsTrendResponse(BaseModel):
+    current_avg_score: Optional[float] = None
+    prior_avg_score: Optional[float] = None
+    delta: Optional[float] = None
+    current_call_volume: int = 0
+    prior_call_volume: int = 0
+    # False when there were no sessions at all in the prior window — the frontend should
+    # say so in plain text rather than rendering a misleading 0-vs-current comparison.
+    has_prior_data: bool = False
+    series: list[TeamResultsTrendPoint] = []
+
+
+class TeamResultsPersonRow(BaseModel):
+    user_id: str
+    full_name: str
+    avg_score: Optional[float] = None
+    score_delta: Optional[float] = None
+    practice_call_count: int = 0
+    last_practice_at: Optional[str] = None
+    course_progress_percent: int = 0
+    # Derived label, not a stored DB field — see _readiness() in team_results_analytics.py.
+    readiness_label: str = "Not started"
+    readiness_detail: Optional[str] = None
+    weakest_skill: Optional[str] = None
+    weakest_skill_score: Optional[float] = None
+    real_call_count: int = 0
+
+
+class TeamResultsSkillCell(BaseModel):
+    avg_score: Optional[float] = None
+    session_count: int = 0
+
+
+class TeamResultsSkillRow(BaseModel):
+    user_id: str
+    full_name: str
+    overall: TeamResultsSkillCell = TeamResultsSkillCell()
+    objection_handling: TeamResultsSkillCell = TeamResultsSkillCell()
+    tonality: TeamResultsSkillCell = TeamResultsSkillCell()
+    pacing: TeamResultsSkillCell = TeamResultsSkillCell()
+
+
+class TeamResultsSkillsResponse(BaseModel):
+    rows: list[TeamResultsSkillRow] = []
+    team_average: Optional[TeamResultsSkillRow] = None
+
+
+class TeamResultsResponse(BaseModel):
+    trend: TeamResultsTrendResponse
+    people: list[TeamResultsPersonRow] = []
+    skills: TeamResultsSkillsResponse
+    range_days: int = 30
     dna_performance: Optional[DnaPerformanceResponse] = None

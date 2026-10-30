@@ -154,12 +154,15 @@ export function LibraryCourseAboutTab({
           completedAt: progress?.completed_at,
         })
       : null
-  const progressPercent = lessonProgress?.pct ?? 0
-  const completedLessons = lessonProgress?.completedLessons ?? 0
-  const lessonTotal = lessonProgress?.totalLessons ?? totalLessons
-  const completedModules = lessonProgress?.completedModules ?? progress?.completed_modules ?? 0
   const totalModules = lessonProgress?.totalModules ?? progress?.total_modules ?? sorted.length
-  const showProgress = Boolean(isRep && progress && (totalModules > 0 || lessonTotal > 0))
+  const completedModules = Math.min(
+    lessonProgress?.completedModules ?? progress?.completed_modules ?? 0,
+    totalModules,
+  )
+  const modulePercent =
+    lessonProgress?.modulePct ??
+    (totalModules > 0 ? Math.round((completedModules / totalModules) * 100) : 0)
+  const showProgress = Boolean(isRep && progress && totalModules > 0)
 
   const formatTimeSpent = (seconds: number) => {
     if (seconds < 60) return `${seconds}s`
@@ -288,36 +291,33 @@ export function LibraryCourseAboutTab({
         </div>
       ) : null}
       {showProgress ? (
-        <section className="space-y-3 border-t border-[color:var(--line2)] pt-6" aria-label="Your progress">
-          <div className="min-w-0">
-            <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
-              Your progress
-            </p>
-            <p className="mt-1.5 text-sn-base font-medium text-[color:var(--t1)]">
-              {lessonTotal > 0
-                ? `${completedLessons} of ${lessonTotal} lessons completed`
-                : `${completedModules} of ${totalModules} modules completed`}
-            </p>
-            {lessonTotal > 0 && totalModules > 0 ? (
-              <p className="mt-0.5 text-sn-sm text-[color:var(--t2)]">
-                {completedModules} of {totalModules} modules finished
+        <section aria-label="Your progress">
+          <div className="flex items-end justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t1)]">
+                Your progress
+              </p>
+              <p className="mt-2 text-sn-base text-[color:var(--t2)]">
+                <span className="font-semibold text-[color:var(--t1)]">{completedModules}</span> of{' '}
+                {totalModules} modules completed
                 {timeSpentSec > 0 ? ` · ${formatTimeSpent(timeSpentSec)} spent` : ''}
               </p>
-            ) : timeSpentSec > 0 ? (
-              <p className="mt-0.5 text-sn-sm text-[color:var(--t2)]">
-                {formatTimeSpent(timeSpentSec)} spent learning
-              </p>
-            ) : null}
+            </div>
+            <p className="shrink-0 text-[1.75rem] font-semibold leading-none tracking-[-0.04em] text-[color:var(--t1)] tabular-nums">
+              {modulePercent}%
+            </p>
           </div>
-          <div className="h-2 max-w-md overflow-hidden rounded-full bg-[color:var(--s4)]">
+          <div
+            className="mt-4 h-2 w-full overflow-hidden rounded-full bg-[color:color-mix(in_oklab,var(--t3)_35%,transparent)]"
+            role="progressbar"
+            aria-valuenow={modulePercent}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={`${completedModules} of ${totalModules} modules completed`}
+          >
             <div
               className="h-full rounded-full bg-[color:var(--blue)] transition-[width] duration-500 ease-out"
-              style={{ width: `${progressPercent}%` }}
-              aria-valuenow={progressPercent}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              role="progressbar"
-              aria-label={`${progressPercent}% complete`}
+              style={{ width: `${modulePercent}%` }}
             />
           </div>
         </section>

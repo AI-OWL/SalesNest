@@ -5,13 +5,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { createReply, getThread, removeDrop, removeReply, type Reply } from '@/features/deal-feed/api';
 import { DropCard } from '@/features/deal-feed/components/DropCard';
-import { DropSkeletons } from '@/features/deal-feed/components/DropColumn';
-import { FlockShell, flockButtonClass } from '@/features/deal-feed/components/FlockFrame';
+import { AccountMark } from '@/features/deal-feed/components/Composer';
+import { DROP_COLUMN_FRAME, DropSkeletons } from '@/features/deal-feed/components/DropColumn';
+import { FlockShell, FlockTopBar } from '@/features/deal-feed/components/FlockFrame';
 import { FloorFace } from '@/features/deal-feed/components/FloorFace';
 import { LikeButton } from '@/features/deal-feed/components/LikeButton';
 import { FloorText } from '@/features/deal-feed/components/FloorText';
 import { useMentionAutocomplete } from '@/features/deal-feed/components/MentionAutocomplete';
-import { FormatButtons, useTextFormatting } from '@/features/deal-feed/components/FormatTools';
+import { FormatButtons, LiveTextarea, useTextFormatting } from '@/features/deal-feed/components/FormatTools';
 import { ReportDialog } from '@/features/deal-feed/components/ReportDialog';
 import {
   MAX_REPLY_CHARS,
@@ -33,6 +34,13 @@ export function DropThread({ dropId }: { dropId: string }) {
   const role = useAuthRole();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const user = useAuthStore((state) => state.user);
+  const profile = useAuthStore((state) => state.profile);
+  const viewerName =
+    (typeof profile?.full_name === 'string' && profile.full_name.trim()) ||
+    (typeof user?.user_metadata?.full_name === 'string' && user.user_metadata.full_name.trim()) ||
+    '';
+  const viewerAvatar = typeof user?.user_metadata?.avatar_url === 'string' ? user.user_metadata.avatar_url : '';
   const thread = useQuery({
     queryKey: ['flock', 'thread', dropId],
     queryFn: () => getThread(dropId),
@@ -91,92 +99,110 @@ export function DropThread({ dropId }: { dropId: string }) {
 
   return (
     <FlockShell>
-      <h1 className="text-sn-xl font-bold text-[color:var(--t1)]">{flockCopy.thread}</h1>
-      {thread.isLoading ? <DropSkeletons count={2} /> : null}
-      {thread.isError ? <p className="text-sm text-[color:var(--t1)]">{flockCopy.loadError}</p> : null}
-      {data ? (
-        <DropCard
-          drop={data.drop}
-          showRooftop={data.cross_dealership}
-          onRemove={() => remove.mutate()}
-          onReply={() => {
-            setParentId(null);
-            setParentName(null);
-            document.getElementById('flock-reply')?.focus();
-          }}
-        />
-      ) : null}
-      {data && tree.length === 0 ? <p className="text-sm text-[color:var(--t2)]">{flockCopy.emptyThread}</p> : null}
-      <div className="flex flex-col">
-        {tree.map((node) => (
-          <ReplyBranch key={node.reply.id} node={node} depth={0} actions={actions} />
-        ))}
-      </div>
-      {data?.can_write ? (
-        <form
-          className="flex flex-col gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!text.trim()) return;
-            reply.mutate();
-          }}
-        >
-          {parentName ? (
-            <p className="text-sm text-[color:var(--t2)]">
-              {flockCopy.replyingTo(floorHandle(parentName))}
-              <button
-                type="button"
-                className="ml-2 text-[color:var(--blue)]"
-                onClick={() => {
-                  setParentId(null);
-                  setParentName(null);
-                }}
-              >
-                {flockCopy.replyToDrop}
-              </button>
-            </p>
-          ) : null}
-          <div className="relative">
-            <textarea
-              id="flock-reply"
-              ref={replyRef}
-              value={text}
-              onChange={(event) => {
-                setText(event.target.value);
-                mention.syncCaret();
+      <div className={DROP_COLUMN_FRAME}>
+        <FlockTopBar title={flockCopy.thread} />
+        {thread.isLoading ? <DropSkeletons count={2} /> : null}
+        {thread.isError ? <p className="px-4 py-6 text-[15px] text-[color:var(--t2)]">{flockCopy.loadError}</p> : null}
+        {data ? (
+          <div className="border-b border-[color:var(--line)]">
+            <DropCard
+              drop={data.drop}
+              variant="row"
+              showRooftop={data.cross_dealership}
+              onRemove={() => remove.mutate()}
+              onReply={() => {
+                setParentId(null);
+                setParentName(null);
+                document.getElementById('flock-reply')?.focus();
               }}
-              onSelect={mention.syncCaret}
-              onKeyDown={(event) => {
-                if (format.onShortcut(event)) return;
-                mention.onKeyDown(event);
-              }}
-              placeholder={flockCopy.replyPlaceholder}
-              rows={3}
-              maxLength={MAX_REPLY_CHARS}
-              className="w-full resize-none rounded-2xl border border-[color:var(--line)] bg-[color:var(--s1)] px-4 py-3 text-base text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)] focus:border-[color:var(--blue)]"
             />
-            {mention.panel}
           </div>
-          {error ? (
-            <p role="alert" className="text-sm text-[color:var(--r)]">
-              {error}
-            </p>
-          ) : null}
-          <div className="flex items-center justify-between gap-3">
-            <div className="-ml-2 flex flex-wrap items-center">
-              <FormatButtons onFormat={format.apply} onEmoji={format.insert} disabled={reply.isPending} />
+        ) : null}
+        {data?.can_write ? (
+          <form
+            className="border-b border-[color:var(--line)] px-4 py-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!text.trim()) return;
+              reply.mutate();
+            }}
+          >
+            {parentName ? (
+              <p className="mb-1 pl-[52px] text-[13px] text-[color:var(--t3)]">
+                {flockCopy.replyingTo('')}
+                <span className="text-[color:var(--blue)]">{floorHandle(parentName)}</span>
+                <button
+                  type="button"
+                  className="ml-2 font-medium text-[color:var(--blue)] hover:underline"
+                  onClick={() => {
+                    setParentId(null);
+                    setParentName(null);
+                  }}
+                >
+                  {flockCopy.replyToDrop}
+                </button>
+              </p>
+            ) : null}
+            <div className="flex gap-3">
+              <AccountMark name={viewerName} src={viewerAvatar} />
+              <div className="min-w-0 flex-1">
+                <div className="relative">
+                  <LiveTextarea
+                    id="flock-reply"
+                    ref={replyRef}
+                    value={text}
+                    onChange={(event) => {
+                      setText(event.target.value);
+                      mention.syncCaret();
+                    }}
+                    onSelect={mention.syncCaret}
+                    onKeyDown={(event) => {
+                      mention.onKeyDown(event);
+                      format.onKeyDown(event);
+                    }}
+                    placeholder={flockCopy.replyPlaceholder}
+                    rows={text ? 3 : 1}
+                    maxLength={MAX_REPLY_CHARS}
+                    className="w-full resize-none bg-transparent py-2 text-[17px] leading-6 text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]"
+                  />
+                  {mention.panel}
+                </div>
+                {error ? (
+                  <p role="alert" className="mt-1 text-sm text-[color:var(--r)]">
+                    {error}
+                  </p>
+                ) : null}
+                <div className="mt-1 flex items-center justify-between gap-3">
+                  <div className="-ml-2 flex flex-wrap items-center">
+                    <FormatButtons
+                      onFormat={format.apply}
+                      onEmoji={format.insert}
+                      active={format.active}
+                      disabled={reply.isPending}
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="rounded-full bg-[color:var(--blue)] px-5 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[color:var(--blue-h)] disabled:opacity-50 disabled:shadow-none"
+                    disabled={reply.isPending || !text.trim()}
+                  >
+                    {reply.isPending ? flockCopy.loading : flockCopy.replyCta}
+                  </button>
+                </div>
+                {text.trim() ? <p className="mt-1 text-xs text-[color:var(--t3)]">{flockCopy.composeReminder}</p> : null}
+              </div>
             </div>
-            <button
-              type="submit"
-              className="rounded-full bg-[color:var(--blue)] px-5 py-2 text-[15px] font-bold text-white hover:bg-[color:var(--blue-h)] disabled:opacity-50"
-              disabled={reply.isPending || !text.trim()}
-            >
-              {reply.isPending ? flockCopy.loading : flockCopy.replyCta}
-            </button>
-          </div>
-          {text.trim() ? <p className="text-xs text-[color:var(--t3)]">{flockCopy.composeReminder}</p> : null}
-        </form>
-      ) : null}
+          </form>
+        ) : null}
+        {data && tree.length === 0 ? (
+          <p className="px-8 py-12 text-center text-[15px] text-[color:var(--t3)]">{flockCopy.emptyThread}</p>
+        ) : null}
+        <div className="flex flex-col">
+          {tree.map((node) => (
+            <ReplyBranch key={node.reply.id} node={node} depth={0} actions={actions} />
+          ))}
+        </div>
+      </div>
     </FlockShell>
   );
 }
@@ -195,7 +221,13 @@ function ReplyBranch({ node, depth, actions }: { node: ReplyTreeNode<Reply>; dep
   const nestChildren = depth + 1 < MAX_VISUAL_DEPTH;
   const folded = countReplies(node.children);
   return (
-    <div className={depth === 0 ? 'border-l border-[color:var(--line)] pl-4' : 'ml-6 border-l border-[color:var(--line)] pl-4'}>
+    <div
+      className={
+        depth === 0
+          ? 'border-b border-[color:var(--line)] px-4'
+          : 'ml-5 border-l-2 border-[color:var(--line)] pl-4'
+      }
+    >
       <ReplyBlock reply={node.reply} actions={actions} />
       {nestChildren
         ? node.children.map((child) => <ReplyBranch key={child.reply.id} node={child} depth={depth + 1} actions={actions} />)
@@ -203,7 +235,7 @@ function ReplyBranch({ node, depth, actions }: { node: ReplyTreeNode<Reply>; dep
       {!nestChildren && folded > 0 && !expanded ? (
         <button
           type="button"
-          className="mb-2 ml-14 text-sm font-medium text-[color:var(--blue)]"
+          className="mb-3 ml-[52px] text-sm font-medium text-[color:var(--blue)] hover:underline"
           onClick={() => setExpanded(true)}
         >
           {flockCopy.moreReplies(folded)}
@@ -230,7 +262,7 @@ function ReplyBlock({
   const viewerId = useAuthStore((state) => state.user?.id);
   const [reportOpen, setReportOpen] = useState(false);
   if (reply.is_deleted) {
-    return <p className="py-3 pl-14 text-sm italic text-[color:var(--t3)]">{flockCopy.removedReply}</p>;
+    return <p className="py-3 pl-[52px] text-sm italic text-[color:var(--t3)]">{flockCopy.removedReply}</p>;
   }
   const notice = dropStatusLine(reply.safety_status, flockCopy.pending, flockCopy.rejected);
   const live = reply.safety_status === 'approved';
@@ -244,13 +276,13 @@ function ReplyBlock({
         meta={floorProfileLine(reply.author_role, reply.author_xp)}
       />
       {answeringName ? (
-        <p className="mt-1 pl-14 text-xs text-[color:var(--t3)]">{flockCopy.replyingInline(floorHandle(answeringName))}</p>
+        <p className="mt-0.5 pl-[52px] text-[13px] text-[color:var(--t3)]">{flockCopy.replyingInline(floorHandle(answeringName))}</p>
       ) : null}
-      <div className="mt-2 pl-14 text-base leading-relaxed text-[color:var(--t1)]">
+      <div className="mt-1 pl-[52px] text-[15px] leading-5 text-[color:var(--t1)]">
         <FloorText text={reply.text} mentions={reply.mentions} />
       </div>
-      {notice ? <p className="mt-1 pl-14 text-sm text-[color:var(--t2)]">{notice}</p> : null}
-      <div className="mt-2 flex items-center gap-4 pl-14">
+      {notice ? <p className="mt-1 pl-[52px] text-sm text-[color:var(--t2)]">{notice}</p> : null}
+      <div className="mt-1.5 flex items-center gap-4 pl-[52px] text-[13px]">
         <LikeButton
           likeableType="comment"
           likeableId={reply.id}

@@ -325,6 +325,15 @@ export function KPICards({ dateRange, dashboard, cc, teamAnalytics, enrolledProg
           const delta = kpi.deltas[card.deltaKey];
           const tone = deltaTone(delta);
           const base = cardLabel(card.valueKey, audience);
+          const completionSeries = teamAnalytics?.completion_over_time ?? [];
+          const isZero = Math.round(value) === 0;
+          const trend = isZero
+            ? [0, 0]
+            : card.valueKey === 'avg_completion' && completionSeries.length >= 2
+              ? completionSeries.map((p) => p.completion_pct)
+              : delta != null && Number.isFinite(delta)
+                ? [Math.max(0, value - delta), value]
+                : undefined;
           const title = rangeScoped && card.rangeScoped ? `${base} · ${periodLabel}` : base;
           const display =
             card.unit === '%'
@@ -337,11 +346,11 @@ export function KPICards({ dateRange, dashboard, cc, teamAnalytics, enrolledProg
               title={title}
               valueDisplay={display}
               deltaDisplay={deltaDisplay(delta)}
-              tone={tone}
-              priorDisplay="vs previous period"
+              tone={isZero ? 'neutral' : tone}
               headerIcon={KPI_ICONS[card.valueKey]}
               headerIconShellClassName={KPI_SHELLS[card.valueKey]}
               motionDelayMs={70 + i * 75}
+              trend={trend}
               explain={buildExplain({ valueKey: card.valueKey, kpi, reps, dashboard, periodLabel })}
             />
           );

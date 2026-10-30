@@ -395,18 +395,15 @@ export function useWorkspaceOpsData({
       if (!token) {
         return { connected: false, pending: [] as UnifiedSession[], ready: [] as UnifiedSession[] };
       }
-      try {
-        // One call only — connections + pending-review were adding 30s stalls.
-        const unified = await listUnifiedSessions({ token }).catch(() => ({
-          sessions: [] as UnifiedSession[],
-        }));
-        const sessions = unified.sessions ?? [];
-        const waiting = sessions.filter((s) => s.state === 'PENDING_REP_REVIEW');
-        const ready = sessions.filter((s) => s.state === 'RELEASED_TO_ADMIN');
-        return { connected: sessions.length > 0, pending: waiting, ready };
-      } catch {
-        return { connected: false, pending: [] as UnifiedSession[], ready: [] as UnifiedSession[] };
-      }
+      // One call only — connections + pending-review were adding 30s stalls.
+      // Let a real backend failure (e.g. a missing-table 500) reject the query instead
+      // of swallowing it into a fake "not connected" shape — `callCaptureQuery.isError`
+      // is how the card distinguishes "genuinely no sessions" from "couldn't load."
+      const unified = await listUnifiedSessions({ token });
+      const sessions = unified.sessions ?? [];
+      const waiting = sessions.filter((s) => s.state === 'PENDING_REP_REVIEW');
+      const ready = sessions.filter((s) => s.state === 'RELEASED_TO_ADMIN');
+      return { connected: sessions.length > 0, pending: waiting, ready };
     },
     ...opsQueryOpts,
     enabled: secondaryEnabled,
@@ -607,6 +604,7 @@ export function useWorkspaceOpsData({
     lowPassModules,
     callCapture: callCaptureQuery.data ?? { connected: false, pending: [], ready: [] },
     callCaptureLoading: callCaptureQuery.isLoading,
+    callCaptureError: callCaptureQuery.isError,
     flock: flockQuery.data ?? {
       drops: [] as Drop[],
       news: [] as NewsItem[],

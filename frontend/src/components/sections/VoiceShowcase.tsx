@@ -975,7 +975,7 @@ function SetupPane({
             <div className="rounded-xl border border-[#f07178]/30 bg-[#f07178]/10 px-3 py-2.5 text-xs leading-relaxed text-[color:var(--text-60)]">
               This number already had a free call.{' '}
               <BookDemoButton className="font-semibold text-[#4f8ef7] underline-offset-2 hover:underline">
-                Book a demo
+                Book a discovery call
               </BookDemoButton>{' '}
               to keep practicing.
             </div>
@@ -1139,7 +1139,7 @@ function AnalysisPane({
                   Try the analysis again
                 </button>
               )}
-              <BookDemoButton className="text-sm font-semibold text-[#4f8ef7]">Book a demo</BookDemoButton>
+              <BookDemoButton className="text-sm font-semibold text-[#4f8ef7]">Book a discovery call</BookDemoButton>
             </div>
           </div>
         ) : null}

@@ -1,13 +1,18 @@
 'use client';
 
-import { motion, useReducedMotion } from 'framer-motion';
 import {
   Activity,
+  AlertCircle,
   BookOpen,
   CalendarClock,
+  Check,
   ChevronLeft,
   ChevronRight,
+  CircleDashed,
   ClipboardCheck,
+  Clock,
+  Layers,
+  Loader2,
   Mic,
   Pause,
   Play,
@@ -18,7 +23,6 @@ import {
   Target,
   TrendingUp,
   Users,
-  Loader2,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
@@ -40,8 +44,16 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import {
+  APP_FILTER_SELECT_CONTENT,
+  APP_FILTER_SELECT_ITEM,
+  APP_FILTER_SELECT_TRIGGER,
+  WORKSPACE_KPI_ICON_SHELL,
+} from '@/components/hatch/hatchUiTokens';
+import {
   fetchModuleAnalytics,
+  fetchRepDetailedProgress,
   patchModuleHealth,
+  type HatchRepDetailedProgressPayload,
   type ModuleAnalyticsPayload,
 } from '@/features/hatch-admin/api';
 import {
@@ -93,10 +105,35 @@ export type ModulePerformanceRow = {
   status: ModulePerformanceStatus;
 };
 
+/** One rep's rollup across their assigned modules — for the "By rep" report-card view. */
+export type RepPerformanceRow = {
+  id: string;
+  name: string;
+  courseId?: string | null;
+  track: string;
+  totalModules: number;
+  completedModules: number;
+  passedModules: number;
+  inProgressModules: number;
+  avgScore: number | null;
+  passRate: number | null;
+  status: ModulePerformanceStatus;
+  modules: {
+    moduleId: string;
+    moduleTitle: string;
+    orderIndex: number;
+    status: 'passed' | 'in_progress' | 'not_started';
+    score: number | null;
+    format?: ModuleFormat;
+  }[];
+};
+
 export type ModulePerformanceTableProps = {
   title?: string;
   subtitle?: string;
   modules?: ModulePerformanceRow[];
+  /** Per-rep rollup for the "By rep" view toggle — omit to hide that view entirely. */
+  repRows?: RepPerformanceRow[];
   onStatusChange?: (moduleId: string, newStatus: ModuleHealthOverride) => void;
   className?: string;
   /**
@@ -201,35 +238,29 @@ const DEFAULT_MODULES: ModulePerformanceRow[] = [
   },
 ];
 
+const FORMAT_ICON: Record<
+  ModuleFormat,
+  { Icon: typeof Mic; tone: string }
+> = {
+  live_sim: { Icon: Mic, tone: WORKSPACE_KPI_ICON_SHELL.sky },
+  async: { Icon: BookOpen, tone: WORKSPACE_KPI_ICON_SHELL.violet },
+  quiz: { Icon: ClipboardCheck, tone: WORKSPACE_KPI_ICON_SHELL.amber },
+  milestone: { Icon: Sparkles, tone: WORKSPACE_KPI_ICON_SHELL.emerald },
+};
+
 function formatIcon(fmt: ModuleFormat) {
-  const shell =
-    'flex size-7 shrink-0 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)]';
-  switch (fmt) {
-    case 'live_sim':
-      return (
-        <div className={shell} aria-hidden>
-          <Mic className="size-3.5" strokeWidth={2} />
-        </div>
-      );
-    case 'async':
-      return (
-        <div className={shell} aria-hidden>
-          <BookOpen className="size-3.5" strokeWidth={2} />
-        </div>
-      );
-    case 'quiz':
-      return (
-        <div className={shell} aria-hidden>
-          <ClipboardCheck className="size-3.5" strokeWidth={2} />
-        </div>
-      );
-    case 'milestone':
-      return (
-        <div className={shell} aria-hidden>
-          <Sparkles className="size-3.5" strokeWidth={2} />
-        </div>
-      );
-  }
+  const { Icon, tone } = FORMAT_ICON[fmt];
+  return (
+    <div
+      className={cn(
+        'flex size-8 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset',
+        tone,
+      )}
+      aria-hidden
+    >
+      <Icon className="size-3.5" strokeWidth={2} />
+    </div>
+  );
 }
 
 const FORMAT_LABELS: Record<ModuleFormat, string> = {
@@ -438,6 +469,9 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
     setHealthSaving(false);
   };
 
+  const formatMeta = FORMAT_ICON[view.format];
+  const FormatIcon = formatMeta.Icon;
+
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <div className="relative shrink-0 border-b border-[color:var(--line2)] bg-[color:var(--s2)] px-5 pb-4 pt-5 sm:px-6 sm:pb-5 sm:pt-6">
@@ -447,12 +481,21 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
         />
         <DialogHeader className="space-y-3 text-left">
           <div className="flex items-start gap-3 pr-8 sm:pr-10">
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)]">
-              {formatIcon(view.format)}
+            <div
+              className={cn(
+                'flex size-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset',
+                formatMeta.tone,
+              )}
+              aria-hidden
+            >
+              <FormatIcon className="size-5" strokeWidth={2} />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <span className={SECTION_LABEL}>Module {view.number}</span>
+                <span className="text-sn-xs font-medium text-[color:var(--t3)]">
+                  {FORMAT_LABELS[view.format]}
+                </span>
                 {statusBadge(view.status)}
                 {detail?.health_status_source === 'manual' || healthOverride ? (
                   <span className="rounded-md border border-[color:var(--line2)] bg-[color:var(--s3)] px-2 py-0.5 text-sn-xs font-medium text-[color:var(--t2)]">
@@ -729,58 +772,262 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
   );
 }
 
+function scoreTone(pct: number): string {
+  if (pct >= 80) return 'text-emerald-700 dark:text-emerald-400';
+  if (pct >= 60) return 'text-amber-700 dark:text-amber-400';
+  return 'text-rose-700 dark:text-rose-400';
+}
+
 function avgScoreDisplay(score: number | null) {
   if (score == null) {
     return (
-      <span className="text-xs font-medium tabular-nums text-[color:var(--t3)]" title="No valid attempts yet">
-        —
+      <span className="text-sn-sm font-medium tabular-nums text-[color:var(--t3)]" title="No scored attempts yet">
+        0%
       </span>
     );
   }
+  const n = Math.round(Math.min(100, Math.max(0, score)));
   return (
-    <span className="text-xs font-semibold tabular-nums text-[color:var(--t1)] sm:text-sm">
-      {Math.round(Math.min(100, Math.max(0, score)))}%
-    </span>
+    <span className={cn('text-sn-sm font-semibold tabular-nums', scoreTone(n))}>{n}%</span>
   );
 }
 
 function passRateDisplay(rate: number | null) {
   if (rate == null) {
-    return <span className="text-xs font-medium tabular-nums text-[color:var(--t3)]">0</span>;
+    return <span className="text-sn-sm font-medium tabular-nums text-[color:var(--t3)]">0%</span>;
   }
-  return <span className="text-xs font-semibold tabular-nums text-[color:var(--t1)]">{rate}%</span>;
+  return (
+    <span className={cn('text-sn-sm font-semibold tabular-nums', scoreTone(rate))}>{rate}%</span>
+  );
 }
 
 function statusBadge(status: ModulePerformanceStatus) {
   const label = MODULE_PERFORMANCE_STATUS_LABELS[status];
+  const base =
+    'inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-sn-xs font-medium ring-1 ring-inset';
   switch (status) {
-    case 'on_track':
     case 'completed':
       return (
-        <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 text-sn-xs font-medium text-emerald-600 dark:text-emerald-400">
+        <span className={cn(base, 'bg-sky-500/10 text-sky-700 ring-sky-500/25 dark:text-sky-300')}>
+          <Check className="size-3" strokeWidth={2.5} aria-hidden />
+          {label}
+        </span>
+      );
+    case 'on_track':
+      return (
+        <span className={cn(base, 'bg-emerald-500/10 text-emerald-700 ring-emerald-500/25 dark:text-emerald-400')}>
+          <Check className="size-3" strokeWidth={2.5} aria-hidden />
           {label}
         </span>
       );
     case 'needs_coaching':
       return (
-        <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-rose-500/35 bg-rose-500/10 px-2 py-0.5 text-sn-xs font-medium text-rose-700 dark:text-rose-300">
+        <span className={cn(base, 'bg-rose-500/10 text-rose-700 ring-rose-500/25 dark:text-rose-300')}>
+          <AlertCircle className="size-3" strokeWidth={2.25} aria-hidden />
           {label}
         </span>
       );
     case 'in_progress':
       return (
-        <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 text-sn-xs font-medium text-amber-700 dark:text-amber-300">
+        <span className={cn(base, 'bg-amber-500/10 text-amber-800 ring-amber-500/30 dark:text-amber-300')}>
+          <Clock className="size-3" strokeWidth={2.25} aria-hidden />
           {label}
         </span>
       );
     case 'not_started':
     default:
       return (
-        <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-[color:var(--line2)] bg-[color:var(--s3)] px-2 py-0.5 text-sn-xs font-medium text-[color:var(--t2)]">
+        <span className={cn(base, 'bg-[color:var(--s3)] text-[color:var(--t2)] ring-[color:var(--line2)]')}>
+          <CircleDashed className="size-3" strokeWidth={2.25} aria-hidden />
           {label}
         </span>
       );
   }
+}
+
+function formatRepDate(iso: string | null | undefined): string {
+  if (!iso) return '0';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '0';
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+/**
+ * Rep report-card drill-down — opened from a "By rep" row.
+ * Per-module started/completed timestamps aren't in the heatmap the table is built from,
+ * so this fetches the rep's detailed progress on open (same lazy pattern as module drill-down).
+ */
+function RepDetailBody({ rep }: { rep: RepPerformanceRow }) {
+  const [detail, setDetail] = useState<HatchRepDetailedProgressPayload | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const loadDetail = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    const res = await fetchRepDetailedProgress(rep.id);
+    if (res.error || !res.data) {
+      setLoadError(res.error ?? 'Could not load rep progress');
+      setDetail(null);
+    } else {
+      setDetail(res.data);
+    }
+    setLoading(false);
+  }, [rep.id]);
+
+  useEffect(() => {
+    void loadDetail();
+  }, [loadDetail]);
+
+  const completion = Math.round(
+    detail?.progress_percent ?? (rep.totalModules ? (rep.completedModules / rep.totalModules) * 100 : 0),
+  );
+  const modules = detail?.modules?.length
+    ? [...detail.modules].sort((a, b) => a.order_index - b.order_index)
+    : null;
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <div className="relative shrink-0 border-b border-[color:var(--line2)] bg-[color:var(--s2)] px-5 pb-4 pt-5 sm:px-6 sm:pb-5 sm:pt-6">
+        <div
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[color:color-mix(in_oklab,var(--blue)_55%,transparent)] to-transparent"
+          aria-hidden
+        />
+        <DialogHeader className="space-y-3 text-left">
+          <div className="flex items-start gap-3 pr-8 sm:pr-10">
+            <div
+              className={cn(
+                'flex size-11 shrink-0 items-center justify-center rounded-xl text-sn-sm font-bold tracking-wide ring-1 ring-inset',
+                WORKSPACE_KPI_ICON_SHELL.blue,
+              )}
+              aria-hidden
+            >
+              {rep.name
+                .split(' ')
+                .map((p) => p[0])
+                .filter(Boolean)
+                .slice(0, 2)
+                .join('')
+                .toUpperCase()}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sn-xs font-bold uppercase tracking-widest text-[color:var(--t2)]">
+                  Rep report card
+                </span>
+                {statusBadge(rep.status)}
+              </div>
+              <DialogTitle className="mt-1.5 text-left text-lg font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-xl">
+                {rep.name}
+              </DialogTitle>
+              <DialogDescription className="mt-1.5 text-left text-sn-xs leading-relaxed text-[color:var(--t2)]">
+                <span className="font-medium text-[color:var(--t1)]">{rep.track}</span>
+                <span className="mx-1.5 text-[color:var(--t3)]">·</span>
+                {rep.completedModules}/{rep.totalModules} modules complete
+                {detail?.enrolled_at ? (
+                  <>
+                    <span className="mx-1.5 text-[color:var(--t3)]">·</span>
+                    Enrolled {formatRepDate(detail.enrolled_at)}
+                  </>
+                ) : null}
+              </DialogDescription>
+            </div>
+          </div>
+        </DialogHeader>
+      </div>
+
+      <div className="sn-scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6 sm:py-6">
+        {loading && !detail ? (
+          <div className="flex min-h-[240px] flex-col items-center justify-center gap-3 text-[color:var(--t2)]">
+            <Loader2 className="size-6 animate-spin text-[color:var(--blue)]" aria-hidden />
+            <p className="text-sn-sm">Loading rep progress…</p>
+          </div>
+        ) : loadError && !detail ? (
+          <div className="rounded-xl border border-rose-500/30 bg-rose-500/5 px-4 py-8 text-center">
+            <p className="text-sn-sm font-medium text-rose-700 dark:text-rose-300">{loadError}</p>
+            <Button type="button" size="sm" variant="outline" className="mt-4" onClick={() => void loadDetail()}>
+              Try again
+            </Button>
+          </div>
+        ) : (
+          <div className="space-y-5">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+              {[
+                { label: 'Completion', value: `${completion}%`, accent: true },
+                { label: 'Avg score', value: rep.avgScore != null ? `${rep.avgScore}%` : '0' },
+                { label: 'Pass rate', value: rep.passRate != null ? `${rep.passRate}%` : '0' },
+                {
+                  label: 'Last active',
+                  value: formatRepDate(detail?.completed_at ?? detail?.started_at ?? detail?.enrolled_at),
+                  icon: CalendarClock,
+                },
+              ].map((item) => (
+                <div key={item.label} className={cn(PANEL, 'px-3 py-3 sm:px-3.5 sm:py-3.5')}>
+                  <p className={SECTION_LABEL}>{item.label}</p>
+                  <p
+                    className={cn(
+                      'mt-1.5 flex items-start gap-1.5 text-sn-sm font-semibold leading-snug text-[color:var(--t1)]',
+                      item.accent && 'text-[color:var(--blue)] tabular-nums',
+                    )}
+                  >
+                    {item.icon ? <item.icon className="mt-0.5 size-3.5 shrink-0 text-[color:var(--t2)]" aria-hidden /> : null}
+                    <span className="min-w-0">{item.value}</span>
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <div className={cn(PANEL, 'overflow-hidden')}>
+              <div className="flex items-center gap-2 border-b border-[color:var(--line)] px-4 py-3 sm:px-5">
+                <h3 className="text-sn-sm font-semibold text-[color:var(--t1)]">Modules &amp; timeframe</h3>
+              </div>
+              {!modules ? (
+                <p className="px-5 py-8 text-center text-sn-xs text-[color:var(--t2)]">
+                  No module history yet for this rep.
+                </p>
+              ) : (
+                <ul className="divide-y divide-[color:var(--line2)]">
+                  {modules.map((m) => {
+                    const score =
+                      m.milestone_call_score ?? m.assessment_quiz_score ?? null;
+                    const lagging =
+                      m.status !== 'completed' &&
+                      (score != null ? score < 60 : false);
+                    const perfStatus =
+                      m.status === 'completed'
+                        ? 'completed'
+                        : m.status === 'in_progress'
+                          ? 'in_progress'
+                          : 'not_started';
+                    return (
+                      <li key={m.module_id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-5">
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sn-sm font-semibold text-[color:var(--t1)]">
+                            {m.module_title}
+                          </p>
+                          <p className="mt-0.5 text-sn-xs text-[color:var(--t3)]">
+                            {m.started_at ? `Started ${formatRepDate(m.started_at)}` : 'Not started'}
+                            {m.completed_at ? ` · Completed ${formatRepDate(m.completed_at)}` : ''}
+                            {lagging ? (
+                              <span className="ml-1.5 font-semibold text-[color:var(--a)]">· Lagging</span>
+                            ) : null}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2">
+                          {score != null ? avgScoreDisplay(score) : null}
+                          {statusBadge(perfStatus)}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }
 
 /**
@@ -789,12 +1036,128 @@ function statusBadge(status: ModulePerformanceStatus) {
  *
  * No hover “Click for module summary” overlay — rows open the modal via click / keyboard only.
  */
-const MODULE_PAGE_SIZE = 8;
+
+/** Rep-performance analog of {@link NEEDS_ATTENTION_STATUS_RANK} — kept local since it's rep-only. */
+const REP_NEEDS_ATTENTION_RANK: Record<ModulePerformanceStatus, number> = {
+  needs_coaching: 0,
+  in_progress: 1,
+  not_started: 2,
+  on_track: 3,
+  completed: 4,
+};
+
+function sortRepPerformanceRows(rows: RepPerformanceRow[], sort: ModulePerformanceSort): RepPerformanceRow[] {
+  const next = [...rows];
+  if (sort === 'training_order') {
+    next.sort((a, b) => a.name.localeCompare(b.name));
+    return next;
+  }
+  next.sort((a, b) => {
+    const rankDiff = REP_NEEDS_ATTENTION_RANK[a.status] - REP_NEEDS_ATTENTION_RANK[b.status];
+    if (rankDiff !== 0) return rankDiff;
+    const pa = a.passRate;
+    const pb = b.passRate;
+    if (pa != null && pb != null && pa !== pb) return pa - pb;
+    if (pa == null && pb != null) return 1;
+    if (pa != null && pb == null) return -1;
+    const sa = a.avgScore;
+    const sb = b.avgScore;
+    if (sa != null && sb != null && sa !== sb) return sa - sb;
+    if (sa == null && sb != null) return 1;
+    if (sa != null && sb == null) return -1;
+    return a.name.localeCompare(b.name);
+  });
+  return next;
+}
+
+function TablePanelSearch({
+  value,
+  onChange,
+  placeholder,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  placeholder: string;
+}) {
+  return (
+    <div className="relative w-full max-w-[220px]">
+      <Search
+        className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t2)]"
+        aria-hidden
+      />
+      <Input
+        type="search"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className="h-9 rounded-[10px] border-[color:var(--line2)] bg-transparent pl-9 text-sn-sm shadow-none"
+        aria-label={placeholder}
+      />
+    </div>
+  );
+}
+
+type ModulePerformanceView = 'modules' | 'reps';
+
+function ViewToggle({
+  view,
+  onChange,
+}: {
+  view: ModulePerformanceView;
+  onChange: (v: ModulePerformanceView) => void;
+}) {
+  return (
+    <div
+      role="tablist"
+      aria-label="Module performance view"
+      className="flex shrink-0 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] p-1"
+    >
+      {([
+        ['modules', 'By module'],
+        ['reps', 'By rep'],
+      ] as const).map(([id, label]) => (
+        <button
+          key={id}
+          type="button"
+          role="tab"
+          aria-selected={view === id}
+          onClick={() => onChange(id)}
+          className={cn(
+            'rounded-full px-3.5 py-1.5 text-[11px] font-semibold transition-colors',
+            view === id
+              ? 'bg-[color:var(--blue)] text-white shadow-sm'
+              : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+          )}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Shared initials chip for the rep column — same chrome as {@link RepDetailBody}'s avatar. */
+function repInitials(name: string): string {
+  return name
+    .split(' ')
+    .map((p) => p[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+}
+
+const TH = 'px-4 py-2.5 text-left text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]';
+const TD = 'px-4 py-3 align-top';
+
+/** Rows per page. */
+const PAGE_SIZE = 3;
 
 export function ModulePerformanceTable({
   title = 'Module performance',
   subtitle = 'Compare participation, pass rates, and scores to identify coaching opportunities.',
   modules: initialModules = DEFAULT_MODULES,
+  repRows,
   onStatusChange,
   className,
   bare = false,
@@ -803,64 +1166,90 @@ export function ModulePerformanceTable({
   const resolvedInitial = initialModules ?? DEFAULT_MODULES;
   const [modules, setModules] = useState<ModulePerformanceRow[]>(resolvedInitial);
   const [selected, setSelected] = useState<ModulePerformanceRow | null>(null);
+  const [selectedRep, setSelectedRep] = useState<RepPerformanceRow | null>(null);
   const [sort, setSort] = useState<ModulePerformanceSort>('training_order');
-  const [courseFilter, setCourseFilter] = useState('all');
-  const [page, setPage] = useState(0);
-  const reduceMotion = useReducedMotion();
+  // Seeded from the initial modules so the table shows a course on first paint
+  // instead of flashing empty for a render while the effect below picks one.
+  const [courseFilter, setCourseFilter] = useState(() =>
+    resolvedInitial[0] ? resolvedInitial[0].courseId || resolvedInitial[0].track || 'program' : '',
+  );
+  const [search, setSearch] = useState('');
+  const [view, setView] = useState<ModulePerformanceView>('modules');
+  const [page, setPage] = useState(1);
+  const hasRepView = Boolean(repRows?.length);
 
   useEffect(() => {
     setModules(initialModules ?? DEFAULT_MODULES);
   }, [initialModules]);
 
   useEffect(() => {
-    setPage(0);
-  }, [courseFilter, sort, modules.length]);
+    if (!hasRepView && view === 'reps') setView('modules');
+  }, [hasRepView, view]);
 
   const courseOptions = useMemo(() => {
     const seen = new Map<string, string>();
-    for (const m of modules) {
+    const source = view === 'reps' ? (repRows ?? []) : modules;
+    for (const m of source) {
       const id = m.courseId || m.track || 'program';
       if (!seen.has(id)) seen.set(id, m.track || 'Program');
     }
-    return [...seen.entries()].map(([id, title]) => ({ id, title }));
-  }, [modules]);
+    return [...seen.entries()].map(([id, courseTitle]) => ({ id, title: courseTitle }));
+  }, [modules, repRows, view]);
+
+  // The table is always scoped to one course — default to the first one, and
+  // re-pick if the current selection disappears (e.g. switching to the rep view).
+  useEffect(() => {
+    if (courseOptions.length === 0) {
+      if (courseFilter) setCourseFilter('');
+      return;
+    }
+    if (!courseOptions.some((c) => c.id === courseFilter)) {
+      setCourseFilter(courseOptions[0]!.id);
+    }
+  }, [courseOptions, courseFilter]);
+
+  const q = search.trim().toLowerCase();
 
   const filteredModules = useMemo(() => {
-    if (courseFilter === 'all') return modules;
-    return modules.filter((m) => (m.courseId || m.track || 'program') === courseFilter);
-  }, [modules, courseFilter]);
+    if (!courseFilter) return [];
+    let rows = modules.filter((m) => (m.courseId || m.track || 'program') === courseFilter);
+    if (q) rows = rows.filter((m) => m.moduleTitle.toLowerCase().includes(q));
+    return rows;
+  }, [modules, courseFilter, q]);
 
   const sortedModules = useMemo(
     () => sortModulePerformanceRows(filteredModules, sort),
     [filteredModules, sort],
   );
 
-  const pageCount = Math.max(1, Math.ceil(sortedModules.length / MODULE_PAGE_SIZE));
-  const safePage = Math.min(page, pageCount - 1);
-  const pagedModules = useMemo(() => {
-    const start = safePage * MODULE_PAGE_SIZE;
-    return sortedModules.slice(start, start + MODULE_PAGE_SIZE);
-  }, [sortedModules, safePage]);
+  const filteredReps = useMemo(() => {
+    if (!courseFilter) return [];
+    let rows = (repRows ?? []).filter((r) => (r.courseId || r.track || 'program') === courseFilter);
+    if (q) rows = rows.filter((r) => r.name.toLowerCase().includes(q));
+    return rows;
+  }, [repRows, courseFilter, q]);
 
-  const groupedForTrainingOrder = useMemo(() => {
-    if (sort !== 'training_order' || courseFilter !== 'all' || courseOptions.length < 2) {
-      return null;
-    }
-    const groups: { id: string; title: string; rows: ModulePerformanceRow[] }[] = [];
-    const index = new Map<string, number>();
-    for (const m of pagedModules) {
-      const id = m.courseId || m.track || 'program';
-      const title = m.track || 'Program';
-      let gi = index.get(id);
-      if (gi == null) {
-        gi = groups.length;
-        index.set(id, gi);
-        groups.push({ id, title, rows: [] });
-      }
-      groups[gi]!.rows.push(m);
-    }
-    return groups;
-  }, [pagedModules, sort, courseFilter, courseOptions.length]);
+  const sortedReps = useMemo(() => sortRepPerformanceRows(filteredReps, sort), [filteredReps, sort]);
+
+  const activeCount = view === 'reps' ? sortedReps.length : sortedModules.length;
+  const pageCount = Math.max(1, Math.ceil(activeCount / PAGE_SIZE));
+
+  useEffect(() => {
+    setPage(1);
+  }, [courseFilter, q, sort, view]);
+
+  useEffect(() => {
+    if (page > pageCount) setPage(pageCount);
+  }, [page, pageCount]);
+
+  const pagedModules = useMemo(
+    () => sortedModules.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+    [sortedModules, page],
+  );
+  const pagedReps = useMemo(
+    () => sortedReps.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+    [sortedReps, page],
+  );
 
   const handleStatusChange = (moduleId: string, _newStatus: ModuleHealthOverride) => {
     onStatusChange?.(moduleId, _newStatus);
@@ -881,256 +1270,249 @@ export function ModulePerformanceTable({
       needs_coaching: 0,
       completed: 0,
     };
-    for (const m of modules) tally[m.status] += 1;
+    for (const m of filteredModules) tally[m.status] += 1;
     return tally;
-  }, [modules]);
+  }, [filteredModules]);
 
-  const rowVariants = reduceMotion
-    ? { hidden: { opacity: 0 }, visible: { opacity: 1 } }
-    : {
-        hidden: { opacity: 0, x: -16, scale: 0.98 },
-        visible: {
-          opacity: 1,
-          x: 0,
-          scale: 1,
-          transition: { type: 'spring' as const, stiffness: 420, damping: 28, mass: 0.55 },
-        },
-      };
+  const dialogContentClass = cn(
+    'flex max-h-[min(90vh,880px)] w-[calc(100vw-1.5rem)] flex-col gap-0 overflow-hidden rounded-2xl border-[color:var(--line2)] bg-[color:var(--s3)] p-0 text-[color:var(--t1)] shadow-[0_24px_80px_rgba(0,0,0,0.45)]',
+    '!max-w-[min(96vw,720px)] sm:!max-w-[min(96vw,800px)]',
+    'top-[50%] !translate-y-[-50%]',
+    '[&_[data-slot=dialog-close]]:top-4 [&_[data-slot=dialog-close]]:right-4 [&_[data-slot=dialog-close]]:rounded-lg [&_[data-slot=dialog-close]]:border [&_[data-slot=dialog-close]]:border-[color:var(--line2)] [&_[data-slot=dialog-close]]:bg-[color:var(--s2)]',
+  );
 
-  const sortControl = (
-    <div className="flex flex-wrap items-center gap-2">
-      {courseOptions.length > 1 ? (
-        <Select value={courseFilter} onValueChange={setCourseFilter}>
+  return (
+    <div className={cn('flex min-w-0 flex-col', className)}>
+      {bare ? null : (
+        <div className="mb-3 flex items-start gap-3">
+          <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--blue)]">
+            {view === 'reps' ? <Users className="size-4" aria-hidden /> : <Layers className="size-4" aria-hidden />}
+          </span>
+          <div className="min-w-0 flex-1">
+            <h3 className="text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)]">{title}</h3>
+            <p className="mt-1 text-sn-xs leading-relaxed text-[color:var(--t2)]">
+              {view === 'reps'
+                ? 'Select a rep to see their modules, pass rate, and timeframe.'
+                : `${subtitle} · ${counts.on_track + counts.completed} on track · ${counts.needs_coaching} need coaching · ${counts.not_started} not started`}
+            </p>
+          </div>
+        </div>
+      )}
+
+      <div className="flex flex-col gap-3 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-3 sm:flex-row sm:flex-wrap sm:items-center">
+        {courseOptions.length > 0 ? (
+          <Select value={courseFilter} onValueChange={setCourseFilter}>
+            <SelectTrigger
+              className={cn(APP_FILTER_SELECT_TRIGGER, 'min-w-[11rem] font-semibold')}
+              aria-label="Course"
+            >
+              <SelectValue placeholder="Select a course" />
+            </SelectTrigger>
+            <SelectContent className={APP_FILTER_SELECT_CONTENT}>
+              {courseOptions.map((c) => (
+                <SelectItem key={c.id} value={c.id} className={APP_FILTER_SELECT_ITEM}>
+                  {c.title}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ) : null}
+        {hasRepView ? <ViewToggle view={view} onChange={setView} /> : null}
+        <TablePanelSearch
+          value={search}
+          onChange={setSearch}
+          placeholder={view === 'reps' ? 'Search reps' : 'Search modules'}
+        />
+        <Select value={sort} onValueChange={(v) => setSort(v as ModulePerformanceSort)}>
           <SelectTrigger
-            size="sm"
-            className="h-7 min-w-[9.5rem] border-[color:var(--line2)] bg-[color:var(--s2)] text-sn-xs text-[color:var(--t1)]"
-            aria-label="Filter by course"
+            className={cn(APP_FILTER_SELECT_TRIGGER, 'min-w-[10rem]')}
+            aria-label={view === 'reps' ? 'Sort reps' : 'Sort modules'}
           >
-            <SelectValue placeholder="All courses" />
+            <SelectValue placeholder="Sort" />
           </SelectTrigger>
-          <SelectContent className="border-[color:var(--line2)] bg-[color:var(--s2)]">
-            <SelectItem value="all">All courses</SelectItem>
-            {courseOptions.map((c) => (
-              <SelectItem key={c.id} value={c.id}>
-                {c.title}
+          <SelectContent className={APP_FILTER_SELECT_CONTENT}>
+            {MODULE_PERFORMANCE_SORT_OPTIONS.map((opt) => (
+              <SelectItem key={opt.value} value={opt.value} className={APP_FILTER_SELECT_ITEM}>
+                {view === 'reps' && opt.value === 'training_order' ? 'Alphabetical' : opt.label}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
-      ) : null}
-      <Select value={sort} onValueChange={(v) => setSort(v as ModulePerformanceSort)}>
-        <SelectTrigger
-          size="sm"
-          className="h-7 min-w-[9.5rem] border-[color:var(--line2)] bg-[color:var(--s2)] text-sn-xs text-[color:var(--t1)]"
-          aria-label="Sort modules"
-        >
-          <SelectValue placeholder="Sort" />
-        </SelectTrigger>
-        <SelectContent className="border-[color:var(--line2)] bg-[color:var(--s2)]">
-          {MODULE_PERFORMANCE_SORT_OPTIONS.map((opt) => (
-            <SelectItem key={opt.value} value={opt.value}>
-              {opt.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
-  );
-
-  const listScroll = (
-    <div
-      className={cn(
-        'overflow-x-hidden',
-        bare ? 'px-0 py-0' : 'min-h-0 flex-1 overflow-y-auto px-2 py-2 sm:px-3',
-      )}
-    >
-      <div className="min-w-0 space-y-1">
-        <div className="flex flex-wrap items-center justify-between gap-2 px-0.5 pb-0.5">
-          <p className="text-sn-xs text-[color:var(--t3)]">
-            {sortedModules.length} module{sortedModules.length === 1 ? '' : 's'}
-            {sortedModules.length > MODULE_PAGE_SIZE
-              ? ` · showing ${safePage * MODULE_PAGE_SIZE + 1}–${Math.min(
-                  (safePage + 1) * MODULE_PAGE_SIZE,
-                  sortedModules.length,
-                )}`
-              : null}
-          </p>
-          {sortControl}
-        </div>
-
-        <div className="hidden grid-cols-12 gap-x-3 rounded-md border border-[color:var(--line2)] bg-[color:var(--s1)] px-2.5 py-2 text-sn-xs font-medium text-[color:var(--t2)] sm:grid">
-          <div className="col-span-1">#</div>
-          <div className="col-span-3">Module</div>
-          <div className="col-span-3">Participation</div>
-          <div className="col-span-1">Pass rate</div>
-          <div className="col-span-1">Score</div>
-          <div className="col-span-1">Requirement</div>
-          <div className="col-span-2 text-right">Status</div>
-        </div>
-
-        <motion.div
-          className="space-y-1"
-          variants={{ visible: { transition: { staggerChildren: 0.04, delayChildren: 0.02 } } }}
-          initial="hidden"
-          animate="visible"
-          key={`module-page-${safePage}`}
-        >
-          {(groupedForTrainingOrder ?? [{ id: 'flat', title: '', rows: pagedModules }]).map((group) => (
-            <div key={group.id} className="space-y-1">
-              {group.title ? (
-                <p className="px-1 pt-2 text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)] first:pt-0">
-                  {group.title}
-                </p>
-              ) : null}
-              {group.rows.map((m) => (
-            <motion.div
-              key={m.id}
-              variants={rowVariants}
-              role="button"
-              tabIndex={0}
-              aria-label={`${m.moduleTitle}. Open module summary.`}
-              className={cn(
-                'group relative cursor-pointer rounded-md border border-[color:var(--line2)] shadow-sm transition-[border-color,background-color,box-shadow] duration-200 ease-out hover:border-[color:var(--bb)] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)] focus-visible:ring-offset-2',
-                bare
-                  ? 'bg-[color:var(--s1)] hover:bg-[color:color-mix(in_oklab,var(--s3)_55%,var(--s1)_45%)] focus-visible:ring-offset-[color:var(--bg)]'
-                  : 'bg-[color:var(--s1)] hover:bg-[color:var(--s3)] focus-visible:ring-offset-[color:var(--s3)]',
-              )}
-              onClick={() => setSelected(m)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  setSelected(m);
-                }
-              }}
-            >
-              <div className="relative rounded-[inherit] px-2.5 py-1.5 sm:px-2.5 sm:py-1.5">
-                <div className="relative grid grid-cols-1 gap-1.5 sm:grid-cols-12 sm:items-center sm:gap-x-3 sm:gap-y-0">
-                  <div className="flex items-center justify-between gap-2 sm:col-span-1 sm:block">
-                    <span className="text-lg font-bold tabular-nums leading-none text-[color:var(--t3)] sm:text-xl">
-                      {m.number}
-                    </span>
-                    <span className="text-sn-xs uppercase tracking-wider text-[color:var(--t3)] sm:hidden">Module</span>
-                  </div>
-                  <div className="flex min-w-0 items-center gap-2 sm:col-span-3">
-                    {formatIcon(m.format)}
-                    <span className="truncate text-sn-sm font-semibold leading-tight text-[color:var(--t1)]">
-                      {m.moduleTitle}
-                    </span>
-                  </div>
-                  <div className="min-w-0 space-y-0.5 sm:col-span-3">
-                    <p className="truncate text-sn-xs font-medium leading-5 text-[color:var(--t1)]">
-                      {m.participationPrimary}
-                    </p>
-                    <p className="truncate text-sn-xs leading-5 text-[color:var(--t2)]">
-                      {m.participationSecondary}
-                    </p>
-                  </div>
-                  <div className="sm:col-span-1">{passRateDisplay(m.passRate)}</div>
-                  <div className="min-w-0 sm:col-span-1">{avgScoreDisplay(m.avgScore)}</div>
-                  <div className="truncate text-xs text-[color:var(--t2)] sm:col-span-1">{m.requirementLabel}</div>
-                  <div className="flex min-w-0 items-center justify-end gap-1 sm:col-span-2">
-                    {statusBadge(m.status)}
-                    <ChevronRight
-                      className="size-3.5 shrink-0 text-[color:var(--t3)] opacity-60 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
-                      strokeWidth={2}
-                      aria-hidden
-                    />
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-              ))}
-            </div>
-          ))}
-        </motion.div>
-
-        {sortedModules.length > MODULE_PAGE_SIZE ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[color:var(--line2)] px-0.5 pt-2">
-            <p className="text-sn-xs text-[color:var(--t3)]">
-              Page {safePage + 1} of {pageCount}
-            </p>
-            <div className="flex items-center gap-1.5">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-7 gap-1 border-[color:var(--line2)] bg-[color:var(--s1)] px-2 text-sn-xs"
-                disabled={safePage <= 0}
-                onClick={() => setPage((p) => Math.max(0, p - 1))}
-                aria-label="Previous modules page"
-              >
-                <ChevronLeft className="size-3.5" aria-hidden />
-                Prev
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-7 gap-1 border-[color:var(--line2)] bg-[color:var(--s1)] px-2 text-sn-xs"
-                disabled={safePage >= pageCount - 1}
-                onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
-                aria-label="Next modules page"
-              >
-                Next
-                <ChevronRight className="size-3.5" aria-hidden />
-              </Button>
-            </div>
-          </div>
-        ) : null}
       </div>
-    </div>
-  );
 
-  const headerCard = !bare ? (
-    <div className="shrink-0 border-b border-[color:var(--line)] px-4 py-3 sm:px-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="size-1.5 shrink-0 rounded-full bg-emerald-500/90" aria-hidden />
-            <h2 className="text-base font-semibold tracking-tight text-[color:var(--t1)] sm:text-lg">{title}</h2>
+      <div className="mt-3 overflow-hidden rounded-xl border border-[color:var(--line2)]">
+        {view === 'reps' ? (
+          sortedReps.length === 0 ? (
+            <div className="px-4 py-10 text-center text-sn-sm text-[color:var(--t3)]">
+              No reps match the current filters.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="sn-table-05 w-full min-w-[720px] text-sm">
+                <thead>
+                  <tr className="border-b border-[color:var(--line)] bg-[color:var(--s3)]">
+                    <th className={TH}>Rep</th>
+                    <th className={TH}>Modules</th>
+                    <th className={TH}>Pass rate</th>
+                    <th className={TH}>Score</th>
+                    <th className={TH}>In progress</th>
+                    <th className={TH}>Status</th>
+                    <th className={TH} aria-hidden />
+                  </tr>
+                </thead>
+                <tbody>
+                  {pagedReps.map((r) => (
+                    <tr
+                      key={r.id}
+                      onClick={() => setSelectedRep(r)}
+                      className="cursor-pointer border-b border-[color:var(--line)] transition-colors last:border-0 hover:bg-[color:var(--s4)]"
+                    >
+                      <td className={TD}>
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span
+                            className={cn(
+                              'flex size-8 shrink-0 items-center justify-center rounded-full text-sn-xs font-bold tracking-wide ring-1 ring-inset',
+                              WORKSPACE_KPI_ICON_SHELL.blue,
+                            )}
+                            aria-hidden
+                          >
+                            {repInitials(r.name)}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate text-sn-sm font-semibold text-[color:var(--t1)]">{r.name}</p>
+                            <p className="truncate text-sn-xs text-[color:var(--t3)]">{r.track}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className={TD}>
+                        <p className="text-sn-sm font-medium tabular-nums text-[color:var(--t1)]">
+                          {r.completedModules}/{r.totalModules}
+                        </p>
+                        <p className="text-sn-xs text-[color:var(--t3)]">{r.passedModules} passed</p>
+                      </td>
+                      <td className={TD}>{passRateDisplay(r.passRate)}</td>
+                      <td className={TD}>{avgScoreDisplay(r.avgScore)}</td>
+                      <td className={TD}>
+                        <span className="text-sn-sm tabular-nums text-[color:var(--t2)]">{r.inProgressModules}</span>
+                      </td>
+                      <td className={TD}>{statusBadge(r.status)}</td>
+                      <td className={cn(TD, 'text-right')}>
+                        <ChevronRight className="ml-auto size-4 text-[color:var(--t3)]" aria-hidden />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )
+        ) : sortedModules.length === 0 ? (
+          <div className="px-4 py-10 text-center text-sn-sm text-[color:var(--t3)]">
+            No modules match the current filters.
           </div>
-          <p className="mt-1 max-w-[52ch] text-sn-xs leading-relaxed text-[color:var(--t2)]">{subtitle}</p>
-        </div>
-        <p className="text-right text-sn-xs tabular-nums text-[color:var(--t2)]">
-          <span className="text-[color:var(--t1)]">{counts.on_track + counts.completed}</span> on track ·{' '}
-          <span className="text-[color:var(--t1)]">{counts.needs_coaching}</span> need coaching ·{' '}
-          <span className="text-[color:var(--t1)]">{counts.not_started}</span> not started
-        </p>
-      </div>
-    </div>
-  ) : null;
-
-  return (
-    <div
-      className={cn(
-        'flex min-w-0 flex-col',
-        bare ? 'h-auto min-h-0 w-full shrink-0' : 'h-full min-h-0',
-        className,
-      )}
-    >
-      <div
-        className={cn(
-          'relative flex flex-col',
-          bare ? 'min-h-0 overflow-visible' : 'min-h-0 flex-1 overflow-hidden rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)]',
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="sn-table-05 w-full min-w-[720px] text-sm">
+              <thead>
+                <tr className="border-b border-[color:var(--line)] bg-[color:var(--s3)]">
+                  <th className={TH}>Module</th>
+                  <th className={TH}>Participation</th>
+                  <th className={TH}>Pass rate</th>
+                  <th className={TH}>Score</th>
+                  <th className={TH}>Requirement</th>
+                  <th className={TH}>Status</th>
+                  <th className={TH} aria-hidden />
+                </tr>
+              </thead>
+              <tbody>
+                {pagedModules.map((m) => (
+                  <tr
+                    key={m.id}
+                    onClick={() => setSelected(m)}
+                    className="cursor-pointer border-b border-[color:var(--line)] transition-colors last:border-0 hover:bg-[color:var(--s4)]"
+                  >
+                    <td className={TD}>
+                      <div className="flex min-w-0 items-center gap-3">
+                        {formatIcon(m.format)}
+                        <div className="min-w-0">
+                          <p className="truncate text-sn-xs font-semibold uppercase tracking-wide text-[color:var(--t3)]">
+                            Module {m.number}
+                          </p>
+                          <p className="truncate text-sn-sm font-semibold text-[color:var(--t1)]">{m.moduleTitle}</p>
+                          <p className="truncate text-sn-xs text-[color:var(--t3)]">{FORMAT_LABELS[m.format]}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className={TD}>
+                      <p className="text-sn-sm font-medium text-[color:var(--t1)]">{m.participationPrimary}</p>
+                      <p className="text-sn-xs text-[color:var(--t3)]">{m.participationSecondary}</p>
+                    </td>
+                    <td className={TD}>{passRateDisplay(m.passRate)}</td>
+                    <td className={TD}>{avgScoreDisplay(m.avgScore)}</td>
+                    <td className={TD}>
+                      <span className="text-sn-sm text-[color:var(--t2)]">{m.requirementLabel}</span>
+                    </td>
+                    <td className={TD}>{statusBadge(m.status)}</td>
+                    <td className={cn(TD, 'text-right')}>
+                      <ChevronRight className="ml-auto size-4 text-[color:var(--t3)]" aria-hidden />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
-      >
-        {headerCard}
-        {listScroll}
       </div>
+
+      {pageCount > 1 ? (
+        <div className="mt-3 flex shrink-0 items-center justify-between gap-3">
+          <button
+            type="button"
+            disabled={page <= 1}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            className={cn(
+              'inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-sn-xs font-medium text-[color:var(--t2)] transition-colors',
+              'hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:pointer-events-none disabled:opacity-40',
+            )}
+            aria-label="Previous page"
+          >
+            <ChevronLeft className="size-3.5" aria-hidden />
+            Prev
+          </button>
+          <span className="text-sn-xs tabular-nums text-[color:var(--t2)]">
+            {page} / {pageCount} · {activeCount} {view === 'reps' ? 'reps' : 'modules'}
+          </span>
+          <button
+            type="button"
+            disabled={page >= pageCount}
+            onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
+            className={cn(
+              'inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-sn-xs font-medium text-[color:var(--t2)] transition-colors',
+              'hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:pointer-events-none disabled:opacity-40',
+            )}
+            aria-label="Next page"
+          >
+            Next
+            <ChevronRight className="size-3.5" aria-hidden />
+          </button>
+        </div>
+      ) : null}
 
       <Dialog open={Boolean(selected)} onOpenChange={(open) => !open && setSelected(null)}>
         {selected ? (
           <DialogContent
             showCloseButton
             overlayClassName="bg-black/50 backdrop-blur-md supports-backdrop-filter:backdrop-blur-lg"
-            className={cn(
-              'flex max-h-[min(90vh,880px)] w-[calc(100vw-1.5rem)] flex-col gap-0 overflow-hidden rounded-2xl border-[color:var(--line2)] bg-[color:var(--s3)] p-0 text-[color:var(--t1)] shadow-[0_24px_80px_rgba(0,0,0,0.45)]',
-              '!max-w-[min(96vw,720px)] sm:!max-w-[min(96vw,800px)]',
-              'top-[50%] !translate-y-[-50%]',
-              '[&_[data-slot=dialog-close]]:top-4 [&_[data-slot=dialog-close]]:right-4 [&_[data-slot=dialog-close]]:rounded-lg [&_[data-slot=dialog-close]]:border [&_[data-slot=dialog-close]]:border-[color:var(--line2)] [&_[data-slot=dialog-close]]:bg-[color:var(--s2)]',
-            )}
+            className={dialogContentClass}
           >
             <ModuleDetailBody module={selected} rangeDays={rangeDays} onStatusChange={handleStatusChange} />
+          </DialogContent>
+        ) : null}
+      </Dialog>
+
+      <Dialog open={Boolean(selectedRep)} onOpenChange={(open) => !open && setSelectedRep(null)}>
+        {selectedRep ? (
+          <DialogContent showCloseButton overlayClassName="bg-black/50 backdrop-blur-md supports-backdrop-filter:backdrop-blur-lg" className={dialogContentClass}>
+            <RepDetailBody rep={selectedRep} />
           </DialogContent>
         ) : null}
       </Dialog>

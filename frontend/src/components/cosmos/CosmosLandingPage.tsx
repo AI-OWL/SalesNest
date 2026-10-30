@@ -10,9 +10,7 @@ import { VoiceShowcase } from '@/components/sections/VoiceShowcase'
 import { BeliefQuote } from '@/components/sections/BeliefQuote'
 import { McpIntegrationsSection } from '@/components/sections/McpIntegrationsSection'
 import { FlockPracticeSection } from '@/components/sections/FlockPracticeSection'
-import { ImpactStatsSection } from '@/components/sections/ImpactStatsSection'
 import { TestimonialsSection } from '@/components/sections/TestimonialsSection'
-import { PlatformFeatures } from '@/components/sections/PlatformFeatures'
 import { PlatformImpactBand } from '@/components/sections/PlatformImpactBand'
 import { LandingFaq } from '@/components/sections/LandingFaq'
 import { PricingClose } from '@/components/sections/PricingClose'
@@ -73,22 +71,12 @@ export function CosmosLandingPage({ heroSubtitle }: CosmosLandingPageProps) {
           </div>
           <div className="cosmos-landing-screen" data-landing-snap>
             <CosmosFlowBoundary gridAccent chromeWeight="soft" className="h-full min-h-0">
-              <ImpactStatsSection />
-            </CosmosFlowBoundary>
-          </div>
-          <div className="cosmos-landing-screen" data-landing-snap>
-            <CosmosFlowBoundary gridAccent chromeWeight="soft" className="h-full min-h-0">
               <McpIntegrationsSection />
             </CosmosFlowBoundary>
           </div>
           <div className="cosmos-landing-screen" data-landing-snap>
             <CosmosFlowBoundary gridAccent chromeWeight="soft" className="h-full min-h-0">
               <FlockPracticeSection />
-            </CosmosFlowBoundary>
-          </div>
-          <div className="cosmos-landing-screen" data-landing-snap>
-            <CosmosFlowBoundary gridAccent chromeWeight="soft" className="h-full min-h-0">
-              <PlatformFeatures />
             </CosmosFlowBoundary>
           </div>
           <div className="cosmos-landing-screen" data-landing-snap>

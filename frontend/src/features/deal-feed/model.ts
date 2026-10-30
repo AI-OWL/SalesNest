@@ -373,6 +373,115 @@ export function toggleList(text: string, start: number, end: number, kind: 'ul' 
   return { text: text.slice(0, lineStart) + block + text.slice(lineEnd), start: caret, end: caret };
 }
 
+/** One **bold** or *italic* run inside a line, with offsets relative to the line. `inner` excludes the markers. */
+export type InlineSpan = { kind: 'bold' | 'italic'; start: number; end: number; innerStart: number; innerEnd: number };
+
+/** The same runs `parseFloorInline` renders, with positions, so the editor can style and toggle them in place. */
+export function inlineSpans(line: string, offset = 0): InlineSpan[] {
+  const spans: InlineSpan[] = [];
+  for (const match of line.matchAll(INLINE_MARK)) {
+    const at = (match.index ?? 0) + offset;
+    const bold = match[1] != null;
+    const m = bold ? 2 : 1;
+    const inner = bold ? match[1] : match[2];
+    const span: InlineSpan = {
+      kind: bold ? 'bold' : 'italic',
+      start: at,
+      end: at + match[0].length,
+      innerStart: at + m,
+      innerEnd: at + m + inner.length,
+    };
+    spans.push(span, ...inlineSpans(inner, span.innerStart));
+  }
+  return spans;
+}
+
+const LIST_PREFIX = /^(\s*)([-•]|(\d{1,3})([.)]))\s+/;
+
+function lineBounds(text: string, at: number): [number, number] {
+  const start = text.lastIndexOf('\n', at - 1) + 1;
+  const next = text.indexOf('\n', at);
+  return [start, next === -1 ? text.length : next];
+}
+
+export type FormatState = { bold: boolean; italic: boolean; ul: boolean; ol: boolean };
+
+/** What the caret (or selection start) sits inside, for lighting up toolbar buttons. */
+export function formatStateAt(text: string, start: number, end = start): FormatState {
+  const [lineStart, lineEnd] = lineBounds(text, start);
+  const line = text.slice(lineStart, lineEnd);
+  const inside = (kind: InlineSpan['kind']) =>
+    inlineSpans(line, lineStart).some((span) => span.kind === kind && span.innerStart <= start && end <= span.innerEnd);
+  return {
+    bold: inside('bold'),
+    italic: inside('italic'),
+    ul: BULLET_LINE.test(line),
+    ol: !BULLET_LINE.test(line) && NUMBER_LINE.test(line),
+  };
+}
+
+/**
+ * Bold or italic like a rich-text editor: with no selection it formats the word under the caret,
+ * or opens an empty pair to type into; inside an existing run it removes that run's markers.
+ */
+export function toggleInline(text: string, start: number, end: number, kind: 'bold' | 'italic'): TextEdit {
+  const marker = kind === 'bold' ? '**' : '*';
+  const m = marker.length;
+  const [lineStart, lineEnd] = lineBounds(text, start);
+  const enclosing = inlineSpans(text.slice(lineStart, lineEnd), lineStart)
+    .filter((span) => span.kind === kind && span.innerStart <= start && end <= span.innerEnd)
+    .pop();
+  if (enclosing) {
+    const unwrapped =
+      text.slice(0, enclosing.start) + text.slice(enclosing.innerStart, enclosing.innerEnd) + text.slice(enclosing.end);
+    return { text: unwrapped, start: start - m, end: end - m };
+  }
+  if (start === end) {
+    let from = start;
+    let to = end;
+    while (from > lineStart && /[\p{L}\p{N}_'’-]/u.test(text[from - 1])) from -= 1;
+    while (to < lineEnd && /[\p{L}\p{N}_'’-]/u.test(text[to])) to += 1;
+    if (from === to) {
+      return { text: text.slice(0, start) + marker + marker + text.slice(end), start: start + m, end: start + m };
+    }
+    const wrapped = text.slice(0, from) + marker + text.slice(from, to) + marker + text.slice(to);
+    return { text: wrapped, start: start + m, end: start + m };
+  }
+  let from = start;
+  let to = end;
+  while (from < to && /\s/.test(text[from])) from += 1;
+  while (to > from && /\s/.test(text[to - 1])) to -= 1;
+  if (from === to) return { text, start, end };
+  const wrapped = text.slice(0, from) + marker + text.slice(from, to) + marker + text.slice(to);
+  return { text: wrapped, start: from + m, end: to + m };
+}
+
+/**
+ * Enter inside a list: continues it ("- " or the next number). Enter on an empty item ends the list.
+ * Returns null when the caret is not on a list line, so the browser inserts a plain newline.
+ */
+export function continueList(text: string, start: number, end: number): TextEdit | null {
+  const [lineStart] = lineBounds(text, start);
+  const line = text.slice(lineStart, lineBounds(text, start)[1]);
+  const prefix = LIST_PREFIX.exec(line);
+  if (!prefix || start - lineStart < prefix[0].length) return null;
+  if (!line.slice(prefix[0].length).trim()) {
+    return { text: text.slice(0, lineStart) + text.slice(lineStart + line.length), start: lineStart, end: lineStart };
+  }
+  const nextMarker = prefix[3] ? `${Number(prefix[3]) + 1}${prefix[4]}` : prefix[2];
+  const insert = `\n${prefix[1]}${nextMarker} `;
+  return insertAtSelection(text, start, end, insert);
+}
+
+/** Backspace right after a list marker removes the marker instead of one space. */
+export function removeListMarker(text: string, start: number, end: number): TextEdit | null {
+  if (start !== end) return null;
+  const [lineStart] = lineBounds(text, start);
+  const prefix = LIST_PREFIX.exec(text.slice(lineStart, start));
+  if (!prefix || lineStart + prefix[0].length !== start) return null;
+  return { text: text.slice(0, lineStart) + text.slice(start), start: lineStart, end: lineStart };
+}
+
 export const NEWS_LENSES = ['all', 'industry', 'company', 'store'] as const;
 export type NewsLensId = (typeof NEWS_LENSES)[number];
 export const NEWS_KINDS = ['market', 'company', 'store'] as const;
@@ -447,6 +556,152 @@ export function countNewer(head: readonly { id: string; at: string }[], shownTop
   if (!shownTop) return 0;
   const top = new Date(shownTop.at).getTime();
   return head.filter((item) => item.id !== shownTop.id && new Date(item.at).getTime() > top).length;
+}
+
+type TopicStory = {
+  kind: string;
+  id: string;
+  headline: string;
+  summary?: string;
+  lens_label: string;
+  category_label?: string | null;
+  source_name?: string | null;
+  at: string;
+};
+
+const TREND_STOPWORDS = new Set(
+  (
+    'a about above after again against ahead all also am amid an and any are as at be because been before being ' +
+    'below between both but by can could did do does doing down during each few for from further get gets got had ' +
+    'has have having he her here hers him his how i if in into is it its just me more most my new no nor not now of ' +
+    'off on once one only or other our out over own per same says said she should so some such than that the their ' +
+    'them then there these they this those through to too two under until up us very via was we were what when where ' +
+    'which while who whom why will with would yet you your year years week weeks month months day days today latest ' +
+    'live news report reports update updates video watch first top best big biggest set sets make makes may might ' +
+    'like back still even well way ways three four five many much next last know need needs want see time inc ltd co'
+  ).split(' '),
+);
+
+/** Too broad to trend alone in any industry, but fine inside a phrase ("retail sales"). */
+const TREND_GENERIC = new Set(
+  (
+    'sales sale market markets industry business businesses company companies customer customers consumer consumers ' +
+    'buyer buyers seller sellers deal deals growth demand plan plans data cost costs money people world global price ' +
+    'prices rate rates firm firms group share shares stock stocks'
+  ).split(' '),
+);
+
+export type TrendingTerm<T extends TopicStory> = { term: string; count: number; lead: T; sources: string[] };
+
+/** Words and two-word phrases that show up across several different stories, X-trends style.
+ *  `subject` words (the industry itself) never trend on their own. */
+export function trendingTerms<T extends TopicStory>(items: T[], subject = '', limit = 4): TrendingTerm<T>[] {
+  const banned = new Set(subject.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean));
+  const stories = new Map<string, Set<number>>();
+  const spelling = new Map<string, Map<string, number>>();
+  // A lone word trends only when it reads as a name: an acronym, or capitalised mid-sentence
+  // in normal sentence-case text and never written in lowercase.
+  const named = new Set<string>();
+  const lowercase = new Set<string>();
+  const keep = (word: string) => {
+    const lower = word.toLowerCase();
+    return lower.length > 1 && !/^\d/.test(lower) && !TREND_STOPWORDS.has(lower) && !banned.has(lower);
+  };
+  const add = (shown: string, index: number) => {
+    const key = shown.toLowerCase();
+    if (!stories.has(key)) stories.set(key, new Set());
+    stories.get(key)!.add(index);
+    const forms = spelling.get(key) ?? new Map<string, number>();
+    forms.set(shown, (forms.get(shown) ?? 0) + 1);
+    spelling.set(key, forms);
+  };
+  items.forEach((item, index) => {
+    for (const sentence of `${item.headline}. ${item.summary ?? ''}`.split(/[.!?:;|]\s+/)) {
+      const words = sentence
+        .split(/[^A-Za-z0-9'&-]+/)
+        .map((raw) => raw.replace(/^['&-]+|['&-]+$/g, '').replace(/'s$/i, ''))
+        .filter(Boolean);
+      const capitals = words.filter((w) => /^[A-Z]/.test(w)).length;
+      const sentenceCase = capitals <= words.length / 2;
+      words.forEach((word, i) => {
+        const lower = word.toLowerCase();
+        if (/^[A-Z][A-Z0-9&]{1,4}$/.test(word)) named.add(lower);
+        else if (/^[a-z]/.test(word)) lowercase.add(lower);
+        else if (i > 0 && sentenceCase) named.add(lower);
+        if (!keep(word)) return;
+        if (!TREND_GENERIC.has(lower)) add(word, index);
+        let phrase = word;
+        for (let n = 1; n <= 3; n++) {
+          const next = words[i + n];
+          if (!next || !keep(next)) break;
+          phrase = `${phrase} ${next}`;
+          add(phrase, index);
+        }
+      });
+    }
+  });
+
+  const outlets = new Set(items.map((item) => item.source_name?.trim().toLowerCase()).filter(Boolean));
+  const outletCount = (hits: Set<number>) =>
+    new Set([...hits].map((i) => items[i].source_name?.trim().toLowerCase() || `story-${i}`)).size;
+  const ranked = [...stories.entries()]
+    .filter(
+      ([key, hits]) =>
+        outletCount(hits) >= 2 &&
+        !outlets.has(key) &&
+        (key.includes(' ') || (named.has(key) && !lowercase.has(key))),
+    )
+    .map(([key, hits]) => ({ key, hits, score: hits.size * (1 + 0.5 * (key.split(' ').length - 1)) }))
+    .sort((a, b) => b.score - a.score || b.key.length - a.key.length);
+
+  const picked: typeof ranked = [];
+  for (const candidate of ranked) {
+    const overlaps = picked.some(
+      (p) =>
+        p.key.split(' ').some((word) => candidate.key.split(' ').includes(word)) &&
+        [...candidate.hits].filter((hit) => p.hits.has(hit)).length >= candidate.hits.size * 0.7,
+    );
+    if (!overlaps) picked.push(candidate);
+    if (picked.length === limit) break;
+  }
+
+  return picked.map(({ key, hits }) => {
+    const forms = [...(spelling.get(key) ?? new Map<string, number>()).entries()];
+    const shown = forms.sort((a, b) => b[1] - a[1])[0]?.[0] ?? key;
+    const matched = [...hits].map((i) => items[i]).sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+    const sources = [...new Set(matched.map((s) => s.source_name?.trim()).filter((s): s is string => Boolean(s)))];
+    const term = shown === shown.toLowerCase() ? shown.charAt(0).toUpperCase() + shown.slice(1) : shown;
+    return { term, count: hits.size, lead: matched[0], sources };
+  });
+}
+
+export type HappeningTopic<T extends TopicStory> = { label: string; lead: T; count: number; sources: string[] };
+
+/** X-style "What's happening": news grouped by topic, busiest topic first.
+ *  Each topic leads with its newest story that is not already in Today's News. */
+export function happeningTopics<T extends TopicStory>(
+  items: T[],
+  shown: Set<string> = new Set(),
+  limit = 4,
+): HappeningTopic<T>[] {
+  const groups = new Map<string, T[]>();
+  for (const item of items) {
+    const label = item.category_label || item.lens_label;
+    groups.set(label, [...(groups.get(label) ?? []), item]);
+  }
+  return [...groups.entries()]
+    .map(([label, stories]) => {
+      const newest = [...stories].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+      const sources = [...new Set(newest.map((s) => s.source_name?.trim()).filter((s): s is string => Boolean(s)))];
+      return {
+        label,
+        lead: newest.find((s) => !shown.has(`${s.kind}:${s.id}`)) ?? newest[0],
+        count: stories.length,
+        sources,
+      };
+    })
+    .sort((a, b) => b.count - a.count || Date.parse(b.lead.at) - Date.parse(a.lead.at))
+    .slice(0, limit);
 }
 
 /** X-style age: 45s, 12m, 3h, 2d, then the date. */

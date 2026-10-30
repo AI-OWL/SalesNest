@@ -38,9 +38,9 @@ const INDUSTRIES = [
 ] as const;
 
 const dna = {
-  // Page root — dashboard width with comfortable reading gutter
+  // Page root — full main-column width (Overview fit) with responsive gutters
   pageRoot:
-    'w-full max-w-[1400px] mx-auto px-4 py-8 text-foreground sm:px-6 sm:py-10 lg:px-8',
+    'mx-auto w-full min-w-0 max-w-none px-4 py-6 text-foreground sm:px-7 sm:py-8 lg:px-8 lg:py-10',
   inner: 'w-full',
   loadSpinner: 'text-primary',
   // Header

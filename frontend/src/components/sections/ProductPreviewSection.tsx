@@ -20,7 +20,7 @@ const AVATARS = [
 ]
 
 const DEFAULT_SUBTITLE =
-  'Turn Company Information into Hatch practice modules, voice role plays, and manager ready proof so every new hire rehearses before pipeline is on the line.'
+  'Turn Company Information into practice modules, voice role plays, and manager ready proof so every new hire rehearses before pipeline is on the line.'
 
 export function ProductPreviewSection({
   imageSrc = null,
@@ -68,7 +68,7 @@ export function ProductPreviewSection({
           </p>
 
           <BookDemoButton className="mt-7 inline-flex items-center gap-2 rounded-xl bg-[var(--teal)] px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[color:var(--brand-hover)]">
-            Book a demo
+            Book a discovery call
             <ArrowRight className="size-4" strokeWidth={2} aria-hidden />
           </BookDemoButton>
 

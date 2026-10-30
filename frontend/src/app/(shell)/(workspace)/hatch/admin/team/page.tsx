@@ -96,7 +96,7 @@ export default function TeamProgressPage() {
 
   return (
     <HatchLeadLibraryPageChrome flat className="flex min-h-0 flex-1 flex-col">
-      <div className="flex min-h-full min-w-0 flex-1 flex-col gap-[14px] overflow-y-auto px-7 pb-7 pt-0 antialiased">
+      <div className="flex min-h-full min-w-0 flex-1 flex-col gap-[14px] overflow-y-auto px-4 pb-7 pt-0 antialiased sm:px-7">
 
         <header className="flex min-w-0 shrink-0 items-start gap-3 pb-2 pt-7">
           <TrainingFlowBackButton

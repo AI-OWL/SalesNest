@@ -1015,7 +1015,7 @@ export function SalesRepLibraryPage({ initialCourses = [] }: SalesRepLibraryPage
 
   return (
     <div className="sn-dashboard sn-dashboard-readable relative flex min-h-full min-w-0 flex-1 flex-col overflow-x-hidden bg-[color:var(--bg)] antialiased">
-      <div className="relative mx-auto flex w-full max-w-[1400px] flex-1 flex-col px-7 pb-7 pt-0 gap-[14px]">
+      <div className="relative mx-auto flex w-full min-w-0 max-w-none flex-1 flex-col gap-[14px] px-4 pb-7 pt-0 sm:px-7">
 
         <header className="flex w-full min-w-0 shrink-0 items-start justify-between gap-4 bg-[color:var(--bg)] pb-8 pt-7">
           <div className="min-w-0 flex-1">

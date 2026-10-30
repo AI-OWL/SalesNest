@@ -1474,3 +1474,82 @@ def send_practice_verification_email(*, to_email: str, code: str) -> Optional[st
         if "domain is not verified" in message or "only send testing emails" in message:
             return "email_sender_unverified"
         return "email_failed"
+
+
+# ── Work Board weekly digest ──────────────────────────────────
+
+
+def _work_board_digest_email_html(
+    *,
+    recipient_name: str,
+    items: list[tuple[str, str]],
+    board_url: str,
+    app_label: str,
+) -> str:
+    greeting = f"Hi {_html_escape(recipient_name)}," if recipient_name else "Hi there,"
+    rows = "".join(
+        f'<tr><td style="padding:8px 0;border-bottom:1px solid #e5e7eb;">'
+        f'<div style="font-weight:600;color:#111827;font-size:14px;">{_html_escape(title)}</div>'
+        f'<div style="color:#6b7280;font-size:12px;margin-top:2px;">{_html_escape(detail)}</div>'
+        f"</td></tr>"
+        for title, detail in items
+    )
+    body = f"""
+      <p style="margin:0 0 16px;font-size:15px;color:#111827;">{greeting}</p>
+      <p style="margin:0 0 20px;font-size:14px;color:#374151;line-height:1.6;">
+        Here's what's still open on your Work Board this week:
+      </p>
+      <table style="width:100%;border-collapse:collapse;margin-bottom:24px;">{rows}</table>
+      <p style="margin:0 0 20px;">{_btn("Open Work Board", board_url)}</p>
+    """
+    return _email_wrapper(body, app_label)
+
+
+def send_work_board_weekly_digest_email(
+    *,
+    to_email: str,
+    recipient_name: str,
+    items: list[tuple[str, str]],
+) -> Optional[str]:
+    """Weekly summary of a profile's open Work Board items. Logs only when unconfigured."""
+    if not items:
+        return None
+    to_addr = _normalize_email_address(to_email)
+    if not to_addr or "@" not in to_addr:
+        return "Invalid recipient email for work board digest"
+
+    app_label = _public_app_label()
+    frontend = (settings.FRONTEND_URL or "").rstrip("/")
+    board_url = f"{frontend}/work-board"
+
+    if not _resend_configured():
+        logger.info(
+            "Work Board digest (not sent - RESEND_API_KEY unset): to=%s open_items=%d",
+            to_addr,
+            len(items),
+        )
+        return None
+
+    try:
+        import resend
+
+        resend.api_key = settings.RESEND_API_KEY
+        html = _work_board_digest_email_html(
+            recipient_name=recipient_name,
+            items=items,
+            board_url=board_url,
+            app_label=app_label,
+        )
+        resend.Emails.send(
+            {
+                "from": settings.EMAIL_FROM,
+                "to": [to_addr],
+                "subject": f"Your weekly Work Board digest — {len(items)} open item(s)",
+                "html": html,
+            }
+        )
+        logger.info("Work Board digest sent to %s (%d items)", to_addr, len(items))
+        return None
+    except Exception as e:
+        logger.exception("Failed to send Work Board digest to %s: %s", to_addr, e)
+        return str(e)

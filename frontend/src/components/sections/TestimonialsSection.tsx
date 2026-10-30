@@ -13,14 +13,14 @@ export function TestimonialsSection() {
         aria-hidden
       />
       <div className="relative mx-auto mb-4 w-full max-w-2xl shrink-0 text-center sm:mb-6">
-        <p className="font-mono text-sn-xs font-medium uppercase tracking-[0.32em] text-[#505058]">
+        <p className="reveal font-mono text-sn-xs font-medium uppercase tracking-[0.32em] text-[#505058]">
           Proof
         </p>
-        <h2 className="mt-2 font-display text-[clamp(1.55rem,3vw,2.5rem)] font-bold leading-[1.12] tracking-[-0.035em] text-[color:var(--text)]">
+        <h2 className="reveal reveal-delay-1 mt-2 font-display text-[clamp(1.55rem,3vw,2.5rem)] font-bold leading-[1.12] tracking-[-0.035em] text-[color:var(--text)]">
           Teams that{' '}
           <span className="text-[#4f8ef7]">train everyone</span>
         </h2>
-        <p className="mt-3 text-sn-base text-[color:var(--text-40)]">
+        <p className="reveal reveal-delay-2 mt-3 text-sn-base text-[color:var(--text-40)]">
           Tap play. Hear what changed when new and tenured reps trained like the deal was live.
         </p>
       </div>

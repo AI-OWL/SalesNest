@@ -22,9 +22,9 @@ export function PricingClose() {
       className="relative flex h-full min-h-0 flex-col justify-center overflow-y-auto px-[clamp(16px,4vw,48px)] pb-8 pt-20"
     >
       <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
-        <div>
+        <div className="reveal">
           <p className="font-mono text-sn-xs font-medium uppercase tracking-[0.32em] text-[#505058]">
-            
+
           </p>
           <h2 className="mt-3 font-display text-[clamp(1.6rem,3vw,2.4rem)] font-bold leading-[1.12] tracking-[-0.035em] text-[color:var(--text)]">
           Built to perform. Designed to scale.
@@ -43,7 +43,7 @@ export function PricingClose() {
           </ul>
         </div>
 
-        <div className="rounded-2xl border border-[color:var(--border)] bg-[color:color-mix(in_oklab,var(--bg2)_70%,transparent)] px-7 py-8 text-center backdrop-blur-md">
+        <div className="reveal reveal-delay-2 rounded-2xl border border-[color:var(--border)] bg-[color:color-mix(in_oklab,var(--bg2)_70%,transparent)] px-7 py-8 text-center backdrop-blur-md">
           <p className="font-mono text-sn-xs font-medium uppercase tracking-[0.32em] text-[#4f8ef7]">
             Get started
           </p>
@@ -55,7 +55,7 @@ export function PricingClose() {
           </p>
           <div className="mt-7 flex justify-center">
             <BookDemoButton className="inline-flex items-center gap-2 rounded-xl border-0 bg-[#4f8ef7] px-7 py-3.5 text-sn-base font-bold text-white shadow-[0_14px_44px_-10px_rgba(79,142,247,0.55)] hover:bg-[#3d7de0]">
-              Book a demo
+              Book a discovery call
               <ArrowRight className="h-4 w-4" aria-hidden />
             </BookDemoButton>
           </div>

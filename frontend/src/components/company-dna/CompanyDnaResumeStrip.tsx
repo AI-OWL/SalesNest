@@ -261,7 +261,7 @@ export function CompanyDnaResumeStrip({
         className,
       )}
     >
-      <div className="relative mx-auto flex w-full min-w-0 max-w-[1400px] items-center gap-3 py-0.5 pr-8">
+      <div className="relative mx-auto flex w-full min-w-0 max-w-none items-center gap-3 px-4 py-0.5 pr-8 sm:px-7">
         <p className="min-w-0 flex-1 truncate text-sn-xs font-semibold text-[color:var(--t1)]" title={`${headline}. ${detail}`}>
           {headline}
         </p>

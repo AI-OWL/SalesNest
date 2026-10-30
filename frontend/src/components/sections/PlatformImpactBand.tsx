@@ -13,7 +13,7 @@ export function PlatformImpactBand() {
       className="relative z-10 flex h-full min-h-0 flex-col justify-center overflow-x-hidden overflow-y-auto bg-[#f4f7fc]"
       aria-label="What we deliver for your team"
     >
-      <div className="w-full pt-[calc(4rem+clamp(0.5rem,1.5vh,1rem))]">
+      <div className="reveal w-full pt-[calc(4rem+clamp(0.5rem,1.5vh,1rem))]">
         <StatsBand
           layout="divided"
           title="What we deliver for your team"

@@ -20,7 +20,7 @@ import { cn } from '@/lib/utils'
 
 const ALERTS = [
   '3 coaching alerts across the east floor',
-  '2 reps overdue on Hatch objection drills',
+  '2 reps overdue on objection drills',
   '1 discovery gap flagged before live calls',
 ] as const
 
@@ -250,18 +250,18 @@ export function McpIntegrationsSection() {
     >
       <div className="mx-auto grid h-full w-full max-w-6xl grid-cols-1 items-center gap-8 px-[clamp(1.25rem,4vw,2.5rem)] py-[calc(3.75rem+clamp(0.75rem,2vh,1.5rem))] lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:gap-14">
         <div className="min-w-0">
-          <p className="font-mono text-[0.65rem] font-semibold uppercase tracking-[0.28em] text-[#4f8ef7]">
+          <p className="reveal font-mono text-[0.65rem] font-semibold uppercase tracking-[0.28em] text-[#4f8ef7]">
             Integrations
           </p>
-          <h2 className="mt-3 max-w-[14ch] font-[family-name:var(--font-display)] text-[clamp(1.95rem,4.2vw,3.15rem)] font-bold leading-[1.04] tracking-tight text-slate-900">
+          <h2 className="reveal reveal-delay-1 mt-3 max-w-[14ch] font-[family-name:var(--font-display)] text-[clamp(1.95rem,4.2vw,3.15rem)] font-bold leading-[1.04] tracking-tight text-slate-900">
             Catch what others miss
           </h2>
-          <p className="mt-4 max-w-[36ch] text-[clamp(0.98rem,1.35vw,1.1rem)] font-medium leading-relaxed text-slate-600">
+          <p className="reveal reveal-delay-2 mt-4 max-w-[36ch] text-[clamp(0.98rem,1.35vw,1.1rem)] font-medium leading-relaxed text-slate-600">
             Connect the CRM, mail, calendar, and chat your floor already uses. SalesNest watches
             every seat and surfaces coaching alerts before live deals pay for the gap.
           </p>
 
-          <ul className="mt-7 space-y-3.5">
+          <ul className="reveal reveal-delay-3 mt-7 space-y-3.5">
             {[
               'Pipeline context from HubSpot, Salesforce, and Follow Up Boss',
               'Practice readiness next to Slack, Teams, and email',
@@ -276,7 +276,7 @@ export function McpIntegrationsSection() {
 
           <div className="mt-8">
             <BookDemoButton className="inline-flex items-center gap-2 rounded-xl bg-[#4f8ef7] px-5 py-3 text-sm font-semibold text-white shadow-[0_12px_28px_-10px_rgba(79,142,247,0.5)] transition-colors hover:bg-[#3d7de0]">
-              Book a demo
+              Book a discovery call
               <ArrowRight className="size-4" aria-hidden />
             </BookDemoButton>
           </div>

@@ -49,7 +49,7 @@ export function FlockPracticeSection() {
       aria-label="Flock and Practice desk"
     >
       <div className="mx-auto flex w-full max-w-7xl flex-col px-[clamp(1.25rem,4vw,3rem)] py-[calc(4rem+clamp(1rem,2.5vh,1.75rem))]">
-        <header className="mx-auto max-w-2xl text-center">
+        <header className="reveal mx-auto max-w-2xl text-center">
           <p className="font-mono text-[0.65rem] font-semibold uppercase tracking-[0.28em] text-[#4f8ef7]">
             Floor tools
           </p>
@@ -58,7 +58,7 @@ export function FlockPracticeSection() {
           </h2>
         </header>
 
-        <div className="mt-10 grid grid-cols-1 items-stretch gap-10 lg:mt-12 lg:grid-cols-2 lg:gap-16 xl:gap-20">
+        <div className="reveal reveal-delay-2 mt-10 grid grid-cols-1 items-stretch gap-10 lg:mt-12 lg:grid-cols-2 lg:gap-16 xl:gap-20">
           <div className="flex h-full flex-col">
             <div className="flex flex-1 flex-col justify-center">
               <FlockVisual />

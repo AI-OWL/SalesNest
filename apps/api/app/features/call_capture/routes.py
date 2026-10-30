@@ -36,7 +36,7 @@ def get_engine() -> CallCaptureEngine:
 
 
 @router.get("/providers", response_model=CallCaptureProvidersResponse)
-async def list_providers(auth: AuthContext = Depends(get_auth_context)):
+def list_providers(auth: AuthContext = Depends(get_auth_context)):
     return get_engine().list_providers()
 
 
@@ -165,7 +165,7 @@ async def list_upcoming_calendar_meetings(
 
 
 @router.get("/calls", response_model=CapturedCallListResponse)
-async def list_captured_calls(auth: AuthContext = Depends(require_org())):
+def list_captured_calls(auth: AuthContext = Depends(require_org())):
     from .data import CallCaptureData
 
     calls = CallCaptureData().list_calls(

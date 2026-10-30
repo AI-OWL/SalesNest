@@ -10,12 +10,12 @@ export const ENTERPRISE_PAGE_TYPOGRAPHY =
   'antialiased font-sans text-[color:var(--t1)] [&_h1]:font-sans [&_h1]:not-italic [&_h1]:font-semibold [&_.sn-page-title]:font-sans [&_.sn-page-title]:not-italic [&_.sn-page-title]:font-semibold';
 
 /**
- * Centered column for enterprise pages.
+ * Full-width column for enterprise pages (matches Overview fit).
  * Scroll lives on AppShell `mainInner` — do not add overflow-y-auto here or wheel
  * events get trapped in a nested flex child and the page appears unscrollable.
  */
 export const ENTERPRISE_MAIN_SCROLL_CLASS = cn(
-  'mx-auto flex w-full flex-col gap-9 px-5 pb-10 pt-7 sm:px-7 sm:pb-12 sm:pt-8 lg:gap-10',
+  'mx-auto flex w-full min-w-0 flex-col gap-6 px-4 pb-10 pt-5 sm:gap-8 sm:px-7 sm:pb-12 sm:pt-7 lg:gap-9',
   WORKSPACE_CONTENT_MAX,
 );
 

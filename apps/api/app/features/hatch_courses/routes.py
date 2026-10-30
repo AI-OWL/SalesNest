@@ -301,7 +301,7 @@ def _cached_scaffolding_from_messages(messages: Optional[list]) -> Optional[dict
 
 
 @router.post("/create", response_model=CourseResponse)
-async def create_course(
+def create_course(
     payload: CourseCreate,
     auth: AuthContext = Depends(require_admin()),
 ):
@@ -318,7 +318,7 @@ async def create_course(
 
 
 @router.get("/active", response_model=CourseResponse)
-async def get_active_course(
+def get_active_course(
     auth: AuthContext = Depends(require_admin()),
 ):
     service = HatchCourseService()
@@ -329,7 +329,7 @@ async def get_active_course(
 
 
 @router.get("/draft", response_model=CourseResponse)
-async def get_draft_course(
+def get_draft_course(
     auth: AuthContext = Depends(require_admin()),
 ):
     service = HatchCourseService()
@@ -441,7 +441,7 @@ async def get_static_scaffolding_preview(
 
 
 @router.get("/list")
-async def list_courses(
+def list_courses(
     auth: AuthContext = Depends(require_admin()),
 ):
     service = HatchCourseService()
@@ -484,7 +484,7 @@ async def list_courses(
 
 
 @router.get("/{course_id}", response_model=CourseResponse)
-async def get_course(
+def get_course(
     course_id: str,
     auth: AuthContext = Depends(require_course_read_access),
 ):
@@ -499,7 +499,7 @@ async def get_course(
 
 
 @router.put("/{course_id}", response_model=CourseResponse)
-async def update_course(
+def update_course(
     course_id: str,
     payload: CourseUpdate,
     auth: AuthContext = Depends(require_admin()),
@@ -512,7 +512,7 @@ async def update_course(
 
 
 @router.post("/{course_id}/restore", response_model=CourseResponse)
-async def restore_course(
+def restore_course(
     course_id: str,
     auth: AuthContext = Depends(require_admin()),
 ):
@@ -529,7 +529,7 @@ async def restore_course(
 
 
 @router.delete("/{course_id}")
-async def delete_course(
+def delete_course(
     course_id: str,
     auth: AuthContext = Depends(require_admin()),
 ):
@@ -548,7 +548,7 @@ async def delete_course(
 
 
 @router.post("/{course_id}/publish", response_model=PublishResponse)
-async def publish_course(
+def publish_course(
     course_id: str,
     auth: AuthContext = Depends(require_admin()),
 ):
@@ -802,7 +802,7 @@ async def generate_content(
 
 
 @router.get("/{course_id}/generate-content/status")
-async def generation_status(
+def generation_status(
     course_id: str,
     auth: AuthContext = Depends(require_admin()),
     module_id: Optional[str] = Query(None),
@@ -890,7 +890,7 @@ async def create_module_from_document(
 
 
 @router.post("/{course_id}/modules/plan-structure", response_model=PlanCustomModuleResponse)
-async def plan_custom_module_structure_endpoint(
+def plan_custom_module_structure_endpoint(
     course_id: str,
     payload: PlanCustomModuleRequest,
     auth: AuthContext = Depends(require_admin()),
@@ -926,7 +926,7 @@ async def plan_custom_module_structure_endpoint(
 
 
 @router.post("/{course_id}/modules", response_model=ModuleResponse)
-async def add_module(
+def add_module(
     course_id: str,
     payload: ModuleCreate,
     auth: AuthContext = Depends(require_admin()),
@@ -938,7 +938,7 @@ async def add_module(
 
 # Static path must be registered before /modules/{module_id}, or "reorder" is parsed as a UUID.
 @router.put("/{course_id}/modules/reorder")
-async def reorder_modules(
+def reorder_modules(
     course_id: str,
     payload: ModuleReorderRequest,
     auth: AuthContext = Depends(require_admin()),
@@ -953,7 +953,7 @@ async def reorder_modules(
 
 
 @router.put("/{course_id}/modules/{module_id}", response_model=ModuleResponse)
-async def update_module(
+def update_module(
     course_id: str,
     module_id: str,
     payload: ModuleUpdate,
@@ -978,7 +978,7 @@ async def update_module(
 
 
 @router.delete("/{course_id}/modules/{module_id}")
-async def delete_module(
+def delete_module(
     course_id: str,
     module_id: str,
     auth: AuthContext = Depends(require_admin()),
@@ -994,7 +994,7 @@ async def delete_module(
 
 
 @router.post("/modules/{module_id}/blocks", response_model=ContentBlockResponse)
-async def add_content_block(
+def add_content_block(
     module_id: str,
     payload: ContentBlockCreate,
     auth: AuthContext = Depends(require_admin()),
@@ -1006,7 +1006,7 @@ async def add_content_block(
 
 # Static path must be registered before /blocks/{block_id}, or "reorder" is parsed as a UUID.
 @router.put("/modules/{module_id}/blocks/reorder")
-async def reorder_blocks(
+def reorder_blocks(
     module_id: str,
     payload: BlockReorderRequest,
     auth: AuthContext = Depends(require_admin()),
@@ -1017,7 +1017,7 @@ async def reorder_blocks(
 
 
 @router.put("/modules/{module_id}/blocks/{block_id}", response_model=ContentBlockResponse)
-async def update_content_block(
+def update_content_block(
     module_id: str,
     block_id: str,
     payload: ContentBlockUpdate,
@@ -1071,7 +1071,7 @@ async def lesson_hatch_assist_route(
 
 
 @router.delete("/modules/{module_id}/blocks/{block_id}")
-async def delete_content_block(
+def delete_content_block(
     module_id: str,
     block_id: str,
     auth: AuthContext = Depends(require_admin()),
@@ -1087,7 +1087,7 @@ async def delete_content_block(
 
 
 @router.post("/{course_id}/edit-with-ai/stream")
-async def edit_with_ai_stream(
+def edit_with_ai_stream(
     course_id: str,
     payload: AiEditRequest,
     auth: AuthContext = Depends(require_admin()),
@@ -1150,7 +1150,7 @@ async def edit_with_ai(
     "/{course_id}/modules/{module_id}/snapshots",
     response_model=list[SnapshotResponse],
 )
-async def list_snapshots(
+def list_snapshots(
     course_id: str,
     module_id: str,
     auth: AuthContext = Depends(require_admin()),
@@ -1166,7 +1166,7 @@ async def list_snapshots(
     "/{course_id}/modules/{module_id}/snapshots",
     response_model=SnapshotResponse,
 )
-async def create_snapshot(
+def create_snapshot(
     course_id: str,
     module_id: str,
     payload: CreateSnapshotRequest = None,
@@ -1184,7 +1184,7 @@ async def create_snapshot(
     "/{course_id}/modules/{module_id}/snapshots/{snapshot_id}/restore",
     response_model=ModuleResponse,
 )
-async def restore_snapshot(
+def restore_snapshot(
     course_id: str,
     module_id: str,
     snapshot_id: str,

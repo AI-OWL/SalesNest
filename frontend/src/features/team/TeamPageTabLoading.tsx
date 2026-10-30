@@ -21,7 +21,7 @@ export function TeamPageTabLoading({
 }: TeamPageTabLoadingProps) {
   return (
     <div
-      className="mx-auto flex w-full max-w-[1400px] flex-col px-7 pb-10 pt-6"
+      className="mx-auto flex w-full min-w-0 max-w-none flex-col px-4 pb-10 pt-6 sm:px-7"
       aria-busy="true"
       aria-live="polite"
     >

@@ -9,12 +9,13 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
+  TRAINING_DISC_AVATAR_CLASS,
   TRAINING_DISC_CARD_CLASS,
   TRAINING_DISC_CARD_HOVER_CLASS,
   TRAINING_DISC_CARD_SURFACE_CLASS,
-  TRAINING_DISC_PILL_CLASS,
-  TRAINING_DISC_TEXT_CLASS,
+  formatTrainingDifficulty,
   resolveScenarioDiscKey,
+  trainingDifficultyDotCount,
   type TrainingDiscKey,
 } from '@/features/training/trainingHubUi';
 import { cn } from '@/lib/utils';
@@ -37,6 +38,34 @@ const DISC_CONFIG: Record<
   S: { label: 'Steady', Icon: Shield },
   C: { label: 'Conscientious', Icon: Brain },
 };
+
+function personaInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '?';
+  return (parts[0][0] + (parts[1]?.[0] ?? '')).toUpperCase();
+}
+
+function DifficultyDots({ difficulty }: { difficulty: string }) {
+  const filled = trainingDifficultyDotCount(difficulty);
+  return (
+    <span className="inline-flex items-center gap-1.5 text-sn-xs font-medium text-[color:var(--training-disc-muted)]">
+      <span className="flex items-center gap-0.5" aria-hidden>
+        {[0, 1, 2].map((i) => (
+          <span
+            key={i}
+            className={cn(
+              'size-1.5 rounded-full',
+              i < filled
+                ? 'bg-[color:var(--training-disc-accent)]'
+                : 'bg-[color:color-mix(in_oklab,var(--training-disc-accent)_20%,transparent)]',
+            )}
+          />
+        ))}
+      </span>
+      {formatTrainingDifficulty(difficulty)}
+    </span>
+  );
+}
 
 export function ScenarioCard({
   scenario,
@@ -121,22 +150,45 @@ export function ScenarioCard({
         disabled={loading}
         className="flex min-h-0 flex-1 flex-col gap-3 bg-transparent text-left disabled:cursor-wait disabled:opacity-70"
       >
-      <div className="flex items-center gap-2">
-        <span
-          className={cn(
-            'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sn-xs font-bold uppercase tracking-[0.06em]',
-            TRAINING_DISC_PILL_CLASS,
-          )}
-        >
-          <DiscIcon className="size-3.5" aria-hidden />
-          {disc.label}
-        </span>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <span
+            className={cn(
+              'flex size-10 shrink-0 items-center justify-center rounded-full text-sn-sm font-bold',
+              TRAINING_DISC_AVATAR_CLASS,
+            )}
+            aria-hidden
+          >
+            {personaInitials(scenario.persona_name)}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-sn-sm font-semibold text-[color:var(--t1)]">
+              {scenario.persona_name}
+            </p>
+            <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.06em] text-[color:var(--training-disc-accent)]">
+              <DiscIcon className="size-3" aria-hidden />
+              {disc.label}
+            </span>
+          </div>
+        </div>
+
+        {scenario.completed ? (
+          <span className="inline-flex shrink-0 rounded-full bg-[color:var(--gt)] px-2 py-0.5 text-sn-xs font-semibold text-[color:var(--g)]">
+            {typeof scenario.best_score === 'number'
+              ? `Done · ${Math.round(scenario.best_score)}`
+              : 'Already done'}
+          </span>
+        ) : scenario.source === 'assigned' || (scenario.assignee_count ?? 0) > 0 ? (
+          <span className="inline-flex shrink-0 rounded-full bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s3))] px-2 py-0.5 text-sn-xs font-semibold text-[color:var(--blue)]">
+            Assigned
+          </span>
+        ) : null}
       </div>
 
-      <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0">
         <h3
           className={cn(
-            'min-w-0 flex-1 font-semibold leading-snug tracking-[-0.02em] text-[color:var(--t1)] transition-colors',
+            'font-semibold leading-snug tracking-[-0.02em] text-[color:var(--t1)] transition-colors',
             'group-hover:text-[color:var(--t1)]',
             variant === 'soft' ? 'text-sn-base' : 'text-sn-sm',
           )}
@@ -147,44 +199,26 @@ export function ScenarioCard({
             .replace(/\s+/g, ' ')
             .trim()}
         </h3>
-        {scenario.completed ? (
-          <span className="inline-flex shrink-0 rounded-full bg-[color:var(--gt)] px-2 py-0.5 text-sn-xs font-semibold text-[color:var(--g)]">
-            {typeof scenario.best_score === 'number'
-              ? `Done · ${Math.round(scenario.best_score)}`
-              : 'Already done'}
-          </span>
-        ) : durationMin !== null ? (
+        {scenario.description ? (
+          <p
+            className={cn(
+              'mt-1 line-clamp-2 leading-relaxed text-[color:var(--training-disc-muted)]',
+              variant === 'soft' ? 'text-sn-sm' : 'text-sn-xs font-normal',
+            )}
+          >
+            {scenario.description}
+          </p>
+        ) : null}
+      </div>
+
+      <div className="mt-auto flex items-center justify-between gap-2 border-t border-[color:color-mix(in_oklab,var(--training-disc-accent)_12%,transparent)] pt-3">
+        <DifficultyDots difficulty={scenario.difficulty} />
+        {durationMin !== null ? (
           <span className="inline-flex shrink-0 items-center gap-1 text-sn-xs font-medium tabular-nums text-[color:var(--training-disc-muted)]">
             <Clock className="h-3 w-3" aria-hidden />
             ~{durationMin}m
           </span>
-        ) : scenario.source === 'assigned' || (scenario.assignee_count ?? 0) > 0 ? (
-          <span className="inline-flex shrink-0 rounded-full bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s3))] px-2 py-0.5 text-sn-xs font-semibold text-[color:var(--blue)]">
-            Assigned
-          </span>
         ) : null}
-      </div>
-
-      {scenario.description ? (
-        <p
-          className={cn(
-            'line-clamp-2 leading-relaxed text-[color:var(--training-disc-muted)]',
-            variant === 'soft' ? 'text-sn-sm' : 'text-sn-xs font-normal',
-          )}
-        >
-          {scenario.description}
-        </p>
-      ) : null}
-
-      <div className="mt-auto flex items-center justify-between gap-2 pt-1">
-        <span className="text-sn-xs font-semibold uppercase tracking-[0.05em] text-[color:var(--training-disc-subtle)]">
-          Buyer persona
-        </span>
-        <span
-          className={cn('truncate text-sn-xs font-semibold', TRAINING_DISC_TEXT_CLASS[discType])}
-        >
-          {scenario.persona_name}
-        </span>
       </div>
       </button>
 
@@ -195,7 +229,7 @@ export function ScenarioCard({
             e.stopPropagation();
             onAssign(scenario);
           }}
-          className="self-start rounded-lg px-2.5 py-1 text-sn-xs font-semibold text-[color:var(--blue)] hover:bg-[color:color-mix(in_oklab,var(--blue)_10%,transparent)]"
+          className="self-start rounded-lg px-2.5 py-1 text-sn-xs font-semibold text-[color:var(--blue)] transition-colors hover:bg-[color:color-mix(in_oklab,var(--blue)_10%,transparent)]"
         >
           Assign to reps
         </button>

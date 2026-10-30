@@ -122,16 +122,46 @@ export const HATCH_LEARN_TABLE_HEADER_BAND_CLASS = cn(
 /** Cell padding for header and body rows (learn tables). */
 export const HATCH_LEARN_TABLE_CELL_PAD_CLASS = 'px-5 py-3';
 
-/** Shared Branches / owner / team table body — grey, not bright white. */
-export const TABLE_BODY_TEXT_CLASS =
-  'text-[color:color-mix(in_oklab,var(--t1)_36%,var(--t2)_64%)]';
+/** Shared Branches / owner / team table body — primary readable text. */
+export const TABLE_BODY_TEXT_CLASS = 'text-[color:var(--t1)]';
+
+/** Column headers — secondary, clear hierarchy above body. */
+export const TABLE_HEAD_TEXT_CLASS =
+  'text-sn-xs font-semibold uppercase tracking-[0.04em] text-[color:var(--t2)]';
 
 export const HATCH_LEARN_TABLE_HEAD_TEXT_CLASS =
-  'text-sm font-medium normal-case tracking-normal text-muted-foreground';
+  'text-sm font-medium normal-case tracking-normal text-[color:var(--t2)]';
 
 export const HATCH_LEARN_TABLE_THEAD_STICKY_CLASS = cn(
   'sticky top-0 z-10',
   HATCH_LEARN_TABLE_HEADER_BAND_CLASS,
+);
+
+/** Compact filter / toolbar selects (team roster, ops, page size). */
+export const APP_FILTER_SELECT_TRIGGER = cn(
+  'h-9 min-h-9 justify-between gap-2 rounded-lg',
+  'border border-[color:var(--line2)] bg-[color:var(--s2)] px-3',
+  'text-left text-sn-sm font-medium text-[color:var(--t1)]',
+  'shadow-[0_1px_0_rgba(255,255,255,0.04)_inset]',
+  'transition-[border-color,background-color,box-shadow] duration-150',
+  'hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)]',
+  'focus-visible:border-[color:var(--blue)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/20',
+  'data-[state=open]:border-[color:color-mix(in_oklab,var(--blue)_40%,var(--line2))]',
+  'data-[state=open]:ring-2 data-[state=open]:ring-[color:var(--blue)]/14',
+  '[&_svg]:size-3.5 [&_svg]:text-[color:var(--t2)]',
+);
+
+export const APP_FILTER_SELECT_CONTENT = cn(
+  'z-[220] overflow-hidden rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-1.5',
+  'shadow-[0_16px_40px_-12px_rgba(0,0,0,0.45)]',
+);
+
+export const APP_FILTER_SELECT_ITEM = cn(
+  'cursor-pointer rounded-lg py-2 pl-2.5 pr-8 text-sn-sm text-[color:var(--t1)]',
+  'outline-none transition-colors',
+  'data-[highlighted]:bg-[color:var(--s3)] data-[highlighted]:text-[color:var(--t1)]',
+  'data-[state=checked]:bg-[color:var(--blue)]/12 data-[state=checked]:font-semibold data-[state=checked]:text-[color:var(--blue)]',
+  '[&_svg]:text-[color:var(--blue)]',
 );
 
 /**

@@ -79,8 +79,8 @@ export function CategoryBarChart({
                     <Info className="size-4" aria-hidden />
                   </button>
                 </TooltipTrigger>
-                <TooltipContent className="max-w-70">
-                  <p className="text-xs leading-relaxed">{titleTooltip}</p>
+                <TooltipContent className="max-w-[220px] px-2.5 py-1.5">
+                  <p className="text-xs leading-snug">{titleTooltip}</p>
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>

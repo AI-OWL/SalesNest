@@ -288,7 +288,7 @@ async def get_scouting_report(lead_id: UUID, user=Depends(get_current_user)):
 
 
 @router.get("/leads/{lead_id}/report/debug")
-async def debug_scouting_report(lead_id: UUID, user=Depends(get_current_user)):
+def debug_scouting_report(lead_id: UUID, user=Depends(get_current_user)):
     """Debug endpoint to see raw report data"""
     from app.database import get_db_session
     from app.models import ScoutingReport

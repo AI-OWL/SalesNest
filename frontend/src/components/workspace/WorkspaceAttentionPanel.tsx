@@ -17,6 +17,8 @@ export type WorkspaceAttentionPanelProps = {
   enrolledProgressReps?: readonly HatchRepProgressRow[];
   dateRange?: AnalyticsDateRange;
   className?: string;
+  /** Fires with `true` once this panel has confirmed it has nothing to show. */
+  onEmptyStateChange?: (isEmpty: boolean) => void;
 };
 
 /** Notifications beside Company Information — falls back to Training in progress when empty. */
@@ -24,6 +26,7 @@ export function WorkspaceAttentionPanel({
   dashboard,
   teamAnalytics,
   className,
+  onEmptyStateChange,
 }: WorkspaceAttentionPanelProps) {
   // Local derive only — do not kick off workspace-ops network (voice/CRM/billing).
   const trainingFallback = useMemo(
@@ -33,8 +36,9 @@ export function WorkspaceAttentionPanel({
 
   return (
     <RecentNotificationsCard
-      className={cn('h-full min-h-0 w-full flex-1', className)}
+      className={cn('w-full', className)}
       trainingFallback={trainingFallback}
+      onEmptyStateChange={onEmptyStateChange}
     />
   );
 }

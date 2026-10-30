@@ -12,7 +12,7 @@ router = APIRouter()
 
 
 @router.get("/health")
-async def health(settings: Settings = Depends(get_settings)) -> dict:
+def health(settings: Settings = Depends(get_settings)) -> dict:
     return {
         "status": "ok",
         "service": "salesnest-api",
@@ -29,7 +29,7 @@ async def health_db(db: AsyncSession = Depends(get_db)) -> dict:
 
 
 @router.get("/health/supabase")
-async def health_supabase(settings: Settings = Depends(get_settings)) -> dict:
+def health_supabase(settings: Settings = Depends(get_settings)) -> dict:
     if settings.db_mode != "supabase":
         return {"status": "skipped", "reason": "DB_MODE is not supabase"}
 

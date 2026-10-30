@@ -201,10 +201,10 @@ export async function authFetch<T = unknown>(
     if (outerSignal) {
       fetchSignal =
         typeof AbortSignal !== 'undefined' && 'any' in AbortSignal
-          ? (AbortSignal as typeof AbortSignal & { any: (...signals: AbortSignal[]) => AbortSignal }).any(
+          ? (AbortSignal as typeof AbortSignal & { any: (signals: AbortSignal[]) => AbortSignal }).any([
               outerSignal,
               timeoutController.signal,
-            )
+            ])
           : timeoutController.signal
       outerSignal.addEventListener(
         'abort',

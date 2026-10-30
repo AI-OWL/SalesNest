@@ -151,7 +151,7 @@ export function HatchManagerCommandCenter({
         </>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto scroll-smooth no-scrollbar bg-[var(--bg-page)]">
-          <div className="mx-auto w-full max-w-[1400px] space-y-8 bg-transparent px-6 py-8 sm:px-8">
+          <div className="mx-auto w-full min-w-0 max-w-none space-y-8 bg-transparent px-4 py-6 sm:px-7 sm:py-8">
           {!isEnterprise ? (
             <header className="bg-[var(--bg-page)] pb-2 pt-1">
               <div className="flex items-start justify-between gap-4">

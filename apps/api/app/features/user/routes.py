@@ -10,6 +10,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
 
 from app.database import get_db_session
 from app.features.auth.routes import JWTUser, get_current_user
@@ -38,7 +39,7 @@ def _get_client_ip(x_forwarded_for: str | None) -> str | None:
 
 
 @router.post("/industry-context", response_model=IndustryContextResponse)
-async def set_industry_context(
+def set_industry_context(
     payload: IndustryContextRequest,
     user: JWTUser = Depends(get_current_user),
 ):
@@ -67,7 +68,7 @@ async def set_industry_context(
 
 
 @router.get("/industry-context", response_model=IndustryContextResponse)
-async def get_industry_context(
+def get_industry_context(
     user: JWTUser = Depends(get_current_user),
 ):
     uid = UUID(str(user.id))
@@ -118,32 +119,35 @@ async def sync_detected_location(
     ip = body.ip_hint or _get_client_ip(fwd)
     location = await detect_user_location_from_ip(ip) if ip else None
 
-    with get_db_session() as db:
-        profile = db.query(Profile).filter(Profile.id == uid).first()
-        if not profile:
-            raise HTTPException(status_code=404, detail="Profile not found")
-        data = dict(profile.onboarding_data or {})
-        if location:
-            data["detected_location"] = location
-        profile.onboarding_data = data
-        db.flush()
-        iid = onboarding_industry_context_id(data)
-        lab = data.get("industry_label")
-        if isinstance(lab, str):
-            lab = lab.strip() or None
-        else:
-            lab = None
-        locked = bool(profile.onboarding_completed or data.get("industry_locked"))
-        return IndustryContextResponse(
-            industry_id=iid,
-            industry_label=lab,
-            detected_location=data.get("detected_location"),
-            industry_locked=locked,
-        )
+    def _persist():
+        with get_db_session() as db:
+            profile = db.query(Profile).filter(Profile.id == uid).first()
+            if not profile:
+                raise HTTPException(status_code=404, detail="Profile not found")
+            data = dict(profile.onboarding_data or {})
+            if location:
+                data["detected_location"] = location
+            profile.onboarding_data = data
+            db.flush()
+            iid = onboarding_industry_context_id(data)
+            lab = data.get("industry_label")
+            if isinstance(lab, str):
+                lab = lab.strip() or None
+            else:
+                lab = None
+            locked = bool(profile.onboarding_completed or data.get("industry_locked"))
+            return IndustryContextResponse(
+                industry_id=iid,
+                industry_label=lab,
+                detected_location=data.get("detected_location"),
+                industry_locked=locked,
+            )
+
+    return await run_in_threadpool(_persist)
 
 
 @router.post("/hatch-experience-level")
-async def set_hatch_experience_level(
+def set_hatch_experience_level(
     body: HatchExperienceBody,
     user: JWTUser = Depends(get_current_user),
 ):
@@ -160,7 +164,7 @@ async def set_hatch_experience_level(
 
 
 @router.get("/company-dna-prefill")
-async def get_company_dna_prefill_hints(
+def get_company_dna_prefill_hints(
     user: JWTUser = Depends(get_current_user),
 ):
     """Industry label from context + role from profile for Hatch DNA forms."""

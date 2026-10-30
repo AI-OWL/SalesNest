@@ -11,8 +11,8 @@ export type SkProps = {
 };
 
 const shell = {
-  bg: 'var(--bg-1)',
-  border: '1px solid var(--border-1)',
+  bg: 'var(--s1)',
+  border: '1px solid var(--line2)',
 } as const;
 
 export function SkText({

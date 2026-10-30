@@ -158,7 +158,7 @@ export function buildHatchInsightAxes(
     },
     {
       key: 'xp',
-      label: 'Hatch XP',
+      label: 'Training XP',
       you: n(me.hatch_xp, maxXp),
       cohort: n(mean(cohort, (e) => e.hatch_xp), maxXp),
     },

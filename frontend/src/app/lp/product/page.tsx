@@ -66,7 +66,7 @@ export default function MarketingProductPage() {
 
       <div className="mx-auto mt-14 flex max-w-4xl justify-center">
         <Link href="/lp/request-demo" className="lp-cta">
-          Book a demo
+          Book a discovery call
         </Link>
       </div>
     </div>

@@ -53,7 +53,7 @@ def _summary_for_auth(auth: AuthContext) -> GamificationSummary:
 
 
 @router.get("/login")
-async def login_info():
+def login_info():
     """
     Info endpoint - explains that /login requires POST method.
     This is helpful when accessing the URL directly in a browser.
@@ -71,7 +71,7 @@ async def login_info():
 
 
 @router.post("/login", response_model=GamificationSummary)
-async def register_login(auth: AuthContext = Depends(get_auth_context)):
+def register_login(auth: AuthContext = Depends(get_auth_context)):
     """
     Register a login (awards daily login XP; practice streak is from scored training only).
     Idempotent per day.
@@ -97,13 +97,13 @@ async def register_login(auth: AuthContext = Depends(get_auth_context)):
 
 
 @router.get("/me", response_model=GamificationSummary)
-async def get_my_gamification(auth: AuthContext = Depends(get_auth_context)):
+def get_my_gamification(auth: AuthContext = Depends(get_auth_context)):
     """Single source of truth with streak week + ends_at (matches training dashboard)."""
     return _summary_for_auth(auth)
 
 
 @router.get("/xp/timeseries", response_model=List[XpTimeseriesPoint])
-async def get_xp_timeseries(
+def get_xp_timeseries(
     days: int = Query(30, ge=7, le=365),
     current_user=Depends(get_current_user),
 ):
@@ -114,7 +114,7 @@ async def get_xp_timeseries(
 
 
 @router.get("/achievements", response_model=List[AchievementItem])
-async def list_achievements(current_user=Depends(get_current_user)):
+def list_achievements(current_user=Depends(get_current_user)):
     """Get user achievements with progress"""
     try:
         # Refresh progress/unlocks based on latest user state
@@ -155,7 +155,7 @@ async def list_achievements(current_user=Depends(get_current_user)):
 
 
 @router.get("/leaderboard", response_model=List[LeaderboardEntry])
-async def get_leaderboard(
+def get_leaderboard(
     limit: int = Query(200, ge=1, le=500),
     previous_days: int = Query(7, ge=1, le=30),
     current_user=Depends(get_current_user),
@@ -215,21 +215,23 @@ async def get_leaderboard(
 
 
 @router.get("/leaderboard/team", response_model=List[LeaderboardEntry])
-async def get_team_leaderboard(
+def get_team_leaderboard(
     limit: int = Query(200, ge=1, le=500),
     previous_days: int = Query(7, ge=1, le=30),
+    range: str = Query("all", pattern="^(week|month|year|all)$"),
     auth: AuthContext = Depends(get_auth_context),
 ):
     """
     Team-scoped standings for invited/accepted sales reps in the viewer's organization.
     Admins and sales reps may access; roster is always filtered to auth.org_id.
+    ``range`` limits XP and session stats to the current calendar week, month, or year.
     """
     if not auth.org_id:
         return []
 
     data = GamificationData()
     oid = str(auth.org_id)
-    rows = data.list_team_leaderboard(oid, limit=limit)
+    rows = data.list_team_leaderboard(oid, limit=limit, since=data.period_start(range))
     team_ids = [r["user_id"] for r in rows]
     prev_ranks = data.compute_previous_ranks_for_users(team_ids, days=previous_days)
 
@@ -252,7 +254,7 @@ async def get_team_leaderboard(
 
 
 @router.get("/user/{user_id}", response_model=GamificationSummary)
-async def get_user_profile(
+def get_user_profile(
     user_id: str,
     auth: AuthContext = Depends(get_auth_context),
 ):
@@ -311,7 +313,7 @@ async def get_user_profile(
 
 
 @router.get("/user/{user_id}/achievements", response_model=List[AchievementItem])
-async def get_user_achievements(
+def get_user_achievements(
     user_id: str,
     current_user=Depends(get_current_user),
 ):
@@ -354,7 +356,7 @@ async def get_user_achievements(
 
 
 @router.get("/activity", response_model=UserActivityResponse)
-async def get_user_activity(
+def get_user_activity(
     days: int = Query(365, ge=30, le=400),
     current_user=Depends(get_current_user),
 ):
@@ -629,6 +631,8 @@ async def leaderboard_rep_coach_insight(
     target_sum = await run_in_threadpool(build_gamification_summary, target_id)
     sessions = await run_in_threadpool(data.list_scored_sessions_compact, target_id, 24)
     t_name = data.get_profile_name(target_id)
+    if not sessions:
+        return RepCoachInsightResponse(target_name=t_name, target_team_rank=team_rank)
 
     ctx = {
         "viewer_name": data.get_profile_name(str(auth.user_id)),
@@ -644,8 +648,11 @@ async def leaderboard_rep_coach_insight(
         target_team_rank=team_rank,
         headline=str(raw.get("headline") or ""),
         doing_well=list(raw.get("doing_well") or []),
+        needs_work=list(raw.get("needs_work") or []),
         objections_focus=list(raw.get("objections_focus") or []),
         playbook_coaching=list(raw.get("playbook_coaching") or []),
         analysis=str(raw.get("analysis") or ""),
         coaching_actions=list(raw.get("coaching_actions") or []),
+        best_performance_window=str(raw.get("best_performance_window") or ""),
+        customer_fit_strengths=list(raw.get("customer_fit_strengths") or []),
     )

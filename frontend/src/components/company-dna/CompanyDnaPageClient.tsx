@@ -222,7 +222,7 @@ function DnaPageHeader({
         </div>
       </div>
 
-      <div className="max-w-xl">
+      <div className="w-full min-w-0 sm:max-w-xl">
         <div className="mb-1.5 flex items-center justify-between gap-2 text-sn-xs font-medium text-[color:var(--t2)]">
           <span>Profile strength</span>
           <span className="tabular-nums font-semibold text-[color:var(--blue)]">{score}%</span>
@@ -1141,11 +1141,16 @@ export function CompanyDnaPageClient() {
               icon={TrendingUp}
               iconTone="sky"
               onClick={() => openMetricDrawer('profile-strength')}
+              progress={score}
             />
             <DnaMetricCard
               title="Sources saved"
               value={String(sourceInventory?.counts.total ?? 0)}
-              subtitle="All evidence"
+              subtitle={
+                sourceInventory
+                  ? `${sourceInventory.counts.urls} web · ${sourceInventory.counts.docs} docs`
+                  : 'All evidence'
+              }
               icon={Database}
               iconTone="blue"
               onClick={() => openMetricDrawer('sources')}

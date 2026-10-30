@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api/authFetch';
+import { useAuthStore } from '@/store/authStore';
 import { ActivityTimeline } from '@/components/ui/timeline-3';
 import { dismissOpsNotification, readDismissedOpsNotifications } from '@/lib/notifications/opsDismiss';
 import { NOTIFICATION_POLL_EVENT, requestNotificationsRefresh } from '@/lib/notifications/inboxEvents';
@@ -31,8 +32,8 @@ type InboxNotification = {
   created_at: string;
 };
 
-/** Visible rows per page — keeps the card height aligned with Company Information. */
-const PAGE_SIZE = 5;
+/** Visible rows per page — the rest page through Prev/Next. */
+const PAGE_SIZE = 6;
 /** Pull a larger window once; page client-side so Next/Prev is instant and reliable. */
 const FETCH_LIMIT = 60;
 
@@ -45,29 +46,42 @@ export function RecentNotificationsCard({
   className,
   source = 'inbox',
   trainingFallback,
+  onEmptyStateChange,
 }: {
   className?: string;
   source?: 'inbox' | 'platform';
   /** When the inbox is empty, show Training in progress (notification-style). */
   trainingFallback?: TrainingFallback;
+  /** Fires with `true` once the fetch has resolved to zero real notifications (not loading, not errored). */
+  onEmptyStateChange?: (isEmpty: boolean) => void;
 }) {
   if (source === 'platform') {
     return <PlatformActivityCard className={className} />;
   }
-  return <InboxActivityCard className={className} trainingFallback={trainingFallback} />;
+  return (
+    <InboxActivityCard
+      className={className}
+      trainingFallback={trainingFallback}
+      onEmptyStateChange={onEmptyStateChange}
+    />
+  );
 }
 
 function InboxActivityCard({
   className,
   trainingFallback,
+  onEmptyStateChange,
 }: {
   className?: string;
   trainingFallback?: TrainingFallback;
+  onEmptyStateChange?: (isEmpty: boolean) => void;
 }) {
   const router = useRouter();
+  const { initialized: authInitialized } = useAuthStore();
   const [page, setPage] = useState(1);
   const [items, setItems] = useState<InboxNotification[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -76,25 +90,40 @@ function InboxActivityCard({
       total: number;
     }>(`/api/notifications?page=1&limit=${FETCH_LIMIT}&filter=all`);
     setLoading(false);
-    if (error || !data) return;
+    if (error || !data) {
+      // A failed fetch is not "confirmed zero notifications" — don't let it
+      // silently fall through to the Training-in-progress fallback below.
+      setLoadError(true);
+      return;
+    }
+    setLoadError(false);
     setItems(data.notifications ?? []);
   }, []);
 
   useEffect(() => {
+    // Auth isn't ready on first paint — firing before then reads as "Not authenticated"
+    // and renders the error state even though the user is signed in (see useFlockOverviewData,
+    // which gates its fetch on auth init the same way).
+    if (!authInitialized) return;
     void load();
-  }, [load]);
+  }, [load, authInitialized]);
 
   useEffect(() => {
+    if (!authInitialized) return;
     const refresh = () => void load();
     window.addEventListener(NOTIFICATION_POLL_EVENT, refresh);
     return () => window.removeEventListener(NOTIFICATION_POLL_EVENT, refresh);
-  }, [load]);
+  }, [load, authInitialized]);
 
   const pageCount = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
 
   useEffect(() => {
     if (page > pageCount) setPage(pageCount);
   }, [page, pageCount]);
+
+  useEffect(() => {
+    onEmptyStateChange?.(!loading && !loadError && items.length === 0);
+  }, [loading, loadError, items.length, onEmptyStateChange]);
 
   const pageItems = useMemo(() => {
     const start = (page - 1) * PAGE_SIZE;
@@ -108,7 +137,7 @@ function InboxActivityCard({
     return groupTimelineEvents(events);
   }, [pageItems]);
 
-  const showTrainingFallback = !loading && items.length === 0 && Boolean(trainingFallback);
+  const showTrainingFallback = !loading && !loadError && items.length === 0 && Boolean(trainingFallback);
 
   return (
     <section
@@ -118,7 +147,18 @@ function InboxActivityCard({
         className,
       )}
     >
-      {showTrainingFallback ? (
+      {loadError ? (
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 text-center">
+          <p className="text-sn-sm text-[color:var(--r)]">Couldn&apos;t load recent activity.</p>
+          <button
+            type="button"
+            onClick={() => void load()}
+            className="text-sn-xs font-medium text-[color:var(--blue)] underline-offset-2 hover:underline"
+          >
+            Try again
+          </button>
+        </div>
+      ) : showTrainingFallback ? (
         <TrainingInProgressNotice
           embedded
           courses={trainingFallback!.courses}

@@ -11,7 +11,7 @@ import { useHatchCommandCenterData } from '@/features/hatch-admin/hooks/useHatch
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { DashboardSetupBanner } from '@/components/dashboard/DashboardSetupBanner';
 import { Button } from '@/components/ui/button';
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
+import { CommandCenterRouteSkeletonContent } from '@/components/ui/SalesNestSkeletonSections';
 import type { EnhancedDashboardData } from '@/features/hatch-admin/api';
 
 export type HatchDashboardVariant = 'legacy' | 'enterprise';
@@ -35,8 +35,6 @@ function HatchManagerDashboardContent({ variant }: { variant: HatchDashboardVari
 
   const nameFromAuth = user ? greetingFirstNameFromAuth(user, profile) : 'there';
 
-  // Full command-center skeleton — greeting-only paint left an empty canvas when
-  // .sn-skeleton used invalid hsl(oklch(...)) backgrounds.
   if (loading && !enhancedDashboard && !dashboard) {
     return (
       <HatchLeadLibraryPageChrome
@@ -44,9 +42,7 @@ function HatchManagerDashboardContent({ variant }: { variant: HatchDashboardVari
         contentClassName={variant === 'enterprise' ? undefined : 'space-y-4 pb-10'}
         flat={variant === 'enterprise'}
       >
-        <div aria-busy aria-label="Loading workspace">
-          <RouteMorphLoading label="Loading workspace" variant="embedded" />
-        </div>
+        <CommandCenterRouteSkeletonContent />
       </HatchLeadLibraryPageChrome>
     );
   }
@@ -137,19 +133,21 @@ function HatchManagerDashboardContent({ variant }: { variant: HatchDashboardVari
       contentClassName={variant === 'enterprise' ? undefined : 'space-y-4 pb-10 sm:space-y-5 sm:pb-12 lg:pb-14'}
       flat={variant === 'enterprise'}
     >
-      <HatchManagerCommandCenter
-        dashboard={effectiveDashboard}
-        displayFirstName={displayFirstName}
-        industryLine={industryLine}
-        dateRange={dateRange}
-        onDateRangeChange={setDateRange}
-        rangeDays={rangeDays}
-        teamAnalytics={teamAnalytics}
-        teamAnalyticsReady={teamAnalyticsReady}
-        enrolledProgressReps={enrolledProgressReps}
-        layoutVariant={variant === 'enterprise' ? 'enterprise' : 'legacy'}
-        setupBanner={setupBanner}
-      />
+      <div className="page-enter flex min-h-0 flex-1 flex-col">
+        <HatchManagerCommandCenter
+          dashboard={effectiveDashboard}
+          displayFirstName={displayFirstName}
+          industryLine={industryLine}
+          dateRange={dateRange}
+          onDateRangeChange={setDateRange}
+          rangeDays={rangeDays}
+          teamAnalytics={teamAnalytics}
+          teamAnalyticsReady={teamAnalyticsReady}
+          enrolledProgressReps={enrolledProgressReps}
+          layoutVariant={variant === 'enterprise' ? 'enterprise' : 'legacy'}
+          setupBanner={setupBanner}
+        />
+      </div>
     </HatchLeadLibraryPageChrome>
   );
 }

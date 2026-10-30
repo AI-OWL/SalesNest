@@ -870,6 +870,71 @@ export async function fetchCoursesSection(
   );
 }
 
+// --- Team Results (Phase 1) ---
+
+export type TeamResultsTrendPoint = {
+  date: string;
+  avg_score: number | null;
+  call_count: number;
+};
+
+export type TeamResultsTrendPayload = {
+  current_avg_score: number | null;
+  prior_avg_score: number | null;
+  delta: number | null;
+  current_call_volume: number;
+  prior_call_volume: number;
+  has_prior_data: boolean;
+  series: TeamResultsTrendPoint[];
+};
+
+export type TeamResultsPersonRow = {
+  user_id: string;
+  full_name: string;
+  avg_score: number | null;
+  score_delta: number | null;
+  practice_call_count: number;
+  last_practice_at: string | null;
+  course_progress_percent: number;
+  readiness_label: string;
+  readiness_detail: string | null;
+  weakest_skill: string | null;
+  weakest_skill_score: number | null;
+  real_call_count: number;
+};
+
+export type TeamResultsSkillCell = {
+  avg_score: number | null;
+  session_count: number;
+};
+
+export type TeamResultsSkillRow = {
+  user_id: string;
+  full_name: string;
+  overall: TeamResultsSkillCell;
+  objection_handling: TeamResultsSkillCell;
+  tonality: TeamResultsSkillCell;
+  pacing: TeamResultsSkillCell;
+};
+
+export type TeamResultsSkillsPayload = {
+  rows: TeamResultsSkillRow[];
+  team_average: TeamResultsSkillRow | null;
+};
+
+export type TeamResultsPayload = {
+  trend: TeamResultsTrendPayload;
+  people: TeamResultsPersonRow[];
+  skills: TeamResultsSkillsPayload;
+  range_days: number;
+};
+
+export async function fetchTeamResults(range: AnalyticsDateRange) {
+  return api.get<TeamResultsPayload>(
+    withAnalyticsRange('/api/hatch/admin/analytics/team-results', range),
+  );
+}
+
 export type OnboardingJourneyStep = {
   id: string;
   label: string;

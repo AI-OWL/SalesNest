@@ -17,7 +17,7 @@ router = APIRouter()
 
 
 @router.get("/db")
-async def db_connectivity_check():
+def db_connectivity_check():
     """
     Verifies database connectivity by executing a trivial query.
 

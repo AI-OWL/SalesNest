@@ -68,6 +68,14 @@ export function DropCard({
   const notice = dropStatusLine(drop.safety_status, flockCopy.pending, flockCopy.rejected);
   const engage = drop.can_engage && drop.safety_status === 'approved';
   const canReport = drop.safety_status === 'approved' && Boolean(user?.id) && user?.id !== drop.author_id;
+  const marks = {
+    dropId: drop.id,
+    counts: drop.reaction_counts,
+    mine: drop.my_reactions,
+    disabled: !engage,
+    own: Boolean(user?.id) && user?.id === drop.author_id,
+    onSaved: refresh,
+  };
   const avatar =
     user?.id === drop.author_id && typeof user?.user_metadata?.avatar_url === 'string'
       ? user.user_metadata.avatar_url
@@ -98,8 +106,7 @@ export function DropCard({
     <TweetCard
       className={cn(
         'max-w-none',
-        variant === 'row' &&
-          'rounded-none border-0 bg-transparent px-4 py-3 shadow-none backdrop-blur-none transition-colors hover:bg-[color:var(--s2)] dark:border-0 dark:bg-transparent',
+        variant === 'row' && 'rounded-none border-0 bg-transparent transition-colors hover:bg-[color:var(--s3)]',
       )}
       author={{
         name: drop.author_name,
@@ -154,6 +161,8 @@ export function DropCard({
         if (engage) void reshare.toggle();
       }}
       onShare={() => void share()}
+      extraActions={<ReactionBar {...marks} only={['fire', 'clutch', 'learned']} />}
+      trailingActions={<ReactionBar {...marks} only={['save']} />}
       moreMenu={
         engage || canReport || (drop.can_delete && onRemove) ? (
           // Non-modal so the share-note and report dialogs can take focus after the menu closes.
@@ -235,16 +244,6 @@ export function DropCard({
             currentNote={drop.my_share_quote}
             onSaved={refresh}
           />
-          <div className="mt-1">
-            <ReactionBar
-              dropId={drop.id}
-              counts={drop.reaction_counts}
-              mine={drop.my_reactions}
-              disabled={!engage}
-              own={Boolean(user?.id) && user?.id === drop.author_id}
-              onSaved={refresh}
-            />
-          </div>
         </>
       }
     />

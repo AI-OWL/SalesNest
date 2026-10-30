@@ -1,10 +1,13 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import type { LucideIcon } from 'lucide-react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Info } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Marker, MarkerContent } from '@/components/ui/timeline-3-utils/marker';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import type { ActivityNoticeTone } from '@/components/ui/activity-notice-card';
 import type { ActivityTimelineEvent, ActivityTimelineGroup } from '@/lib/notifications/activityTimeline';
@@ -40,13 +43,29 @@ type ActivityTimelineProps = {
   onPageChange?: (page: number) => void;
 };
 
+function useReduceMotion(): boolean {
+  const [reduceMotion, setReduceMotion] = useState(false);
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => setReduceMotion(mq.matches);
+    sync();
+    mq.addEventListener?.('change', sync);
+    return () => mq.removeEventListener?.('change', sync);
+  }, []);
+  return reduceMotion;
+}
+
 function EventRow({
   event,
+  index,
   onSelect,
 }: {
   event: ActivityTimelineEvent;
+  index: number;
   onSelect?: (event: ActivityTimelineEvent) => void;
 }) {
+  const reduceMotion = useReduceMotion();
   const Icon = event.icon as LucideIcon;
   const body = (
     <>
@@ -88,27 +107,39 @@ function EventRow({
     (event.href || onSelect) && 'cursor-pointer hover:bg-[color:var(--s3)]',
   );
 
+  const motionProps = {
+    layout: true,
+    initial: reduceMotion ? false : { opacity: 0, y: 6 },
+    animate: { opacity: 1, y: 0 },
+    exit: reduceMotion ? { opacity: 0 } : { opacity: 0, y: -6 },
+    transition: { duration: 0.2, delay: reduceMotion ? 0 : index * 0.035, ease: [0.22, 1, 0.36, 1] as const },
+  };
+
   if (onSelect) {
     return (
-      <li>
+      <motion.li {...motionProps}>
         <button type="button" className={cn(rowClass, 'w-full text-left')} onClick={() => onSelect(event)}>
           {body}
         </button>
-      </li>
+      </motion.li>
     );
   }
 
   if (event.href) {
     return (
-      <li>
+      <motion.li {...motionProps}>
         <Link href={event.href} className={rowClass}>
           {body}
         </Link>
-      </li>
+      </motion.li>
     );
   }
 
-  return <li className={rowClass}>{body}</li>;
+  return (
+    <motion.li {...motionProps} className={rowClass}>
+      {body}
+    </motion.li>
+  );
 }
 
 export function ActivityTimeline({
@@ -146,7 +177,7 @@ export function ActivityTimeline({
       )}
     >
       <div className={cn('mb-4 flex shrink-0 items-start justify-between gap-4')}>
-        <div className="min-w-0">
+        <div className="flex min-w-0 items-center gap-1">
           <h2
             className={cn(
               'font-semibold tracking-tight text-foreground',
@@ -156,7 +187,22 @@ export function ActivityTimeline({
             {title}
           </h2>
           {description ? (
-            <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+            <TooltipProvider delayDuration={150}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35"
+                    aria-label={`About ${title}`}
+                  >
+                    <Info className="size-3.5" strokeWidth={2} aria-hidden />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="top" className="max-w-[240px] px-2.5 py-1.5">
+                  <p className="text-xs leading-snug text-popover-foreground">{description}</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           ) : null}
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -203,9 +249,11 @@ export function ActivityTimeline({
                 </Marker>
 
                 <ol className="flex flex-col gap-1">
-                  {group.events.map((event) => (
-                    <EventRow key={event.id} event={event} onSelect={onEventSelect} />
-                  ))}
+                  <AnimatePresence mode="popLayout" initial={false}>
+                    {group.events.map((event, idx) => (
+                      <EventRow key={event.id} event={event} index={idx} onSelect={onEventSelect} />
+                    ))}
+                  </AnimatePresence>
                 </ol>
               </div>
             ))}

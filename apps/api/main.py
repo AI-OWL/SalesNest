@@ -86,9 +86,11 @@ from app.features.pulse import routes as pulse_routes
 from app.features.scoring import routes as scoring_routes
 from app.features.settings import routes as settings_routes
 from app.features.support_agent import routes as support_agent_routes
+from app.features.team import calls_routes as team_calls_routes
 from app.features.training import routes as training_routes
 from app.features.user import routes as user_routes
 from app.features.webhooks import router as webhooks_router
+from app.features.work_board import routes as work_board_routes
 from app.features.workspace import routes as workspace_routes
 from app.middleware.library_courses_path_rewrite import LibraryCoursesPathRewriteMiddleware
 from app.middleware.request_tracing import CORRELATION_HEADER, RequestTracingMiddleware
@@ -167,6 +169,13 @@ async def start_pulse_jobs() -> None:
     from app.features.pulse.scheduler import start_pulse_scheduler
 
     start_pulse_scheduler()
+
+
+@app.on_event("startup")
+async def start_work_board_jobs() -> None:
+    from app.features.work_board.scheduler import start_work_board_scheduler
+
+    start_work_board_scheduler()
 
 
 def _error_cors_headers(request: Request) -> dict[str, str]:
@@ -330,6 +339,7 @@ app.include_router(
     tags=["Company Information"],
 )
 app.include_router(hatch_admin_routes.router, prefix="/api/hatch/admin", tags=["Hatch Admin"])
+app.include_router(work_board_routes.router, prefix="/api/work-board", tags=["Work Board"])
 app.include_router(
     company_intelligence_router,
     prefix="/api/hatch/admin",
@@ -364,6 +374,7 @@ app.include_router(
     tags=["Internal Provisioning"],
 )
 app.include_router(settings_routes.router, prefix="/api", tags=["Settings"])
+app.include_router(team_calls_routes.router, prefix="/api/team", tags=["Team Calls"])
 app.include_router(support_agent_routes.router, prefix="/api/support", tags=["Support Agent"])
 app.include_router(
     hatch_courses_routes.router,

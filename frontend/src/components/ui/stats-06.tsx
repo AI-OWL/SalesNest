@@ -47,7 +47,12 @@ function useInView<T extends HTMLElement>(scrollRootRef?: RefObject<HTMLElement 
 
     const io = new IntersectionObserver(
       ([entry]) => {
-        if (entry) setInView(entry.isIntersecting)
+        // Reveal once and stay revealed — re-triggering on every scroll in/out
+        // snaps the cards back to their hidden state, which reads as flicker.
+        if (entry?.isIntersecting) {
+          setInView(true)
+          io.disconnect()
+        }
       },
       { root: root ?? undefined, threshold: 0.18 },
     )
@@ -101,13 +106,13 @@ function AnimatedStat({
 
 function rise(reduceMotion: boolean, inView: boolean, delay: number) {
   return {
-    initial: reduceMotion ? false : { opacity: 0, y: 18 },
-    animate: reduceMotion || inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 },
-    transition: inView ? { duration: 0.6, delay, ease: EASE } : { duration: 0 },
+    initial: reduceMotion ? false : { opacity: 0, y: 16, scale: 0.96 },
+    animate: reduceMotion || inView ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: 16, scale: 0.96 },
+    transition: inView ? { duration: 0.65, delay, ease: EASE } : { duration: 0 },
   } as const
 }
 
-type StatTone = 'violet' | 'teal' | 'amber' | 'rose'
+type StatTone = 'violet' | 'teal' | 'blue' | 'emerald'
 
 const STAT_TONE: Record<StatTone, { metric: string; icon: string; hover: string }> = {
   violet: {
@@ -120,15 +125,15 @@ const STAT_TONE: Record<StatTone, { metric: string; icon: string; hover: string 
     icon: 'bg-[#0d8a7d]/[0.08] text-[#0d8a7d] ring-[#0d8a7d]/15',
     hover: 'hover:border-[#0d8a7d]/30',
   },
-  amber: {
-    metric: 'text-[#d07a12]',
-    icon: 'bg-[#d07a12]/[0.08] text-[#d07a12] ring-[#d07a12]/15',
-    hover: 'hover:border-[#d07a12]/30',
+  blue: {
+    metric: 'text-[#2f6fe0]',
+    icon: 'bg-[#2f6fe0]/[0.08] text-[#2f6fe0] ring-[#2f6fe0]/15',
+    hover: 'hover:border-[#2f6fe0]/30',
   },
-  rose: {
-    metric: 'text-[#d2405f]',
-    icon: 'bg-[#d2405f]/[0.08] text-[#d2405f] ring-[#d2405f]/15',
-    hover: 'hover:border-[#d2405f]/30',
+  emerald: {
+    metric: 'text-[#0a9b5c]',
+    icon: 'bg-[#0a9b5c]/[0.08] text-[#0a9b5c] ring-[#0a9b5c]/15',
+    hover: 'hover:border-[#0a9b5c]/30',
   },
 }
 
@@ -345,7 +350,7 @@ export function Stats() {
           reduceMotion={reduceMotion}
         />
         <StatCard
-          tone="amber"
+          tone="blue"
           icon={TrendingUp}
           value={35}
           suffix="%"
@@ -356,7 +361,7 @@ export function Stats() {
           reduceMotion={reduceMotion}
         />
         <StatCard
-          tone="rose"
+          tone="emerald"
           icon={Users}
           value={2.4}
           suffix="×"

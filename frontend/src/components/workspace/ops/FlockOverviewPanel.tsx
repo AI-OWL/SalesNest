@@ -2,17 +2,20 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   AtSign,
   ChevronLeft,
   ChevronRight,
   Flame,
+  Info,
   MessageCircle,
   MoreHorizontal,
   Newspaper,
   Settings,
   Sparkles,
   Trophy,
+  Users,
 } from 'lucide-react';
 import type { Drop, NewsItem } from '@/features/deal-feed/api';
 import {
@@ -26,10 +29,39 @@ import {
 } from '@/features/deal-feed/model';
 import { SourceAvatar } from '@/features/deal-feed/components/NewsPost';
 import { notificationHref } from '@/lib/notifications/notificationHref';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import type { OpsActivityItem } from './useWorkspaceOpsData';
 
-const PAGE_SIZE = 5;
+/** Visible rows per page — the rest page through Prev/Next. */
+const PAGE_SIZE = 6;
+
+/** Short hover/focus tip — same idiom as `CardInfoTip` in WorkspaceOpsSection.tsx. */
+function FlockInfoTip({ tip }: { tip: string }) {
+  return (
+    <TooltipProvider delayDuration={150}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground/60 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35"
+            aria-label="About Flock"
+          >
+            <Info className="size-3.5" strokeWidth={2} aria-hidden />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="top" className="max-w-[220px] px-2.5 py-1.5">
+          <p className="text-xs leading-snug text-popover-foreground">{tip}</p>
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
 
 type FlockTab = 'all' | 'mentions';
 
@@ -304,6 +336,16 @@ export function FlockOverviewPanel({
 }: FlockOverviewPanelProps) {
   const [tab, setTab] = useState<FlockTab>('all');
   const [page, setPage] = useState(1);
+  const [reduceMotion, setReduceMotion] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => setReduceMotion(mq.matches);
+    sync();
+    mq.addEventListener?.('change', sync);
+    return () => mq.removeEventListener?.('change', sync);
+  }, []);
 
   const allBundle = useMemo(() => buildAllRows(drops, news), [drops, news]);
   const mentionRows = useMemo(
@@ -333,19 +375,26 @@ export function FlockOverviewPanel({
     <section
       aria-label="Flock"
       className={cn(
-        'flex min-h-[28rem] flex-col overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] shadow-[0_1px_2px_rgba(0,0,0,0.04)]',
+        'flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] shadow-[0_1px_2px_rgba(0,0,0,0.04)]',
         'dark:border-[color:rgba(255,255,255,0.12)] dark:bg-[color:var(--s3)] dark:shadow-[0_2px_12px_rgba(0,0,0,0.28)]',
         className,
       )}
     >
       <header className="flex items-start justify-between gap-3 px-5 pb-2 pt-5 sm:px-6">
-        <div className="min-w-0">
-          <h3 className="text-xl font-bold tracking-tight text-foreground">Flock</h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {showingNewsFallback
-              ? 'No team posts yet. Showing hot news in your domain.'
-              : 'Team wins, mentions, and floor updates.'}
-          </p>
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-violet-500/10 text-violet-600 ring-1 ring-inset ring-violet-500/25 dark:text-violet-300">
+            <Users className="size-[18px]" aria-hidden />
+          </span>
+          <div className="flex min-w-0 items-center gap-1">
+            <h3 className="text-xl font-bold tracking-tight text-foreground">Flock</h3>
+            <FlockInfoTip
+              tip={
+                showingNewsFallback
+                  ? 'No team posts yet. Showing hot news in your domain.'
+                  : 'Team wins, mentions, and floor updates.'
+              }
+            />
+          </div>
         </div>
         <Link
           href="/flock"
@@ -385,7 +434,11 @@ export function FlockOverviewPanel({
                 </span>
               ) : null}
               {active ? (
-                <span className="absolute inset-x-6 bottom-0 h-1 rounded-full bg-[color:var(--blue)]" />
+                <motion.span
+                  layoutId="flock-tab-indicator"
+                  className="absolute inset-x-6 bottom-0 h-1 rounded-full bg-[color:var(--blue)]"
+                  transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 500, damping: 35 }}
+                />
               ) : null}
             </button>
           );
@@ -421,7 +474,7 @@ export function FlockOverviewPanel({
             </p>
             <p className="max-w-sm text-sm text-muted-foreground">
               {tab === 'mentions'
-                ? 'When reps @mention you or engage on your posts, they show up here.'
+                ? 'When teammates @mention you or engage on your posts, they show up here.'
                 : 'Team posts and domain news will appear as your floor gets active.'}
             </p>
             <Link
@@ -433,11 +486,20 @@ export function FlockOverviewPanel({
           </div>
         ) : (
           <ul>
-            {pageRows.map((row) => (
-              <li key={row.id}>
-                <Row row={row} />
-              </li>
-            ))}
+            <AnimatePresence mode="popLayout" initial={false}>
+              {pageRows.map((row, idx) => (
+                <motion.li
+                  key={row.id}
+                  layout
+                  initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
+                  transition={{ duration: 0.22, delay: reduceMotion ? 0 : idx * 0.035, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  <Row row={row} />
+                </motion.li>
+              ))}
+            </AnimatePresence>
           </ul>
         )}
       </div>

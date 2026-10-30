@@ -5,7 +5,7 @@ export default function TeamInviteLoading() {
     <SalesNestGenericRouteSkeleton
       page="Team invite"
       detail="loading invitation details"
-      maxWidthClassName="max-w-[1400px]"
+      maxWidthClassName="max-w-none"
     />
   );
 }

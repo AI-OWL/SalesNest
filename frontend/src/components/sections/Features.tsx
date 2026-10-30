@@ -232,7 +232,7 @@ export function Features() {
                 {active.story}
               </p>
               <BookDemoButton className="inline-flex shrink-0 items-center rounded-xl bg-[#4f8ef7] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#3d7de0]">
-                Book a demo
+                Book a discovery call
               </BookDemoButton>
             </div>
           </div>

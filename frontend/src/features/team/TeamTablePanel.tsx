@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, type CSSProperties, type HTMLAttributes, 
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { DataTablePagination } from '@/components/ui/data-table-pagination'
-import { DataTableToolbar } from '@/components/ui/data-table-toolbar'
+import { DataTablePageSizeSelect } from '@/components/ui/data-table-toolbar'
 import {
   AnimatedTableRow,
   Table,
@@ -14,7 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/animated-table'
-import { TABLE_BODY_TEXT_CLASS } from '@/components/hatch/hatchUiTokens'
+import { TABLE_BODY_TEXT_CLASS, TABLE_HEAD_TEXT_CLASS } from '@/components/hatch/hatchUiTokens'
 
 export const TEAM_TABLE_ROW_HEIGHT_PX = 56
 export const TEAM_TABLE_ROW_HEIGHT_COMPACT_PX = 48
@@ -36,9 +36,6 @@ type TeamTablePanelProps = {
   totalItems: number
   onPageChange: (page: number) => void
   onPageSizeChange?: (size: number) => void
-  searchValue?: string
-  onSearchChange?: (value: string) => void
-  searchPlaceholder?: string
   minWidth?: string
   thead: ReactNode
   children: ReactNode
@@ -51,7 +48,12 @@ type TeamTablePanelProps = {
    * Use for short leader rosters so a single row does not leave empty space.
    */
   fitContent?: boolean
-  /** Optional content below the description (e.g. summary badges). */
+  /**
+   * Filter / search controls rendered inside the table card (same row as Show entries).
+   * Keeps page-size with the table instead of floating above it.
+   */
+  tableToolbar?: ReactNode
+  /** @deprecated Prefer `tableToolbar` — still accepted for older call sites. */
   headerExtra?: ReactNode
   /** When set, replaces the default count pill in the header. */
   trailing?: ReactNode
@@ -68,9 +70,6 @@ export function TeamTablePanel({
   totalItems,
   onPageChange,
   onPageSizeChange,
-  searchValue,
-  onSearchChange,
-  searchPlaceholder = 'Search...',
   minWidth = '640px',
   thead,
   children,
@@ -78,12 +77,15 @@ export function TeamTablePanel({
   hideTitleBar = false,
   compact = false,
   fitContent = false,
+  tableToolbar,
   headerExtra,
   trailing,
 }: TeamTablePanelProps) {
   const rowHeight = compact ? TEAM_TABLE_ROW_HEIGHT_COMPACT_PX : TEAM_TABLE_ROW_HEIGHT_PX
   const bodyHeightPx = pageSize * rowHeight
   const tableMinHeightPx = bodyHeightPx + 40
+  const chromeFilters = tableToolbar ?? headerExtra
+  const showChrome = Boolean(chromeFilters) || Boolean(onPageSizeChange)
 
   return (
     <div className={cn('w-full space-y-4', className)}>
@@ -99,7 +101,6 @@ export function TeamTablePanel({
             <p className="mt-1 text-sn-xs leading-relaxed text-[color:var(--t2)]">
               {description ?? `${count} member${count !== 1 ? 's' : ''} on this roster`}
             </p>
-            {headerExtra ? <div className="mt-3">{headerExtra}</div> : null}
           </div>
           {trailing ?? (
             <span className="shrink-0 rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] px-2.5 py-1 text-sn-xs font-semibold tabular-nums text-[color:var(--t2)]">
@@ -109,25 +110,37 @@ export function TeamTablePanel({
         </div>
       )}
 
-      <DataTableToolbar
-        onPageSizeChange={onPageSizeChange}
-        onSearchChange={onSearchChange}
-        pageSize={pageSize}
-        search={searchValue}
-        searchPlaceholder={searchPlaceholder}
-      />
-
       <div
-        className="sn-table-05 flex min-h-0 flex-col overflow-hidden rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)]/20"
+        className="sn-table-05 flex min-h-0 flex-col overflow-hidden rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
         style={fitContent ? undefined : { minHeight: tableMinHeightPx }}
       >
+        {showChrome ? (
+          <div className="flex flex-col gap-2 border-b border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:px-4">
+            <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+              {chromeFilters}
+            </div>
+            {onPageSizeChange ? (
+              <DataTablePageSizeSelect
+                pageSize={pageSize}
+                onPageSizeChange={onPageSizeChange}
+              />
+            ) : null}
+          </div>
+        ) : null}
         <Table
           className="table-fixed text-left text-sm text-[color:var(--t1)]"
           style={{ minWidth }}
-          containerClassName="min-h-0 flex-1"
+          containerClassName={cn(
+            'min-h-0 flex-1',
+            fitContent ? 'max-h-[min(32rem,70vh)]' : 'max-h-[min(36rem,72vh)]',
+          )}
         >
-          <TableHeader>{thead}</TableHeader>
-          <TableBody>{children}</TableBody>
+          <TableHeader className="sticky top-0 z-10 bg-[color:color-mix(in_oklab,var(--bg)_18%,var(--s1))]">
+            {thead}
+          </TableHeader>
+          <TableBody className="bg-[color:var(--s1)] [&_tr]:bg-[color:var(--s1)]">
+            {children}
+          </TableBody>
         </Table>
       </div>
 
@@ -160,16 +173,11 @@ export function TeamTableHeadCell({
   style?: CSSProperties
   title?: string
 }) {
-  // Match Branches table headers: keep TableHead uppercase + tracking, bright --t1.
   return (
     <TableHead
       style={style}
       title={title}
-      className={cn(
-        'h-12 px-4 py-0 text-sn-sm font-semibold',
-        TABLE_BODY_TEXT_CLASS,
-        className,
-      )}
+      className={cn('h-11 px-4 py-0', TABLE_HEAD_TEXT_CLASS, className)}
     >
       {children}
     </TableHead>

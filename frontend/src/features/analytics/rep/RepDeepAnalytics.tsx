@@ -397,7 +397,7 @@ export function RepDeepAnalytics({
       ...courseAnalytics,
       completed_modules: lessonProgress.completedModules,
       total_modules: lessonProgress.totalModules,
-      progress_percent: lessonProgress.pct,
+      progress_percent: lessonProgress.modulePct,
     };
   }, [courseAnalytics, courseMapProgress]);
 

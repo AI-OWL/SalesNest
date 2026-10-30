@@ -3,17 +3,18 @@
 from __future__ import annotations
 
 import inspect
-from typing import Optional
+from typing import Any, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from app.database import get_db
 from app.features.auth.context import AuthContext, get_auth_context
 
-from . import desk_practice, desk_rag
+from . import desk_practice, desk_rag, desk_state
 from .consent import ConsentRequired
 from .errors import OpenHouseError
 from .research import research_brief
@@ -274,7 +275,7 @@ async def desk_upload_file(
 
 
 @router.get("/desk/files", response_model=DeskFileListOut)
-async def desk_list_files(
+def desk_list_files(
     scope_kind: str = Query(...),
     scope_id: str = Query(...),
     auth: AuthContext = Depends(get_auth_context),
@@ -286,7 +287,7 @@ async def desk_list_files(
 
 
 @router.delete("/desk/files/{document_id}", status_code=204)
-async def desk_delete_file(
+def desk_delete_file(
     document_id: UUID,
     scope_kind: str = Query(...),
     scope_id: str = Query(...),
@@ -299,7 +300,7 @@ async def desk_delete_file(
 
 
 @router.delete("/desk/scopes/{scope_kind}/{scope_id}", status_code=204)
-async def desk_delete_scope(
+def desk_delete_scope(
     scope_kind: str,
     scope_id: str,
     auth: AuthContext = Depends(get_auth_context),
@@ -308,6 +309,25 @@ async def desk_delete_scope(
         desk_rag.delete_scope(auth.user_id, scope_kind, scope_id)
     except desk_rag.DeskFileError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+class DeskStateBody(BaseModel):
+    state: dict[str, Any]
+
+
+@router.get("/desk/state")
+async def desk_get_state(auth: AuthContext = Depends(get_auth_context)):
+    state, updated_at = await run_in_threadpool(desk_state.load_state, auth.user_id)
+    return {"state": state, "updated_at": updated_at}
+
+
+@router.put("/desk/state")
+async def desk_put_state(body: DeskStateBody, auth: AuthContext = Depends(get_auth_context)):
+    try:
+        updated_at = await run_in_threadpool(desk_state.save_state, auth.user_id, body.state)
+    except desk_state.DeskStateError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+    return {"updated_at": updated_at}
 
 
 @router.post("/desk/research", response_model=ResearchOut)

@@ -1,0 +1,150 @@
+'use client';
+
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+import { ArrowRight, type LucideIcon } from 'lucide-react';
+import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
+import { cn } from '@/lib/utils';
+
+export type RepCardTone = keyof typeof WORKSPACE_KPI_ICON_SHELL;
+
+export const REP_CARD_SURFACE = cn(
+  ENTERPRISE_SURFACE_STATIC,
+  'flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden',
+);
+
+export const REP_CARD_INTERACTIVE = cn(
+  'cursor-pointer transition-[border-color,box-shadow,transform] duration-200',
+  'hover:-translate-y-px hover:border-[color:var(--bb)] hover:shadow-[0_8px_24px_-12px_rgba(15,23,42,0.18)]',
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40',
+);
+
+export function RepCardHeader({
+  title,
+  description,
+  icon: Icon,
+  tone = 'blue',
+  action,
+}: {
+  title: string;
+  description?: ReactNode;
+  icon: LucideIcon;
+  tone?: RepCardTone;
+  action?: ReactNode;
+}) {
+  return (
+    <header className="flex items-start justify-between gap-3 px-5 pb-4 pt-5 sm:px-6 sm:pt-6">
+      <div className="flex min-w-0 items-start gap-3">
+        <span
+          className={cn('flex size-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset', WORKSPACE_KPI_ICON_SHELL[tone])}
+          aria-hidden
+        >
+          <Icon className="size-[18px]" strokeWidth={2} />
+        </span>
+        <div className="min-w-0">
+          <h3 className="text-base font-semibold leading-tight tracking-[-0.01em] text-[color:var(--t1)]">{title}</h3>
+          {description ? (
+            <p className="mt-1 truncate text-sn-sm leading-snug text-[color:var(--t2)]">{description}</p>
+          ) : null}
+        </div>
+      </div>
+      {action ? <div className="shrink-0">{action}</div> : null}
+    </header>
+  );
+}
+
+export function RepCardFooter({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div
+      className={cn(
+        'mt-auto flex items-center justify-between gap-3 border-t border-[color:var(--line2)] px-5 py-3.5 sm:px-6',
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+export function RepCardLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link
+      href={href}
+      onClick={(e) => e.stopPropagation()}
+      onKeyDown={(e) => e.stopPropagation()}
+      className="group inline-flex items-center gap-1 text-sn-sm font-semibold text-[color:var(--blue)] transition-opacity hover:opacity-80"
+    >
+      {children}
+      <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
+    </Link>
+  );
+}
+
+export function RepRingGauge({
+  value,
+  size = 128,
+  stroke = 10,
+  color = 'var(--blue)',
+  children,
+}: {
+  value: number;
+  size?: number;
+  stroke?: number;
+  color?: string;
+  children?: ReactNode;
+}) {
+  const pct = Math.max(0, Math.min(100, value));
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }}>
+      <svg width={size} height={size} className="-rotate-90" aria-hidden>
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          strokeWidth={stroke}
+          stroke="color-mix(in oklab, var(--t3) 22%, transparent)"
+        />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          strokeWidth={stroke}
+          stroke={color}
+          strokeLinecap="round"
+          strokeDasharray={c}
+          strokeDashoffset={c * (1 - pct / 100)}
+          className="transition-[stroke-dashoffset] duration-1000 ease-out"
+        />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">{children}</div>
+    </div>
+  );
+}
+
+export function RepProgressBar({ value, className, tone = 'blue' }: { value: number; className?: string; tone?: 'blue' | 'orange' }) {
+  const pct = Math.max(0, Math.min(100, value));
+  return (
+    <div
+      className={cn('h-2 w-full overflow-hidden rounded-full bg-[color:color-mix(in_oklab,var(--t3)_30%,transparent)]', className)}
+      role="progressbar"
+      aria-valuenow={pct}
+      aria-valuemin={0}
+      aria-valuemax={100}
+    >
+      <div
+        className={cn(
+          'h-full rounded-full transition-[width] duration-700 ease-out',
+          tone === 'orange'
+            ? 'bg-gradient-to-r from-amber-400 to-orange-500'
+            : 'bg-gradient-to-r from-[color:color-mix(in_oklab,var(--blue)_70%,white)] to-[color:var(--blue)]',
+        )}
+        style={{ width: `${pct}%` }}
+      />
+    </div>
+  );
+}

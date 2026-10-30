@@ -142,7 +142,7 @@ async def list_providers(
 
 
 @router.post("/integration-requests", response_model=MessageResponse)
-async def submit_integration_request(
+def submit_integration_request(
     body: IntegrationRequestCreate,
     user=Depends(get_current_user),
 ):
@@ -395,7 +395,7 @@ async def preview_connection(
 
 
 @router.post("/enrichment/start", response_model=MessageResponse)
-async def start_crm_enrichment(
+def start_crm_enrichment(
     body: CrmEnrichmentStartRequest,
     background_tasks: BackgroundTasks,
     user=Depends(get_current_user),
@@ -443,7 +443,7 @@ async def start_crm_enrichment(
 
 
 @router.get("/enrichment/status", response_model=CrmEnrichmentStatusResponse)
-async def get_crm_enrichment_status(
+def get_crm_enrichment_status(
     user=Depends(get_current_user),
 ):
     """Status of CRM deal enrichment for the organization."""
@@ -471,7 +471,7 @@ async def get_sync_status(
 
 
 @router.get("/connections/{provider}/sync")
-async def sync_deals(
+def sync_deals(
     provider: str,
     timeline_days: int = Query(90, ge=7, le=730, description="Deal history window in days"),
     user=Depends(get_current_user),

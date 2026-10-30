@@ -18,6 +18,25 @@ import {
   patchAdminTrainingScenarioAssignees,
 } from '@/features/hatch-admin/api';
 import type { PlaygroundScenario } from '@/features/playground/api';
+import {
+  TRAINING_DISC_CHIP_CLASS,
+  TRAINING_DISC_SOLID_TEXT_CLASS,
+  resolveScenarioDiscKey,
+} from '@/features/training/trainingHubUi';
+import { cn } from '@/lib/utils';
+
+const DISC_LABEL: Record<string, string> = {
+  D: 'Dominant',
+  I: 'Influential',
+  S: 'Steady',
+  C: 'Conscientious',
+};
+
+function personaInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '?';
+  return (parts[0][0] + (parts[1]?.[0] ?? '')).toUpperCase();
+}
 
 const ORG_SCENARIO_ID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -46,6 +65,7 @@ export function AdminAssignScenarioDialog({
   const queryClient = useQueryClient();
   const scenarioId = scenario?.id ?? '';
   const canAssign = Boolean(scenarioId && isAssignableHubScenarioId(scenarioId));
+  const discKey = scenario ? resolveScenarioDiscKey(scenario) : null;
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   const membersQuery = useQuery({
@@ -81,6 +101,8 @@ export function AdminAssignScenarioDialog({
     return out;
   }, [practiceQuery.data]);
 
+  const teamSize = membersQuery.data?.length ?? 0;
+
   const assignMutation = useMutation({
     mutationFn: async (assigneeIds: string[]) => {
       const res = await patchAdminTrainingScenarioAssignees(scenarioId, assigneeIds);
@@ -110,6 +132,32 @@ export function AdminAssignScenarioDialog({
               Select who should practice this scenario. If a rep already completed it, their score
               shows on the right.
             </DialogDescription>
+            {scenario && discKey ? (
+              <div className="flex items-center gap-2.5 pt-1">
+                <span
+                  className={cn(
+                    'flex size-8 shrink-0 items-center justify-center rounded-full text-sn-xs font-bold',
+                    TRAINING_DISC_CHIP_CLASS[discKey],
+                  )}
+                  aria-hidden
+                >
+                  {personaInitials(scenario.persona_name)}
+                </span>
+                <div className="min-w-0 leading-tight">
+                  <p className="truncate text-sn-sm font-semibold text-[color:var(--t1)]">
+                    {scenario.persona_name}
+                  </p>
+                  <p
+                    className={cn(
+                      'text-[11px] font-semibold uppercase tracking-[0.06em]',
+                      TRAINING_DISC_SOLID_TEXT_CLASS[discKey],
+                    )}
+                  >
+                    {DISC_LABEL[discKey]}
+                  </p>
+                </div>
+              </div>
+            ) : null}
           </DialogHeader>
         </div>
 
@@ -148,7 +196,9 @@ export function AdminAssignScenarioDialog({
 
         <div className="sticky bottom-0 flex flex-col gap-3 border-t border-[color:var(--line2)] bg-[color:var(--s2)] px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sn-xs text-[color:var(--t3)]">
-            {canAssign ? `${selectedIds.length} selected` : 'You can generate scenarios from Training Hub'}
+            {canAssign
+              ? `${selectedIds.length} selected · ${teamSize} on the team`
+              : 'You can generate scenarios from Training Hub'}
           </p>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:gap-2">
             <button

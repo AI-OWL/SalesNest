@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from "react";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import {
   useInfiniteQuery,
   useMutation,
@@ -25,6 +24,7 @@ import {
 } from "@/features/deal-feed/components/DropColumn";
 import {
   FlockShell,
+  FlockTopBar,
   flockButtonClass,
 } from "@/features/deal-feed/components/FlockFrame";
 import { NewsList } from "@/features/deal-feed/components/NewsList";
@@ -46,27 +46,12 @@ function StickyHeader({
   backLabel?: string;
 }) {
   return (
-    <div className="sticky top-0 z-20 flex items-center gap-4 rounded-t-2xl border-b border-[color:var(--line)] bg-[color:color-mix(in_srgb,var(--s1)_88%,transparent)] px-4 py-2 backdrop-blur-md">
-      {backHref ? (
-        <Link
-          href={backHref}
-          aria-label={backLabel}
-          className="rounded-full p-2 text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]"
-        >
-          <ArrowLeft className="size-5" aria-hidden />
-        </Link>
-      ) : null}
-      <div className="min-w-0">
-        <h1 className="truncate text-xl font-bold text-[color:var(--t1)]">
-          {title}
-        </h1>
-        {subtitle ? (
-          <p className="truncate text-[13px] text-[color:var(--t3)]">
-            {subtitle}
-          </p>
-        ) : null}
-      </div>
-    </div>
+    <FlockTopBar
+      title={title}
+      subtitle={subtitle}
+      backHref={backHref ?? "/flock"}
+      backLabel={backLabel}
+    />
   );
 }
 

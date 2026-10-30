@@ -434,7 +434,8 @@ Rules:
 - Guided practice, good/bad examples, and voice certification are added automatically — do NOT title lessons "quiz" or "certification".
 - 5–15 minutes per lesson (use admin duration when given).
 - Honor difficulty and time constraints from the admin brief.
-- Titles and descriptions MUST use specifics from Company Information and web sources — never generic placeholders."""
+- Titles and descriptions MUST use specifics from Company Information and web sources — never generic placeholders.
+- Module descriptions: one plain sentence (12 to 22 words) with no hyphens, en dashes, or em dashes."""
     parsed = await openai_chat_json(system, user_prompt, temperature=0.28, timeout=52.0)
     if not isinstance(parsed, dict):
         raise ValueError("Model returned non-object JSON")
@@ -482,7 +483,8 @@ Rules:
 - {module_rule}.
 - FIRST module MUST be titled "Company Information: Overview" when audience is new hires or onboarding.
 - Titles must be specific to the company/material (not generic placeholders).
-- Descriptions: one sentence each on what reps practice; pull facts from DNA and web context."""
+- Descriptions: one plain sentence each (12 to 22 words) on what reps practice; pull facts from DNA and web context.
+- Descriptions must not contain hyphens, en dashes, or em dashes; use commas or separate words instead."""
 
     parsed = await openai_chat_json(system, user_prompt, temperature=0.35, timeout=42.0)
     if not isinstance(parsed, dict):

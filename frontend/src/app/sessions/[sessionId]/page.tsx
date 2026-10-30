@@ -252,7 +252,7 @@ export default function SessionDetailPage() {
               </>
             }
           />
-          <div className="mx-auto max-w-[1400px] space-y-6 px-7 pb-8 pt-0">
+          <div className="mx-auto w-full min-w-0 max-w-none space-y-6 px-4 pb-8 pt-0 sm:px-7">
           {/* Generating banner */}
           {isGeneratingScores && (
             <div className="flex items-center gap-3 rounded-xl bg-primary/10 border border-primary/30 px-4 py-3 text-primary">

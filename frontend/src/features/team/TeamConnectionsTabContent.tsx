@@ -211,7 +211,7 @@ export function TeamConnectionsTabContent({
 
   if (error) {
     return (
-      <div className="mx-auto max-w-[1400px] px-7 py-10 text-center">
+      <div className="mx-auto w-full min-w-0 max-w-none px-4 py-10 text-center sm:px-7">
         <p className="text-sn-base text-[#ff6b6b]">{error}</p>
         <Button type="button" variant="outline" className="mt-4" onClick={() => void reload()}>
           Retry
@@ -227,7 +227,7 @@ export function TeamConnectionsTabContent({
   const requiredToolCount = requiredProviders.length
 
   return (
-    <div className="mx-auto w-full max-w-[1400px] space-y-6 px-7 pb-10 pt-2">
+    <div className="mx-auto w-full min-w-0 max-w-none space-y-6 px-4 pb-10 pt-2 sm:px-7">
       <section aria-label="Connection overview metrics" className="grid grid-cols-2 gap-3 xl:grid-cols-3">
         <WorkspaceKpiStatisticCard
           title="Sales reps"

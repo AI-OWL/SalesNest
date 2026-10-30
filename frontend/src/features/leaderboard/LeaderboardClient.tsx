@@ -796,7 +796,7 @@ export function LeaderboardClient({
   const tableColCount = isOwnerLeaderboard ? 9 : 8
 
   const innerContent = (
-    <div className={cn('mx-auto w-full', embedded ? 'max-w-none' : 'max-w-[1400px]')}>
+    <div className={cn('mx-auto w-full min-w-0', embedded ? 'max-w-none' : 'max-w-none px-4 sm:px-7')}>
       {!embedded && (
         <PageHeader
           overline="Leaderboard"

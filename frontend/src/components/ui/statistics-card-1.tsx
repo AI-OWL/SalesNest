@@ -5,11 +5,39 @@ import type { LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { MetricDetailPanel, type MetricExplain } from '@/components/ui/metric-detail-panel';
-import { ArrowDown, ArrowUp, BarChart2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, BarChart2, Info } from 'lucide-react';
 import type { AnalyticsAccent } from '@/components/analytics/analyticsAccent';
 import { cn } from '@/lib/utils';
 import { uiMetricPlaceholder } from '@/lib/ui/uiEmptyDash';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+
+function KpiInfoTip({ title, meaning }: { title: string; meaning: string }) {
+  return (
+    <TooltipProvider delayDuration={150}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            onClick={(e) => e.stopPropagation()}
+            className="inline-flex size-4 shrink-0 items-center justify-center rounded-full text-[color:var(--t3)] transition-colors hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35"
+            aria-label={`About ${title}`}
+          >
+            <Info className="size-3.5" strokeWidth={2} aria-hidden />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="top" className="max-w-[220px] px-2.5 py-1.5">
+          <p className="text-xs leading-snug text-popover-foreground">{meaning}</p>
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
 
 /** Placeholder from the registry snippet (optional playground). */
 export function StatisticsCardCounterExample() {
@@ -67,6 +95,8 @@ export type WorkspaceKpiStatisticCardProps = {
   explain?: MetricExplain;
   /** Values over time, oldest first — draws a small trend line. */
   trend?: number[];
+  /** 0–100 — draws a small animated fill bar instead of a trend line (for point-in-time metrics with no history). */
+  progress?: number;
   loading?: boolean;
   /** Tighter tile for dense KPI rows (e.g. five cards in one line). */
   density?: 'default' | 'compact';
@@ -172,7 +202,17 @@ function useCountUpDisplay(display: string, durationMs = 700): string {
   return `${match[1]}${body}${match[3]}`;
 }
 
-function Sparkline({ values, tone }: { values: number[]; tone: WorkspaceKpiStatisticTone }) {
+function Sparkline({
+  values,
+  tone,
+  delayMs = 0,
+  reduceMotion = false,
+}: {
+  values: number[];
+  tone: WorkspaceKpiStatisticTone;
+  delayMs?: number;
+  reduceMotion?: boolean;
+}) {
   const pts = values.filter((v) => Number.isFinite(v));
   if (pts.length < 2) return null;
   const min = Math.min(...pts);
@@ -185,7 +225,7 @@ function Sparkline({ values, tone }: { values: number[]; tone: WorkspaceKpiStati
     .join(' ');
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className="h-7 w-24 shrink-0 overflow-visible" aria-hidden>
-      <path
+      <motion.path
         d={d}
         fill="none"
         strokeWidth={2}
@@ -196,8 +236,33 @@ function Sparkline({ values, tone }: { values: number[]; tone: WorkspaceKpiStati
           tone === 'down' && 'stroke-[color:var(--r)]',
           tone === 'neutral' && 'stroke-[color:var(--t3)]',
         )}
+        initial={reduceMotion ? false : { pathLength: 0, opacity: 0 }}
+        animate={{ pathLength: 1, opacity: 1 }}
+        transition={{ duration: 0.85, delay: delayMs / 1000 + 0.18, ease: [0.22, 1, 0.36, 1] }}
       />
     </svg>
+  );
+}
+
+function ProgressBar({
+  pct,
+  delayMs = 0,
+  reduceMotion = false,
+}: {
+  pct: number;
+  delayMs?: number;
+  reduceMotion?: boolean;
+}) {
+  const clamped = Math.min(100, Math.max(0, pct));
+  return (
+    <div className="h-1.5 w-24 shrink-0 overflow-hidden rounded-full bg-[color:var(--s4)]" aria-hidden>
+      <motion.div
+        className="h-full rounded-full bg-[color:var(--blue)]"
+        initial={reduceMotion ? { width: `${clamped}%` } : { width: 0 }}
+        animate={{ width: `${clamped}%` }}
+        transition={{ duration: 0.85, delay: delayMs / 1000 + 0.18, ease: [0.22, 1, 0.36, 1] }}
+      />
+    </div>
   );
 }
 
@@ -221,6 +286,7 @@ export function WorkspaceKpiStatisticCard({
   accent: _accent = 'blue',
   explain,
   trend,
+  progress,
   loading = false,
   density = 'default',
 }: WorkspaceKpiStatisticCardProps) {
@@ -318,11 +384,12 @@ export function WorkspaceKpiStatisticCard({
         <div className={cn('flex items-start justify-between', compact ? 'gap-2' : 'gap-3')}>
           <h3
             className={cn(
-              'min-w-0 flex-1 font-medium leading-snug tracking-normal text-[color:var(--t1)] [hyphens:none]',
+              'flex min-w-0 flex-1 items-center gap-1 font-medium leading-snug tracking-normal text-[color:var(--t1)] [hyphens:none]',
               compact ? 'text-sn-xs line-clamp-2' : 'text-sn-sm',
             )}
           >
-            {title}
+            <span className="min-w-0 truncate">{title}</span>
+            {explain ? <KpiInfoTip title={title} meaning={explain.meaning} /> : null}
           </h3>
           <div
             className={cn(
@@ -340,7 +407,7 @@ export function WorkspaceKpiStatisticCard({
           <div className="flex min-w-0 flex-wrap items-baseline gap-2">
             <span
               className={cn(
-                'min-w-0 max-w-full truncate font-semibold leading-[1.05] tracking-normal',
+                'min-w-0 max-w-full overflow-x-hidden overflow-y-visible text-ellipsis whitespace-nowrap py-0.5 font-semibold leading-[1.35] tracking-normal',
                 'text-[color:var(--t1)] [font-variant-numeric:tabular-nums] [hyphens:none]',
                 compact
                   ? 'text-[clamp(1.35rem,2.2vw,1.75rem)]'
@@ -351,7 +418,11 @@ export function WorkspaceKpiStatisticCard({
             </span>
             {showDelta ? <DeltaPill tone={tone} deltaDisplay={deltaDisplay!} /> : null}
           </div>
-          {trend?.length ? <Sparkline values={trend} tone={tone} /> : null}
+          {trend?.length ? (
+            <Sparkline values={trend} tone={tone} delayMs={motionDelayMs} reduceMotion={reduceMotion} />
+          ) : progress != null ? (
+            <ProgressBar pct={progress} delayMs={motionDelayMs} reduceMotion={reduceMotion} />
+          ) : null}
         </div>
 
         {priorDisplay ? (

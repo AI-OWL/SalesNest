@@ -1,6 +1,7 @@
 'use client';
 
 import { Bookmark, Flame, Lightbulb, Shield, type LucideIcon } from 'lucide-react';
+import { ActionButton, type ActionTone } from '@/components/ui/tweet-card';
 import { flockCopy } from '@/lib/wording/flock';
 import { addReaction, removeReaction, type ReactionCounts } from '@/features/deal-feed/api';
 import { useOptimisticToggle } from '@/features/deal-feed/useOptimisticToggle';
@@ -8,14 +9,15 @@ import { cn } from '@/lib/utils';
 
 export type MarkKind = 'fire' | 'clutch' | 'learned' | 'save';
 
-const MARKS: { id: MarkKind; icon: LucideIcon; tone: string; soft: string; selfAllowed: boolean }[] = [
-  { id: 'fire', icon: Flame, tone: 'text-[#f97316]', soft: 'group-hover/mark:bg-[#f97316]/10', selfAllowed: false },
-  { id: 'clutch', icon: Shield, tone: 'text-[color:var(--blue)]', soft: 'group-hover/mark:bg-[color:var(--bt)]', selfAllowed: false },
-  { id: 'learned', icon: Lightbulb, tone: 'text-[#eab308]', soft: 'group-hover/mark:bg-[#eab308]/10', selfAllowed: false },
-  { id: 'save', icon: Bookmark, tone: 'text-[color:var(--blue)]', soft: 'group-hover/mark:bg-[color:var(--bt)]', selfAllowed: true },
+const MARKS: { id: MarkKind; icon: LucideIcon; tone: ActionTone; selfAllowed: boolean }[] = [
+  { id: 'fire', icon: Flame, tone: 'orange', selfAllowed: false },
+  { id: 'clutch', icon: Shield, tone: 'blue', selfAllowed: false },
+  { id: 'learned', icon: Lightbulb, tone: 'amber', selfAllowed: false },
+  { id: 'save', icon: Bookmark, tone: 'blue', selfAllowed: true },
 ];
 
-/** Fire, Clutch, Learned, and Save. Each mark flips at once and rolls back with a message if the server says no. */
+/** Fire, Clutch, Learned, and Save as icon buttons for a post's action row.
+ *  Each mark flips at once and rolls back with a message if the server says no. */
 export function ReactionBar({
   dropId,
   counts,
@@ -23,6 +25,7 @@ export function ReactionBar({
   disabled,
   own,
   onSaved,
+  only,
 }: {
   dropId: string;
   counts: ReactionCounts;
@@ -30,10 +33,11 @@ export function ReactionBar({
   disabled?: boolean;
   own?: boolean;
   onSaved?: () => void;
+  only?: MarkKind[];
 }) {
   return (
-    <div className="-ml-2 flex flex-wrap items-center gap-1">
-      {MARKS.map((mark) => (
+    <>
+      {MARKS.filter((mark) => !only || only.includes(mark.id)).map((mark) => (
         <MarkButton
           key={mark.id}
           dropId={dropId}
@@ -45,7 +49,7 @@ export function ReactionBar({
           onSaved={onSaved}
         />
       ))}
-    </div>
+    </>
   );
 }
 
@@ -75,34 +79,27 @@ function MarkButton({
   });
   const Icon = mark.icon;
   const label = flockCopy.reactions[mark.id];
-  const title = blockedOwn ? flockCopy.markOwnBlocked : toggle.error || label;
   return (
-    <button
-      type="button"
-      className={cn(
-        'group/mark relative z-10 inline-flex items-center gap-1 rounded-full pr-2 text-[13px] transition-colors disabled:cursor-not-allowed disabled:opacity-50',
-        toggle.active ? cn(mark.tone, 'font-semibold') : 'text-[color:var(--t3)] hover:text-[color:var(--t1)]',
-        toggle.error && 'text-[color:var(--r)]',
-      )}
-      aria-pressed={toggle.active}
-      aria-label={label}
-      title={title}
-      disabled={disabled || blockedOwn || toggle.pending}
-      onClick={(event) => {
-        event.stopPropagation();
-        void toggle.toggle();
-      }}
-    >
-      <span className={cn('rounded-full p-2 transition-colors', mark.soft)}>
-        <Icon className={cn('size-[18px]', toggle.active && 'fill-current')} aria-hidden />
-      </span>
-      <span>{toggle.error ? flockCopy.retry : label}</span>
-      {mark.id !== 'save' && toggle.count ? <span className="tabular-nums">{toggle.count}</span> : null}
+    <>
+      <ActionButton
+        icon={<Icon className={cn('size-[18px]', toggle.active && 'fill-current', toggle.error && 'text-[color:var(--r)]')} aria-hidden />}
+        count={mark.id === 'save' ? undefined : toggle.count}
+        active={toggle.active}
+        tone={mark.tone}
+        label={label}
+        title={blockedOwn ? flockCopy.markOwnBlocked : toggle.error || label}
+        disabled={disabled || toggle.pending}
+        locked={blockedOwn}
+        onClick={(event) => {
+          event.stopPropagation();
+          void toggle.toggle();
+        }}
+      />
       {toggle.error ? (
         <span role="alert" className="sr-only">
           {toggle.error}
         </span>
       ) : null}
-    </button>
+    </>
   );
 }

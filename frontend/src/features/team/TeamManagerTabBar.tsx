@@ -7,7 +7,7 @@ export type TeamManagerTabId = 'team' | 'rankings' | 'connections';
 
 const TABS: { id: TeamManagerTabId; label: string; icon: typeof Users; adminOnly?: boolean }[] = [
   { id: 'team', label: 'Members', icon: Users },
-  { id: 'rankings', label: 'Leaderboard', icon: Trophy },
+  { id: 'rankings', label: 'Team Performance', icon: Trophy },
   { id: 'connections', label: 'Connected accounts', icon: Plug, adminOnly: true },
 ];
 

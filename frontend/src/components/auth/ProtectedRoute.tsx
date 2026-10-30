@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import type { User, Session } from "@supabase/supabase-js";
 import { RouteMorphLoading } from "@/components/ui/route-morph-loading";
-import { useAuthStore } from "@/store/authStore";
+import { isSigningOut, useAuthStore } from "@/store/authStore";
 import { resolveIncompleteOnboardingEntryHref, isOnboardingPath } from "@/lib/resolvePostAuthOnboardingHref";
 import {
   userMustChangePassword,
@@ -76,6 +76,7 @@ export function ProtectedRoute({
 
   useEffect(() => {
     if (authState === "unauthenticated") {
+      if (isSigningOut()) return;
       const redirect = pathname ? `?redirect=${encodeURIComponent(pathname)}` : "";
       router.replace(`/auth/login${redirect}`);
     }
@@ -157,7 +158,7 @@ export function ProtectedRoute({
   }
 
   if (authState === "unauthenticated") {
-    return <RouteMorphLoading label="Redirecting to sign in…" />;
+    return <RouteMorphLoading label="Redirecting to sign in…" showProgress={false} />;
   }
 
   const currentPath = pathname ?? "";

@@ -3,15 +3,12 @@
 from unittest.mock import MagicMock, patch
 from uuid import uuid4
 
-import pytest
-
 from app.features.auth.context import AuthContext
 from app.features.gamification import routes as gamification_routes
 from app.features.gamification.dto import GamificationSummary
 
 
-@pytest.mark.asyncio
-async def test_register_login_uses_summary_for_auth():
+def test_register_login_uses_summary_for_auth():
     auth = AuthContext(
         user_id=uuid4(),
         org_id=None,
@@ -43,7 +40,7 @@ async def test_register_login_uses_summary_for_auth():
         ) as summary_fn,
     ):
         engine_cls.return_value.register_login.return_value = {"xp_awarded": 10}
-        result = await gamification_routes.register_login(auth)
+        result = gamification_routes.register_login(auth)
 
     summary_fn.assert_called_once_with(auth)
     assert result.xp_awarded == 10

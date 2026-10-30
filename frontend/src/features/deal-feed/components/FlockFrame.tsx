@@ -12,12 +12,22 @@ export function FlockFrame({ children }: { children: ReactNode }) {
   return <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>{children}</div>;
 }
 
-/** X-style layout: a timeline column and a fixed-width rail beside it. */
+/** X-style layout: a timeline column and a fixed-width rail beside it. On desktop the page fills
+ *  the window and each column scrolls on its own, so a long Drop never pushes the rail away. */
 export function FlockShell({ children, flush = false }: { children: ReactNode; flush?: boolean }) {
   return (
-    <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY, flush && 'pb-0 pt-0 sm:pb-0 sm:pt-0')}>
-      <div className="mx-auto grid w-full max-w-[1020px] items-start gap-6 lg:grid-cols-[minmax(0,640px)_350px] lg:justify-center lg:gap-7">
-        <div className="flex min-w-0 flex-col gap-4 sm:gap-5">{children}</div>
+    <div
+      className={cn(
+        ENTERPRISE_MAIN_SCROLL_CLASS,
+        ENTERPRISE_PAGE_TYPOGRAPHY,
+        'lg:min-h-0 lg:flex-1 lg:overflow-hidden lg:pb-4',
+        flush && 'pb-0 pt-0 sm:pb-0 sm:pt-0',
+      )}
+    >
+      <div className="mx-auto grid w-full max-w-[1140px] items-start gap-6 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,760px)_minmax(300px,350px)] lg:grid-rows-[minmax(0,1fr)] lg:items-stretch lg:justify-center lg:gap-7">
+        <div className="sn-v3-scrollbar flex min-w-0 flex-col gap-4 sm:gap-5 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:rounded-[20px] lg:[&>*]:shrink-0">
+          {children}
+        </div>
         <FloorRail className={cn(flush && 'lg:pt-3')} />
       </div>
     </div>
@@ -26,7 +36,7 @@ export function FlockShell({ children, flush = false }: { children: ReactNode; f
 
 /** The rounded timeline card every Flock page sits in. */
 export const FLOCK_COLUMN =
-  '-mx-5 min-h-[calc(100dvh-6rem)] overflow-clip border-[color:var(--line)] bg-[color:var(--s1)] sm:mx-0 sm:rounded-[20px] sm:border sm:shadow-[0_1px_2px_rgba(15,23,42,0.05)]';
+  '-mx-5 min-h-[calc(100dvh-6rem)] lg:min-h-full overflow-clip border-[color:var(--line)] bg-[color:var(--s1)] sm:mx-0 sm:rounded-[20px] sm:border sm:shadow-[0_1px_2px_rgba(15,23,42,0.05)]';
 
 export const FLOCK_TOP_BAR =
   'sticky top-0 z-20 border-b border-[color:var(--line)] bg-[color-mix(in_srgb,var(--s1)_94%,transparent)] backdrop-blur-xl backdrop-saturate-150 sm:rounded-t-[20px]';

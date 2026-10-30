@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from urllib.parse import quote_plus
 
 MARKET_CATEGORIES = ("rate_price", "competitor", "regulatory", "sentiment_news", "seasonal_demand")
@@ -34,15 +35,51 @@ CATEGORY_LABELS = {
     "team_momentum": "Momentum",
 }
 
+
+@dataclass(frozen=True)
+class NewsSource:
+    topic: str
+    name: str
+    url: str
+
+
+# Keyword searches across every publisher. Each industry keyword runs on every channel listed.
+SEARCH_CHANNELS = {
+    "google_news": (
+        "Google News",
+        "https://news.google.com/rss/search?q={query}&hl=en-US&gl=US&ceid=US:en",
+    ),
+    "bing_news": (
+        "Bing News",
+        "https://www.bing.com/news/search?q={query}&format=rss&mkt=en-US&cc=US",
+    ),
+}
+DEFAULT_CHANNELS = ["google_news", "bing_news"]
+
 # Config, not application branches. Add a block here to cover another industry.
+# "feeds" are trade outlets read whole: everything they publish is on topic for that industry.
+# US market only: every channel searches US English, and every outlet is US-based.
 INDUSTRY_SOURCE_CONFIG = {
     "automotive": {
         "keywords": ["auto loan rates", "used car prices", "EV tax credit", "auto dealership"],
-        "sources": ["rss:google_news"],
+        "sources": DEFAULT_CHANNELS,
+        "feeds": [
+            ("CBT News", "https://www.cbtnews.com/feed/"),
+            ("CNBC Autos", "https://www.cnbc.com/id/10000101/device/rss/rss.html"),
+            ("Autoblog", "https://www.autoblog.com/rss.xml"),
+            ("Electrek", "https://electrek.co/feed/"),
+        ],
     },
     "real_estate": {
         "keywords": ["mortgage rate", "housing inventory", "existing home sales"],
-        "sources": ["rss:google_news"],
+        "sources": DEFAULT_CHANNELS,
+        "feeds": [
+            ("HousingWire", "https://www.housingwire.com/feed/"),
+            ("CNBC Real Estate", "https://www.cnbc.com/id/10000115/device/rss/rss.html"),
+            ("Real Estate News", "https://www.realestatenews.com/rss"),
+            ("Realtor.com News", "https://www.realtor.com/news/feed/"),
+            ("Mortgage News Daily", "https://www.mortgagenewsdaily.com/rss/news"),
+        ],
     },
     # SalesNest-style companies: AI, SaaS, IT, and learning platforms.
     "software": {
@@ -54,7 +91,13 @@ INDUSTRY_SOURCE_CONFIG = {
             "learning management system",
             "IT spending",
         ],
-        "sources": ["rss:google_news"],
+        "sources": DEFAULT_CHANNELS,
+        "feeds": [
+            ("TechCrunch", "https://techcrunch.com/feed/"),
+            ("CNBC Technology", "https://www.cnbc.com/id/19854910/device/rss/rss.html"),
+            ("GeekWire", "https://www.geekwire.com/feed/"),
+            ("SaaStr", "https://www.saastr.com/feed/"),
+        ],
     },
 }
 
@@ -96,7 +139,7 @@ def source_config(industry: str | None) -> dict | None:
     text = " ".join((industry or "").strip().split())[:80]
     if not text:
         return None
-    return {"keywords": [f"{text} industry", f"{text} market"], "sources": ["rss:google_news"]}
+    return {"keywords": [f"{text} industry", f"{text} market"], "sources": DEFAULT_CHANNELS}
 
 
 def rss_urls(industry: str | None) -> list[tuple[str, str]]:
@@ -104,6 +147,27 @@ def rss_urls(industry: str | None) -> list[tuple[str, str]]:
     if not block:
         return []
     return [(keyword, search_url(keyword)) for keyword in block["keywords"]]
+
+
+def news_sources(industry: str | None) -> list[NewsSource]:
+    """Every keyword on every search channel, then the industry's trade outlets."""
+    block = source_config(industry)
+    if not block:
+        return []
+    found = [
+        NewsSource(keyword, SEARCH_CHANNELS[channel][0], channel_url(channel, keyword))
+        for keyword in block["keywords"]
+        for channel in block.get("sources", DEFAULT_CHANNELS)
+        if channel in SEARCH_CHANNELS
+    ]
+    found.extend(NewsSource(name, name, url) for name, url in block.get("feeds", []))
+    return found
+
+
+def channel_url(channel: str, query: str, *, days: int = 7) -> str:
+    if channel == "google_news":
+        return search_url(query, days=days)
+    return SEARCH_CHANNELS[channel][1].format(query=quote_plus(query))
 
 
 def search_url(query: str, *, days: int = 7) -> str:

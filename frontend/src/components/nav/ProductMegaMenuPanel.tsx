@@ -150,8 +150,8 @@ function MegaAdditionalCapabilityCard({
 
 export function ProductMegaMenuPanel({ onNavigate }: { onNavigate: () => void }) {
   return (
-    <div className="flex flex-col lg:flex-row lg:items-center">
-      <div className="mx-auto grid w-full max-w-[1180px] flex-1 grid-cols-1 gap-8 px-6 py-8 lg:grid-cols-[220px_minmax(0,1fr)] lg:px-8">
+    <div className="flex flex-col xl:flex-row xl:items-center">
+      <div className="mx-auto grid w-full max-w-[1180px] flex-1 grid-cols-1 gap-6 px-6 py-6 lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-8 lg:px-8">
       <div className="landing-mega-aside border-b pb-6 lg:border-b-0 lg:border-r lg:pb-0 lg:pr-6">
         <p className="border-l-2 border-[color:var(--brand)] pl-4 text-lg font-extrabold tracking-[-0.03em] text-[color:var(--text)]">
           Product
@@ -170,7 +170,7 @@ export function ProductMegaMenuPanel({ onNavigate }: { onNavigate: () => void })
         </Link>
       </div>
 
-      <div className="space-y-7">
+      <div className="space-y-5">
         <div>
           <p className="mb-4 text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--text-40)]">
             Core capabilities
@@ -206,8 +206,8 @@ export function ProductMegaMenuPanel({ onNavigate }: { onNavigate: () => void })
       </div>
       </div>
 
-      <div className="w-full shrink-0 p-6 lg:w-auto lg:p-8 lg:pl-4 lg:pr-8">
-      <aside className="landing-mega-platform-panel mx-auto flex w-full max-w-[360px] flex-col p-5 sm:p-6 lg:mx-0">
+      <div className="hidden shrink-0 p-6 pl-4 xl:block xl:pr-8">
+      <aside className="landing-mega-platform-panel flex w-[340px] flex-col p-5">
         <p className="font-mono text-sn-xs font-medium uppercase tracking-[0.28em] text-[#4f8ef7]">
           THE SALESNEST PLATFORM
         </p>

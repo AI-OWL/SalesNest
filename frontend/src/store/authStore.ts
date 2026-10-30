@@ -230,6 +230,9 @@ const initPromise = new Promise<void>((resolve) => {
 
 let authStateChangeUnsubscribe: (() => void) | null = null;
 let initializing = false;
+let signingOut = false;
+/** While a sign out is in flight the page must not capture its path as a post-login redirect. */
+export const isSigningOut = () => signingOut;
 const PROFILE_CACHE_MS = 30_000;
 const PROFILE_FETCH_TIMEOUT_MS = 8_000;
 let lastProfileFetchAt = 0;
@@ -1110,6 +1113,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   signOut: async (redirectTo?: string, options?: SignOutOptions) => {
+    signingOut = true;
     lastProfileFetchAt = 0;
     profileFetchInFlight = null;
     permissionsFetchInFlight = null;
@@ -1183,12 +1187,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             /* ignore */
           }
         } catch (_) { /* stores may not have reset */ }
-        const onLoginAlready =
-          window.location.pathname === loginUrl.split('?')[0] ||
-          window.location.pathname.startsWith('/auth/login');
-        if (!onLoginAlready) {
-          window.location.href = loginUrl;
-        }
+        window.location.replace(loginUrl);
       }
       return;
     }
@@ -1243,15 +1242,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         /* stores may not have reset */
       }
 
-      const onLoginAlready =
-        window.location.pathname === loginUrl.split('?')[0] ||
-        window.location.pathname.startsWith('/auth/login');
-      if (!onLoginAlready) {
-        window.location.replace(loginUrl);
-      } else {
-        set({ loading: false, initialized: true });
-      }
+      // Always a full load, even if already on login: in-memory caches of the old account must not survive.
+      window.location.replace(loginUrl);
+      return;
     }
+    signingOut = false;
   },
      
   resetPasswordForEmail: async (email: string) => {

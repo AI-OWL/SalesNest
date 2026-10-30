@@ -21,13 +21,13 @@ const STEPS: JourneyStep[] = [
   {
     word: 'Capture',
     title: 'One living source of truth',
-    caption: 'No more digging through decks, threads, and tribal memory — your playbook, captured once and kept current.',
+    caption: 'No more digging through decks, threads, and tribal memory. Your playbook, captured once and kept current.',
     image: '/landing/journey/capture.png',
   },
   {
     word: 'Train',
     title: 'Training built from your playbook',
-    caption: 'Skip the shadow-and-hope onboarding. Hatch turns your playbook into modules and drills automatically.',
+    caption: 'Skip the shadow and hope onboarding. SalesNest turns your playbook into modules and drills automatically.',
     image: '/landing/journey/train.png',
   },
   {
@@ -224,22 +224,6 @@ export function Journey() {
                       className="object-cover object-top"
                       priority={index === 0}
                     />
-                  </motion.div>
-                </AnimatePresence>
-
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={`badge-${step.word}`}
-                    initial={reduceMotion ? false : { opacity: 0, y: -8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -8 }}
-                    transition={{ duration: 0.3, ease: EASE }}
-                    className="absolute left-4 top-4 flex items-center gap-2 rounded-full bg-white/90 px-3 py-1.5 text-[0.78rem] font-semibold text-[#1d4ed8] shadow-[0_6px_18px_-8px_rgba(15,23,42,0.35)] backdrop-blur-sm"
-                  >
-                    <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#2f6fe0] text-[0.68rem] font-bold text-white">
-                      {index + 1}
-                    </span>
-                    {step.word}
                   </motion.div>
                 </AnimatePresence>
               </Card>

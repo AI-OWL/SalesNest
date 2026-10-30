@@ -113,6 +113,7 @@ from .support_agent import SupportConversation, SupportMessage, SupportTicket
 from .team_invitations import TeamInvitation
 from .team_invite_links import TeamInviteLink
 from .training_sessions import TrainingSession
+from .work_board import WorkBoardDigestLog, WorkBoardItem
 from .workspace import (
     AgentMemoryEntry,
     OrgMcpToolRegistry,
@@ -124,7 +125,6 @@ from .workspace import (
     WorkspaceUserConnection,
 )
 from .workspace_coaching import WorkspaceCoachingAlert, WorkspaceIdentityLink
-from .work_board import WorkBoardDigestLog, WorkBoardItem
 
 __all__ = [
     "WorkBoardItem",

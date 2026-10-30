@@ -71,7 +71,7 @@ class _Request:
 
 @pytest.mark.asyncio
 async def test_catalog_and_locked_call_do_not_need_a_session_row():
-    catalog = await landing_voice_catalog()
+    catalog = landing_voice_catalog()
     assert catalog["domains"]
     assert "scenarios" not in catalog["domains"][0]
 

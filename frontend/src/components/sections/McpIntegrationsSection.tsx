@@ -20,7 +20,7 @@ import { cn } from '@/lib/utils'
 
 const ALERTS = [
   '3 coaching alerts across the east floor',
-  '2 reps overdue on Hatch objection drills',
+  '2 reps overdue on objection drills',
   '1 discovery gap flagged before live calls',
 ] as const
 

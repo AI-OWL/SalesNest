@@ -49,6 +49,7 @@ from .schemas import (
     SharedDropListOut,
     ShareOut,
     ShareQuoteBody,
+    SuggestedPeopleOut,
     TeammateListOut,
     ThreadOut,
     TrendsOut,
@@ -512,6 +513,23 @@ def search_people(
     db: Session = Depends(get_db),
 ):
     return _run(lambda: DealFeedService(db).search_people(auth, q))
+
+
+@router.get("/people/tracked", response_model=TeammateListOut)
+def tracked_people(
+    auth: AuthContext = Depends(get_auth_context),
+    db: Session = Depends(get_db),
+):
+    return _run(lambda: DealFeedService(db).tracked_people(auth))
+
+
+@router.get("/people/suggested", response_model=SuggestedPeopleOut)
+def suggested_people(
+    limit: int = Query(default=3, ge=1, le=10),
+    auth: AuthContext = Depends(get_auth_context),
+    db: Session = Depends(get_db),
+):
+    return _run(lambda: DealFeedService(db).suggested_people(auth, limit))
 
 
 @router.get("/teammates", response_model=TeammateListOut)

@@ -469,9 +469,27 @@ class GamificationData:
                 )
             return out
 
-    def list_team_leaderboard(self, organization_id: str, limit: int = 200) -> List[Dict]:
+    @staticmethod
+    def period_start(range_key: str, now: Optional[datetime] = None) -> Optional[datetime]:
+        """Start of the current calendar week (Monday), month, or year in UTC; None means all time."""
+        now = now or datetime.utcnow()
+        day = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        if range_key == "week":
+            return day - timedelta(days=day.weekday())
+        if range_key == "month":
+            return day.replace(day=1)
+        if range_key == "year":
+            return day.replace(month=1, day=1)
+        return None
+
+    def list_team_leaderboard(
+        self, organization_id: str, limit: int = 200, since: Optional[datetime] = None
+    ) -> List[Dict]:
         """
         Sales reps in ``organization_id`` only (caller's org from auth), ranked by XP.
+
+        With ``since``, XP and session stats only count activity from that moment on; streak stays current.
+        Sessions are scored, non-abandoned practice runs, the same definition the rep's own board uses.
 
         Roster = ``salesrep`` profiles with markers: accepted team email invite,
         onboarding_path == \"team\", or account_type == \"team\" (link accept sets these — invitations service).
@@ -484,27 +502,45 @@ class GamificationData:
             return []
 
         with get_db_session() as db:
-            stats_subq = (
+            sessions_q = (
                 db.query(
                     TrainingSession.user_id.label("user_id"),
                     func.count(TrainingSession.id).label("total_sessions"),
                     func.coalesce(func.avg(SessionScore.overall_score), 0).label("avg_score"),
                     func.coalesce(func.max(SessionScore.overall_score), 0).label("best_score"),
                 )
-                .join(
-                    SessionScore,
-                    SessionScore.session_id == TrainingSession.id,
-                    isouter=True,
+                .join(SessionScore, SessionScore.session_id == TrainingSession.id)
+                .filter(
+                    TrainingSession.status != "abandoned",
+                    SessionScore.overall_score.isnot(None),
                 )
-                .group_by(TrainingSession.user_id)
-                .subquery()
             )
+            if since is not None:
+                sessions_q = sessions_q.filter(
+                    func.coalesce(TrainingSession.completed_at, TrainingSession.started_at) >= since
+                )
+            stats_subq = sessions_q.group_by(TrainingSession.user_id).subquery()
+
+            if since is not None:
+                period_xp = (
+                    db.query(
+                        XpEvent.user_id.label("user_id"),
+                        func.coalesce(func.sum(XpEvent.xp_amount), 0).label("xp"),
+                    )
+                    .filter(XpEvent.created_at >= since, XpEvent.event_type != "email_streak_risk")
+                    .group_by(XpEvent.user_id)
+                    .subquery()
+                )
+                xp_col = func.coalesce(period_xp.c.xp, 0)
+            else:
+                period_xp = None
+                xp_col = func.coalesce(UserGamification.xp_total, 0)
 
             q = (
                 db.query(
                     Profile.id.label("user_id"),
                     Profile.full_name.label("full_name"),
-                    func.coalesce(UserGamification.xp_total, 0).label("xp_total"),
+                    xp_col.label("xp_total"),
                     func.coalesce(UserGamification.streak_current, 0).label("streak_current"),
                     func.coalesce(stats_subq.c.total_sessions, 0).label("total_sessions"),
                     func.coalesce(stats_subq.c.avg_score, 0).label("avg_score"),
@@ -512,9 +548,13 @@ class GamificationData:
                 )
                 .outerjoin(UserGamification, UserGamification.user_id == Profile.id)
                 .outerjoin(stats_subq, stats_subq.c.user_id == Profile.id)
-                .filter(invited_accepted_rep_clause(org_uuid))
+            )
+            if period_xp is not None:
+                q = q.outerjoin(period_xp, period_xp.c.user_id == Profile.id)
+            q = (
+                q.filter(invited_accepted_rep_clause(org_uuid))
                 .order_by(
-                    func.coalesce(UserGamification.xp_total, 0).desc(),
+                    xp_col.desc(),
                     func.coalesce(stats_subq.c.total_sessions, 0).desc(),
                     Profile.created_at.asc(),
                 )
@@ -532,8 +572,8 @@ class GamificationData:
                         "xp_total": int(r.xp_total or 0),
                         "streak_current": int(r.streak_current or 0),
                         "total_sessions": int(r.total_sessions or 0),
-                        "average_score": int(float(r.avg_score or 0)),
-                        "best_score": int(float(r.best_score or 0)),
+                        "average_score": int(round(float(r.avg_score or 0))),
+                        "best_score": int(round(float(r.best_score or 0))),
                     }
                 )
             return out

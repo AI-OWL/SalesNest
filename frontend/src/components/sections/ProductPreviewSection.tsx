@@ -20,7 +20,7 @@ const AVATARS = [
 ]
 
 const DEFAULT_SUBTITLE =
-  'Turn Company Information into Hatch practice modules, voice role plays, and manager ready proof so every new hire rehearses before pipeline is on the line.'
+  'Turn Company Information into practice modules, voice role plays, and manager ready proof so every new hire rehearses before pipeline is on the line.'
 
 export function ProductPreviewSection({
   imageSrc = null,

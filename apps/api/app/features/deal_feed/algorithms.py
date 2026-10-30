@@ -307,6 +307,30 @@ def follow_block_reason(
     return 403, "You can only Track colleagues who share a dealer with you."
 
 
+def rank_suggestions(
+    candidate_ids: Iterable[UUID],
+    *,
+    viewer_id: UUID,
+    followed_ids: Iterable[UUID],
+    recent_drops: dict[UUID, int],
+    limit: int,
+) -> list[UUID]:
+    """Who to follow: teammates the viewer does not Track yet, busiest posters first.
+
+    Ties keep the candidate order, so the caller's name order holds for quiet floors.
+    """
+    skip = set(followed_ids) | {viewer_id}
+    seen: set[UUID] = set()
+    ordered: list[UUID] = []
+    for person_id in candidate_ids:
+        if person_id in skip or person_id in seen:
+            continue
+        seen.add(person_id)
+        ordered.append(person_id)
+    ordered.sort(key=lambda person_id: -recent_drops.get(person_id, 0))
+    return ordered[: max(limit, 0)]
+
+
 def cred_sum(deltas: list[int]) -> int:
     """Displayed Cred is the sum of ledger deltas. There is no running total to update."""
     return sum(deltas)
@@ -894,6 +918,8 @@ FOR_YOU_TREND_BOOST = 15
 
 HUB_ENTITY_TYPES = ("company", "domain", "hashtag")
 HUB_MENTION_DAYS = 30
+SUGGESTION_WINDOW_DAYS = 30
+SUGGESTION_LIMIT = 3
 MIN_REPORT_REASON_CHARS = 3
 MAX_REPORT_REASON_CHARS = 500
 

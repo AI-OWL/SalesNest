@@ -295,9 +295,7 @@ async def get_module(module_id: UUID, user=Depends(get_current_user)):
             enrich_module_detail_with_dynamic_quizzes,
         )
 
-        result = await enrich_module_detail_with_dynamic_quizzes(
-            user_id, module_id, result, org_id
-        )
+        result = await enrich_module_detail_with_dynamic_quizzes(user_id, module_id, result, org_id)
     return result
 
 
@@ -1202,9 +1200,7 @@ async def hatch_module_assessment_voice_session(
     "/modules/{module_id}/assessment-status",
     response_model=ModuleAssessmentStatusResponse,
 )
-def hatch_module_assessment_status(
-    module_id: UUID, auth: AuthContext = Depends(get_auth_context)
-):
+def hatch_module_assessment_status(module_id: UUID, auth: AuthContext = Depends(get_auth_context)):
     """Best score and session id for prior module voice assessments (training_sessions metadata)."""
     user_uuid = auth.user_id
     mid = str(module_id)

@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useId, useMemo, useState, type MouseEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState, type MouseEvent } from 'react'
 import {
   Flame, Search, Zap, Crown,
   Trophy, Gauge, Users, GitCompareArrows, TrendingUp, TrendingDown, Minus,
@@ -37,6 +37,8 @@ import {
   buildGamificationRankInsightPayload,
   RankInsight,
 } from '@/features/leaderboard/rankInsight'
+import { TeamLeaderboardSplit } from '@/features/leaderboard/TeamLeaderboardSplit'
+import { CompareRepsBody } from '@/features/leaderboard/CompareReps'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -82,7 +84,7 @@ interface InsightAxis {
 }
 
 type BoardCaps = { maxXp: number; maxSess: number; maxStreak: number; maxEff: number }
-type RangeKey = 'week' | 'month' | 'year'
+type RangeKey = 'all' | 'week' | 'month' | 'year'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -114,18 +116,14 @@ function ChangeIndicator({ change }: { change: number }) {
       </div>
     )
   }
-  return (
-    <div className="flex items-center gap-1 text-xs font-bold text-[color:var(--t3)]">
-      <Minus className="h-3 w-3" />
-      <span>0</span>
-    </div>
-  )
+  return null
 }
 
 const RANGE_PILL_GROUP =
   'inline-flex items-center gap-0.5 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] p-0.5'
 
 const RANGE_PILL_LABELS: Record<RangeKey, string> = {
+  all: 'All time',
   week: 'Week',
   month: 'Month',
   year: 'Year',
@@ -157,95 +155,6 @@ function buildInsightAxes(me: Entry, cohort: Entry[], caps: BoardCaps): InsightA
     { key: 'streak', label: 'Streak', short: 'Streak', you: n(me.streak, caps.maxStreak), cohort: n(mean(cohort, (e) => e.streak), caps.maxStreak) },
     { key: 'eff', label: 'XP / session', short: 'Eff', you: n(xpPerSess(me), caps.maxEff), cohort: n(mean(cohort, xpPerSess), caps.maxEff) },
   ]
-}
-
-function buildDualAxes(a: Entry, b: Entry, caps: BoardCaps): InsightAxis[] {
-  const n = (v: number, cap: number) => (cap > 0 ? Math.round(Math.min(100, (v / cap) * 100)) : 0)
-  return [
-    { key: 'vol', label: 'Practice volume', short: 'Vol', you: n(a.sessions, caps.maxSess), cohort: n(b.sessions, caps.maxSess) },
-    { key: 'avg', label: 'Avg score', short: 'Avg', you: Math.min(100, safeAvg(a)), cohort: Math.min(100, safeAvg(b)) },
-    { key: 'peak', label: 'Peak', short: 'Peak', you: Math.min(100, safeBest(a)), cohort: Math.min(100, safeBest(b)) },
-    { key: 'xp', label: 'Total XP', short: 'XP', you: n(a.score, caps.maxXp), cohort: n(b.score, caps.maxXp) },
-    { key: 'streak', label: 'Streak', short: 'Streak', you: n(a.streak, caps.maxStreak), cohort: n(b.streak, caps.maxStreak) },
-    { key: 'eff', label: 'XP / sess', short: 'Eff', you: n(xpPerSess(a), caps.maxEff), cohort: n(xpPerSess(b), caps.maxEff) },
-  ]
-}
-
-// ── Radar chart ───────────────────────────────────────────────────────────────
-
-function DualRadar({
-  axes,
-  labelA = 'YOU',
-  labelB = 'vs team',
-}: {
-  axes: InsightAxis[]
-  labelA?: string
-  labelB?: string
-}) {
-  const gradId = useId().replace(/:/g, '')
-  const size = 260
-  const cx = size / 2
-  const cy = size / 2
-  const R = 96
-  const n = axes.length
-  const angle = (i: number) => (Math.PI * 2 * i) / n - Math.PI / 2
-  const pt = (i: number, r: number) => ({ x: cx + r * Math.cos(angle(i)), y: cy + r * Math.sin(angle(i)) })
-  const poly = (vals: number[]) =>
-    vals.map((v, i) => { const p = pt(i, R * Math.max(0.04, Math.min(1, v / 100))); return `${p.x},${p.y}` }).join(' ')
-
-  return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="mx-auto max-w-full">
-      <defs>
-        <radialGradient id={gradId} cx="50%" cy="50%" r="65%">
-          <stop offset="0%" stopColor="rgba(79,142,247,0.35)" />
-          <stop offset="100%" stopColor="rgba(79,142,247,0.06)" />
-        </radialGradient>
-      </defs>
-      {[25, 50, 75, 100].map((r) => {
-        const pts = axes.map((_, i) => { const p = pt(i, (R * r) / 100); return `${p.x},${p.y}` }).join(' ')
-        return <polygon key={r} points={pts} fill="none" stroke="var(--line2)" strokeWidth="1" />
-      })}
-      {axes.map((_, i) => {
-        const p = pt(i, R)
-        return <line key={i} x1={cx} y1={cy} x2={p.x} y2={p.y} stroke="var(--line2)" strokeWidth="1" />
-      })}
-      <polygon points={poly(axes.map((a) => a.cohort))} fill="var(--s3)" stroke="var(--t3)" strokeWidth="1.5" strokeDasharray="4 3" strokeLinejoin="round" />
-      <polygon points={poly(axes.map((a) => a.you))} fill={`url(#${gradId})`} stroke="var(--blue)" strokeWidth="2" strokeLinejoin="round" />
-      {axes.map((a, i) => {
-        const p = pt(i, R + 30)
-        const anchor = p.x < cx - 4 ? 'end' : p.x > cx + 4 ? 'start' : 'middle'
-        return <text key={a.key} x={p.x} y={p.y + 3} textAnchor={anchor} fontSize="8" fontWeight="700" fill="var(--t3)">{a.short}</text>
-      })}
-      <text x={cx} y={cy - 4} textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--t1)">{labelA}</text>
-      <text x={cx} y={cy + 10} textAnchor="middle" fontSize="7" fontWeight="600" fill="var(--t3)">{labelB}</text>
-    </svg>
-  )
-}
-
-// ── Metric bars ───────────────────────────────────────────────────────────────
-
-function MetricBars({ entry, caps }: { entry: Entry; caps: BoardCaps }) {
-  const rows = [
-    { label: 'Sessions', pct: caps.maxSess > 0 ? Math.min(100, (entry.sessions / caps.maxSess) * 100) : 0, raw: String(entry.sessions) },
-    { label: 'Avg score', pct: entry.avgScore >= 0 ? entry.avgScore : 0, raw: entry.avgScore >= 0 ? `${entry.avgScore}%` : '0' },
-    { label: 'Lifetime XP', pct: caps.maxXp > 0 ? Math.min(100, (entry.score / caps.maxXp) * 100) : 0, raw: entry.score.toLocaleString() },
-    { label: 'Streak', pct: caps.maxStreak > 0 ? Math.min(100, (entry.streak / caps.maxStreak) * 100) : 0, raw: `${entry.streak}d` },
-  ]
-  return (
-    <div className="space-y-3">
-      {rows.map((r) => (
-        <div key={r.label}>
-          <div className="mb-1 flex items-center justify-between text-sn-xs font-medium">
-            <span className="text-[color:var(--t2)]">{r.label}</span>
-            <span className="tabular-nums text-[color:var(--t1)]">{r.raw}</span>
-          </div>
-          <div className="h-[3px] overflow-hidden rounded-sm bg-[color:var(--s4)]">
-            <div className="h-full rounded-sm bg-[color:var(--blue)]" style={{ width: `${Math.round(r.pct)}%` }} />
-          </div>
-        </div>
-      ))}
-    </div>
-  )
 }
 
 // ── Podium card ───────────────────────────────────────────────────────────────
@@ -373,7 +282,7 @@ function InsightList({ title, items, accent, expanded }: {
 // ── Main component ────────────────────────────────────────────────────────────
 
 const PER_PAGE = 12
-const RANGE_LABELS: Record<RangeKey, string> = { week: 'This week', month: 'This month', year: 'This year' }
+const RANGE_LABELS: Record<RangeKey, string> = { all: 'All time', week: 'This week', month: 'This month', year: 'This year' }
 const RANKINGS_CACHE_TTL_MS = 60_000
 const rankingsCache = new Map<string, { data: Entry[]; fetchedAt: number }>()
 
@@ -507,8 +416,11 @@ export function RankingsTabContent({
   const { user, getToken, role } = useAuthStore()
   const { initialized, initialize, summary } = useGamificationStore()
   const isOwner = asManager || role === 'admin'
+  /** Store admins get the list + detail board; owner portfolio keeps the podium and table. */
+  const split = role === 'admin' && !asManager && !embedded
+  const [selectedId, setSelectedId] = useState<string | null>(null)
 
-  const [uiRange, setUiRange] = useState<RangeKey>('week')
+  const [uiRange, setUiRange] = useState<RangeKey>('all')
   const cacheKey = user ? rankingsCacheKey(user.id, isOwner, uiRange) : null
   const cachedRankings = cacheKey ? rankingsCache.get(cacheKey) : undefined
   const [data, setData] = useState<Entry[]>(() => cachedRankings?.data ?? [])
@@ -647,8 +559,6 @@ export function RankingsTabContent({
     return a && b ? { a, b } : null
   }, [compareIds, data])
 
-  const compareAxes = useMemo(() => comparePair ? buildDualAxes(comparePair.a, comparePair.b, caps) : null, [comparePair, caps])
-
   const openInsight = useCallback((row: Entry) => {
     setInsightRow(row)
     setPeerInsight(null)
@@ -670,10 +580,16 @@ export function RankingsTabContent({
     if (!focusUserId || loading || !data.length) return
     const entry = data.find((e) => e.user_id === focusUserId)
     if (entry) {
-      openInsight(entry)
+      if (split) setSelectedId(entry.user_id)
+      else openInsight(entry)
       onFocusConsumed?.()
     }
-  }, [focusUserId, loading, data, openInsight, onFocusConsumed])
+  }, [focusUserId, loading, data, openInsight, onFocusConsumed, split])
+
+  useEffect(() => {
+    if (!split || focusUserId || !filtered.length) return
+    if (!selectedId || !filtered.some((e) => e.user_id === selectedId)) setSelectedId(filtered[0]!.user_id)
+  }, [split, focusUserId, filtered, selectedId])
 
   useEffect(() => {
     if (!insightOpen || !insightRow) return
@@ -729,7 +645,9 @@ export function RankingsTabContent({
 
       {/* ── Sales Podium: stats + top 3 ── */}
       <section aria-label="Sales Podium" className="space-y-4">
-        <h2 className="text-sn-base font-semibold tracking-[-0.01em] text-[color:var(--t1)]">Sales Podium</h2>
+        {split ? null : (
+          <h2 className="text-sn-base font-semibold tracking-[-0.01em] text-[color:var(--t1)]">Sales Podium</h2>
+        )}
 
       {isOwner && !embedded && (loading ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -770,7 +688,7 @@ export function RankingsTabContent({
             deltaDisplay=""
             tone="neutral"
             comparisonLead={RANGE_LABELS[uiRange].toLowerCase()}
-            priorDisplay="Lifetime points"
+            priorDisplay={uiRange === 'all' ? 'Lifetime points' : `Earned ${RANGE_LABELS[uiRange].toLowerCase()}`}
             headerIcon={Zap}
             headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.orange}
             selected={kpiTitle === 'Team XP'}
@@ -857,7 +775,7 @@ export function RankingsTabContent({
         </section>
       ) : null)}
 
-        {embedded && loading ? null : loading ? (
+        {split || (embedded && loading) ? null : loading ? (
           <PodiumSkeleton />
         ) : podiumSteps.length === 0 ? (
           <TeamPageEmptyPanel
@@ -886,9 +804,9 @@ export function RankingsTabContent({
       </section>
 
       {/* ── Rankings table ── */}
-      <div className={cn(HATCH_LEARN_LIST_PANEL_CLASS, 'space-y-0 overflow-hidden p-0')} aria-label="Team rankings">
-        <div className="bg-[color:var(--s2)]">
-          <div className="flex flex-col gap-4 px-5 py-4 sm:px-6 sm:py-5 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
+      <div className={cn(!split && HATCH_LEARN_LIST_PANEL_CLASS, 'space-y-0 overflow-hidden p-0')} aria-label="Team rankings">
+        <div className={cn(!split && 'bg-[color:var(--s2)]')}>
+          <div className={cn('flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-8', split ? 'pb-4' : 'px-5 py-4 sm:px-6 sm:py-5')}>
             <div className="min-w-0 flex-1">
               <p className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]">
                 Practice leaderboard
@@ -922,11 +840,10 @@ export function RankingsTabContent({
             </div>
           </div>
 
-          <div className="flex flex-col gap-3 px-5 pb-4 pt-0 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:pb-4">
+          <div className={cn('flex flex-col gap-3 pt-0 sm:flex-row sm:items-center sm:justify-between', split ? 'pb-1' : 'px-5 pb-4 sm:px-6 sm:pb-4')}>
             <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-              <span className="text-sn-xs font-medium text-[color:var(--t3)]">Period</span>
               <div className={RANGE_PILL_GROUP} role="tablist" aria-label="Leaderboard time range">
-                {(['week', 'month', 'year'] as const).map((k) => (
+                {(['all', 'week', 'month', 'year'] as const).map((k) => (
                   <button
                     key={k}
                     type="button"
@@ -939,12 +856,6 @@ export function RankingsTabContent({
                   </button>
                 ))}
               </div>
-              <span className="text-sn-xs text-[color:var(--t3)]" aria-live="polite">
-                {RANGE_LABELS[uiRange]}
-                {filtered.length > 0
-                  ? ` · ${filtered.length} rep${filtered.length === 1 ? '' : 's'}`
-                  : ''}
-              </span>
             </div>
 
             {isOwner ? (
@@ -981,6 +892,7 @@ export function RankingsTabContent({
             ) : null}
           </div>
         </div>
+        {split ? null : (<>
         <div className="overflow-x-auto">
           {embedded && loading ? null : loading ? (
             <TableSkeleton />
@@ -1098,7 +1010,31 @@ export function RankingsTabContent({
             className="px-1"
           />
         )}
+        </>)}
       </div>
+
+      {split ? (
+        <TeamLeaderboardSplit
+          rows={filtered}
+          team={data}
+          loading={loading}
+          selectedId={selectedId}
+          onSelect={setSelectedId}
+          compareIds={compareIds}
+          onToggleCompare={toggleCompare}
+          emptyState={
+            <TeamPageEmptyPanel
+              icon={search ? Users : Trophy}
+              title={search ? 'No matches' : 'No reps on the board'}
+              description={
+                search
+                  ? `No teammate names match "${search}". Try another search or clear the filter.`
+                  : 'Invite sales reps and have them complete practice sessions to populate the leaderboard.'
+              }
+            />
+          }
+        />
+      ) : null}
 
       <InsightSidePanel
         open={kpiTitle != null}
@@ -1213,42 +1149,25 @@ export function RankingsTabContent({
       {/* ── Compare Dialog ── */}
       <Dialog open={compareOpen} onOpenChange={setCompareOpen}>
         <DialogContent
-          style={{ width: 'min(92vw, 680px)', maxWidth: 'none' }}
-          className="max-h-[min(90vh,780px)] overflow-y-auto border border-[color:var(--line)] bg-[color:var(--s1)] p-0 shadow-lg"
+          style={{ width: 'min(94vw, 720px)', maxWidth: 'none' }}
+          className="max-h-[min(90vh,820px)] overflow-y-auto rounded-[18px] border border-[color:var(--line)] bg-[color:var(--s1)] p-0 shadow-xl"
         >
-          <DialogHeader className="border-b border-[color:var(--line2)] px-6 py-4 text-left">
-            <DialogTitle className="text-sn-base font-semibold tracking-[-0.01em] text-[color:var(--t1)]">Compare reps</DialogTitle>
-            <DialogDescription className="text-sn-xs text-[color:var(--t3)]">
-              Side-by-side skill shape — solid = first selected, dashed = second.
+          <DialogHeader className="border-b border-[color:var(--line2)] px-6 py-4 pr-12 text-left">
+            <div className="flex items-center gap-2">
+              <DialogTitle className="text-sn-md font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Compare reps</DialogTitle>
+              <span className="rounded-full bg-[color:var(--s3)] px-2 py-0.5 text-[11px] font-semibold text-[color:var(--t2)]">
+                {RANGE_LABELS[uiRange]}
+              </span>
+            </div>
+            <DialogDescription className={uiRange === 'all' ? 'sr-only' : 'text-sn-xs text-[color:var(--t3)]'}>
+              {uiRange === 'all' ? 'Two reps compared side by side.' : `Numbers cover ${RANGE_LABELS[uiRange].toLowerCase()} only.`}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-5 px-6 py-5">
-            {!comparePair || !compareAxes ? (
-              <p className="text-sn-xs text-[color:var(--t3)]">Select two reps from the table to compare.</p>
+          <div className="px-6 py-5">
+            {comparePair ? (
+              <CompareRepsBody a={comparePair.a} b={comparePair.b} />
             ) : (
-              <>
-                <p className="text-sn-sm font-medium text-[color:var(--t1)]">
-                  <span style={{ color: 'var(--blue)' }}>{comparePair.a.name}</span>
-                  <span className="mx-2 text-[color:var(--t3)]">vs</span>
-                  <span className="text-[color:var(--t2)]">{comparePair.b.name}</span>
-                </p>
-                <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
-                  <DualRadar
-                    axes={compareAxes}
-                    labelA={comparePair.a.name.split(' ')[0] ?? 'A'}
-                    labelB={comparePair.b.name.split(' ')[0] ?? 'B'}
-                  />
-                  <p className="mt-2 text-center text-sn-xs text-[color:var(--t3)]">Shapes normalized to board caps.</p>
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {[{ label: comparePair.a.name, entry: comparePair.a }, { label: comparePair.b.name, entry: comparePair.b }].map(({ label, entry }) => (
-                    <div key={entry.user_id} className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
-                      <p className="mb-3 text-sn-xs font-semibold text-[color:var(--t1)]">{label}</p>
-                      <MetricBars entry={entry} caps={caps} />
-                    </div>
-                  ))}
-                </div>
-              </>
+              <p className="text-sn-sm text-[color:var(--t3)]">Select two reps on the board to compare them.</p>
             )}
           </div>
         </DialogContent>

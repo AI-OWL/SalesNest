@@ -477,6 +477,17 @@ export function moderateItem(targetType: string, id: string, decision: 'approve'
   return unwrap(api.post(`/api/feed/moderation/${targetType}/${id}`, { decision, reason }));
 }
 
+export function trackedPeople() {
+  return unwrap(api.get<{ teammates: Teammate[] }>('/api/feed/people/tracked'));
+}
+
+export type SuggestedPerson = Teammate & { recent_drops: number };
+
+/** Teammates the viewer does not Track yet, busiest Drop posters first. */
+export function suggestedPeople(limit = 3) {
+  return unwrap(api.get<{ people: SuggestedPerson[] }>(`/api/feed/people/suggested?limit=${limit}`));
+}
+
 export function teammates() {
   return unwrap(api.get<{ teammates: Teammate[] }>('/api/feed/teammates'));
 }

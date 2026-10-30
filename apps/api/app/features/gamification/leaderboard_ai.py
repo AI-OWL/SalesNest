@@ -56,31 +56,37 @@ def _fallback_rank_insight(payload: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def recurring_session_notes(sessions: List[Dict[str, Any]], key: str, limit: int = 4) -> List[str]:
+    """Most repeated strengths or improvements across scored sessions, first wording kept."""
+    counts: Dict[str, int] = {}
+    first: Dict[str, str] = {}
+    for session in sessions or []:
+        for note in session.get(key) or []:
+            text = str(note).strip()
+            norm = " ".join(text.lower().split())
+            if not norm:
+                continue
+            counts[norm] = counts.get(norm, 0) + 1
+            first.setdefault(norm, text)
+    ranked = sorted(counts, key=lambda norm: -counts[norm])
+    return [first[norm] for norm in ranked[:limit]]
+
+
 def _fallback_coach_rep_insight(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    """Only what the rep's own sessions say. No canned coaching when the model is unavailable."""
     tn = ctx.get("target_name") or "This rep"
+    sessions = ctx.get("recent_sessions") or []
+    count = len(sessions)
     return {
-        "headline": f"Coaching snapshot for {tn}",
-        "doing_well": [
-            "Consistency in logged practice sessions — volume is the foundation of compounding skill.",
-            "Review recent high scores to double down on what already works in their talk track.",
-        ],
-        "objections_focus": [
-            "Watch for hesitation on price and timing objections — common lift areas from session debriefs.",
-            "If improvements repeat across runs, turn one into a micro-drill before the next live call.",
-        ],
-        "playbook_coaching": [
-            "Align 1:1 coaching to your company playbook: opening, discovery, objection map, close.",
-            "Use their last 3 scored sessions to pick one scenario to rehearse twice this week.",
-        ],
-        "analysis": (
-            f"Summarized from their training stats and recent scored sessions. Use this as a coaching agenda: "
-            f"celebrate momentum, isolate one objection theme, and assign one deliberate practice."
+        "headline": (
+            f"From {tn}'s last {count} scored session{'s' if count != 1 else ''}." if count else ""
         ),
-        "coaching_actions": [
-            f"Book a 15-minute review with {tn}: one win, one gap, one drill.",
-            "Share one relevant talk-track snippet from your playbook for the gap you pick.",
-            "Re-run the same scenario after coaching and compare scores.",
-        ],
+        "doing_well": recurring_session_notes(sessions, "strengths_sample"),
+        "needs_work": recurring_session_notes(sessions, "improvements_sample"),
+        "objections_focus": [],
+        "playbook_coaching": [],
+        "analysis": "",
+        "coaching_actions": [],
     }
 
 
@@ -209,6 +215,17 @@ async def generate_peer_insight_llm(ctx: Dict[str, Any]) -> Dict[str, Any]:
         return _fallback_peer_insight(ctx)
 
 
+COACHING_ACTIONS_RULE = (
+    "coaching_actions must only use what the manager can do in SalesNest today: "
+    "(1) create a Training Hub practice scenario and assign it to this rep (e.g. a buyer who pushes back on price); "
+    "(2) assign a course or module from the library, which also lands on the rep's Work Board; "
+    "(3) review the rep's scored practice sessions and skill analytics to track a specific skill; "
+    "(4) set a practice target, like a number of scored scenarios on a skill before a given week ends. "
+    "Never suggest call recordings, listening to or sharing recordings, shadowing, ride-alongs, 1:1 meetings, "
+    "playbook documents, or any tool not listed. "
+)
+
+
 async def generate_coach_rep_insight_llm(ctx: Dict[str, Any]) -> Dict[str, Any]:
     key = (settings.OPENAI_API_KEY or "").strip()
     if not key:
@@ -223,7 +240,12 @@ async def generate_coach_rep_insight_llm(ctx: Dict[str, Any]) -> Dict[str, Any]:
             "The viewer does NOT practice on this leaderboard — give manager-facing coaching only. "
             "Use the rep's stats and recent session snippets (strengths/improvements). "
             "Cover objections handling, playbook alignment, what is going well, and concrete ways the lead can help training. "
-            "Do not invent CRM deals or personal facts. Output valid JSON only."
+            "Every bullet must be backed by a number in target or a strength/improvement in recent_sessions. "
+            "Never mention meetings, attitude, enthusiasm, willingness, or anything else not in the data. "
+            "A rank or XP of 0 is not a strength. When evidence is thin, return fewer bullets or an empty list. "
+            "Do not invent CRM deals or personal facts. "
+            + COACHING_ACTIONS_RULE
+            + "Output valid JSON only."
         )
         user_prompt = json.dumps(
             {
@@ -232,10 +254,14 @@ async def generate_coach_rep_insight_llm(ctx: Dict[str, Any]) -> Dict[str, Any]:
                 "schema": {
                     "headline": "string — one line",
                     "doing_well": "3-5 bullets — strengths / momentum",
+                    "needs_work": "3-5 bullets — what the rep is doing poorly, from repeated session improvements; plain and specific",
                     "objections_focus": "3-6 bullets — objection themes / gaps to coach from session data",
                     "playbook_coaching": "3-6 bullets — tie to sales playbook / process",
                     "analysis": "2-5 sentences — narrative synthesis for the manager",
-                    "coaching_actions": "4-7 bullets — specific next steps for the manager with this rep",
+                    "coaching_actions": (
+                        "3-5 bullets — next steps the manager takes inside SalesNest, each using one of the "
+                        "allowed tools and naming the specific skill from the session data"
+                    ),
                 },
             },
             ensure_ascii=False,
@@ -254,6 +280,8 @@ async def generate_coach_rep_insight_llm(ctx: Dict[str, Any]) -> Dict[str, Any]:
         return {
             "headline": str(data.get("headline") or "")[:200],
             "doing_well": _as_str_list(data.get("doing_well"))[:10],
+            "needs_work": _as_str_list(data.get("needs_work"))[:10]
+            or recurring_session_notes(ctx.get("recent_sessions") or [], "improvements_sample"),
             "objections_focus": _as_str_list(data.get("objections_focus"))[:12],
             "playbook_coaching": _as_str_list(data.get("playbook_coaching"))[:12],
             "analysis": str(data.get("analysis") or "")[:4000],

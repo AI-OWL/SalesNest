@@ -28,9 +28,7 @@ def _profiles_due_for_digest(db: Session) -> list[Profile]:
     cutoff = datetime.now(timezone.utc) - timedelta(days=settings.WORK_BOARD_DIGEST_DAYS)
     last_sent = {
         row.profile_id: row.sent_at
-        for row in db.query(WorkBoardDigestLog)
-        .order_by(WorkBoardDigestLog.sent_at.desc())
-        .all()
+        for row in db.query(WorkBoardDigestLog).order_by(WorkBoardDigestLog.sent_at.desc()).all()
     }
     assignees = {
         row[0]

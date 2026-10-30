@@ -51,9 +51,11 @@ class WorkBoardService:
         if item.status == "done":
             return "done"
         if item.kind == "course_assignment" and item.source_enrollment_id:
-            enrollment = db.query(HatchEnrollment).filter(
-                HatchEnrollment.id == item.source_enrollment_id
-            ).first()
+            enrollment = (
+                db.query(HatchEnrollment)
+                .filter(HatchEnrollment.id == item.source_enrollment_id)
+                .first()
+            )
             if enrollment and enrollment.status in _DONE_ENROLLMENT_STATUSES:
                 return "done"
             if enrollment and enrollment.status == "in_progress":
@@ -76,7 +78,9 @@ class WorkBoardService:
             status=self._effective_status(db, item),
             priority=item.priority,
             assignee=(
-                WorkBoardAssignee(id=assignee.id, full_name=assignee.full_name, email=assignee.email)
+                WorkBoardAssignee(
+                    id=assignee.id, full_name=assignee.full_name, email=assignee.email
+                )
                 if assignee
                 else None
             ),
@@ -140,7 +144,9 @@ class WorkBoardService:
             query = self._visibility_filter(query, organization_id, user_id, role)
             items = query.all()
             today = date.today()
-            week_start = datetime.now(timezone.utc) - timedelta(days=datetime.now(timezone.utc).weekday())
+            week_start = datetime.now(timezone.utc) - timedelta(
+                days=datetime.now(timezone.utc).weekday()
+            )
             open_count = 0
             in_progress = 0
             overdue = 0
@@ -223,7 +229,9 @@ class WorkBoardService:
         with get_db_session() as db:
             item = (
                 db.query(WorkBoardItem)
-                .filter(WorkBoardItem.id == item_id, WorkBoardItem.organization_id == organization_id)
+                .filter(
+                    WorkBoardItem.id == item_id, WorkBoardItem.organization_id == organization_id
+                )
                 .first()
             )
             if not item:
@@ -239,7 +247,8 @@ class WorkBoardService:
                 assignee = (
                     db.query(Profile)
                     .filter(
-                        Profile.id == payload.assignee_id, Profile.organization_id == organization_id
+                        Profile.id == payload.assignee_id,
+                        Profile.organization_id == organization_id,
                     )
                     .first()
                 )
@@ -287,7 +296,9 @@ class WorkBoardService:
         with get_db_session() as db:
             item = (
                 db.query(WorkBoardItem)
-                .filter(WorkBoardItem.id == item_id, WorkBoardItem.organization_id == organization_id)
+                .filter(
+                    WorkBoardItem.id == item_id, WorkBoardItem.organization_id == organization_id
+                )
                 .first()
             )
             if not item:

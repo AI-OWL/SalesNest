@@ -115,9 +115,14 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         description="Backfill Work Board tickets for existing course/scenario assignments"
     )
-    parser.add_argument("--execute", action="store_true", help="Actually create tickets (default: dry-run)")
     parser.add_argument(
-        "--org-id", action="append", dest="org_ids", metavar="UUID",
+        "--execute", action="store_true", help="Actually create tickets (default: dry-run)"
+    )
+    parser.add_argument(
+        "--org-id",
+        action="append",
+        dest="org_ids",
+        metavar="UUID",
         help="Restrict to this organization UUID (repeatable)",
     )
     args = parser.parse_args()
@@ -135,9 +140,9 @@ def main() -> int:
 
         if not args.execute:
             for enrollment, course, rep in course_rows:
-                print(f"  [course]   {rep.full_name or rep.email} -> \"{course.title}\"")
+                print(f'  [course]   {rep.full_name or rep.email} -> "{course.title}"')
             for assignment, scenario, rep in scenario_rows:
-                print(f"  [scenario] {rep.full_name or rep.email} -> \"{scenario.title}\"")
+                print(f'  [scenario] {rep.full_name or rep.email} -> "{scenario.title}"')
             print("\nDry-run only — re-run with --execute to create these tickets.")
             return 0
 
@@ -145,7 +150,9 @@ def main() -> int:
             admin_id = course.created_by or _fallback_admin_id(db, enrollment.organization_id)
             if not admin_id:
                 skipped += 1
-                print(f"  skip course ticket for {rep.full_name or rep.email}: no admin found in org")
+                print(
+                    f"  skip course ticket for {rep.full_name or rep.email}: no admin found in org"
+                )
                 continue
             admin = db.query(Profile).filter(Profile.id == admin_id).first()
             item = WorkBoardItem(
@@ -174,10 +181,14 @@ def main() -> int:
                 skipped += 1
 
         for assignment, scenario, rep in scenario_rows:
-            admin_id = assignment.assigned_by_user_id or _fallback_admin_id(db, assignment.organization_id)
+            admin_id = assignment.assigned_by_user_id or _fallback_admin_id(
+                db, assignment.organization_id
+            )
             if not admin_id:
                 skipped += 1
-                print(f"  skip scenario ticket for {rep.full_name or rep.email}: no admin found in org")
+                print(
+                    f"  skip scenario ticket for {rep.full_name or rep.email}: no admin found in org"
+                )
                 continue
             admin = db.query(Profile).filter(Profile.id == admin_id).first()
             item = WorkBoardItem(

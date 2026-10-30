@@ -67,7 +67,10 @@ class WorkBoardItemAssignee(Base):
         index=True,
     )
     profile_id = Column(
-        UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True),
+        ForeignKey("profiles.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
 

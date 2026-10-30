@@ -346,7 +346,9 @@ def get_team_results_skills(
 
     def _avg_cell(attr: str) -> TeamResultsSkillCell:
         vals = [
-            getattr(r, attr).avg_score for r in result_rows if getattr(r, attr).avg_score is not None
+            getattr(r, attr).avg_score
+            for r in result_rows
+            if getattr(r, attr).avg_score is not None
         ]
         total_sessions = sum(getattr(r, attr).session_count for r in result_rows)
         return TeamResultsSkillCell(

@@ -91,7 +91,9 @@ def add_assignee(
 ):
     service = WorkBoardService()
     try:
-        return service.add_assignee(auth.org_id, auth.user_id, auth.role, item_id, payload.profile_id)
+        return service.add_assignee(
+            auth.org_id, auth.user_id, auth.role, item_id, payload.profile_id
+        )
     except PermissionError as e:
         raise HTTPException(status_code=403, detail=str(e)) from e
     except ValueError as e:

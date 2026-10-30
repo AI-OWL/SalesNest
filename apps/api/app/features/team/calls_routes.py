@@ -79,7 +79,9 @@ def _date_cutoff(date_range: str) -> Optional[datetime]:
 def list_team_calls(
     search: Optional[str] = Query(None, max_length=200),
     rep_id: Optional[str] = Query(None),
-    score_band: Optional[str] = Query(None, description="strong | on_track | needs_work | unscored"),
+    score_band: Optional[str] = Query(
+        None, description="strong | on_track | needs_work | unscored"
+    ),
     call_type: Optional[str] = Query(None, description="practice | uploaded"),
     date_range: str = Query("all", description="7d | 30d | all"),
     sort: str = Query("newest", description="newest | oldest | score_desc | score_asc"),
@@ -159,14 +161,22 @@ def list_team_calls(
         for day, vals in sorted(trend_buckets.items())
     ]
 
-    by_recency = sorted(filtered, key=lambda r: r["occurred_at"] or datetime.min.replace(tzinfo=timezone.utc), reverse=True)
-    best_record = max((r for r in filtered if r["score"] is not None), key=lambda r: r["score"], default=None)
+    by_recency = sorted(
+        filtered,
+        key=lambda r: r["occurred_at"] or datetime.min.replace(tzinfo=timezone.utc),
+        reverse=True,
+    )
+    best_record = max(
+        (r for r in filtered if r["score"] is not None), key=lambda r: r["score"], default=None
+    )
     latest_record = next((r for r in by_recency if r["score"] is not None), None)
 
     def _highlight(r: Optional[dict]) -> Optional[TeamCallHighlight]:
         if r is None:
             return None
-        return TeamCallHighlight(id=r["id"], title=r["title"], score=r["score"], rep_name=r["rep_name"])
+        return TeamCallHighlight(
+            id=r["id"], title=r["title"], score=r["score"], rep_name=r["rep_name"]
+        )
 
     summary = TeamCallsSummary(
         average_score=average_score,
@@ -178,7 +188,9 @@ def list_team_calls(
     )
 
     if sort == "oldest":
-        ordered = sorted(filtered, key=lambda r: r["occurred_at"] or datetime.min.replace(tzinfo=timezone.utc))
+        ordered = sorted(
+            filtered, key=lambda r: r["occurred_at"] or datetime.min.replace(tzinfo=timezone.utc)
+        )
     elif sort == "score_desc":
         ordered = sorted(filtered, key=lambda r: (r["score"] is None, -(r["score"] or 0)))
     elif sort == "score_asc":
@@ -207,7 +219,10 @@ def list_team_calls(
     ]
 
     reps = sorted(
-        (TeamCallRep(id=str(pid), name=p.full_name or p.email or "Unknown") for pid, p in profiles.items()),
+        (
+            TeamCallRep(id=str(pid), name=p.full_name or p.email or "Unknown")
+            for pid, p in profiles.items()
+        ),
         key=lambda rep: rep.name.lower(),
     )
 

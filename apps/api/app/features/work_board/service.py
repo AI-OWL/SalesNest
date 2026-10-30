@@ -413,7 +413,9 @@ class WorkBoardService:
             if not item:
                 raise ValueError("Work item not found")
             if not is_admin_role(role) and item.created_by != user_id:
-                raise PermissionError("Only an admin or the ticket creator can remove people from it")
+                raise PermissionError(
+                    "Only an admin or the ticket creator can remove people from it"
+                )
 
             if item.assignee_id == profile_id:
                 # Promote another assignee into the primary slot so the ticket keeps an owner.

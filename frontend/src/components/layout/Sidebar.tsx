@@ -32,7 +32,6 @@ import {
   MessageSquare,
   DoorOpen,
   KanbanSquare,
-  ListChecks,
   User,
   Headphones,
 } from 'lucide-react';
@@ -79,7 +78,7 @@ import { CommandPaletteTrigger } from '@/components/command/CommandPalette';
 const LS_COLLAPSED = 'sb-collapsed';
 const LS_LEGACY_EXPANDED = 'sn-sidebar';
 /** v3: accordion groups start closed on login; prior keys may have left sections open. */
-const LS_NAV_GROUPS = 'sb-nav-groups-v3';
+const LS_NAV_GROUPS = 'sb-nav-groups-v4';
 const LS_NAV_GROUPS_LEGACY = ['sb-nav-groups-v2', 'sb-nav-groups'] as const;
 
 type NavGroupId =
@@ -90,8 +89,8 @@ type NavGroupId =
   | 'admin-training'
   | 'admin-team'
   | 'admin-account'
-  | 'rep-learn'
-  | 'rep-practice'
+  | 'rep-analytics'
+  | 'rep-training'
   | 'rep-team'
   | 'rep-account';
 
@@ -104,8 +103,8 @@ const NAV_GROUP_DEFAULTS: Record<NavGroupId, boolean> = {
   'admin-training': false,
   'admin-team': false,
   'admin-account': false,
-  'rep-learn': false,
-  'rep-practice': false,
+  'rep-analytics': false,
+  'rep-training': false,
   'rep-team': false,
   'rep-account': false,
 };
@@ -128,8 +127,8 @@ function readStoredNavGroups(): Record<NavGroupId, boolean> {
       'admin-training': parsed['admin-training'] ?? NAV_GROUP_DEFAULTS['admin-training'],
       'admin-team': parsed['admin-team'] ?? NAV_GROUP_DEFAULTS['admin-team'],
       'admin-account': parsed['admin-account'] ?? NAV_GROUP_DEFAULTS['admin-account'],
-      'rep-learn': parsed['rep-learn'] ?? NAV_GROUP_DEFAULTS['rep-learn'],
-      'rep-practice': parsed['rep-practice'] ?? NAV_GROUP_DEFAULTS['rep-practice'],
+      'rep-analytics': parsed['rep-analytics'] ?? NAV_GROUP_DEFAULTS['rep-analytics'],
+      'rep-training': parsed['rep-training'] ?? NAV_GROUP_DEFAULTS['rep-training'],
       'rep-team': parsed['rep-team'] ?? NAV_GROUP_DEFAULTS['rep-team'],
       'rep-account': parsed['rep-account'] ?? NAV_GROUP_DEFAULTS['rep-account'],
     };
@@ -674,24 +673,22 @@ export function Sidebar() {
     if (role === 'salesrep') {
       return [
         { label: 'Overview', href: workspaceHref, icon: 'workspaceGrid' as const },
+        { label: 'Work Board', href: '/work-board', icon: KanbanSquare },
         {
           kind: 'group',
-          id: 'rep-learn',
-          label: 'Learn',
-          items: [
-            { label: 'Courses', href: '/home/programs', icon: BookOpen },
-            { label: 'Analytics', href: '/hatch/learn/analytics', icon: BarChart3 },
-          ],
+          id: 'rep-analytics',
+          label: 'Analytics',
+          items: [{ label: 'Analytics', href: '/hatch/learn/analytics', icon: BarChart3 }],
         },
         {
           kind: 'group',
-          id: 'rep-practice',
-          label: 'Practice',
+          id: 'rep-training',
+          label: 'Training',
           items: [
+            { label: 'Courses', href: '/home/programs', icon: BookOpen },
             { label: 'Training Hub', href: '/training', icon: Phone },
             { label: 'Practice desk', href: '/open-house', icon: DoorOpen },
             { label: 'Practice history', href: '/hatch/learn/history', icon: History },
-            { label: 'My Tasks', href: '/work-board', icon: ListChecks },
           ],
         },
         {
@@ -707,9 +704,7 @@ export function Sidebar() {
           kind: 'group',
           id: 'rep-account',
           label: 'Account',
-          items: [
-            { label: 'Connected apps', href: SALES_REP_CONNECTED_APPS_PATH, icon: Plug },
-          ],
+          items: [{ label: 'Connected apps', href: SALES_REP_CONNECTED_APPS_PATH, icon: Plug }],
         },
       ];
     }

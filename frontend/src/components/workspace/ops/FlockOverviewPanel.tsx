@@ -35,6 +35,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { repOverviewCopy } from '@/lib/branding/repOverviewCopy';
 import { cn } from '@/lib/utils';
 import type { OpsActivityItem } from './useWorkspaceOpsData';
 
@@ -381,20 +382,15 @@ export function FlockOverviewPanel({
       )}
     >
       <header className="flex items-start justify-between gap-3 px-5 pb-2 pt-5 sm:px-6">
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-violet-500/10 text-violet-600 ring-1 ring-inset ring-violet-500/25 dark:text-violet-300">
-            <Users className="size-[18px]" aria-hidden />
-          </span>
-          <div className="flex min-w-0 items-center gap-1">
-            <h3 className="text-xl font-bold tracking-tight text-foreground">Flock</h3>
-            <FlockInfoTip
-              tip={
-                showingNewsFallback
-                  ? 'No team posts yet. Showing hot news in your domain.'
-                  : 'Team wins, mentions, and floor updates.'
-              }
-            />
-          </div>
+        <div className="flex min-w-0 items-center gap-1">
+          <h3 className="text-xl font-bold tracking-tight text-foreground">Flock</h3>
+          <FlockInfoTip
+            tip={
+              showingNewsFallback
+                ? 'No team posts yet. Showing hot news in your domain.'
+                : repOverviewCopy.flock
+            }
+          />
         </div>
         <Link
           href="/flock"

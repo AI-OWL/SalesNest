@@ -1,11 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight,
-  ChevronLeft,
-  ChevronRight,
+  Building2,
   DollarSign,
   MessageCircleWarning,
   Package,
@@ -14,17 +12,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import { Progress } from '@/components/ui/progress';
-import { DnaMetricCard, type DnaMetricIconTone } from '@/components/company-dna/DnaMetricCard';
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { DnaStatusBadge } from '@/components/workspace/CompanyDnaDetailSheet';
 import {
   DNA_PILLAR_WEIGHT_PCT,
@@ -39,10 +27,13 @@ import type { HealthScores } from '@/types/companyDna';
 /** Area is “done” when it reaches the strong threshold used across DNA UI. */
 const AREA_DONE_PCT = 80;
 
-/** Matches the carousel mechanics in WorkspaceCoachingAlertsPanel.tsx — see
- * .claude/skills/senior-ux-designer/SKILL.md "Horizontal scroll-card carousels". */
-const CARD_WIDTH = 280;
-const CARD_GAP = 12;
+export const COMPANY_DNA_CARD_CHROME = cn(
+  'rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)] shadow-[0_1px_2px_rgba(15,23,42,0.06),0_0_0_1px_rgba(15,23,42,0.04)]',
+  'dark:border-[color:rgba(255,255,255,0.12)] dark:bg-[color:var(--s3)] dark:shadow-[0_2px_12px_rgba(0,0,0,0.28)]',
+);
+
+export const COMPANY_DNA_CARD_LINK =
+  'inline-flex w-fit items-center gap-1.5 rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 py-1.5 text-sn-sm font-semibold text-[color:var(--blue)] transition-colors hover:bg-[color:var(--s2)] disabled:opacity-60';
 
 const PILLARS: {
   key: WorkspaceDnaPillarKey;
@@ -50,50 +41,13 @@ const PILLARS: {
   action: string;
   doneHint: string;
   icon: LucideIcon;
-  tone: DnaMetricIconTone;
+  iconShell: string;
 }[] = [
-  {
-    key: 'product',
-    title: 'Product',
-    action: 'Describe what you sell',
-    doneHint: 'What you sell is documented',
-    icon: Package,
-    tone: 'sky',
-  },
-  {
-    key: 'icp',
-    title: 'Buyers',
-    action: 'Describe who you sell to',
-    doneHint: 'Ideal buyers are documented',
-    icon: Users,
-    tone: 'violet',
-  },
-  {
-    key: 'objections',
-    title: 'Objections',
-    action: 'Add common objections',
-    doneHint: 'Common objections are covered',
-    icon: MessageCircleWarning,
-    tone: 'amber',
-  },
-  {
-    key: 'competitors',
-    title: 'Competitors',
-    action: 'Add your competitors',
-    doneHint: 'Competitive landscape is captured',
-    icon: Target,
-    // DnaMetricCard has no "rose" tone — orange is the closest unused warm tone
-    // among the five pillars (objections already owns amber).
-    tone: 'orange',
-  },
-  {
-    key: 'pricing',
-    title: 'Pricing',
-    action: 'Add your pricing',
-    doneHint: 'Pricing context is in place',
-    icon: DollarSign,
-    tone: 'emerald',
-  },
+  { key: 'product', title: 'Product', action: 'Describe what you sell', doneHint: 'What you sell is documented', icon: Package, iconShell: WORKSPACE_KPI_ICON_SHELL.sky },
+  { key: 'icp', title: 'Buyers', action: 'Describe who you sell to', doneHint: 'Ideal buyers are documented', icon: Users, iconShell: WORKSPACE_KPI_ICON_SHELL.violet },
+  { key: 'objections', title: 'Objections', action: 'Add common objections', doneHint: 'Common objections are covered', icon: MessageCircleWarning, iconShell: WORKSPACE_KPI_ICON_SHELL.amber },
+  { key: 'competitors', title: 'Competitors', action: 'Add your competitors', doneHint: 'Competitive landscape is captured', icon: Target, iconShell: WORKSPACE_KPI_ICON_SHELL.orange },
+  { key: 'pricing', title: 'Pricing', action: 'Add your pricing', doneHint: 'Pricing context is in place', icon: DollarSign, iconShell: WORKSPACE_KPI_ICON_SHELL.emerald },
 ];
 
 function areaScore(hs: HealthScores, key: WorkspaceDnaPillarKey): number {
@@ -120,8 +74,6 @@ const RING_TONE: Record<CompanyDnaReadinessStatus['badgeTone'], string> = {
   needs_context: 'var(--a)',
 };
 
-/** Prominent overall-strength ring — see senior-ux-designer skill: don't bury the headline
- * number behind text alone when a glanceable visual is cheap and honest (real point-in-time %). */
 function ProfileStrengthRing({ overall, tone }: { overall: number; tone: CompanyDnaReadinessStatus['badgeTone'] }) {
   const size = 56;
   const stroke = 5;
@@ -142,13 +94,10 @@ function ProfileStrengthRing({ overall, tone }: { overall: number; tone: Company
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={circumference * (1 - overall / 100)}
-          className="transition-[stroke-dashoffset] duration-700 ease-out"
+          className="transition-[stroke-dashoffset] duration-700 ease-out motion-reduce:transition-none"
         />
       </svg>
-      <span
-        className="absolute text-[13px] font-bold tabular-nums tracking-tight"
-        style={{ color }}
-      >
+      <span className="absolute text-[13px] font-bold tabular-nums tracking-tight" style={{ color }}>
         {overall}%
       </span>
     </div>
@@ -162,11 +111,11 @@ export function CompanyDnaWalletCard({
   onOpenDetails,
   className,
 }: CompanyDnaWalletCardProps) {
+  const reduceMotion = useReducedMotion();
   const overall = readiness.overallPct;
   const toGoal = Math.max(0, DNA_READY_OVERALL_PCT - overall);
 
-  // Least-complete first — the areas that still need attention should be the
-  // ones visible without scrolling, not pushed behind the ones already done.
+  // Least-complete first so the areas that still need work lead the grid.
   const pillars = PILLARS.map((p) => {
     const score = areaScore(hs, p.key);
     return {
@@ -184,9 +133,9 @@ export function CompanyDnaWalletCard({
   const description = readiness.isProfileReady
     ? 'Profile complete. Training will sound like your business.'
     : nextStep
-      ? `Profile is ${overall}% ready. Next: ${nextStep.action.toLowerCase()}.`
+      ? `Next: ${nextStep.action.toLowerCase()}.`
       : toGoal > 0
-        ? `Profile is ${overall}% complete — ${toGoal} more points to reach ${DNA_READY_OVERALL_PCT}.`
+        ? `${toGoal} more points to reach ${DNA_READY_OVERALL_PCT}%.`
         : 'Add more company context so training sounds like you.';
 
   const ctaLabel = readiness.isProfileReady
@@ -195,157 +144,102 @@ export function CompanyDnaWalletCard({
       ? 'Finish company profile'
       : 'Continue setup';
 
-  const [reduceMotion, setReduceMotion] = useState(false);
-  useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return;
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const sync = () => setReduceMotion(mq.matches);
-    sync();
-    mq.addEventListener?.('change', sync);
-    return () => mq.removeEventListener?.('change', sync);
-  }, []);
-
-  const scrollerRef = useRef<HTMLDivElement>(null);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(false);
-
-  const updateScrollState = useCallback(() => {
-    const el = scrollerRef.current;
-    if (!el) return;
-    setCanScrollLeft(el.scrollLeft > 4);
-    setCanScrollRight(el.scrollLeft < el.scrollWidth - el.clientWidth - 4);
-  }, []);
-
-  useEffect(() => {
-    updateScrollState();
-  }, [pillars.length, updateScrollState]);
-
-  const scrollByCards = useCallback(
-    (direction: 1 | -1) => {
-      scrollerRef.current?.scrollBy({
-        left: direction * (CARD_WIDTH + CARD_GAP) * 2,
-        behavior: reduceMotion ? 'auto' : 'smooth',
-      });
-    },
-    [reduceMotion],
-  );
+  const title = titleCaseCompanyName(companyName?.trim() || '');
 
   return (
-    <Card
-      className={cn(
-        'flex h-full w-full flex-col gap-0 py-0 ring-1 ring-border/80',
-        'bg-card text-card-foreground shadow-sm',
-        className,
-      )}
+    <section
+      aria-label="Company Information"
+      className={cn('flex h-full w-full flex-col p-6', COMPANY_DNA_CARD_CHROME, className)}
     >
-      <CardHeader className="gap-2.5 space-y-0 p-5 pb-3.5">
-        <div className="flex items-start justify-between gap-3">
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[color:color-mix(in_oklab,var(--blue)_12%,transparent)] text-[color:var(--blue)] ring-1 ring-inset ring-[color:color-mix(in_oklab,var(--blue)_20%,transparent)]">
+            <Building2 className="size-4" aria-hidden />
+          </span>
           <div className="min-w-0">
-            <CardTitle className="truncate text-base font-semibold tracking-tight">
-              {titleCaseCompanyName(companyName?.trim() || '') || 'Company Information'}
-            </CardTitle>
-            <div className="mt-1.5">
-              <DnaStatusBadge readiness={readiness} />
-            </div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+              Company Information
+            </p>
+            <h3 className="truncate text-base font-semibold tracking-tight text-[color:var(--t1)]">
+              {title || 'Your company profile'}
+            </h3>
           </div>
-          <ProfileStrengthRing overall={overall} tone={readiness.badgeTone} />
         </div>
-        <CardDescription className="text-sm leading-relaxed">{description}</CardDescription>
-        <div className="mt-1 flex flex-col gap-2">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-medium text-foreground">Company Information</span>
-            <span className="tabular-nums text-muted-foreground">
-              <span className="font-medium text-foreground">{areasDone}</span> of {pillars.length}
-            </span>
-          </div>
-          <Progress
-            value={pillars.length ? Math.round((areasDone / pillars.length) * 100) : 0}
-            className="h-1.5"
-            aria-label={`${areasDone} of ${pillars.length} areas complete`}
-          />
-        </div>
-      </CardHeader>
+        <ProfileStrengthRing overall={overall} tone={readiness.badgeTone} />
+      </div>
 
-      <CardContent className="min-h-0 flex-1 px-0 pb-0">
-        <div className="relative">
-          <div
-            ref={scrollerRef}
-            onScroll={updateScrollState}
-            className="flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth px-5 pb-1 pt-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          >
-            <AnimatePresence mode="popLayout" initial={false}>
-              {pillars.map((pillar, idx) => (
-                <motion.div
-                  key={pillar.key}
-                  layout
-                  initial={reduceMotion ? false : { opacity: 0, y: 14, scale: 0.96 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  transition={{
-                    type: 'spring',
-                    stiffness: 420,
-                    damping: 28,
-                    mass: 0.85,
-                    delay: reduceMotion ? 0 : idx * 0.05,
-                  }}
-                  className="w-[280px] shrink-0 snap-start"
-                >
-                  <DnaMetricCard
-                    title={pillar.title}
-                    value={`${pillar.score}%`}
-                    subtitle={pillar.done ? pillar.doneHint : pillar.action}
-                    icon={pillar.icon}
-                    iconTone={pillar.tone}
-                    progress={pillar.score}
-                    onClick={() => onOpenDetails(pillar.key)}
-                    className="h-full"
+      <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+        <DnaStatusBadge readiness={readiness} />
+        <span className="text-sn-sm text-[color:var(--t2)]">
+          <span className="font-semibold tabular-nums text-[color:var(--t1)]">{areasDone}</span> of{' '}
+          {pillars.length} areas complete · {description}
+        </span>
+      </div>
+
+      <ul className="mt-5 grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-2.5">
+        {pillars.map((pillar, idx) => {
+          const Icon = pillar.icon;
+          return (
+            <motion.li
+              key={pillar.key}
+              initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1], delay: reduceMotion ? 0 : idx * 0.04 }}
+            >
+              <button
+                type="button"
+                onClick={() => onOpenDetails(pillar.key)}
+                aria-label={`${pillar.title}: ${pillar.score}% — open details`}
+                className="group flex h-full w-full flex-col rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 py-3 text-left transition-[background-color,border-color,box-shadow,transform] duration-200 ease-out hover:-translate-y-0.5 hover:border-[color:color-mix(in_oklab,var(--blue)_55%,var(--line2))] hover:bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s1))] hover:shadow-[0_8px_20px_-6px_rgba(15,23,42,0.18)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_oklab,var(--blue)_40%,transparent)] active:translate-y-0 motion-reduce:hover:translate-y-0 dark:bg-transparent dark:hover:bg-[color:color-mix(in_oklab,var(--blue)_10%,transparent)] dark:hover:shadow-[0_8px_24px_-6px_rgba(0,0,0,0.5)]"
+              >
+                <span className="flex items-center gap-2">
+                  <span
+                    className={cn(
+                      'flex size-7 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset transition-transform duration-200 group-hover:scale-110 motion-reduce:group-hover:scale-100',
+                      pillar.iconShell,
+                    )}
+                  >
+                    <Icon className="size-3.5" aria-hidden />
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-[11px] font-medium uppercase tracking-[0.04em] text-[color:var(--t3)] group-hover:text-[color:var(--t2)]">
+                    {pillar.title}
+                  </span>
+                  <ArrowRight
+                    className="size-3.5 shrink-0 -translate-x-1 text-[color:var(--blue)] opacity-0 transition-[opacity,transform] duration-200 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100"
+                    aria-hidden
                   />
-                </motion.div>
-              ))}
-            </AnimatePresence>
-          </div>
+                </span>
+                <span className="mt-2.5 text-[1.5rem] font-semibold leading-none tabular-nums tracking-tight text-[color:var(--t1)]">
+                  {pillar.score}%
+                </span>
+                <span className="mt-2.5 h-1 w-full overflow-hidden rounded-full bg-[color:var(--line2)]" aria-hidden>
+                  <span
+                    className="block h-full rounded-full transition-[width] duration-700 ease-out motion-reduce:transition-none"
+                    style={{
+                      width: `${pillar.score}%`,
+                      background: pillar.done ? 'var(--g)' : 'var(--blue)',
+                    }}
+                  />
+                </span>
+                <span className="mt-2 line-clamp-1 text-[11px] leading-snug text-[color:var(--t3)] group-hover:text-[color:var(--t2)]">
+                  {pillar.done ? pillar.doneHint : pillar.action}
+                </span>
+              </button>
+            </motion.li>
+          );
+        })}
+      </ul>
 
-          {canScrollLeft ? (
-            <button
-              type="button"
-              onClick={() => scrollByCards(-1)}
-              aria-label="Scroll to previous areas"
-              className="absolute left-1 top-1/2 hidden size-8 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card text-muted-foreground shadow-[0_2px_10px_rgba(0,0,0,0.14)] transition-colors hover:bg-muted sm:flex"
-            >
-              <ChevronLeft className="size-4" aria-hidden />
-            </button>
-          ) : null}
-          {canScrollRight ? (
-            <button
-              type="button"
-              onClick={() => scrollByCards(1)}
-              aria-label="Scroll to more areas"
-              className="absolute right-1 top-1/2 hidden size-8 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card text-muted-foreground shadow-[0_2px_10px_rgba(0,0,0,0.14)] transition-colors hover:bg-muted sm:flex"
-            >
-              <ChevronRight className="size-4" aria-hidden />
-            </button>
-          ) : null}
-        </div>
-      </CardContent>
-
-      <CardFooter className="border-t-0 bg-transparent p-5 pt-3.5">
-        <Button
-          className="w-full gap-2"
-          onClick={() => {
-            if (readiness.isProfileReady || allAreasDone) {
-              onOpenDetails();
-              return;
-            }
-            if (nextStep) {
-              onOpenDetails(nextStep.key);
-              return;
-            }
-            onOpenDetails();
-          }}
+      <div className="mt-auto pt-5">
+        <button
+          type="button"
+          className={COMPANY_DNA_CARD_LINK}
+          onClick={() => onOpenDetails(readiness.isProfileReady || allAreasDone ? undefined : nextStep?.key)}
         >
           {ctaLabel}
-          <ArrowRight aria-hidden="true" />
-        </Button>
-      </CardFooter>
-    </Card>
+          <ArrowRight className="size-3.5" aria-hidden />
+        </button>
+      </div>
+    </section>
   );
 }

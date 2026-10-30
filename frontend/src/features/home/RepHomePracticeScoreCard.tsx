@@ -141,7 +141,7 @@ export function RepHomePracticeScoreCard({ className }: { className?: string }) 
       className={cn(REP_CARD_SURFACE, REP_CARD_INTERACTIVE, className)}
       aria-label="Average practice score"
     >
-      <RepCardHeader title="Your score" description={count > 1 ? `Your last ${Math.min(count, CHART_POINTS)} scored roleplays` : 'Score trend across your roleplays'} icon={BarChart3} tone="blue" />
+      <RepCardHeader variant="minimal" title="Your score" />
 
       <div className="flex flex-1 flex-col px-5 pb-4 sm:px-6">
         {isLoading ? (

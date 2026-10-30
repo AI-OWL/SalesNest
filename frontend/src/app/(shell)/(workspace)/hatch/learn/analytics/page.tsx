@@ -640,7 +640,7 @@ export default function HatchLearnAnalyticsPage() {
   const priorMinutes = computeTotalMinutes(priorPeriodSessions);
   const totalHours = periodMinutes > 0
     ? periodMinutes >= 60 ? `${Math.floor(periodMinutes / 60)}h ${periodMinutes % 60}m` : `${periodMinutes}m`
-    : 'None yet';
+    : '0m';
 
   const repName =
     typeof profile?.full_name === 'string' && profile.full_name.trim()
@@ -736,6 +736,7 @@ export default function HatchLearnAnalyticsPage() {
                       priorCalls={isAllTime ? null : completedPriorPeriodSessions.length}
                       avgScore={periodAvgScore}
                       priorAvgScore={isAllTime ? null : periodScoreDelta.lastAvg}
+                      minutes={periodMinutes}
                       minutesLabel={totalHours}
                       minutesDeltaLabel={minutesChange}
                       minutesDelta={isAllTime ? null : minD}

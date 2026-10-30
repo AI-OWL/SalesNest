@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { ArrowRight, type LucideIcon } from 'lucide-react';
+import { ArrowRight, Info, type LucideIcon } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
@@ -20,34 +21,88 @@ export const REP_CARD_INTERACTIVE = cn(
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40',
 );
 
+/** Same ⓘ hover/focus tip as the admin overview card headers. */
+export function InfoTip({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <TooltipProvider delayDuration={150}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]"
+            aria-label={label}
+          >
+            <Info className="size-3.5" strokeWidth={2} aria-hidden />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="top" className="max-w-[240px] px-2.5 py-1.5">
+          <p className="text-xs leading-snug text-popover-foreground">{children}</p>
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
+
+/**
+ * Rep overview card header — matches admin overview rhythm:
+ * - Section blocks carry title + (i) with the subtitle; cards use `minimal` (title only, optional meta line).
+ * - Standalone blocks use `info` (title + (i), no category icon).
+ * - `icon` variant is for rare cases without section context (category glyph + title, no duplicate (i)).
+ */
 export function RepCardHeader({
   title,
-  description,
+  meta,
+  info,
   icon: Icon,
   tone = 'blue',
   action,
+  variant = 'minimal',
 }: {
   title: string;
-  description?: ReactNode;
-  icon: LucideIcon;
+  /** Visible secondary line (course name, session context) — not hidden in the tooltip. */
+  meta?: ReactNode;
+  /** Subtitle copy for the (i) tooltip — only on `info` variant. */
+  info?: ReactNode;
+  icon?: LucideIcon;
   tone?: RepCardTone;
   action?: ReactNode;
+  variant?: 'minimal' | 'info' | 'icon';
 }) {
+  const resolved =
+    variant === 'info' || (info && variant !== 'icon')
+      ? 'info'
+      : variant === 'icon' && Icon
+        ? 'icon'
+        : 'minimal';
+
   return (
     <header className="flex items-start justify-between gap-3 px-5 pb-4 pt-5 sm:px-6 sm:pt-6">
-      <div className="flex min-w-0 items-start gap-3">
-        <span
-          className={cn('flex size-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset', WORKSPACE_KPI_ICON_SHELL[tone])}
-          aria-hidden
-        >
-          <Icon className="size-[18px]" strokeWidth={2} />
-        </span>
-        <div className="min-w-0">
-          <h3 className="text-base font-semibold leading-tight tracking-[-0.01em] text-[color:var(--t1)]">{title}</h3>
-          {description ? (
-            <p className="mt-1 truncate text-sn-sm leading-snug text-[color:var(--t2)]">{description}</p>
-          ) : null}
-        </div>
+      <div className="min-w-0 flex-1">
+        {resolved === 'icon' && Icon ? (
+          <div className="flex min-w-0 items-start gap-3">
+            <span
+              className={cn(
+                'flex size-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset',
+                WORKSPACE_KPI_ICON_SHELL[tone],
+              )}
+              aria-hidden
+            >
+              <Icon className="size-[18px]" strokeWidth={2} />
+            </span>
+            <div className="min-w-0">
+              <h3 className="truncate text-base font-semibold tracking-tight text-[color:var(--t1)]">{title}</h3>
+              {meta ? <p className="mt-1 truncate text-sn-sm leading-snug text-[color:var(--t2)]">{meta}</p> : null}
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="flex min-w-0 items-center gap-1">
+              <h3 className="truncate text-base font-semibold tracking-tight text-[color:var(--t1)]">{title}</h3>
+              {resolved === 'info' && info ? <InfoTip label={`About ${title}`}>{info}</InfoTip> : null}
+            </div>
+            {meta ? <p className="mt-1 truncate text-sn-sm leading-snug text-[color:var(--t2)]">{meta}</p> : null}
+          </>
+        )}
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}
     </header>

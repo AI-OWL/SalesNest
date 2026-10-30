@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { AnalyticsErrorCard } from '@/components/analytics/ui/ChartCard';
 import { AnalyticsMotionProvider, TIMELINE } from '@/components/analytics/ui/motion';
@@ -19,7 +19,6 @@ import { VoiceLiveAnalyticsSection } from '@/components/analytics/adminPage/Voic
 import { CrmIntegrationsAnalyticsSection } from '@/components/analytics/adminPage/CrmIntegrationsAnalyticsSection';
 import { OnboardingDnaAnalyticsSection } from '@/components/analytics/adminPage/OnboardingDnaAnalyticsSection';
 import { A_FOCUS } from '@/components/analytics/analyticsUi';
-import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
 import {
   Select,
   SelectContent,
@@ -55,14 +54,6 @@ import {
   type AdminAnalyticsSection,
 } from '@/store/adminAnalyticsStore';
 
-const SECTION_TABS = [
-  { id: 'team' as const, label: 'Team' },
-  { id: 'courses' as const, label: 'Training' },
-  { id: 'voice' as const, label: 'Training Hub' },
-  { id: 'crm' as const, label: 'CRM' },
-  { id: 'onboarding' as const, label: 'Onboarding' },
-] as const;
-
 function parseSectionParam(raw: string | null): AdminAnalyticsSection {
   if (raw && ADMIN_ANALYTICS_SECTIONS.some((s) => s.id === raw)) {
     return raw as AdminAnalyticsSection;
@@ -70,7 +61,7 @@ function parseSectionParam(raw: string | null): AdminAnalyticsSection {
   return 'team';
 }
 
-/** Keep tab panels in the DOM (hidden) so switching tabs does not remount charts. */
+/** Keep visited sections in the DOM (hidden) so navigating between them does not remount charts. */
 function AnalyticsSectionPanel({
   sectionId,
   active,
@@ -84,9 +75,7 @@ function AnalyticsSectionPanel({
 }) {
   return (
     <div
-      role="tabpanel"
-      id={`analytics-tabpanel-${sectionId}`}
-      aria-labelledby={`analytics-tab-${sectionId}`}
+      id={`analytics-section-${sectionId}`}
       hidden={!active}
       className={cn(!active && 'hidden', active && className)}
     >
@@ -96,8 +85,6 @@ function AnalyticsSectionPanel({
 }
 
 export default function AdminAnalyticsPage() {
-  const router = useRouter();
-  const pathname = usePathname();
   const searchParams = useSearchParams();
   const section = useMemo(
     () => parseSectionParam(searchParams.get('section')),
@@ -129,16 +116,6 @@ export default function AdminAnalyticsPage() {
       setConversationId(null);
     }
   }, [section, conversationId]);
-
-  const handleSectionChange = useCallback(
-    (next: AdminAnalyticsSection) => {
-      if (next === section) return;
-      const params = new URLSearchParams(searchParams.toString());
-      params.set('section', next);
-      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
-    },
-    [pathname, router, searchParams, section],
-  );
 
   const rangeKey = analyticsRangeQueryKey(dateRange);
 
@@ -479,18 +456,6 @@ export default function AdminAnalyticsPage() {
               ) : null}
             </Reveal>
           </div>
-
-          <Reveal delay={TIMELINE.headerTabs}>
-            <div className="overflow-x-auto border-b border-[color:var(--line2)]">
-              <PageSectionTabBar
-                tabs={SECTION_TABS}
-                active={section}
-                onChange={handleSectionChange}
-                ariaLabel="Analytics section"
-                className="min-w-max gap-6 sm:gap-7"
-              />
-            </div>
-          </Reveal>
         </header>
 
         <div className="mt-6 min-w-0 space-y-5 sm:space-y-6">

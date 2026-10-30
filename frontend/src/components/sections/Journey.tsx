@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import Image from 'next/image'
 import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
 import { ArrowUpRight } from 'lucide-react'
@@ -60,48 +60,58 @@ const EASE = [0.19, 1, 0.22, 1] as const
 const AUTO_MS = 4500
 
 /**
- * Landing section 3 — the left list auto-advances through each step and the
- * panel on the right crossfades to match. Clicking a step jumps straight to
- * it and resets the timer; hovering either side pauses the rotation.
+ * Landing section 3 — when this snap screen opens, autoplay starts on Capture (step 1).
+ * The list auto-advances and the panel crossfades; click a step to jump and reset the timer.
  */
-export function Journey() {
+export function Journey({ scrollRootRef }: { scrollRootRef?: RefObject<HTMLElement | null> }) {
   const sectionRef = useRef<HTMLElement>(null)
-  const scrollRoot = useLandingScrollRoot()
+  const scrollRootFallback = useLandingScrollRoot()
+  const scrollRoot = scrollRootRef ?? scrollRootFallback
   const reduceMotion = useReducedMotion() ?? false
   const [index, setIndex] = useState(0)
-  const [paused, setPaused] = useState(false)
   const [inView, setInView] = useState(false)
-  const hasEnteredRef = useRef(false)
+  /** Bumps when the section opens or the user picks a step — restarts interval + progress rail. */
+  const [autoplayEpoch, setAutoplayEpoch] = useState(0)
+  const wasInViewRef = useRef(false)
   const step = STEPS[index]!
 
-  // All landing sections mount together at page load, so the timer must wait
-  // for this section to actually scroll into view rather than starting on mount.
+  // Snap landing scrolls inside `.cosmos-landing-root`, not the window — observe that root
+  // so autoplay only runs once section 3 is actually on screen (starting on Capture).
   useEffect(() => {
     const node = sectionRef.current
     if (!node) return
-    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), {
-      threshold: 0.5,
-    })
+    const root = scrollRoot.current ?? document.querySelector<HTMLElement>('.cosmos-landing-root')
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry) return
+        setInView(entry.isIntersecting && entry.intersectionRatio >= 0.2)
+      },
+      { root, threshold: [0, 0.2, 0.45, 0.65] },
+    )
     observer.observe(node)
     return () => observer.disconnect()
-  }, [])
+  }, [scrollRoot, scrollRootRef])
 
   useEffect(() => {
-    if (inView && !hasEnteredRef.current) {
-      hasEnteredRef.current = true
+    if (inView && !wasInViewRef.current) {
       setIndex(0)
+      setAutoplayEpoch((e) => e + 1)
     }
+    wasInViewRef.current = inView
   }, [inView])
 
   useEffect(() => {
-    if (!inView || paused || reduceMotion) return
+    if (!inView || reduceMotion) return
     const id = window.setInterval(() => {
       setIndex((i) => (i + 1) % STEPS.length)
     }, AUTO_MS)
     return () => window.clearInterval(id)
-  }, [inView, paused, reduceMotion])
+  }, [inView, reduceMotion, autoplayEpoch])
 
-  const selectStep = (i: number) => setIndex(i)
+  const selectStep = (i: number) => {
+    setIndex(i)
+    setAutoplayEpoch((e) => e + 1)
+  }
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -145,11 +155,36 @@ export function Journey() {
 
           <div
             className="reveal reveal-delay-2 grid grid-cols-1 gap-7 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:items-center lg:gap-10"
-            onMouseEnter={() => setPaused(true)}
-            onMouseLeave={() => setPaused(false)}
-            onFocus={() => setPaused(true)}
-            onBlur={() => setPaused(false)}
+            aria-live="polite"
+            aria-atomic="false"
           >
+            {!reduceMotion && inView ? (
+              <div
+                className="col-span-full flex items-center justify-center gap-2"
+                aria-hidden
+              >
+                {STEPS.map((s, i) => {
+                  const active = i === index
+                  return (
+                    <span
+                      key={s.word}
+                      className={cn(
+                        'relative h-1 overflow-hidden rounded-full bg-slate-200/90 transition-[width] duration-300',
+                        active ? 'w-10' : 'w-1.5',
+                      )}
+                    >
+                      {active ? (
+                        <span
+                          key={`dot-${index}-${autoplayEpoch}`}
+                          className="journey-progress-fill absolute inset-y-0 left-0 w-full rounded-full bg-[#2f6fe0]"
+                          style={{ animationDuration: `${AUTO_MS}ms` }}
+                        />
+                      ) : null}
+                    </span>
+                  )
+                })}
+              </div>
+            ) : null}
             <ul className="flex flex-col gap-1">
               {STEPS.map((s, i) => {
                 const active = i === index
@@ -190,15 +225,12 @@ export function Journey() {
                           {s.title}
                         </span>
                       </span>
-                      {active && !reduceMotion ? (
-                        <span className="absolute inset-x-0 bottom-0 h-[2px] bg-[#2f6fe0]/15">
+                      {active && inView && !reduceMotion ? (
+                        <span className="absolute inset-x-0 bottom-0 h-[3px] bg-[#2f6fe0]/20">
                           <span
-                            key={index}
-                            className="journey-progress-fill block h-full w-full bg-[#2f6fe0]"
-                            style={{
-                              animationDuration: `${AUTO_MS}ms`,
-                              animationPlayState: paused ? 'paused' : 'running',
-                            }}
+                            key={`${index}-${autoplayEpoch}`}
+                            className="journey-progress-fill block h-full w-full rounded-full bg-[#2f6fe0]"
+                            style={{ animationDuration: `${AUTO_MS}ms` }}
                           />
                         </span>
                       ) : null}

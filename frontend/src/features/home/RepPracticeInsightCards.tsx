@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, History } from 'lucide-react';
 import { fetchTrainingSessionsList } from '@/features/training/fetchTrainingSessionsList';
 import { REP_HOME_SESSIONS_QUERY_KEY, sessionDateMs, sessionScore } from '@/features/home/RepHomePracticeScoreCard';
+import { repOverviewCopy } from '@/lib/branding/repOverviewCopy';
 import { REP_CARD_SURFACE, RepCardFooter, RepCardHeader, RepCardLink } from '@/features/home/RepOverviewCardShell';
 import { cn } from '@/lib/utils';
 
@@ -73,12 +74,7 @@ export function RepRecentSessionsCard() {
 
   return (
     <section className={REP_CARD_SURFACE} aria-label="Recent sessions">
-      <RepCardHeader
-        title="Recent sessions"
-        description="Review feedback from your last roleplays"
-        icon={History}
-        tone="blue"
-      />
+      <RepCardHeader variant="info" title="Recent sessions" info={repOverviewCopy.recentSessions} />
 
       {isLoading ? (
         <div className="space-y-2 px-5 pb-5 sm:px-6" aria-busy="true">

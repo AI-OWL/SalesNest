@@ -61,7 +61,7 @@ export function CosmosLandingPage({ heroSubtitle }: CosmosLandingPageProps) {
           </div>
           <div className="cosmos-landing-screen" data-landing-snap>
             <CosmosFlowBoundary gridAccent chromeWeight="soft" className="h-full min-h-0">
-              <Journey />
+              <Journey scrollRootRef={landingScrollRef} />
             </CosmosFlowBoundary>
           </div>
           <div className="cosmos-landing-screen" data-landing-snap>

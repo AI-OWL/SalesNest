@@ -9,7 +9,6 @@ import { RepAnalyticsKpiStrip } from '@/features/analytics/rep/RepAnalyticsKpiSt
 import { RepImprovementChart } from '@/features/home/RepImprovementChart';
 import { useRepPerformanceInputs } from '@/features/analytics/rep/useRepPerformanceInputs';
 import { RepContinueLearningCard } from '@/features/home/RepContinueLearningCard';
-import { RepCardLink } from '@/features/home/RepOverviewCardShell';
 import { RepRecentSessionsCard } from '@/features/home/RepPracticeInsightCards';
 import { RepLastCallCoachingCard, RepThisWeekCard, useRepHomeSessionsQuery } from '@/features/home/RepGrowthCards';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
@@ -28,18 +27,6 @@ function Reveal({ children, delay, className, label }: { children: ReactNode; de
     >
       {children}
     </motion.section>
-  );
-}
-
-function SectionHeading({ eyebrow, title, action }: { eyebrow: string; title: string; action?: ReactNode }) {
-  return (
-    <div className="mb-4 flex items-end justify-between gap-4">
-      <div className="min-w-0">
-        <p className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">{eyebrow}</p>
-        <h2 className="mt-0.5 text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-base">{title}</h2>
-      </div>
-      {action ? <div className="shrink-0 pb-0.5">{action}</div> : null}
-    </div>
   );
 }
 
@@ -82,24 +69,18 @@ export function RepOverviewBody({ header, dateRange }: { header: ReactNode; date
         </motion.div>
       </div>
 
-      <Reveal label="What to do next" className="min-w-0" delay={0.16}>
-        <SectionHeading eyebrow="Your workspace" title="What to do next" />
+      <Reveal label="Continue learning and activity" className="min-w-0" delay={0.16}>
         <div className="grid min-w-0 grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
           <div className="flex min-h-[28rem] min-w-0 flex-col">
             <RepContinueLearningCard />
           </div>
           <div className="flex min-h-[28rem] min-w-0 flex-col">
-            <RecentNotificationsCard className="h-full min-h-0 w-full flex-1" />
+            <RecentNotificationsCard hideTimelineHeader className="h-full min-h-0 w-full flex-1" />
           </div>
         </div>
       </Reveal>
 
-      <Reveal label="Your practice" className="min-w-0" delay={0.24}>
-        <SectionHeading
-          eyebrow="Your practice"
-          title="How you're doing and what to work on"
-          action={<RepCardLink href="/training">Training Hub</RepCardLink>}
-        />
+      <Reveal label="Practice and leaderboard" className="min-w-0" delay={0.24}>
         <div className="mb-4 grid min-w-0 grid-cols-1 items-stretch gap-4 lg:grid-cols-5">
           <div className="flex min-h-[20rem] min-w-0 lg:col-span-3">
             <RepLastCallCoachingCard />
@@ -118,12 +99,7 @@ export function RepOverviewBody({ header, dateRange }: { header: ReactNode; date
         </div>
       </Reveal>
 
-      <Reveal label="Your team" className="min-w-0" delay={0.32}>
-        <SectionHeading
-          eyebrow="Your team"
-          title="What's happening"
-          action={<RepCardLink href="/flock">Open Flock</RepCardLink>}
-        />
+      <Reveal label="Flock" className="min-w-0" delay={0.32}>
         <FlockOverviewPanel
           drops={flock.drops}
           news={flock.news}

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Info } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 import type { EnhancedDashboardData, HatchRepProgressRow } from '@/features/hatch-admin/api';
@@ -18,6 +18,7 @@ import {
   type TrainingProgressRep,
 } from '@/features/team/teamTrainingProgress';
 import { DataTablePagination } from '@/components/ui/data-table-pagination';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { WorkspaceOnboardingEmptyActions } from '@/components/workspace/WorkspaceOnboardingEmptyActions';
 import { workspaceCopy } from '@/lib/branding/workspaceCopy';
 import { workspaceEmptyStateCopy } from '@/lib/workspace/workspaceOnboardingCta';
@@ -121,7 +122,7 @@ export function CourseDesignCard({ data }: { data: CourseDesignCardData }) {
                   title={m.alt}
                   className="relative block size-8 shrink-0 overflow-hidden rounded-full ring-2 ring-[color:var(--s2)]"
                 >
-                  <span className="flex size-8 items-center justify-center bg-[color:var(--s4)] text-sn-xs font-medium text-[color:color-mix(in_oklab\,var(--t2)_20%\,var(--t1)_80%)]">
+                  <span className="flex size-8 items-center justify-center bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s1))] text-sn-xs font-semibold text-[color:var(--blue)] dark:bg-[color:color-mix(in_oklab,var(--blue)_24%,transparent)]">
                     {m.initials}
                   </span>
                 </li>
@@ -183,16 +184,26 @@ export function CourseDesignCardsRow({
     : null;
   return (
     <section aria-label="Team training progress" className={cn('w-full min-w-0 pt-5 sm:pt-8', className)}>
-      <header className="mb-3">
-        <p className="text-sn-xs font-medium uppercase tracking-[0.12em] text-[color:var(--t3)]">
-          {workspaceCopy.repProgress.eyebrow}
-        </p>
-        <h2 className="mt-1.5 text-sn-base font-semibold tracking-[-0.02em] text-[color:color-mix(in_oklab\,var(--t1)_76%\,var(--t2)_24%)] sm:text-sn-base">
+      <header className="mb-3 flex min-w-0 items-center gap-1">
+        <h2 className="text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-base">
           {workspaceCopy.repProgress.title}
         </h2>
-        <p className="mt-2 max-w-[64ch] text-sn-xs leading-relaxed text-[color:var(--t2)]">
-          {workspaceCopy.repProgress.sub}
-        </p>
+        <TooltipProvider delayDuration={150}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]"
+                aria-label="About Team training progress"
+              >
+                <Info className="size-3.5" strokeWidth={2} aria-hidden />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="top" className="max-w-[240px] px-2.5 py-1.5">
+              <p className="text-xs leading-snug text-popover-foreground">{workspaceCopy.repProgress.sub}</p>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
       </header>
       {hasRepGroupingData ? (
         <div className="space-y-4">

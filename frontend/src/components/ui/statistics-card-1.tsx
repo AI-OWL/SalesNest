@@ -234,7 +234,7 @@ function Sparkline({
         className={cn(
           tone === 'up' && 'stroke-[color:var(--g)]',
           tone === 'down' && 'stroke-[color:var(--r)]',
-          tone === 'neutral' && 'stroke-[color:var(--t3)]',
+          tone === 'neutral' && 'stroke-[color:var(--blue)]',
         )}
         initial={reduceMotion ? false : { pathLength: 0, opacity: 0 }}
         animate={{ pathLength: 1, opacity: 1 }}

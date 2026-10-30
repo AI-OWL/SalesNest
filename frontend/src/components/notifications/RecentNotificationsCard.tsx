@@ -19,6 +19,8 @@ import {
 import type { PlatformNotification } from '@/features/platform-ops/api/types';
 import { cn } from '@/lib/utils';
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
+import { InfoTip } from '@/features/home/RepOverviewCardShell';
+import { repOverviewCopy } from '@/lib/branding/repOverviewCopy';
 import { TrainingInProgressNotice } from '@/components/workspace/ops/TrainingInProgressNotice';
 import type { OpsCourseCard, OpsModuleCallout } from '@/components/workspace/ops/useWorkspaceOpsData';
 
@@ -47,6 +49,7 @@ export function RecentNotificationsCard({
   source = 'inbox',
   trainingFallback,
   onEmptyStateChange,
+  hideTimelineHeader = false,
 }: {
   className?: string;
   source?: 'inbox' | 'platform';
@@ -54,6 +57,8 @@ export function RecentNotificationsCard({
   trainingFallback?: TrainingFallback;
   /** Fires with `true` once the fetch has resolved to zero real notifications (not loading, not errored). */
   onEmptyStateChange?: (isEmpty: boolean) => void;
+  /** Parent section already shows title + (i) — hide the timeline duplicate header. */
+  hideTimelineHeader?: boolean;
 }) {
   if (source === 'platform') {
     return <PlatformActivityCard className={className} />;
@@ -63,6 +68,7 @@ export function RecentNotificationsCard({
       className={className}
       trainingFallback={trainingFallback}
       onEmptyStateChange={onEmptyStateChange}
+      hideTimelineHeader={hideTimelineHeader}
     />
   );
 }
@@ -71,10 +77,12 @@ function InboxActivityCard({
   className,
   trainingFallback,
   onEmptyStateChange,
+  hideTimelineHeader = false,
 }: {
   className?: string;
   trainingFallback?: TrainingFallback;
   onEmptyStateChange?: (isEmpty: boolean) => void;
+  hideTimelineHeader?: boolean;
 }) {
   const router = useRouter();
   const { initialized: authInitialized } = useAuthStore();
@@ -147,6 +155,12 @@ function InboxActivityCard({
         className,
       )}
     >
+      {hideTimelineHeader ? (
+        <div className="mb-3 flex min-w-0 shrink-0 items-center gap-1">
+          <h3 className="text-base font-semibold tracking-tight text-[color:var(--t1)]">Recent activity</h3>
+          <InfoTip label="About Recent activity">{repOverviewCopy.recentActivity}</InfoTip>
+        </div>
+      ) : null}
       {loadError ? (
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 text-center">
           <p className="text-sn-sm text-[color:var(--r)]">Couldn&apos;t load recent activity.</p>
@@ -168,9 +182,10 @@ function InboxActivityCard({
       ) : (
         <ActivityTimeline
           embedded
+          hideHeader={hideTimelineHeader}
           className="min-h-0 flex-1"
           title="Recent activity"
-          description="Notifications, billing, reps, performance, and call alerts."
+          description={repOverviewCopy.recentActivity}
           groups={groups}
           updateCount={items.length}
           viewAllHref="/notifications"

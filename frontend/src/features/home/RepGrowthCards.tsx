@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { CalendarRange, Check, CheckCircle2, Flame, MessageSquareQuote, Mic, Target } from 'lucide-react';
 import { fetchTrainingSessionsList } from '@/features/training/fetchTrainingSessionsList';
 import { REP_HOME_SESSIONS_QUERY_KEY, sessionDateMs, sessionScore } from '@/features/home/RepHomePracticeScoreCard';
+import { repOverviewCopy } from '@/lib/branding/repOverviewCopy';
 import { REP_CARD_SURFACE, RepCardFooter, RepCardHeader, RepCardLink } from '@/features/home/RepOverviewCardShell';
 import { cn } from '@/lib/utils';
 
@@ -68,14 +69,14 @@ export function RepLastCallCoachingCard() {
   return (
     <section className={REP_CARD_SURFACE} aria-label="Last call coaching">
       <RepCardHeader
+        variant="info"
         title="Last call coaching"
-        description={
+        info={repOverviewCopy.lastCallCoaching}
+        meta={
           last
             ? `${sessionTitle(last)}${dateMs ? ` · ${new Date(dateMs).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : ''}`
-            : 'Feedback from your latest roleplay'
+            : undefined
         }
-        icon={MessageSquareQuote}
-        tone="blue"
         action={
           score != null ? (
             <span className={cn('flex size-11 items-center justify-center rounded-xl text-[15px] font-bold tabular-nums ring-1 ring-inset', scoreTone(score))}>
@@ -169,7 +170,9 @@ function startOfWeekMs(now: Date): number {
 }
 
 function DeltaText({ value, unit = '' }: { value: number | null; unit?: string }) {
-  if (value == null || value === 0) return <span className="text-[color:var(--t3)]">—</span>;
+  if (value == null || value === 0) {
+    return <span className="font-medium tabular-nums text-[color:var(--t3)]">0{unit}</span>;
+  }
   const up = value > 0;
   return (
     <span className={cn('font-medium tabular-nums', up ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400')}>
@@ -260,7 +263,7 @@ export function RepThisWeekCard() {
 
   return (
     <section className={REP_CARD_SURFACE} aria-label="This week">
-      <RepCardHeader title="This week" description="Your practice compared with last week" icon={CalendarRange} tone="blue" />
+      <RepCardHeader variant="info" title="This week" info={repOverviewCopy.thisWeek} />
 
       {isLoading ? (
         <div className="flex flex-col items-center gap-4 px-5 pb-5 sm:px-6" aria-busy="true">
@@ -313,8 +316,8 @@ export function RepThisWeekCard() {
             <Stat label="Sessions" value={String(stats.count)} delta={<DeltaText value={stats.countDelta} />} />
             <Stat label="Minutes" value={`${stats.mins}m`} delta={<DeltaText value={stats.minsDelta} unit="m" />} />
             <Stat
-              label="Avg score"
-              value={stats.avg != null ? String(stats.avg) : '—'}
+              label="Average score"
+              value={stats.avg != null ? String(stats.avg) : '0'}
               delta={<DeltaText value={stats.avgDelta} />}
             />
           </div>
@@ -322,7 +325,7 @@ export function RepThisWeekCard() {
       )}
 
       <RepCardFooter>
-        <span className="text-sn-xs text-[color:var(--t2)]">Arrows compare with last week</span>
+        <span className="text-sn-xs text-[color:var(--t2)]">Compared with last week</span>
         <RepCardLink href="/hatch/learn/analytics">Analytics</RepCardLink>
       </RepCardFooter>
     </section>

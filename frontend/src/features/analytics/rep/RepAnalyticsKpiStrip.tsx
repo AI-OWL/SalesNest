@@ -10,6 +10,14 @@ import {
   type RepAnalyticsCardModel,
   type RepAnalyticsPanelInput,
 } from './repKpiPanels';
+import { repOverviewCopy } from '@/lib/branding/repOverviewCopy';
+
+const KPI_INFO: Record<RepAnalyticsCardModel['id'], string> = {
+  calls: repOverviewCopy.kpi.calls,
+  score: repOverviewCopy.kpi.score,
+  time: repOverviewCopy.kpi.time,
+  rank: repOverviewCopy.kpi.rank,
+};
 
 const ICONS: Record<RepAnalyticsCardModel['id'], LucideIcon> = {
   calls: Activity,
@@ -42,6 +50,27 @@ function cardDelta(
   return { delta: null, suffix: '' };
 }
 
+/** Same rules as admin `KPICards`: flat line at zero, real series when we have one, else prior → current. */
+function cardTrend(id: RepAnalyticsCardModel['id'], input: RepAnalyticsPanelInput): number[] | undefined {
+  const series = (points: { value: number }[]) => (points.length >= 2 ? points.map((p) => p.value) : null);
+  const pair = (prior: number | null, current: number) => (prior != null ? [Math.max(0, prior), current] : undefined);
+
+  if (id === 'calls') {
+    if (input.calls === 0) return [0, 0];
+    return series(input.volume) ?? pair(input.priorCalls, input.calls);
+  }
+  if (id === 'score') {
+    const score = input.avgScore ?? 0;
+    if (score === 0) return [0, 0];
+    return series(input.scores) ?? pair(input.priorAvgScore, score);
+  }
+  if (id === 'time') {
+    if (input.minutes === 0) return [0, 0];
+    return pair(input.minutesDelta != null ? input.minutes - input.minutesDelta : null, input.minutes);
+  }
+  return input.rank == null ? [0, 0] : undefined;
+}
+
 export function RepAnalyticsKpiStrip({ caption, ...input }: RepAnalyticsPanelInput & { caption?: string }) {
   const cards = useMemo(() => buildRepAnalyticsCards(input), [input]);
   const [openId, setOpenId] = useState<RepAnalyticsCardModel['id'] | null>(null);
@@ -59,6 +88,8 @@ export function RepAnalyticsKpiStrip({ caption, ...input }: RepAnalyticsPanelInp
           iconShell: SHELLS[card.id],
           delta,
           deltaSuffix: suffix,
+          trend: cardTrend(card.id, input),
+          info: KPI_INFO[card.id],
           active: openId === card.id,
           onClick: () => setOpenId((current) => (current === card.id ? null : card.id)),
         };

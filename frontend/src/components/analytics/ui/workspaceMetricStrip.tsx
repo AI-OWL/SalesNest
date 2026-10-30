@@ -9,15 +9,22 @@ import { Reveal } from '@/components/analytics/ui/Reveal';
 import { MOTION, staggerDelay } from '@/components/analytics/ui/motion';
 import { cn } from '@/lib/utils';
 
+import type { MetricExplain } from '@/components/ui/metric-detail-panel';
+
 export type WorkspaceKpiMetric = {
   title: string;
   value: string;
   caption?: string;
   icon: LucideIcon;
   iconShell?: string;
+  /** One sentence for the (i) next to the title, same as admin KPI cards. */
+  info?: string;
+  explain?: MetricExplain;
   delta?: number | null;
   deltaSuffix?: string;
   invertDelta?: boolean;
+  /** Values over time, oldest first — `card` variant draws a trend line like the admin KPI cards. */
+  trend?: number[];
   onClick?: () => void;
   active?: boolean;
 };
@@ -41,8 +48,17 @@ export function analyticsKpiGridClass(count: number): string {
   return cn(base, 'lg:grid-cols-4');
 }
 
+function trendTone(m: WorkspaceKpiMetric): WorkspaceKpiStatisticTone {
+  const pts = (m.trend ?? []).filter((v) => Number.isFinite(v));
+  if (pts.length < 2) return 'neutral';
+  const change = pts[pts.length - 1]! - pts[0]!;
+  if (change === 0) return 'neutral';
+  const good = m.invertDelta ? change < 0 : change > 0;
+  return good ? 'up' : 'down';
+}
+
 function cardDelta(m: WorkspaceKpiMetric): { display?: string; tone: WorkspaceKpiStatisticTone } {
-  if (m.delta == null || !Number.isFinite(m.delta)) return { tone: 'neutral' };
+  if (m.delta == null || !Number.isFinite(m.delta)) return { tone: trendTone(m) };
   const rounded = Math.round(m.delta * 10) / 10;
   const display = `${rounded > 0 ? '+' : ''}${rounded}${m.deltaSuffix ?? ''}`;
   if (rounded === 0) return { display, tone: 'neutral' };
@@ -85,6 +101,8 @@ export function WorkspaceKpiMetricStrip({
                 deltaDisplay={display}
                 tone={tone}
                 priorDisplay={m.caption}
+                trend={m.trend}
+                explain={m.explain ?? (m.info ? { meaning: m.info } : undefined)}
                 headerIcon={m.icon}
                 headerIconShellClassName={m.iconShell ?? DEFAULT_SHELLS[i % DEFAULT_SHELLS.length]}
                 onClick={m.onClick}

@@ -623,10 +623,10 @@ export function WorkspaceOpsSection({
     <section
       ref={sectionRef as React.RefObject<HTMLElement>}
       aria-label="Workspace operations"
-      className={cn('min-w-0 space-y-6 pb-4', className)}
+      className={cn('min-w-0 pb-3', className)}
     >
-      <div className={cn('grid grid-cols-1 items-stretch gap-5', topGridCols)}>
-        <div className="flex h-full min-h-[22rem] min-w-0 flex-1 flex-col">
+      <div className={cn('grid grid-cols-1 items-stretch gap-3 lg:gap-4', topGridCols)}>
+        <div className="flex h-full min-w-0 flex-1 flex-col">
           <CompanyDNACard />
         </div>
         {showPlan ? <PlanUsageCard data={data} /> : null}

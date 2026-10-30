@@ -13,6 +13,7 @@ const cards = buildRepAnalyticsCards({
   priorCalls: 1,
   avgScore: 62,
   priorAvgScore: 70,
+  minutes: 48,
   minutesLabel: '48m',
   minutesDeltaLabel: '+12m vs prior range',
   minutesDelta: 12,

@@ -19,6 +19,7 @@ import {
 import { fetchRepHomeEnrolledCourses } from '@/features/home/repHomeEnrolledCourses';
 import { moduleBlockPct, orderedModules, pickResumeModule } from '@/features/home/repHomeResumeUtils';
 import { REP_HOME_PROGRAMS_PATH } from '@/features/home/repHomeProgramsConstants';
+import { repOverviewCopy } from '@/lib/branding/repOverviewCopy';
 import {
   REP_CARD_SURFACE,
   RepCardFooter,
@@ -109,10 +110,10 @@ export function RepContinueLearningCard({ className }: { className?: string }) {
   return (
     <section aria-label="Continue learning" className={cn(REP_CARD_SURFACE, className)}>
       <RepCardHeader
+        variant="info"
         title="Continue learning"
-        description={learn?.course_title?.trim() || (total ? 'Your course' : 'Your assigned courses')}
-        icon={GraduationCap}
-        tone="blue"
+        info={repOverviewCopy.continueLearning}
+        meta={learn?.course_title?.trim() || (total ? undefined : 'No course assigned yet')}
       />
 
       {loading ? (

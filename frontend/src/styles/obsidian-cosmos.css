@@ -146,6 +146,7 @@ html[data-marketing-light] .obsidian-cosmos .cosmos-landing-screen + .cosmos-lan
   animation-name: journey-step-progress;
   animation-timing-function: linear;
   animation-fill-mode: forwards;
+  animation-iteration-count: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {

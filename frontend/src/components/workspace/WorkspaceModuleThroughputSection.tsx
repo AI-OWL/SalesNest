@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Info, Layers } from 'lucide-react';
+import { ArrowRight, Info } from 'lucide-react';
 
 import { ModulePerformanceTable } from '@/components/ui/server-management-table';
 import {
@@ -14,7 +14,6 @@ import {
 import type { EnhancedDashboardData } from '@/features/hatch-admin/api';
 import type { CommandCenterResponse, TeamAnalyticsLite } from '@/features/hatch-admin/types/commandCenterTypes';
 import { WorkspaceOnboardingEmptyActions } from '@/components/workspace/WorkspaceOnboardingEmptyActions';
-import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { workspaceCopy } from '@/lib/branding/workspaceCopy';
 import { workspaceEmptyStateCopy } from '@/lib/workspace/workspaceOnboardingCta';
 import { cn } from '@/lib/utils';
@@ -52,25 +51,12 @@ export function WorkspaceModuleThroughputSection({
 
   return (
     <section aria-label="Module performance" className="min-w-0 shrink-0 pt-5 sm:pt-8">
-      <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-        <div className="flex min-w-0 flex-1 items-start gap-3">
-          <div
-            className={cn(
-              'mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset',
-              WORKSPACE_KPI_ICON_SHELL.violet,
-            )}
-            aria-hidden
-          >
-            <Layers className="size-4" strokeWidth={2} />
-          </div>
-          <div className="min-w-0">
-            <p className="text-sn-xs font-medium uppercase tracking-[0.04em] text-[color:var(--t2)]">
-              {workspaceCopy.modulePerformance.eyebrow}
-            </p>
-            <div className="mt-0.5 flex min-w-0 items-center gap-1">
-              <h2 className="text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-base">
-                {workspaceCopy.modulePerformance.title}
-              </h2>
+        <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 items-center gap-1">
+            <h2 className="text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-base">
+              {workspaceCopy.modulePerformance.title}
+            </h2>
               <TooltipProvider delayDuration={150}>
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -90,7 +76,6 @@ export function WorkspaceModuleThroughputSection({
                 </Tooltip>
               </TooltipProvider>
             </div>
-          </div>
         </div>
         <Link
           href="/library"

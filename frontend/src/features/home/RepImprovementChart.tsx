@@ -16,9 +16,9 @@ const REP_METRICS: { key: ImprovementMetricKey; label: string; description: stri
 ];
 
 const SUBTITLE: Record<ImprovementMetricKey, string> = {
-  readiness: 'How your skill score is moving day by day. Dotted line shows where your pace is heading.',
+  readiness: 'How your skill score moves day by day in the selected period.',
   practice: 'How many practice sessions you complete over time.',
-  completion: 'How fast you are moving through your course modules.',
+  completion: 'How fast you move through your course modules.',
 };
 
 /** Admin overview "Training improvement" chart, scoped to the signed-in rep. */

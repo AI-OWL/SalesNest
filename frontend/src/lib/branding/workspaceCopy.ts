@@ -10,7 +10,6 @@ export const workspaceCopy = {
     sub: 'Finish your company profile, then fix what is slowing reps down.',
   },
   repProgress: {
-    eyebrow: 'Your team',
     title: 'Team training progress',
     sub: "See who's getting started, actively practicing, and ready for certification.",
     emptyTitle: 'No rep progress yet',

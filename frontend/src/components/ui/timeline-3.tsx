@@ -36,6 +36,8 @@ type ActivityTimelineProps = {
   className?: string;
   /** Compact card chrome for overview / ops panels. */
   embedded?: boolean;
+  /** When a parent section already has title + (i), hide this header to avoid duplicate tooltips. */
+  hideHeader?: boolean;
   onEventSelect?: (event: ActivityTimelineEvent) => void;
   /** 1-based page when paginating. */
   page?: number;
@@ -154,6 +156,7 @@ export function ActivityTimeline({
   emptySubtitle = 'No alerts yet. Notifications, billing, reps, and call updates will show here.',
   className,
   embedded = false,
+  hideHeader = false,
   onEventSelect,
   page,
   pageCount,
@@ -176,51 +179,71 @@ export function ActivityTimeline({
         className,
       )}
     >
-      <div className={cn('mb-4 flex shrink-0 items-start justify-between gap-4')}>
-        <div className="flex min-w-0 items-center gap-1">
-          <h2
-            className={cn(
-              'font-semibold tracking-tight text-foreground',
-              embedded ? 'text-sn-sm' : 'text-xl font-bold',
-            )}
-          >
-            {title}
-          </h2>
-          {description ? (
-            <TooltipProvider delayDuration={150}>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35"
-                    aria-label={`About ${title}`}
-                  >
-                    <Info className="size-3.5" strokeWidth={2} aria-hidden />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side="top" className="max-w-[240px] px-2.5 py-1.5">
-                  <p className="text-xs leading-snug text-popover-foreground">{description}</p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          ) : null}
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {badgeCount > 0 ? (
-            <Badge variant="secondary" className="shrink-0">
-              {badgeCount} {badgeCount === 1 ? 'Update' : 'Updates'}
-            </Badge>
-          ) : null}
-          {viewAllHref ? (
-            <Link
-              href={viewAllHref}
-              className="text-sn-xs font-medium text-[color:var(--blue)] hover:opacity-80"
+      {hideHeader ? (
+        viewAllHref || badgeCount > 0 ? (
+          <div className="mb-3 flex shrink-0 items-center justify-end gap-2">
+            {badgeCount > 0 ? (
+              <Badge variant="secondary" className="shrink-0">
+                {badgeCount} {badgeCount === 1 ? 'Update' : 'Updates'}
+              </Badge>
+            ) : null}
+            {viewAllHref ? (
+              <Link
+                href={viewAllHref}
+                className="text-sn-xs font-medium text-[color:var(--blue)] hover:opacity-80"
+              >
+                {viewAllLabel}
+              </Link>
+            ) : null}
+          </div>
+        ) : null
+      ) : (
+        <div className={cn('mb-4 flex shrink-0 items-start justify-between gap-4')}>
+          <div className="flex min-w-0 items-center gap-1">
+            <h2
+              className={cn(
+                'font-semibold tracking-tight text-foreground',
+                embedded ? 'text-sn-sm' : 'text-xl font-bold',
+              )}
             >
-              {viewAllLabel}
-            </Link>
-          ) : null}
+              {title}
+            </h2>
+            {description ? (
+              <TooltipProvider delayDuration={150}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35"
+                      aria-label={`About ${title}`}
+                    >
+                      <Info className="size-3.5" strokeWidth={2} aria-hidden />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="top" className="max-w-[240px] px-2.5 py-1.5">
+                    <p className="text-xs leading-snug text-popover-foreground">{description}</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            ) : null}
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            {badgeCount > 0 ? (
+              <Badge variant="secondary" className="shrink-0">
+                {badgeCount} {badgeCount === 1 ? 'Update' : 'Updates'}
+              </Badge>
+            ) : null}
+            {viewAllHref ? (
+              <Link
+                href={viewAllHref}
+                className="text-sn-xs font-medium text-[color:var(--blue)] hover:opacity-80"
+              >
+                {viewAllLabel}
+              </Link>
+            ) : null}
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="min-h-0 flex-1 overflow-y-auto pr-0.5">
         {loading && totalEvents === 0 ? (

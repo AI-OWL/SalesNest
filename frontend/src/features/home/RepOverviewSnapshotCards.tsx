@@ -1,9 +1,10 @@
 'use client';
 
-import { ArrowDown, ArrowUp, Minus, Trophy } from 'lucide-react';
+import { ArrowDown, ArrowUp } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuthStore } from '@/store/authStore';
 import { api } from '@/lib/api/authFetch';
+import { repOverviewCopy } from '@/lib/branding/repOverviewCopy';
 import {
   REP_CARD_SURFACE,
   RepCardFooter,
@@ -59,7 +60,13 @@ function avatarTone(id: string): string {
 }
 
 function RankChange({ change }: { change: number }) {
-  if (!change) return <Minus className="size-3 text-[color:var(--t3)]" aria-label="No change" />;
+  if (!change) {
+    return (
+      <span className="text-[10px] font-semibold tabular-nums text-[color:var(--t3)]" aria-label="No change">
+        0
+      </span>
+    );
+  }
   const up = change > 0;
   return (
     <span
@@ -118,7 +125,9 @@ function BoardRowItem({ row, isMe, leaderXp }: { row: BoardRow; isMe: boolean; l
               style={{ width: `${pct}%` }}
             />
           </span>
-          <span className="shrink-0 text-[10px] tabular-nums text-[color:var(--t3)]">{row.modules} mod</span>
+          <span className="shrink-0 text-[10px] tabular-nums text-[color:var(--t3)]">
+            {row.modules} {row.modules === 1 ? 'module' : 'modules'}
+          </span>
         </span>
       </span>
       <span className="flex shrink-0 flex-col items-end gap-0.5">
@@ -165,14 +174,14 @@ export function RepLeaderboardPreviewCard() {
   return (
     <section className={REP_CARD_SURFACE} aria-label="Leaderboard">
       <RepCardHeader
+        variant="info"
         title="Leaderboard"
-        description={sorted.length ? `${sorted.length} reps ranked by XP` : 'Team ranking by XP'}
-        icon={Trophy}
-        tone="amber"
+        info={repOverviewCopy.leaderboard}
+        meta={sorted.length ? `${sorted.length} reps ranked by XP` : undefined}
         action={
           me ? (
             <span className="rounded-full bg-[color:color-mix(in_oklab,var(--blue)_12%,transparent)] px-2.5 py-1 text-sn-xs font-bold tabular-nums text-[color:var(--blue)]">
-              You #{me.rank}
+              You rank {me.rank}
             </span>
           ) : null
         }
@@ -196,10 +205,10 @@ export function RepLeaderboardPreviewCard() {
           ))}
           {mePinned && me ? (
             <>
-              <li className="flex items-center gap-2 px-3 py-0.5" aria-hidden>
-                <span className="h-px flex-1 border-t border-dashed border-[color:var(--line2)]" />
-                <span className="text-[10px] text-[color:var(--t3)]">{me.rank - VISIBLE_ROWS - 1 > 0 ? `${me.rank - VISIBLE_ROWS - 1} more` : ''}</span>
-                <span className="h-px flex-1 border-t border-dashed border-[color:var(--line2)]" />
+              <li className="px-3 py-1 text-center" aria-hidden>
+                <span className="text-[10px] text-[color:var(--t3)]">
+                  {me.rank - VISIBLE_ROWS - 1 > 0 ? `${me.rank - VISIBLE_ROWS - 1} more` : ''}
+                </span>
               </li>
               <BoardRowItem row={me} isMe leaderXp={leaderXp} />
             </>
@@ -222,7 +231,7 @@ export function RepLeaderboardPreviewCard() {
             'Earn XP from modules and roleplays'
           )}
         </span>
-        <RepCardLink href="/hatch/learn/leaderboard">Full leaderboard</RepCardLink>
+        <RepCardLink href="/hatch/learn/leaderboard">View leaderboard</RepCardLink>
       </RepCardFooter>
     </section>
   );

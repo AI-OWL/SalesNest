@@ -19,6 +19,7 @@ export type RepAnalyticsPanelInput = {
   priorCalls: number | null;
   avgScore: number | null;
   priorAvgScore: number | null;
+  minutes: number;
   minutesLabel: string;
   minutesDeltaLabel: string;
   minutesDelta: number | null;
@@ -111,7 +112,7 @@ export function buildRepAnalyticsCards(input: RepAnalyticsPanelInput): RepAnalyt
     {
       id: 'score',
       label: copy.screens.analytics.score,
-      value: input.avgScore == null ? 'No score' : String(Math.round(input.avgScore)),
+      value: String(Math.round(input.avgScore ?? 0)),
       change: scoreComparison,
       tone: toneFrom(input.avgScore, input.priorAvgScore, input.isAllTime),
       accent: 'violet',
@@ -153,7 +154,7 @@ export function buildRepAnalyticsCards(input: RepAnalyticsPanelInput): RepAnalyt
     {
       id: 'rank',
       label: copy.screens.analytics.rank,
-      value: input.rank != null ? `#${input.rank}` : 'Unranked',
+      value: input.rank != null ? `#${input.rank}` : '0',
       change: input.rank != null ? `${name} is #${input.rank} on the leaderboard` : 'Run a scored call to get a rank',
       tone: 'flat',
       accent: 'amber',

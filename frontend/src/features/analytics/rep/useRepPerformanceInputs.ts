@@ -103,7 +103,7 @@ export function useRepPerformanceInputs(dateRange: AnalyticsDateRange) {
         ? periodMinutes >= 60
           ? `${Math.floor(periodMinutes / 60)}h ${periodMinutes % 60}m`
           : `${periodMinutes}m`
-        : 'None yet';
+        : '0m';
     const minutesDeltaLabel = isAllTime
       ? 'Lifetime practice time'
       : minD === 0
@@ -135,6 +135,7 @@ export function useRepPerformanceInputs(dateRange: AnalyticsDateRange) {
       priorCalls: isAllTime ? null : priorSessions.filter(isCompletedSimulation).length,
       avgScore,
       priorAvgScore: isAllTime ? null : scoreDelta.lastAvg,
+      minutes: periodMinutes,
       minutesLabel,
       minutesDeltaLabel,
       minutesDelta: isAllTime ? null : minD,

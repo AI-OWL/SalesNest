@@ -400,7 +400,7 @@ export function ScreenFlowRenderer({
       ? null
       : isReadScreenType(screen.type)
         ? "reading"
-        : screen.type === "quiz" || screen.type === "knowledge_check" || screen.type === "mcq" || screen.type === "true_false"
+        : screen.type === "quiz" || screen.type === "knowledge_check" || screen.type.startsWith("checkpoint")
           ? "quiz"
           : screen.type === "module_assessment" || screen.type === "arena_call"
             ? "voice"

@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from app.features.client_compat.routes import build_objection_log, _buyer_objection_outcome
+from app.features.client_compat.routes import _buyer_objection_outcome, build_objection_log
 
 
 def _row(feedback, *, overall=80, metadata=None, when=None):

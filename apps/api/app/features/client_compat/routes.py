@@ -266,9 +266,7 @@ def _query_skill_score_history(
         rows = rows[-limit:]
     out: List[Dict[str, Any]] = []
     for i, (ton, pac, obj, tlr, ovr, at) in enumerate(rows, start=1):
-        snap = _skill_snapshot_from_avgs(
-            _num(ton), _num(pac), _num(obj), _num(tlr), _num(ovr), i
-        )
+        snap = _skill_snapshot_from_avgs(_num(ton), _num(pac), _num(obj), _num(tlr), _num(ovr), i)
         if at is not None:
             snap["computed_at"] = at.isoformat()
         out.append(snap)
@@ -404,7 +402,9 @@ def build_objection_log(rows: List[Any], *, limit: int = 8) -> Dict[str, Any]:
         meta = metadata if isinstance(metadata, dict) else {}
         metrics = fb.get("metrics") if isinstance(fb.get("metrics"), dict) else {}
         audio = metrics.get("audio") if isinstance(metrics.get("audio"), dict) else {}
-        audio_scores = metrics.get("audio_scores") if isinstance(metrics.get("audio_scores"), dict) else {}
+        audio_scores = (
+            metrics.get("audio_scores") if isinstance(metrics.get("audio_scores"), dict) else {}
+        )
         has_audio = bool(audio) or bool(audio_scores)
         scenario = next(
             (
@@ -414,7 +414,9 @@ def build_objection_log(rows: List[Any], *, limit: int = 8) -> Dict[str, Any]:
             ),
             "Practice call",
         )
-        occurred = activity_at.isoformat() if hasattr(activity_at, "isoformat") and activity_at else None
+        occurred = (
+            activity_at.isoformat() if hasattr(activity_at, "isoformat") and activity_at else None
+        )
         for item in _as_detail_list(fb.get("objections")):
             text = _buyer_objection_text(item)
             if not text:
@@ -429,7 +431,8 @@ def build_objection_log(rows: List[Any], *, limit: int = 8) -> Dict[str, Any]:
                     "text": text[:220],
                     "status": _buyer_objection_outcome(item),
                     "response": (
-                        str(item.get("rep_response") or item.get("response") or "").strip()[:280] or None
+                        str(item.get("rep_response") or item.get("response") or "").strip()[:280]
+                        or None
                         if isinstance(item, dict)
                         else None
                     ),
@@ -881,9 +884,7 @@ def analytics_skill_radar(
         prev_row = _query_skill_score_avgs(
             db, uid, since=window.prior_start_dt, until=window.start_dt
         )
-        history = _query_skill_score_history(
-            db, uid, since=window.start_dt, until=until
-        )
+        history = _query_skill_score_history(db, uid, since=window.start_dt, until=until)
 
     current = _row_to_skill_snapshot(current_row)
     if not current:

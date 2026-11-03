@@ -726,31 +726,31 @@ export function LibraryCourseCurriculum({
   }
 
   const generateEmptyModules = async () => {
-    const empty = displayModules.filter((module) =>
-      moduleNeedsLessons(module, lessonCompletenessCtx),
+    const empty = displayModules.filter((mod) =>
+      moduleNeedsLessons(mod, lessonCompletenessCtx),
     )
     if (empty.length === 0) return
     setBusy('generate')
     setMessage(null)
     try {
-      const snapshots = empty.map((module) => ({
-        id: module.id,
-        title: module.title,
-        previousBlockIds: module.content_blocks.map((block) => block.id),
+      const snapshots = empty.map((mod) => ({
+        id: mod.id,
+        title: mod.title,
+        previousBlockIds: mod.content_blocks.map((block) => block.id),
       }))
-      for (const module of snapshots) {
-        const started = await generateHatchModuleContent(courseId, module.id)
+      for (const snap of snapshots) {
+        const started = await generateHatchModuleContent(courseId, snap.id)
         if (started.error) {
           setMessage(started.error)
           return
         }
       }
       const finished = await Promise.all(
-        snapshots.map((module) =>
-          waitForModuleLessons(courseId, module.id, {
+        snapshots.map((snap) =>
+          waitForModuleLessons(courseId, snap.id, {
             maxAttempts: 90,
             intervalMs: 2000,
-            previousBlockIds: module.previousBlockIds,
+            previousBlockIds: snap.previousBlockIds,
           }),
         ),
       )

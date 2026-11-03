@@ -96,7 +96,11 @@ def build_course_insights(
         "enrollment_id": None,
         "course_id": None,
         "course_title": None,
-        "range": {"start": window.start.isoformat(), "end": window.end.isoformat(), "days": window.days},
+        "range": {
+            "start": window.start.isoformat(),
+            "end": window.end.isoformat(),
+            "days": window.days,
+        },
         "tiles": {
             "certified": {"ready": 0, "total": 0},
             "time_learning": None,
@@ -225,7 +229,11 @@ def build_course_insights(
                         "mode": mode,
                     }
                 )
-            if mode in {"hatch_module_assessment", "hatch_capstone"} and mid and score_pct is not None:
+            if (
+                mode in {"hatch_module_assessment", "hatch_capstone"}
+                and mid
+                and score_pct is not None
+            ):
                 key = str(mid)
                 prev = voice_by_module.get(key)
                 if prev is None or score_pct > prev:
@@ -291,7 +299,9 @@ def build_course_insights(
         if day_buckets:
             span_days = (window.end - window.start).days + 1
             if span_days > 45:
-                time_by_day = [{"date": key, **bucket} for key, bucket in sorted(day_buckets.items())]
+                time_by_day = [
+                    {"date": key, **bucket} for key, bucket in sorted(day_buckets.items())
+                ]
             else:
                 cursor = window.start
                 rows = []
@@ -329,7 +339,11 @@ def build_course_insights(
         below = [v for v in voice_checks if v["score"] < READY]
         if below:
             worst = min(below, key=lambda v: v["score"])
-            weak_voice = {"title": worst["title"], "score": worst["score"], "module_id": worst["module_id"]}
+            weak_voice = {
+                "title": worst["title"],
+                "score": worst["score"],
+                "module_id": worst["module_id"],
+            }
 
         # Time by module vs cohort average (same course, same org)
         cohort_enrollments = (
@@ -416,7 +430,9 @@ def build_course_insights(
                         SessionReportCard.overall_score,
                     )
                     .outerjoin(SessionScore, SessionScore.session_id == TrainingSession.id)
-                    .outerjoin(SessionReportCard, SessionReportCard.session_id == TrainingSession.id)
+                    .outerjoin(
+                        SessionReportCard, SessionReportCard.session_id == TrainingSession.id
+                    )
                     .filter(TrainingSession.user_id.in_(peer_uuids))
                     .all()
                 )
@@ -448,29 +464,36 @@ def build_course_insights(
                 if prev is None or you_voice > prev:
                     voice_by_user[you_key] = float(you_voice)
 
-            quiz_avg = {
-                k: sum(vs) / len(vs) for k, vs in quiz_sum_by_user.items() if vs
-            }
+            quiz_avg = {k: sum(vs) / len(vs) for k, vs in quiz_sum_by_user.items() if vs}
             you_quiz = quiz_avg.get(you_key)
             n = len(peer_ids)
             you_time_peers = float(time_by_user.get(you_key, you_time))
             cohort_payload = {
                 "size": n,
-                "modules_done": _cohort_band(float(you_done), [float(v) for v in done_by_user.values()], n),
-                "time_learning": _cohort_band(you_time_peers, [float(v) for v in time_by_user.values()], n),
+                "modules_done": _cohort_band(
+                    float(you_done), [float(v) for v in done_by_user.values()], n
+                ),
+                "time_learning": _cohort_band(
+                    you_time_peers, [float(v) for v in time_by_user.values()], n
+                ),
                 "best_voice": _cohort_band(
                     float(you_voice) if you_voice is not None else voice_by_user.get(you_key),
                     list(voice_by_user.values()),
                     n,
                 ),
-                "quiz_average": _cohort_band(you_quiz, list(quiz_avg.values()), n) if quiz_avg else None,
+                "quiz_average": (
+                    _cohort_band(you_quiz, list(quiz_avg.values()), n) if quiz_avg else None
+                ),
             }
 
         in_progress = next(
             (
                 mod
                 for mod in catalog
-                if (progress_by_mid.get(str(mod.id)) and progress_by_mid[str(mod.id)].status == "in_progress")
+                if (
+                    progress_by_mid.get(str(mod.id))
+                    and progress_by_mid[str(mod.id)].status == "in_progress"
+                )
             ),
             None,
         )
@@ -547,7 +570,9 @@ def build_course_insights(
         titles = {str(m.id): (m.title or "Module") for m in catalog}
         journey: List[Dict[str, Any]] = []
         for item in module_finished:
-            journey.append({"at": item["at"], "kind": "module_finished", "label": f"Finished {item['title']}"})
+            journey.append(
+                {"at": item["at"], "kind": "module_finished", "label": f"Finished {item['title']}"}
+            )
         for attempt in quiz_attempts:
             pct = _pct(attempt.score)
             if pct is None:
@@ -563,7 +588,11 @@ def build_course_insights(
                 )
         for call in practice_calls:
             title = titles.get(str(call.get("module_id") or ""), "")
-            kind = "voice_check" if call.get("mode") in {"hatch_module_assessment", "hatch_capstone"} else "practice"
+            kind = (
+                "voice_check"
+                if call.get("mode") in {"hatch_module_assessment", "hatch_capstone"}
+                else "practice"
+            )
             noun = "Voice check" if kind == "voice_check" else "Practice call"
             suffix = f" on {title}" if title else ""
             journey.append(

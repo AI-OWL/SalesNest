@@ -102,9 +102,7 @@ class HatchLearningService:
         self, progress, score: float, block_id: Optional[UUID] = None
     ) -> None:
         clamped = max(0.0, min(100.0, float(score)))
-        self._record_mcq_score(
-            progress, clamped, block_id=block_id, score_type="lesson"
-        )
+        self._record_mcq_score(progress, clamped, block_id=block_id, score_type="lesson")
         progress.assessment_quiz_score = clamped
         progress.assessment_quiz_passed = clamped >= 70.0
         mp = self._ensure_module_practice_dict(progress)
@@ -521,9 +519,7 @@ class HatchLearningService:
                 "checkpoint_mcq",
             }:
                 mp = self._ensure_module_practice_dict(progress)
-                finished = {
-                    str(x) for x in (mp.get("quiz_blocks_finished") or []) if x
-                }
+                finished = {str(x) for x in (mp.get("quiz_blocks_finished") or []) if x}
                 finished.add(block_id_str)
                 mp["quiz_blocks_finished"] = sorted(finished)
                 progress.module_practice = mp

@@ -238,7 +238,9 @@ _GENERATION_TASKS: set[asyncio.Task] = set()
 
 def _content_generation_running(course_id: UUID) -> bool:
     prefix = f"hatch-gen-{course_id}"
-    return any(not t.done() and str(t.get_name() or "").startswith(prefix) for t in _GENERATION_TASKS)
+    return any(
+        not t.done() and str(t.get_name() or "").startswith(prefix) for t in _GENERATION_TASKS
+    )
 
 
 def schedule_course_content_generation(

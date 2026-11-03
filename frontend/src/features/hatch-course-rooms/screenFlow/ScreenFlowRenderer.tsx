@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { LessonShell } from "./components/LessonShell";
@@ -44,6 +44,7 @@ import { cn } from "@/lib/utils";
 import { PostReadCheckPopup } from "./checkpoints/PostReadCheckPopup";
 import { resolvePostReadCheck } from "./checkpoints/postReadCheck";
 import type { PostReadCheck } from "./checkpoints/checkpointQuestionContract";
+import { useLessonTimeHeartbeat } from "@/features/hatch-learning/useLessonTimeHeartbeat";
 
 function readPayloadOf(screen: Screen | undefined): Record<string, unknown> | null {
   if (
@@ -184,6 +185,7 @@ export function ScreenFlowRenderer({
   totalModules = null,
 }: ScreenFlowRendererProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const coachEnabled = useHatchLearnerPreferencesStore((s) => s.narrationEnabled);
   const correctCount = useTutorSessionXpStore((s) => s.correctCount);
   const wrongCount = useTutorSessionXpStore((s) => s.wrongCount);
@@ -393,6 +395,24 @@ export function ScreenFlowRenderer({
 
   const screen = screens[currentIndex];
   const parentBlockId = parentBlockIdOfScreen(screen);
+  const timeActivity =
+    !screen
+      ? null
+      : isReadScreenType(screen.type)
+        ? "reading"
+        : screen.type === "quiz" || screen.type === "knowledge_check" || screen.type.startsWith("checkpoint")
+          ? "quiz"
+          : screen.type === "module_assessment" || screen.type === "arena_call"
+            ? "voice"
+            : isKeepAlivePracticeScreen(screen)
+              ? "practice"
+              : "reading";
+  useLessonTimeHeartbeat({
+    moduleId: flow.moduleId,
+    blockId: parentBlockId || screen?.id,
+    activityType: timeActivity,
+    enrollmentId: searchParams.get("enrollment_id"),
+  });
   const screenAlreadyCompleted = Boolean(
     (screen?.id?.trim() && completedSet.has(screen.id.trim())) ||
       (parentBlockId && completedSet.has(parentBlockId)),
@@ -692,6 +712,11 @@ export function ScreenFlowRenderer({
     ) {
       const payload = readPayloadOf(leaving);
       const { check, fromPlaceholder } = resolvePostReadCheck(payload);
+      if (fromPlaceholder) {
+        // Catalog dummy pack is the same after every read. Do not replay it.
+        advancePastCurrentScreen();
+        return;
+      }
       setPostReadGate({
         screenId: leavingId,
         check,
@@ -996,6 +1021,7 @@ export function ScreenFlowRenderer({
       </LessonCoachFrame>
       {postReadGate ? (
         <PostReadCheckPopup
+          key={postReadGate.screenId}
           open
           session={postReadGate.check}
           fromPlaceholder={postReadGate.fromPlaceholder}

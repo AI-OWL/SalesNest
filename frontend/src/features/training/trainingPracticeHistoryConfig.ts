@@ -1,3 +1,5 @@
+import { repAnalyticsHref } from '@/features/analytics/rep/repAnalyticsNav';
+
 export type TrainingPracticeHistoryVariant = 'rep' | 'admin';
 
 export function trainingPracticeHistoryPaths(variant: TrainingPracticeHistoryVariant) {
@@ -9,7 +11,7 @@ export function trainingPracticeHistoryPaths(variant: TrainingPracticeHistoryVar
       feedbackHref: (sessionId: string) =>
         `/training/${encodeURIComponent(sessionId)}/results?return_to=${encodeURIComponent(listHref)}`,
       practiceHref: '/training',
-      analyticsHref: '/analytics',
+      analyticsHref: '/analytics?section=voice',
     };
   }
   return {
@@ -18,6 +20,6 @@ export function trainingPracticeHistoryPaths(variant: TrainingPracticeHistoryVar
       `/hatch/learn/training/${encodeURIComponent(sessionId)}/transcript`,
     feedbackHref: (sessionId: string) => `/hatch/learn/history/${encodeURIComponent(sessionId)}`,
     practiceHref: '/training',
-    analyticsHref: '/hatch/learn/analytics',
+    analyticsHref: repAnalyticsHref('voice'),
   };
 }

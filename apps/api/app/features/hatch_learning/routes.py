@@ -64,6 +64,7 @@ from .schemas import (
     EnrollmentResponse,
     GraduateResponse,
     InlineQuizSubmitRequest,
+    LearnTimeIn,
     LearnTtsRequest,
     ModuleAssessmentMentorChatRequest,
     ModuleAssessmentMentorChatResponse,
@@ -79,6 +80,7 @@ from .schemas import (
     QuizExplainRequest,
     QuizExplainResponse,
     QuizResultResponse,
+    QuizSessionScoreRequest,
     ReadBlockTutorChatRequest,
     ReadBlockTutorChatResponse,
     RepHomeCoachingRequest,
@@ -192,6 +194,23 @@ def get_enrollment(
     if not result:
         raise HTTPException(status_code=404, detail="No active enrollment found")
     return result
+
+
+@router.post("/time")
+def record_learn_time(payload: LearnTimeIn, user=Depends(get_current_user)):
+    """Heartbeat minutes-on-task for Course Analytics. Caps at 90s per ping."""
+    with get_db_session() as db:
+        ok = HatchLearningData(db).record_time_event(
+            str(user.id),
+            seconds=payload.seconds,
+            activity_type=payload.activity_type,
+            module_id=payload.module_id,
+            block_id=payload.block_id,
+            enrollment_id=payload.enrollment_id,
+        )
+        if not ok:
+            raise HTTPException(status_code=404, detail="Enrollment or module not found")
+    return {"ok": True}
 
 
 # Informational threshold for org setup progress (reps are never blocked from the app).
@@ -1497,12 +1516,22 @@ async def hatch_quiz_explain(
             raise HTTPException(status_code=404, detail="Module not found")
         _resolve_module_learning_access(data, auth, module, course)
         module_title_str = str(module.title or "").strip() or "Module"
-
-    options = [str(o).strip() for o in payload.options if str(o).strip()]
-    if len(options) < 2:
-        raise HTTPException(status_code=400, detail="Quiz needs at least two options")
-    if payload.correct_index >= len(options) or payload.chosen_index >= len(options):
-        raise HTTPException(status_code=400, detail="Answer index is out of range")
+        options = [str(o).strip() for o in payload.options if str(o).strip()]
+        if len(options) < 2:
+            raise HTTPException(status_code=400, detail="Quiz needs at least two options")
+        if payload.correct_index >= len(options) or payload.chosen_index >= len(options):
+            raise HTTPException(status_code=400, detail="Answer index is out of range")
+        enrollment = data.get_active_enrollment_for_course(str(auth.user_id), module.course_id)
+        if enrollment:
+            progress = data.get_module_progress(enrollment.id, module_id)
+            if not progress:
+                progress = data.create_module_progress(enrollment.id, module_id)
+            HatchLearningService().record_in_lesson_quiz_choice(
+                progress,
+                question=payload.question,
+                correct=payload.chosen_index == payload.correct_index,
+            )
+            db.flush()
 
     feedback = await explain_quiz_choice(
         question=payload.question,
@@ -1515,6 +1544,44 @@ async def hatch_quiz_explain(
         feedback=feedback,
         correct=payload.chosen_index == payload.correct_index,
     )
+
+
+@router.post("/modules/{module_id}/quiz/session-score")
+def hatch_quiz_session_score(
+    module_id: UUID,
+    payload: QuizSessionScoreRequest,
+    auth: AuthContext = Depends(get_auth_context),
+):
+    """Save the in-lesson quiz percent so Course Analytics can show it."""
+    from uuid import UUID as _UUID
+
+    with get_db_session() as db:
+        data = HatchLearningData(db)
+        module = data.get_module_by_id(module_id)
+        if not module:
+            raise HTTPException(status_code=404, detail="Module not found")
+        course = db.query(HatchCourse).filter(HatchCourse.id == module.course_id).first()
+        if not course:
+            raise HTTPException(status_code=404, detail="Module not found")
+        _resolve_module_learning_access(data, auth, module, course)
+        enrollment = data.get_active_enrollment_for_course(str(auth.user_id), module.course_id)
+        if not enrollment:
+            raise HTTPException(status_code=400, detail="No enrollment")
+        progress = data.get_module_progress(enrollment.id, module_id)
+        if not progress:
+            progress = data.create_module_progress(enrollment.id, module_id)
+        block_uuid = None
+        raw_block = (payload.block_id or "").strip()
+        if raw_block:
+            try:
+                block_uuid = _UUID(raw_block)
+            except ValueError:
+                block_uuid = None
+        HatchLearningService().record_quiz_session_score(
+            progress, payload.score, block_id=block_uuid
+        )
+        db.flush()
+    return {"ok": True, "score": int(round(payload.score))}
 
 
 @router.post(

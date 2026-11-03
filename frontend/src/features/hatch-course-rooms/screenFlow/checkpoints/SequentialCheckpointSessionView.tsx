@@ -5,7 +5,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { CheckpointQuestionPlayer } from './CheckpointQuestionPlayer';
 import {
-  pickNextAlternate,
   primaryKey,
   type CheckpointQuestionItem,
   type CheckpointQuestionResult,
@@ -13,7 +12,6 @@ import {
   type PostReadCheck,
 } from './checkpointQuestionContract';
 import { POST_READ_CHECK_ITEM_COUNT } from './postReadCheck';
-import { cpPrimaryBtn } from './checkpointUi';
 import { useSetLessonTopBarTimer } from './lessonTopBarTimer';
 
 const fontApp = 'var(--font-app)';
@@ -42,7 +40,7 @@ function initialSlot(item: CheckpointQuestionItem, itemIndex: number): SlotState
 
 /**
  * Orchestrates a SequentialCheckpointSession / PostReadCheck:
- * Q1 → (wrong: explain → alternate) → correct → Q2 → Q3 → onPassed.
+ * Q1 → (wrong: explain → next) → Q2 → Q3 → onPassed.
  */
 export function SequentialCheckpointSessionView({
   session,
@@ -111,29 +109,14 @@ export function SequentialCheckpointSessionView({
   );
 
   const continueAfterExplain = useCallback(() => {
-    if (!item) return;
-    const next = pickNextAlternate(item, slot.usedKeys, slot.variant);
-    if (next) {
-      const used = new Set(slot.usedKeys);
-      used.add(next.key);
-      setSlot({
-        itemIndex: slot.itemIndex,
-        attemptKey: next.key,
-        variant: next.variant,
-        usedKeys: used,
-        phase: 'question',
-        lastExplanation: '',
-      });
-      return;
-    }
-    // No unused alternate — retry this prompt. Never skip ahead after a wrong answer.
-    setSlot((prev) => ({
-      ...prev,
-      attemptKey: `${prev.attemptKey}::retry:${Date.now()}`,
-      phase: 'question',
-      lastExplanation: '',
-    }));
-  }, [item, slot.itemIndex, slot.usedKeys, slot.variant]);
+    advanceAfterCorrect();
+  }, [advanceAfterCorrect]);
+
+  useEffect(() => {
+    if (slot.phase !== 'explain') return;
+    const t = window.setTimeout(() => continueAfterExplain(), 2200);
+    return () => window.clearTimeout(t);
+  }, [continueAfterExplain, slot.phase, slot.attemptKey]);
 
   const setTopTimer = useSetLessonTopBarTimer();
   const timerActive = timed && slot.phase === 'question';
@@ -205,16 +188,6 @@ export function SequentialCheckpointSessionView({
                 {slot.lastExplanation}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={continueAfterExplain}
-              className={cn(
-                cpPrimaryBtn,
-                'inline-flex h-11 w-full items-center justify-center',
-              )}
-            >
-              Try again
-            </button>
           </motion.div>
         ) : (
           <motion.div

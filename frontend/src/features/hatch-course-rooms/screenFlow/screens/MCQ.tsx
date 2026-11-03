@@ -7,6 +7,7 @@ import {
   explainQuizChoice,
   fetchPersonalizedQuiz,
   submitPersonalizedQuiz,
+  submitQuizSessionScore,
 } from "@/features/hatch-learning/api";
 import { cn } from "@/lib/utils";
 import type { LessonFooterNavHandlers, QuizQuestionPayload, QuizScreen } from "../screenFlowTypes";
@@ -209,6 +210,7 @@ export function MCQ({
   const [wrongThenReveal, setWrongThenReveal] = useState<number | null>(null);
   const [liveExplain, setLiveExplain] = useState<string | null>(null);
   const [explainPending, setExplainPending] = useState(false);
+  const autoAdvanceRef = useRef(false);
 
   const answeredCorrect = chosen !== null && Boolean(options[chosen]?.correct);
   const answeredWrongReveal = wrongThenReveal !== null;
@@ -297,6 +299,7 @@ export function MCQ({
   }, [liveExplain, chosen, qIdx]);
 
   function restoreAnswer(idx: number) {
+    autoAdvanceRef.current = false;
     const saved = answers[idx];
     if (!saved) {
       resetQuestionState();
@@ -315,8 +318,8 @@ export function MCQ({
     setExplainPending(false);
   }
 
-  function finishOrAdvance(wasCorrect: boolean) {
-    if (!wasCorrect) return;
+  function finishOrAdvance() {
+    autoAdvanceRef.current = false;
     const asked = qIdx + 1;
     if (answers[asked]) {
       setQIdx(asked);
@@ -331,6 +334,11 @@ export function MCQ({
     if (finishedRef.current) return;
     finishedRef.current = true;
     setSessionPassed(true);
+    if (moduleId?.trim() && questionSet.length > 0) {
+      const hits = Object.values(answers).filter((row) => row.wrongThenReveal == null).length;
+      const percent = Math.round((hits / questionSet.length) * 100);
+      void submitQuizSessionScore(moduleId, percent, screen.id).catch(() => undefined);
+    }
     onComplete(true);
   }
 
@@ -338,10 +346,12 @@ export function MCQ({
   finishOrAdvanceRef.current = finishOrAdvance;
 
   useEffect(() => {
-    if (!answeredCorrect) return;
-    const t = window.setTimeout(() => finishOrAdvanceRef.current(true), 700);
+    if (!autoAdvanceRef.current || !answered) return;
+    if (explainPending && !liveExplain) return;
+    const delay = answeredCorrect ? 700 : 2200;
+    const t = window.setTimeout(() => finishOrAdvanceRef.current(), delay);
     return () => window.clearTimeout(t);
-  }, [answeredCorrect, qIdx]);
+  }, [answered, answeredCorrect, explainPending, liveExplain, qIdx]);
 
   useEffect(() => {
     if (finishedRef.current) onAnswered?.();
@@ -358,6 +368,7 @@ export function MCQ({
       continueLabel: undefined,
       onContinue: () => (sessionPassed ? "done" : "consumed"),
       onBack: () => {
+        autoAdvanceRef.current = false;
         const idx = qIdxRef.current;
         if (idx <= 0) return "done";
         const prev = idx - 1;
@@ -387,8 +398,9 @@ export function MCQ({
   ]);
 
   function pick(idx: number) {
-    if (reviewLocked || answeredCorrect) return;
+    if (reviewLocked || answered) return;
     const isCorrect = Boolean(options[idx].correct);
+    autoAdvanceRef.current = true;
     setLiveExplain(null);
     setExplainPending(true);
     setChosen(idx);
@@ -461,7 +473,7 @@ export function MCQ({
               isCorrect={isCorrect}
               isWrong={isWrong}
               isOff={Boolean(answeredCorrect && !isCorrect)}
-              disabled={answeredCorrect || reviewLocked}
+              disabled={answered || reviewLocked}
               onClick={() => pick(idx)}
             />
           );

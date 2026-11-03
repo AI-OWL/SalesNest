@@ -78,6 +78,8 @@ def test_call_profile_exposes_audio_metrics_per_session():
     assert result["sessions"][0]["title"] == "Discovery practice"
     assert result["sessions"][0]["has_audio"] is True
     assert result["sessions"][0]["filler_count"] == 3
+    assert result["sessions"][0]["next_steps"] == []
+    assert result["sessions"][0]["better_lines"] == []
 
 
 def test_call_profile_does_not_invent_audio_scores_from_transcript_dimensions():

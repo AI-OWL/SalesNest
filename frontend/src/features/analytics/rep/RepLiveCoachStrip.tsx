@@ -19,7 +19,8 @@ import { capSkillScore } from '@/components/analytics/SkillRadar';
 import type { WeeklyIntelligenceReport } from '@/components/analytics/WeeklyIntelligencePanel';
 import type { CallProfileData } from './RepVoiceAnalytics';
 import { deltaQuip, formatSkillLabel, scoreVibe, skillMeta } from './repAnalyticsCopy';
-import { A_CARD_TITLE, A_META, IconWell } from '@/components/analytics/analyticsUi';
+import { A_CARD_TITLE, IconWell } from '@/components/analytics/analyticsUi';
+import { AnalyticsInfoTip } from '@/components/analytics/ui/ChartCard';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import {
   REP_ANALYTICS_CARD_SURFACE,
@@ -194,10 +195,13 @@ export function RepLiveCoachStrip({ input }: { input: LiveCoachInput }) {
               </span>
             ) : null}
           </div>
-          <h2 className={A_CARD_TITLE}>What to work on next</h2>
-          <p className={cn('max-w-[52ch]', A_META)}>
-            Pulled from your scores, objections, and voice data. Pick a focus for the next move.
-          </p>
+          <h2 className={cn(A_CARD_TITLE, 'flex items-center gap-1')}>
+            What to work on next
+            <AnalyticsInfoTip
+              title="What to work on next"
+              meaning="Pulled from your scores, objections, and voice data. Pick a focus for the next move."
+            />
+          </h2>
 
           <div className="flex flex-wrap gap-1.5 pt-1">
             {items.map((item, i) => (

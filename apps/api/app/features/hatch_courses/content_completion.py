@@ -105,7 +105,10 @@ def block_content_is_populated(content: Any) -> bool:
 
 
 def resolve_block_flow_for_module(module: Any) -> Optional[list[str]]:
-    """block_flow column, else module_metadata content_types (new-hire scaffold)."""
+    """Stored plan only — never infer Sales Ramp screens from order/title.
+
+    Guessing a longer new-hire flow keeps Needs lessons on after a real generate.
+    """
     flow = getattr(module, "block_flow", None)
     if isinstance(flow, list) and flow:
         return [str(x) for x in flow if x]
@@ -115,27 +118,6 @@ def resolve_block_flow_for_module(module: Any) -> Optional[list[str]]:
             raw = meta.get(key)
             if isinstance(raw, list) and raw:
                 return [str(x) for x in raw if x]
-    order = getattr(module, "order_index", None)
-    if order is not None:
-        from app.features.hatch_courses.new_hire_course import NEW_HIRE_MODULE_SPECS
-
-        ramp_order = int(order)
-        if ramp_order == 0:
-            ramp_order = 1
-        elif 0 < ramp_order <= 12 and ramp_order not in {
-            s.get("order_index") for s in NEW_HIRE_MODULE_SPECS
-        }:
-            ramp_order = ramp_order + 1
-        for spec in NEW_HIRE_MODULE_SPECS:
-            if spec.get("order_index") in (order, ramp_order):
-                return list(spec["default_content_types"])
-    title = str(getattr(module, "title", "") or "").strip()
-    if title:
-        from app.features.hatch_courses.new_hire_course import default_content_types_for_title
-
-        inferred = default_content_types_for_title(title)
-        if inferred:
-            return list(inferred)
     return None
 
 

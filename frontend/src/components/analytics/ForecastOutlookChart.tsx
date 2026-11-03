@@ -38,8 +38,8 @@ function OutlookTooltip({
   const value = row.actual ?? row.forecast;
   if (value == null) return null;
   return (
-    <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2.5 shadow-lg">
-      <p className="text-sn-xs font-semibold text-[color:var(--t2)]">{row.label}</p>
+    <div className="max-w-[min(18rem,calc(100vw-2rem))] rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2.5 shadow-lg">
+      <p className="text-sn-xs font-semibold leading-snug text-[color:var(--t2)]">{row.label}</p>
       <p className="mt-1 text-sn-sm font-bold tabular-nums text-[color:var(--t1)]">
         {row.actual != null ? 'Observed' : 'If this pace holds'}: {value}
         {unit}
@@ -99,6 +99,10 @@ export function ForecastOutlookChart({
               axisLine={false}
               tickLine={false}
               minTickGap={16}
+              tickFormatter={(value) => {
+                const label = String(value ?? '');
+                return label.length > 14 ? `${label.slice(0, 12)}…` : label;
+              }}
             />
             <YAxis
               tick={{ fontSize: 11, fill: 'var(--t2)' }}

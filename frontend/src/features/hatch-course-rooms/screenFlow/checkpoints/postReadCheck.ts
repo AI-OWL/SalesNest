@@ -204,16 +204,39 @@ export function isValidPostReadCheck(value: unknown): value is PostReadCheck {
   return row.items.every((item) => isCheckpointQuestionItem(item));
 }
 
+function extractPostReadCheck(payload: Record<string, unknown> | null | undefined): unknown {
+  if (!payload) return undefined;
+  if (payload.postReadCheck) return payload.postReadCheck;
+  const nested = payload.payload;
+  if (nested && typeof nested === 'object' && !Array.isArray(nested)) {
+    const inner = (nested as Record<string, unknown>).postReadCheck;
+    if (inner) return inner;
+  }
+  return undefined;
+}
+
 /**
  * Read nested postReadCheck from a read payload.
- * Always returns a usable pack (placeholder if missing/invalid) — anti-skip.
+ * Unique lesson packs win even if they are nested or not exactly 3 items.
+ * Missing/invalid packs return the catalog placeholder (caller may skip it).
  */
 export function resolvePostReadCheck(
   payload: Record<string, unknown> | null | undefined,
 ): { check: PostReadCheck; fromPlaceholder: boolean } {
-  const raw = payload?.postReadCheck;
+  const raw = extractPostReadCheck(payload);
   if (isValidPostReadCheck(raw)) {
     return { check: raw, fromPlaceholder: false };
+  }
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+    const items = Array.isArray((raw as { items?: unknown }).items)
+      ? (raw as { items: unknown[] }).items.filter((item) => isCheckpointQuestionItem(item))
+      : [];
+    if (items.length > 0) {
+      return {
+        check: { version: 1, items: items.slice(0, POST_READ_CHECK_ITEM_COUNT) },
+        fromPlaceholder: false,
+      };
+    }
   }
   return { check: buildPlaceholderPostReadCheck(), fromPlaceholder: true };
 }

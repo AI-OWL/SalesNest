@@ -183,6 +183,48 @@ export function buildPeriodScoreDelta(sessions: Record<string, unknown>[], range
   };
 }
 
+/** Local-day Training Hub practice counts for the heatmap. All-time clips to 16 weeks so the grid is readable. */
+export function buildPracticeHeatmap(
+  sessions: Record<string, unknown>[],
+  range: AnalyticsDateRange,
+  weekCount = 16,
+): { dates: string[]; counts: number[] } {
+  const bounds = analyticsRangeBounds(range);
+  const today = startOfLocalDay(Date.now());
+  let endMs = startOfLocalDay(Math.min(today, bounds.endMs));
+  if (endMs < bounds.startMs) endMs = startOfLocalDay(bounds.endMs);
+  let startMs = startOfLocalDay(bounds.startMs);
+  const spanDays = Math.max(1, Math.round((endMs - startMs) / DAY_MS) + 1);
+  if (range.mode === 'all' || spanDays > weekCount * 7) {
+    startMs = endMs - (weekCount * 7 - 1) * DAY_MS;
+  }
+  const startDay = new Date(startMs);
+  startMs -= startDay.getDay() * DAY_MS;
+  const dayCount = Math.ceil((Math.round((endMs - startMs) / DAY_MS) + 1) / 7) * 7;
+
+  const practiced = sessions.filter((row) => {
+    const status = String(row.status ?? '').toLowerCase();
+    if (status === 'abandoned') return false;
+    return sessionTimeMs(row) != null;
+  });
+
+  const dates: string[] = [];
+  const counts: number[] = [];
+  for (let i = 0; i < dayCount; i++) {
+    const dayStart = startMs + i * DAY_MS;
+    const day = new Date(dayStart);
+    const iso = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+    dates.push(iso);
+    counts.push(
+      practiced.filter((row) => {
+        const t = sessionTimeMs(row);
+        return t != null && t >= dayStart && t < dayStart + DAY_MS;
+      }).length,
+    );
+  }
+  return { dates, counts };
+}
+
 export function computeTotalMinutes(sessions: Record<string, unknown>[]): number {
   return sessions.reduce((sum, r) => {
     const dur = typeof r.duration_seconds === 'number' ? Math.round(r.duration_seconds / 60) : 11;

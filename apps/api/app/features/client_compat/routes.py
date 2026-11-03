@@ -11,6 +11,7 @@ import time
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Literal, Optional
+from uuid import UUID
 
 from fastapi import APIRouter, Body, Depends, Query
 from fastapi.responses import Response
@@ -36,8 +37,10 @@ from app.models import (
     HatchEnrollment,
     HatchModule,
     HatchModuleProgress,
+    HatchQuizAttempt,
     Persona,
     Profile,
+    SessionReportCard,
     SessionScore,
     TrainingSession,
 )
@@ -226,6 +229,52 @@ def _query_skill_score_avgs(
     return q.first()
 
 
+def _query_skill_score_history(
+    db,
+    user_id: str,
+    *,
+    since: Optional[datetime] = None,
+    until: Optional[datetime] = None,
+    limit: int = 20,
+) -> List[Dict[str, Any]]:
+    activity_ts = func.coalesce(
+        TrainingSession.completed_at,
+        TrainingSession.started_at,
+        TrainingSession.created_at,
+    )
+    q = (
+        db.query(
+            SessionScore.tonality_score,
+            SessionScore.pacing_score,
+            SessionScore.objection_handling_score,
+            SessionScore.talk_listen_ratio,
+            SessionScore.overall_score,
+            activity_ts.label("activity_at"),
+        )
+        .join(TrainingSession, TrainingSession.id == SessionScore.session_id)
+        .filter(
+            TrainingSession.user_id == user_id,
+            SessionScore.overall_score.isnot(None),
+        )
+    )
+    if since is not None:
+        q = q.filter(activity_ts >= since)
+    if until is not None:
+        q = q.filter(activity_ts < until)
+    rows = q.order_by(activity_ts.asc()).all()
+    if len(rows) > limit:
+        rows = rows[-limit:]
+    out: List[Dict[str, Any]] = []
+    for i, (ton, pac, obj, tlr, ovr, at) in enumerate(rows, start=1):
+        snap = _skill_snapshot_from_avgs(
+            _num(ton), _num(pac), _num(obj), _num(tlr), _num(ovr), i
+        )
+        if at is not None:
+            snap["computed_at"] = at.isoformat()
+        out.append(snap)
+    return out
+
+
 def _row_to_skill_snapshot(row) -> Optional[Dict[str, Any]]:
     if not row or not row[5] or int(row[5] or 0) == 0:
         return None
@@ -285,6 +334,147 @@ def _severity_for_score(score: float) -> str:
     if score < 70:
         return "warm"
     return "cold"
+
+
+def _as_detail_list(raw: Any) -> List[Any]:
+    if isinstance(raw, list):
+        return raw
+    if isinstance(raw, dict):
+        nested = raw.get("details")
+        if isinstance(nested, list):
+            return nested
+        if isinstance(nested, dict):
+            return list(nested.values())
+        if "total_raised" in raw or "total_overcome" in raw:
+            return []
+        return list(raw.values())
+    return []
+
+
+def _buyer_objection_text(item: Any) -> str:
+    if isinstance(item, str):
+        return item.strip()
+    if not isinstance(item, dict):
+        return ""
+    return str(
+        item.get("objection")
+        or item.get("quote")
+        or item.get("buyer_line")
+        or item.get("text")
+        or ""
+    ).strip()
+
+
+def _buyer_objection_outcome(item: Any) -> str:
+    if not isinstance(item, dict):
+        return "unscored"
+    raw = item.get("outcome") or item.get("status")
+    if isinstance(raw, str) and raw.strip():
+        key = raw.strip().lower()
+        if key in {"handled", "overcome", "won"}:
+            return "handled"
+        if key in {"partly", "partial", "partially"}:
+            return "partly"
+        if key in {"missed", "failed"}:
+            return "missed"
+        if key in {"unscored", "not_scored", "unknown", "not scored"}:
+            return "unscored"
+    if "overcome" not in item and "handled" not in item:
+        return "unscored"
+    flag = item.get("overcome") if "overcome" in item else item.get("handled")
+    if flag is True:
+        return "handled"
+    if flag is False:
+        response = str(item.get("rep_response") or item.get("response") or "").strip()
+        better = str(item.get("better_response") or "").strip()
+        if response and better:
+            return "partly"
+        return "missed"
+    return "unscored"
+
+
+def build_objection_log(rows: List[Any], *, limit: int = 8) -> Dict[str, Any]:
+    """Buyer-raised objections only. Never coaching, improvements, or next steps."""
+    events: List[Dict[str, Any]] = []
+    counts: Counter[str] = Counter()
+    score_samples: Dict[str, List[float]] = defaultdict(list)
+
+    for feedback, overall, session_id, activity_at, metadata in rows:
+        fb = feedback if isinstance(feedback, dict) else {}
+        meta = metadata if isinstance(metadata, dict) else {}
+        metrics = fb.get("metrics") if isinstance(fb.get("metrics"), dict) else {}
+        audio = metrics.get("audio") if isinstance(metrics.get("audio"), dict) else {}
+        audio_scores = metrics.get("audio_scores") if isinstance(metrics.get("audio_scores"), dict) else {}
+        has_audio = bool(audio) or bool(audio_scores)
+        scenario = next(
+            (
+                str(meta.get(key)).strip()
+                for key in ("scenario_title", "title", "module_title", "persona_name")
+                if meta.get(key) and str(meta.get(key)).strip()
+            ),
+            "Practice call",
+        )
+        occurred = activity_at.isoformat() if hasattr(activity_at, "isoformat") and activity_at else None
+        for item in _as_detail_list(fb.get("objections")):
+            text = _buyer_objection_text(item)
+            if not text:
+                continue
+            start_seconds = None
+            if isinstance(item, dict):
+                raw_t = item.get("start_seconds", item.get("timestamp", item.get("t")))
+                if isinstance(raw_t, (int, float)) and raw_t >= 0:
+                    start_seconds = int(raw_t)
+            events.append(
+                {
+                    "text": text[:220],
+                    "status": _buyer_objection_outcome(item),
+                    "response": (
+                        str(item.get("rep_response") or item.get("response") or "").strip()[:280] or None
+                        if isinstance(item, dict)
+                        else None
+                    ),
+                    "scenario": scenario[:120],
+                    "occurred_at": occurred,
+                    "session_id": str(session_id) if session_id else None,
+                    "start_seconds": start_seconds,
+                    "has_audio": has_audio,
+                }
+            )
+            counts[text] += 1
+            if overall is not None:
+                try:
+                    score_samples[text].append(float(overall))
+                except (TypeError, ValueError):
+                    pass
+
+    grouped: List[Dict[str, Any]] = []
+    index: Dict[str, int] = {}
+    for event in events:
+        key = " ".join(event["text"].lower().split())
+        if key in index:
+            grouped[index[key]]["count"] += 1
+            continue
+        index[key] = len(grouped)
+        grouped.append({**event, "count": 1})
+    log = grouped[:limit]
+    handled = sum(1 for item in log if item["status"] == "handled")
+    objections = []
+    for text, freq in counts.most_common(8):
+        samples = score_samples.get(text, [])
+        avg = (sum(samples) / len(samples)) if samples else 65.0
+        objections.append(
+            {
+                "text": text,
+                "severity": _severity_for_score(avg),
+                "frequency": int(freq),
+            }
+        )
+    return {
+        "objections": objections,
+        "log": log,
+        "raised": len(log),
+        "handled": handled,
+    }
 
 
 def _analytics_cache_get(key: str) -> Optional[Dict[str, Any]]:
@@ -691,6 +881,9 @@ def analytics_skill_radar(
         prev_row = _query_skill_score_avgs(
             db, uid, since=window.prior_start_dt, until=window.start_dt
         )
+        history = _query_skill_score_history(
+            db, uid, since=window.start_dt, until=until
+        )
 
     current = _row_to_skill_snapshot(current_row)
     if not current:
@@ -699,7 +892,7 @@ def analytics_skill_radar(
     previous = _row_to_skill_snapshot(prev_row)
     tips = _build_skill_tips(current, previous)
 
-    return {"current": current, "previous": previous, "history": [], "tips": tips}
+    return {"current": current, "previous": previous, "history": history, "tips": tips}
 
 
 _VOICE_SCORE_KEYS = (
@@ -814,6 +1007,24 @@ def _aggregate_call_profile(
             if isinstance(val, (int, float)):
                 score_samples[key].append(float(val))
 
+        raw_next = feedback.get("next_steps") if isinstance(feedback, dict) else None
+        next_steps = [
+            str(item).strip()[:160]
+            for item in (raw_next if isinstance(raw_next, list) else [])
+            if str(item or "").strip()
+        ][:3]
+        better_lines: list[str] = []
+        coaching_rows = metrics.get("user_turn_coaching")
+        if isinstance(coaching_rows, list):
+            for row in coaching_rows:
+                if not isinstance(row, dict):
+                    continue
+                better = str(row.get("better_approach") or row.get("coaching") or "").strip()
+                if better:
+                    better_lines.append(better[:220])
+                if len(better_lines) >= 3:
+                    break
+
         meta = session_metadata if isinstance(session_metadata, dict) else {}
         title = next(
             (
@@ -852,6 +1063,8 @@ def _aggregate_call_profile(
                 },
                 "strengths": [str(item)[:160] for item in list(strengths or [])[:3]],
                 "improvements": [str(item)[:160] for item in list(improvements or [])[:3]],
+                "next_steps": next_steps,
+                "better_lines": better_lines,
             }
         )
 
@@ -895,20 +1108,100 @@ def analytics_call_profile(
     return _analytics_cache_set(cache_key, payload)
 
 
+def _module_id_key(value: Any) -> str:
+    return str(value or "").strip().lower().replace("-", "")
+
+
+def _record_best_voice(voice_by_module: Dict[str, float], module_id: Any, score: Any) -> None:
+    key = _module_id_key(module_id)
+    if not key:
+        return
+    try:
+        val = float(score)
+    except (TypeError, ValueError):
+        return
+    prev = voice_by_module.get(key)
+    if prev is None or val > prev:
+        voice_by_module[key] = val
+
+
+def _collect_module_voice_scores(rows: List[Any]) -> Dict[str, float]:
+    """Best hatch_module_assessment / capstone score per module from SessionScore or SessionReportCard."""
+    voice_by_module: Dict[str, float] = {}
+    for row in rows:
+        meta = row[0] if row else None
+        session_score = row[1] if len(row) > 1 else None
+        report_score = row[2] if len(row) > 2 else None
+        if not isinstance(meta, dict):
+            continue
+        if meta.get("mode") not in {"hatch_module_assessment", "hatch_capstone"}:
+            continue
+        mid = meta.get("module_id")
+        chosen = None
+        for candidate in (session_score, report_score):
+            if candidate is None:
+                continue
+            try:
+                val = float(candidate)
+            except (TypeError, ValueError):
+                continue
+            if chosen is None or val > chosen:
+                chosen = val
+        if chosen is None:
+            continue
+        _record_best_voice(voice_by_module, mid, chosen)
+    return voice_by_module
+
+
+def _merge_session_voice(modules: List[Dict[str, Any]], voice_by_module: Dict[str, float]) -> None:
+    for module in modules:
+        ts_voice = voice_by_module.get(_module_id_key(module.get("id")))
+        if ts_voice is None:
+            continue
+        breakdown = module.setdefault("breakdown", {})
+        current = breakdown.get("voice_score")
+        if current is not None and float(current) > 0 and float(current) >= ts_voice:
+            continue
+        breakdown["voice_score"] = int(round(ts_voice))
+        components = [
+            v
+            for v in (
+                breakdown.get("quiz_score"),
+                breakdown.get("activity_score"),
+                breakdown.get("voice_score"),
+            )
+            if isinstance(v, (int, float))
+        ]
+        if components:
+            module["score"] = max(0, min(100, int(round(sum(components) / len(components)))))
+
+
 # CHANGED: now returns breakdown { quiz_score, activity_score, voice_score } per module.
 # Also pulls voice_score from hatch_module_assessment TrainingSession scores when the
 # HatchModuleProgress columns are all null (which happens when only the voice assessment
 # path was used — the most common case for Hatch onboarding modules).
 @router.get("/analytics/module-scores")
-def analytics_module_scores(current_user=Depends(get_current_user)):
+def analytics_module_scores(
+    current_user=Depends(get_current_user),
+    enrollment_id: Optional[str] = Query(None),
+):
     uid = _uid(current_user)
+    scoped_enrollment_id = None
+    if enrollment_id:
+        try:
+            scoped_enrollment_id = UUID(str(enrollment_id).strip())
+        except ValueError:
+            scoped_enrollment_id = None
 
-    # Course analytics must describe the same primary enrollment as the learner
-    # workspace. Combining every historical/parallel enrollment changes both the
-    # module denominator and the completion percentage.
+    # Course analytics must describe one enrollment. Pass enrollment_id when the
+    # learner has more than one assigned course.
     with get_db_session() as db:
         learning_data = HatchLearningData(db)
-        enrollment = learning_data.resolve_enrollment(str(uid), allow_ambiguous_primary=True)
+        enrollment = learning_data.resolve_enrollment(
+            str(uid),
+            enrollment_id=scoped_enrollment_id,
+            allow_ambiguous_primary=True,
+        )
         if not enrollment:
             return {
                 "modules": [],
@@ -931,6 +1224,15 @@ def analytics_module_scores(current_user=Depends(get_current_user)):
         course_title = enrollment.course.title if enrollment.course else ""
 
         # Step 1: Load progress and score snapshots for this enrollment only.
+        quiz_block_ids_by_module: Dict[str, List[str]] = {}
+        for module in learning_data.get_course_modules(enrollment.course_id):
+            quiz_block_ids_by_module[str(module.id)] = [
+                str(block.id)
+                for block in (module.content_blocks or [])
+                if (getattr(block, "block_type", None) or "")
+                in {"quiz", "inline_quiz", "knowledge_check", "checkpoint_mcq"}
+            ]
+
         module_progress_rows = (
             db.query(
                 HatchModule.title,
@@ -940,6 +1242,8 @@ def analytics_module_scores(current_user=Depends(get_current_user)):
                 HatchModuleProgress.milestone_call_score,
                 HatchModuleProgress.module_practice,
                 HatchModuleProgress.status,
+                HatchModuleProgress.content_blocks_completed,
+                HatchModuleProgress.id,
             )
             .join(HatchModule, HatchModule.id == HatchModuleProgress.module_id)
             .filter(
@@ -948,6 +1252,42 @@ def analytics_module_scores(current_user=Depends(get_current_user)):
             )
             .all()
         )
+        progress_ids = [row[-1] for row in module_progress_rows]
+        attempt_best_by_progress: Dict[str, float] = {}
+        if progress_ids:
+            for progress_id, score in (
+                db.query(HatchQuizAttempt.module_progress_id, HatchQuizAttempt.score)
+                .filter(
+                    HatchQuizAttempt.module_progress_id.in_(progress_ids),
+                    HatchQuizAttempt.score.isnot(None),
+                )
+                .all()
+            ):
+                if score is None:
+                    continue
+                key = str(progress_id)
+                val = float(score)
+                if key not in attempt_best_by_progress or val > attempt_best_by_progress[key]:
+                    attempt_best_by_progress[key] = val
+
+    quiz_done_by_module: Dict[str, bool] = {}
+    quiz_attempt_by_module: Dict[str, float] = {}
+    for row in module_progress_rows:
+        module_id = row[2]
+        module_practice = row[5]
+        completed_blocks = row[7]
+        progress_pk = row[8]
+        mid = str(module_id)
+        completed_ids = {str(x) for x in (completed_blocks or [])}
+        quiz_ids = quiz_block_ids_by_module.get(mid) or []
+        finished_extra: List[str] = []
+        if isinstance(module_practice, dict):
+            finished_extra = [str(x) for x in (module_practice.get("quiz_blocks_finished") or [])]
+        done_ids = completed_ids.union(finished_extra)
+        quiz_done_by_module[mid] = bool(quiz_ids) and all(qid in done_ids for qid in quiz_ids)
+        att = attempt_best_by_progress.get(str(progress_pk))
+        if att is not None:
+            quiz_attempt_by_module[mid] = att
 
     # Step 2: Load voice assessment scores from training_sessions metadata.
     # hatch_module_assessment sessions store module_id in metadata and get scored
@@ -958,29 +1298,15 @@ def analytics_module_scores(current_user=Depends(get_current_user)):
             db.query(
                 TrainingSession.session_metadata,
                 SessionScore.overall_score,
+                SessionReportCard.overall_score,
             )
-            .join(SessionScore, SessionScore.session_id == TrainingSession.id)
-            .filter(
-                TrainingSession.user_id == uid,
-                SessionScore.overall_score.isnot(None),
-            )
+            .outerjoin(SessionScore, SessionScore.session_id == TrainingSession.id)
+            .outerjoin(SessionReportCard, SessionReportCard.session_id == TrainingSession.id)
+            .filter(TrainingSession.user_id == uid)
             .all()
         )
 
-    # Build a map: module_id (str) -> best voice session score
-    voice_by_module: Dict[str, float] = {}
-    for meta, overall in voice_rows:
-        if not isinstance(meta, dict):
-            continue
-        if meta.get("mode") not in {"hatch_module_assessment", "hatch_capstone"}:
-            continue
-        mid = str(meta.get("module_id") or "").strip()
-        if not mid:
-            continue
-        score = float(overall)
-        # Keep best score per module
-        if mid not in voice_by_module or score > voice_by_module[mid]:
-            voice_by_module[mid] = score
+    voice_by_module = _collect_module_voice_scores(voice_rows)
 
     modules: List[Dict[str, Any]] = []
     for (
@@ -991,6 +1317,8 @@ def analytics_module_scores(current_user=Depends(get_current_user)):
         milestone_score,
         module_practice,
         status,
+        _completed_blocks,
+        _progress_pk,
     ) in module_progress_rows:
         if not title:
             continue
@@ -1010,7 +1338,7 @@ def analytics_module_scores(current_user=Depends(get_current_user)):
                 mcq_score = float(raw_mcq)
             if isinstance(raw_activity, (int, float)):
                 activity_score = float(raw_activity)
-            if isinstance(raw_voice, (int, float)):
+            if isinstance(raw_voice, (int, float)) and float(raw_voice) > 0:
                 voice_score = float(raw_voice)
 
         # Backfill from dedicated progress columns
@@ -1021,9 +1349,9 @@ def analytics_module_scores(current_user=Depends(get_current_user)):
 
         # Backfill voice_score from hatch_module_assessment session scores
         # This is the primary score source for most Hatch modules.
-        if voice_score is None and module_id is not None:
-            ts_voice = voice_by_module.get(str(module_id))
-            if ts_voice is not None:
+        if module_id is not None:
+            ts_voice = voice_by_module.get(_module_id_key(module_id))
+            if ts_voice is not None and (voice_score is None or ts_voice > voice_score):
                 voice_score = ts_voice
 
         components = [
@@ -1047,7 +1375,7 @@ def analytics_module_scores(current_user=Depends(get_current_user)):
             if status == "completed":
                 modules.append(
                     {
-                        "_module_id": str(module_id),
+                        "id": str(module_id),
                         "label": str(title),
                         "score": None,
                         "breakdown": {
@@ -1062,7 +1390,7 @@ def analytics_module_scores(current_user=Depends(get_current_user)):
             elif status in {"in_progress", "not_started"}:
                 modules.append(
                     {
-                        "_module_id": str(module_id),
+                        "id": str(module_id),
                         "label": str(title),
                         "score": None,
                         "breakdown": {
@@ -1079,7 +1407,7 @@ def analytics_module_scores(current_user=Depends(get_current_user)):
 
         modules.append(
             {
-                "_module_id": str(module_id),
+                "id": str(module_id),
                 "label": str(title),
                 "score": max(0, min(100, module_perf)),
                 "breakdown": {
@@ -1094,7 +1422,7 @@ def analytics_module_scores(current_user=Depends(get_current_user)):
             }
         )
 
-    listed_module_ids = {str(m["_module_id"]) for m in modules}
+    listed_module_ids = {str(m["id"]) for m in modules}
     for module_id, title, order_idx in catalog_rows:
         label = str(title or "").strip()
         if not label or str(module_id) in listed_module_ids:
@@ -1102,7 +1430,7 @@ def analytics_module_scores(current_user=Depends(get_current_user)):
         listed_module_ids.add(str(module_id))
         modules.append(
             {
-                "_module_id": str(module_id),
+                "id": str(module_id),
                 "label": label,
                 "score": None,
                 "breakdown": {
@@ -1115,10 +1443,20 @@ def analytics_module_scores(current_user=Depends(get_current_user)):
             }
         )
 
+    _merge_session_voice(modules, voice_by_module)
+    for m in modules:
+        mid = str(m.get("id") or "")
+        breakdown = m.setdefault("breakdown", {})
+        if breakdown.get("quiz_score") is None and mid in quiz_attempt_by_module:
+            breakdown["quiz_score"] = int(round(quiz_attempt_by_module[mid]))
+        m["quiz_done"] = (
+            bool(quiz_done_by_module.get(mid))
+            or breakdown.get("quiz_score") is not None
+            or m.get("status") == "completed"
+        )
     modules.sort(key=lambda x: (x["_order"], x["label"]))
     for m in modules:
         m.pop("_order", None)
-        m.pop("_module_id", None)
 
     completed_modules = sum(1 for module in modules if module["status"] == "completed")
     total_modules = len(modules)
@@ -1204,105 +1542,31 @@ def analytics_friction_objections(
 ):
     uid = _uid(current_user)
     until = _window_until_exclusive(window)
+    activity_ts = func.coalesce(
+        TrainingSession.completed_at,
+        TrainingSession.started_at,
+        TrainingSession.created_at,
+    )
 
-    counts: Counter[str] = Counter()
-    score_samples: Dict[str, List[float]] = defaultdict(list)
-
-    # Primary: feedback["objections"]["details"] — only unresolved objections
     with get_db_session() as db:
         rows = (
-            db.query(SessionScore.feedback, SessionScore.overall_score)
+            db.query(
+                SessionScore.feedback,
+                SessionScore.overall_score,
+                TrainingSession.id,
+                activity_ts,
+                TrainingSession.session_metadata,
+            )
             .join(TrainingSession, TrainingSession.id == SessionScore.session_id)
             .filter(
                 TrainingSession.user_id == uid,
-                TrainingSession.completed_at.isnot(None),
-                TrainingSession.completed_at >= window.start_dt,
-                TrainingSession.completed_at < until,
+                activity_ts >= window.start_dt,
+                activity_ts < until,
             )
+            .order_by(activity_ts.desc())
             .all()
         )
-
-    has_structured_data = False
-    for feedback, overall in rows:
-        if not isinstance(feedback, dict):
-            continue
-        details = feedback.get("objections", {}).get("details", [])
-        if not isinstance(details, list):
-            continue
-        for item in details:
-            if not isinstance(item, dict):
-                continue
-            text = str(item.get("objection") or "").strip()
-            if not text:
-                continue
-            has_structured_data = True
-            if item.get("overcome"):
-                continue
-            counts[text] += 1
-            if overall is not None:
-                score_samples[text].append(float(overall))
-
-    # Fallback: improvements[] — only if no structured objection data exists.
-    # Apply strict filters to reject generic coaching phrases like
-    # "Practice more to improve scores" or "Focus on objection handling".
-    # A real objection phrase must be long enough and contain a quoted objection
-    # or reference something the buyer specifically said.
-    if not has_structured_data:
-        # Keywords that indicate a generic coaching sentence, not an objection phrase
-        _GENERIC_MARKERS = {
-            "practice more",
-            "improve scores",
-            "focus on",
-            "work on",
-            "consider",
-            "try to",
-            "aim to",
-            "remember to",
-            "make sure",
-            "be sure",
-            "always ",
-            "never ",
-            "you should",
-            "you could",
-            "it is important",
-            "it's important",
-            "ensure that",
-        }
-        with get_db_session() as db:
-            fallback_rows = (
-                db.query(SessionScore.improvements, SessionScore.overall_score)
-                .join(TrainingSession, TrainingSession.id == SessionScore.session_id)
-                .filter(TrainingSession.user_id == uid)
-                .all()
-            )
-        for improvements, overall in fallback_rows:
-            if not isinstance(improvements, list):
-                continue
-            for item in improvements:
-                text = str(item or "").strip()
-                # Must be substantial length (real objections are usually specific)
-                if not text or len(text) < 30:
-                    continue
-                # Reject generic coaching phrases
-                text_lower = text.lower()
-                if any(marker in text_lower for marker in _GENERIC_MARKERS):
-                    continue
-                counts[text] += 1
-                if overall is not None:
-                    score_samples[text].append(float(overall))
-
-    objections = []
-    for text, freq in counts.most_common(8):
-        samples = score_samples.get(text, [])
-        avg = (sum(samples) / len(samples)) if samples else 65.0
-        objections.append(
-            {
-                "text": text,
-                "severity": _severity_for_score(avg),
-                "frequency": int(freq),
-            }
-        )
-    return {"objections": objections}
+    return build_objection_log(rows)
 
 
 @router.get("/analytics/golden-patterns")
@@ -1312,15 +1576,20 @@ def analytics_golden_patterns(
 ):
     uid = _uid(current_user)
     until = _window_until_exclusive(window)
+    activity_ts = func.coalesce(
+        TrainingSession.completed_at,
+        TrainingSession.started_at,
+        TrainingSession.created_at,
+    )
     with get_db_session() as db:
         rows = (
             db.query(SessionScore.strengths, SessionScore.overall_score)
             .join(TrainingSession, TrainingSession.id == SessionScore.session_id)
             .filter(
                 TrainingSession.user_id == uid,
-                TrainingSession.completed_at.isnot(None),
-                TrainingSession.completed_at >= window.start_dt,
-                TrainingSession.completed_at < until,
+                SessionScore.overall_score.isnot(None),
+                activity_ts >= window.start_dt,
+                activity_ts < until,
             )
             .all()
         )
@@ -1332,7 +1601,7 @@ def analytics_golden_patterns(
         strength_list = strengths if isinstance(strengths, list) else []
         for s in strength_list:
             text = str(s or "").strip()
-            if not text or len(text) < 8:
+            if not text or len(text) < 4:
                 continue
             label = text[:120]
             counts[label] += 1

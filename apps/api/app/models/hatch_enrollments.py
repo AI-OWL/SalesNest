@@ -45,6 +45,7 @@ class HatchEnrollment(Base):
     started_at = Column(DateTime(timezone=True), nullable=True)
     completed_at = Column(DateTime(timezone=True), nullable=True)
     graduated_at = Column(DateTime(timezone=True), nullable=True)
+    target_finish_at = Column(DateTime(timezone=True), nullable=True)
 
     # Placement assessment fields
     placement_completed = Column(Boolean, nullable=False, default=False)

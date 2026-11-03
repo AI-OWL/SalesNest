@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { A_CARD_TITLE, A_META, AnalyticsInlineEmpty, IconWell } from '@/components/analytics/analyticsUi';
+import { AnalyticsInfoTip } from '@/components/analytics/ui/ChartCard';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
 import { scoreVibe, skillMeta } from './repAnalyticsCopy';
@@ -68,12 +69,14 @@ export function RepAnalyticsCardHeader({
   icon,
   title,
   subtitle,
+  info,
   iconShell = WORKSPACE_KPI_ICON_SHELL.neutral,
   action,
 }: {
   icon: LucideIcon;
   title: string;
-  subtitle: string;
+  subtitle?: string;
+  info?: string;
   iconShell?: string;
   action?: ReactNode;
 }) {
@@ -82,8 +85,11 @@ export function RepAnalyticsCardHeader({
       <div className="flex min-w-0 items-start gap-3">
         <IconWell icon={icon} shell={iconShell} />
         <div className="min-w-0 pt-0.5">
-          <h2 className={A_CARD_TITLE}>{title}</h2>
-          <p className={cn('mt-0.5', A_META)}>{subtitle}</p>
+          <h2 className={cn(A_CARD_TITLE, 'flex min-w-0 items-center gap-1')}>
+            <span className="min-w-0 truncate">{title}</span>
+            {info ? <AnalyticsInfoTip title={title} meaning={info} /> : null}
+          </h2>
+          {subtitle ? <p className={cn('mt-0.5', A_META)}>{subtitle}</p> : null}
         </div>
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}

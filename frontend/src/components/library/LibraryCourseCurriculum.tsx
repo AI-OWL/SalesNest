@@ -73,7 +73,6 @@ import {
   DEFAULT_MODULE_BLOCK_FLOW,
   generateHatchModuleContent,
   planHatchModuleStructure,
-  waitForHatchGeneration,
   waitForModuleLessons,
 } from '@/lib/library/courseAdminApi'
 import { libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
@@ -159,7 +158,7 @@ const ADD_MODULE_GEN_STEPS: CreationStep[] = [
 ]
 
 /** Expected wall time for one-module generation — used only for smooth UI progress. */
-const MODULE_GEN_EXPECTED_MS = 70_000
+const MODULE_GEN_EXPECTED_MS = 240_000
 
 function withStepStatus(steps: CreationStep[], index: number, status: CreationStep['status']): CreationStep[] {
   return steps.map((step, i) => (i === index ? { ...step, status } : step))
@@ -437,9 +436,9 @@ export function LibraryCourseCurriculum({
       }
 
       const completed = await waitForModuleLessons(courseId, moduleId, {
-        maxAttempts: 90,
-        intervalMs: 2000,
-        previousBlockIds: isRegen ? opts?.previousBlockIds : undefined,
+        maxAttempts: 240,
+        intervalMs: 3000,
+        previousBlockIds: opts?.previousBlockIds,
       })
 
       await ensureDraftStatus(moduleId)
@@ -732,15 +731,39 @@ export function LibraryCourseCurriculum({
     )
     if (empty.length === 0) return
     setBusy('generate')
-    const started = await generateHatchModuleContent(courseId)
-    if (started.error) {
-      setMessage(started.error)
+    setMessage(null)
+    try {
+      const snapshots = empty.map((module) => ({
+        id: module.id,
+        title: module.title,
+        previousBlockIds: module.content_blocks.map((block) => block.id),
+      }))
+      for (const module of snapshots) {
+        const started = await generateHatchModuleContent(courseId, module.id)
+        if (started.error) {
+          setMessage(started.error)
+          return
+        }
+      }
+      const finished = await Promise.all(
+        snapshots.map((module) =>
+          waitForModuleLessons(courseId, module.id, {
+            maxAttempts: 90,
+            intervalMs: 2000,
+            previousBlockIds: module.previousBlockIds,
+          }),
+        ),
+      )
+      const stalled = snapshots.find((_, index) => !finished[index])
+      if (stalled) {
+        setMessage(
+          `Lesson generation is still running for “${stalled.title}”. Refresh this page in a minute.`,
+        )
+      }
+    } finally {
       setBusy(null)
-      return
+      onChanged()
     }
-    await waitForHatchGeneration(courseId)
-    setBusy(null)
-    onChanged()
   }
 
   return (

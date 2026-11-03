@@ -130,27 +130,48 @@ export async function generateHatchModuleContent(
   }
 }
 
-export async function pollHatchGenerationStatus(courseId: string): Promise<{
+export async function pollHatchGenerationStatus(
+  courseId: string,
+  opts?: { moduleId?: string },
+): Promise<{
   status: 'complete' | 'generating'
+  jobRunning: boolean
   modulesReady: number
   totalModules: number
   percent: number
+  moduleReady: boolean | null
   error: string | null
 }> {
+  const query = opts?.moduleId
+    ? `?module_id=${encodeURIComponent(opts.moduleId)}`
+    : ''
   const res = await authFetch<{
     status: string
+    job_running?: boolean
     modules_ready: number
     total_modules: number
     percent: number
-  }>(`/api/hatch/courses/${encodeURIComponent(courseId)}/generate-content/status`)
+    module_ready?: boolean | null
+  }>(`/api/hatch/courses/${encodeURIComponent(courseId)}/generate-content/status${query}`)
   if (res.error || !res.data) {
-    return { status: 'generating', modulesReady: 0, totalModules: 0, percent: 0, error: res.error ?? null }
+    return {
+      status: 'generating',
+      jobRunning: true,
+      modulesReady: 0,
+      totalModules: 0,
+      percent: 0,
+      moduleReady: null,
+      error: res.error ?? null,
+    }
   }
   return {
     status: res.data.status === 'complete' ? 'complete' : 'generating',
+    jobRunning:
+      typeof res.data.job_running === 'boolean' ? res.data.job_running : res.data.status !== 'complete',
     modulesReady: res.data.modules_ready,
     totalModules: res.data.total_modules,
     percent: res.data.percent,
+    moduleReady: typeof res.data.module_ready === 'boolean' ? res.data.module_ready : null,
     error: null,
   }
 }
@@ -254,18 +275,23 @@ export async function waitForModuleLessons(
     previousBlockIds?: string[]
   },
 ): Promise<boolean> {
-  const max = opts?.maxAttempts ?? 60
-  const interval = opts?.intervalMs ?? 2000
+  const max = opts?.maxAttempts ?? 240
+  const interval = opts?.intervalMs ?? 3000
   const previous = new Set(opts?.previousBlockIds ?? [])
   const requireRewrite = previous.size > 0
+  let idleTicks = 0
 
   for (let i = 0; i < max; i++) {
+    const st = await pollHatchGenerationStatus(courseId, { moduleId })
+    if (!st.error && (st.moduleReady === true || st.status === 'complete')) return true
+
     const res = await authFetch<{
-      modules?: { id: string; content_blocks?: { id: string }[] }[]
+      modules?: { id: string; content_blocks?: { id: string }[]; needs_lessons?: boolean }[]
     }>(`/api/hatch/courses/${encodeURIComponent(courseId)}`)
     if (!res.error && res.data?.modules) {
       const mod = res.data.modules.find((m) => m.id === moduleId)
       const blocks = mod?.content_blocks ?? []
+      if (mod?.needs_lessons === false && blocks.length > 0) return true
       if (blocks.length > 0) {
         const ids = blocks.map((b) => b.id)
         const rewritten =
@@ -282,6 +308,13 @@ export async function waitForModuleLessons(
         })
         if (rewritten && populated) return true
       }
+    }
+
+    if (st.jobRunning !== false || st.error) {
+      idleTicks = 0
+    } else {
+      idleTicks += 1
+      if (idleTicks >= 8) return false
     }
     await new Promise((r) => setTimeout(r, interval))
   }

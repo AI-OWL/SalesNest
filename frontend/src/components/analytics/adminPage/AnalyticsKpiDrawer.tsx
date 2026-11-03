@@ -71,6 +71,7 @@ export function AnalyticsKpiDrawer({
   factsTitle = 'Breakdown',
   series,
   wide,
+  action,
 }: {
   open: boolean;
   onClose: () => void;
@@ -86,6 +87,7 @@ export function AnalyticsKpiDrawer({
   /** Observed points. A short pace line is drawn when there are at least two. */
   series?: ReadonlyArray<number>;
   wide?: boolean;
+  action?: { label: string; href: string };
 }) {
   const facts = parts
     .filter((part) => part.label.trim())
@@ -129,6 +131,7 @@ export function AnalyticsKpiDrawer({
       factsDense={denseFacts}
       learnTitle="What to do"
       learn={learn}
+      action={action}
       wide={wide ?? showOutlook}
       extra={
         showOutlook ? (

@@ -1,10 +1,39 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { Info } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/analytics/ui/EmptyState';
 import { Skeleton } from '@/components/analytics/ui/Skeleton';
 import { ANALYTICS_SECONDARY } from '@/components/analytics/ui/motion';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+
+export function AnalyticsInfoTip({ title, meaning }: { title: string; meaning: string }) {
+  return (
+    <TooltipProvider delayDuration={150}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            onClick={(e) => e.stopPropagation()}
+            className="inline-flex size-4 shrink-0 items-center justify-center rounded-full text-[color:var(--t3)] transition-colors hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35"
+            aria-label={`About ${title}`}
+          >
+            <Info className="size-3.5" strokeWidth={2} aria-hidden />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="top" className="max-w-[220px] px-2.5 py-1.5">
+          <p className="text-xs leading-snug text-popover-foreground">{meaning}</p>
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
 
 export function AnalyticsChartTooltip({
   active,
@@ -35,6 +64,7 @@ export function AnalyticsChartTooltip({
 export function ChartCard({
   title,
   subtitle,
+  info,
   children,
   loading = false,
   empty = false,
@@ -47,6 +77,8 @@ export function ChartCard({
 }: {
   title: string;
   subtitle?: string;
+  /** KPI-style (i) tooltip. Prefer this over a visible explaining subtitle. */
+  info?: string;
   children?: ReactNode;
   loading?: boolean;
   empty?: boolean;
@@ -66,7 +98,10 @@ export function ChartCard({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)]">{title}</h3>
+          <h3 className="flex min-w-0 items-center gap-1 text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+            <span className="min-w-0 truncate">{title}</span>
+            {info ? <AnalyticsInfoTip title={title} meaning={info} /> : null}
+          </h3>
           {subtitle ? <p className={cn('mt-1 text-sn-sm leading-relaxed', ANALYTICS_SECONDARY)}>{subtitle}</p> : null}
         </div>
         {action}

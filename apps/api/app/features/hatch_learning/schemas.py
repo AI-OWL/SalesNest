@@ -438,6 +438,11 @@ class QuizExplainResponse(BaseModel):
     correct: bool
 
 
+class QuizSessionScoreRequest(BaseModel):
+    score: float = Field(..., ge=0, le=100)
+    block_id: Optional[str] = None
+
+
 class PracticeReactRequest(BaseModel):
     """Live coach reaction for this practice attempt."""
 
@@ -548,6 +553,14 @@ class SandboxTtsRequest(BaseModel):
     """One coach beat → OpenAI TTS mp3 (sandbox /mockcourse only)."""
 
     text: str = Field(..., min_length=1, max_length=2000)
+
+
+class LearnTimeIn(BaseModel):
+    seconds: int = Field(..., ge=1, le=90)
+    activity_type: str = Field(..., max_length=20)
+    module_id: UUID
+    block_id: Optional[UUID] = None
+    enrollment_id: Optional[UUID] = None
 
 
 class LearnTtsRequest(BaseModel):

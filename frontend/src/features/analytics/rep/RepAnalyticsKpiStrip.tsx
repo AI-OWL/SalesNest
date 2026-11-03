@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { Activity, Award, Clock3, Trophy, type LucideIcon } from 'lucide-react';
-import { AnalyticsNumberBreakdown } from '@/components/analytics/AnalyticsNumberBreakdown';
+import { AnalyticsKpiDrawer } from '@/components/analytics/adminPage/AnalyticsKpiDrawer';
 import { WorkspaceKpiMetricStrip } from '@/components/analytics/ui/workspaceMetricStrip';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import {
@@ -50,10 +50,10 @@ function cardDelta(
   return { delta: null, suffix: '' };
 }
 
-/** Same rules as admin `KPICards`: flat line at zero, real series when we have one, else prior → current. */
-function cardTrend(id: RepAnalyticsCardModel['id'], input: RepAnalyticsPanelInput): number[] | undefined {
+/** Same rules as admin `KPICards`: always a sparkline. Zero is a flat line; else real series or prior → current. */
+function cardTrend(id: RepAnalyticsCardModel['id'], input: RepAnalyticsPanelInput): number[] {
   const series = (points: { value: number }[]) => (points.length >= 2 ? points.map((p) => p.value) : null);
-  const pair = (prior: number | null, current: number) => (prior != null ? [Math.max(0, prior), current] : undefined);
+  const pair = (prior: number | null, current: number) => [Math.max(0, prior ?? 0), current];
 
   if (id === 'calls') {
     if (input.calls === 0) return [0, 0];
@@ -66,9 +66,12 @@ function cardTrend(id: RepAnalyticsCardModel['id'], input: RepAnalyticsPanelInpu
   }
   if (id === 'time') {
     if (input.minutes === 0) return [0, 0];
-    return pair(input.minutesDelta != null ? input.minutes - input.minutesDelta : null, input.minutes);
+    const prior =
+      input.minutesDelta != null ? Math.max(0, input.minutes - input.minutesDelta) : 0;
+    return pair(prior, input.minutes);
   }
-  return input.rank == null ? [0, 0] : undefined;
+  if (input.rank == null) return [0, 0];
+  return [input.rank, input.rank];
 }
 
 export function RepAnalyticsKpiStrip({ caption, ...input }: RepAnalyticsPanelInput & { caption?: string }) {
@@ -83,7 +86,6 @@ export function RepAnalyticsKpiStrip({ caption, ...input }: RepAnalyticsPanelInp
         return {
           title: card.label,
           value: card.value,
-          caption: card.change,
           icon: ICONS[card.id],
           iconShell: SHELLS[card.id],
           delta,
@@ -100,7 +102,30 @@ export function RepAnalyticsKpiStrip({ caption, ...input }: RepAnalyticsPanelInp
   return (
     <section aria-label="Summary metrics">
       <WorkspaceKpiMetricStrip metrics={metrics} variant="card" caption={caption} />
-      <AnalyticsNumberBreakdown open={open != null} onClose={() => setOpenId(null)} panel={open?.panel ?? null} />
+      <AnalyticsKpiDrawer
+        open={open != null}
+        onClose={() => setOpenId(null)}
+        title={open?.panel.title ?? ''}
+        subtitle={open?.panel.comparison}
+        value={open?.panel.headline ?? ''}
+        why={open?.panel.impact ?? ''}
+        parts={
+          open
+            ? (open.panel.segments.length
+                ? open.panel.segments.map((segment) => ({
+                    label: segment.label,
+                    value: segment.detail ?? String(segment.value),
+                  }))
+                : open.panel.people.map((person) => ({
+                    label: person.name,
+                    value: person.detail,
+                  })))
+            : []
+        }
+        ramp={open?.panel.bottleneck ?? ''}
+        series={open?.panel.outlook.map((point) => point.actual).filter((n): n is number => n != null)}
+        action={open?.panel.actions[0]}
+      />
     </section>
   );
 }

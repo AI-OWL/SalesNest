@@ -64,6 +64,7 @@ from .hatch_modules import HatchModule
 from .hatch_placement_attempts import HatchPlacementAttempt
 from .hatch_placement_config import HatchPlacementConfig
 from .hatch_quiz_attempts import HatchQuizAttempt
+from .hatch_time_events import HatchTimeEvent
 from .landing_voice_leads import LandingVoiceLead
 from .leads import Lead
 from .open_house import (
@@ -202,6 +203,7 @@ __all__ = [
     "HatchEnrollment",
     "HatchModuleProgress",
     "HatchQuizAttempt",
+    "HatchTimeEvent",
     "HatchCallAttempt",
     "HatchPlacementConfig",
     "HatchPlacementAttempt",

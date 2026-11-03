@@ -18,6 +18,7 @@ from app.models.hatch_module_content_blocks import HatchModuleContentBlock
 from app.models.hatch_module_progress import HatchModuleProgress
 from app.models.hatch_modules import HatchModule
 from app.models.hatch_quiz_attempts import HatchQuizAttempt
+from app.models.hatch_time_events import HatchTimeEvent
 from app.models.profiles import Profile
 
 logger = logging.getLogger(__name__)
@@ -531,6 +532,46 @@ class HatchLearningData:
 
     def get_call_attempt(self, attempt_id: UUID) -> Optional[HatchCallAttempt]:
         return self.db.query(HatchCallAttempt).filter(HatchCallAttempt.id == attempt_id).first()
+
+    def record_time_event(
+        self,
+        user_id: str,
+        *,
+        seconds: int,
+        activity_type: str,
+        module_id: UUID,
+        block_id: Optional[UUID] = None,
+        enrollment_id: Optional[UUID] = None,
+    ) -> bool:
+        enrollment = self.resolve_enrollment(
+            str(user_id),
+            enrollment_id=enrollment_id,
+            allow_ambiguous_primary=True,
+        )
+        if not enrollment:
+            return False
+        module = self.get_module_by_id(module_id)
+        if not module or str(module.course_id) != str(enrollment.course_id):
+            return False
+        secs = max(1, min(int(seconds), 90))
+        if activity_type not in ("reading", "quiz", "voice", "practice"):
+            return False
+        self.db.add(
+            HatchTimeEvent(
+                user_id=enrollment.user_id,
+                enrollment_id=enrollment.id,
+                module_id=module_id,
+                block_id=block_id,
+                activity_type=activity_type,
+                seconds=secs,
+            )
+        )
+        progress = self.get_module_progress(enrollment.id, module_id)
+        if progress is None:
+            progress = self.create_module_progress(enrollment.id, module_id)
+        progress.time_spent_seconds = int(progress.time_spent_seconds or 0) + secs
+        self.db.flush()
+        return True
 
     # --- Profile ---
 

@@ -28,6 +28,7 @@ export function speakUtterance(
     onEnd?: () => void;
     onError?: () => void;
     rate?: number;
+    pitch?: number;
   },
 ): SpeechSynthesisUtterance | null {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
@@ -46,6 +47,7 @@ export function speakUtterance(
 
   const utterance = new SpeechSynthesisUtterance(trimmed);
   utterance.rate = opts?.rate ?? 1;
+  if (opts?.pitch != null) utterance.pitch = opts.pitch;
 
   let settled = false;
   const finish = (fn?: () => void) => {

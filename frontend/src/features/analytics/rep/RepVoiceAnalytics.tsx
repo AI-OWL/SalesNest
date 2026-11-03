@@ -1,17 +1,20 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
-import { ChevronRight, Gauge } from 'lucide-react';
+import { ArrowUpRight, ChevronRight, Gauge } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DataTablePagination } from '@/components/ui/data-table-pagination';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
+import { humanizeDisplayText } from '@/lib/copy/humanize';
 import { cn } from '@/lib/utils';
+import { trainingPracticeHistoryPaths } from '@/features/training/trainingPracticeHistoryConfig';
 import {
   RepAnalyticsCardHeader,
   RepScoreBar,
   scoreTextTone,
 } from './RepAnalyticsCards';
-import { REP_ANALYTICS_CARD_SURFACE } from './repAnalyticsUi';
+import { REP_ANALYTICS_CARD_SURFACE, REP_ANALYTICS_PRIMARY_BTN_CLASS } from './repAnalyticsUi';
 
 export type VoiceSessionMetric = {
   id: string;
@@ -31,6 +34,8 @@ export type VoiceSessionMetric = {
   scores: Record<string, number>;
   strengths: string[];
   improvements: string[];
+  next_steps?: string[];
+  better_lines?: string[];
 };
 
 export type CallProfileData = {
@@ -72,38 +77,33 @@ function formatDate(value: string | null): string {
   return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
-function VoiceMetricGrid({ scores }: { scores: Record<string, number> }) {
+function ScoreTile({ label, score }: { label: string; score: number | null }) {
   return (
-    <div className="grid grid-cols-1 gap-2.5">
-      {VOICE_METRICS.map(([key, label]) => {
-        const score = scores[key];
-        return (
-          <div key={key} className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]/55 px-3.5 py-3">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-sn-xs font-medium text-[color:var(--t2)]">{label}</span>
-              <span className={cn('text-sn-sm font-bold tabular-nums', score != null ? scoreTextTone(score) : 'text-[color:var(--t3)]')}>
-                {score != null ? `${Math.round(score)}/100` : '—'}
-              </span>
-            </div>
-            <RepScoreBar score={score ?? 0} className="mt-2" />
-          </div>
-        );
-      })}
+    <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 py-3">
+      <p className="text-[11px] font-medium uppercase tracking-wide text-[color:var(--t3)]">{label}</p>
+      <p className={cn('mt-1.5 text-xl font-medium tabular-nums leading-none', score != null ? scoreTextTone(score) : 'text-[color:var(--t3)]')}>
+        {score != null ? Math.round(score) : '—'}
+      </p>
+      <RepScoreBar score={score ?? 0} className="mt-2.5" />
     </div>
   );
 }
 
-function ScoreRow({ label, score }: { label: string; score: number | null }) {
+function NoteList({ items, empty }: { items: string[]; empty: string }) {
+  if (!items.length) {
+    return <p className="mt-2 text-sn-sm leading-relaxed text-[color:var(--t2)]">{empty}</p>;
+  }
   return (
-    <div>
-      <div className="mb-1.5 flex items-center justify-between gap-3 text-sn-sm">
-        <span className="font-medium text-[color:var(--t1)]">{label}</span>
-        <span className={cn('font-bold tabular-nums', score != null ? scoreTextTone(score) : 'text-[color:var(--t3)]')}>
-          {score != null ? `${Math.round(score)}/100` : '—'}
-        </span>
-      </div>
-      <RepScoreBar score={score ?? 0} />
-    </div>
+    <ul className="mt-2 space-y-2">
+      {items.map((item) => (
+        <li
+          key={item}
+          className="flex gap-2.5 text-sn-sm leading-relaxed text-[color:var(--t1)] before:mt-2 before:size-1.5 before:shrink-0 before:rounded-full before:bg-[color:var(--blue)] before:content-['']"
+        >
+          {humanizeDisplayText(item)}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -115,91 +115,103 @@ function SessionDetail({
   onClose: () => void;
 }) {
   const minutes = session && session.duration_seconds > 0 ? Math.max(1, Math.round(session.duration_seconds / 60)) : null;
+  const historyHref = session ? trainingPracticeHistoryPaths('rep').feedbackHref(session.id) : '/hatch/learn/history';
+  const voiceRows = session
+    ? VOICE_METRICS.filter(([key]) => session.scores[key] != null)
+    : [];
+  const showVoiceExtras = Boolean(
+    session && (session.wpm != null || session.filler_count != null || voiceRows.length),
+  );
+
   return (
     <Dialog open={session != null} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent placement="right" className="bg-[color:var(--s1)]">
+      <DialogContent placement="right" className="gap-0 overflow-hidden bg-[color:var(--s1)] p-0">
         {session ? (
-          <div className="flex h-full flex-col">
-            <div className="shrink-0 border-b border-[color:var(--line2)] px-5 pb-4 pt-5 pr-12">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">Call breakdown</p>
-              <DialogHeader className="mt-1.5 gap-1">
-                <DialogTitle className="text-left text-lg font-semibold leading-6 text-[color:var(--t1)]">{session.title}</DialogTitle>
+          <div className="flex h-full min-h-0 flex-col">
+            <div className="shrink-0 border-b border-[color:var(--line2)] px-6 pb-5 pt-6 pr-14">
+              <p className="text-[11px] font-medium uppercase tracking-wide text-[color:var(--t3)]">Call</p>
+              <DialogHeader className="mt-1 space-y-1 text-left">
+                <DialogTitle className="text-left text-[1.15rem] font-medium leading-snug tracking-[-0.02em] text-[color:var(--t1)]">
+                  {humanizeDisplayText(session.title)}
+                </DialogTitle>
                 <DialogDescription className="text-left text-sn-sm text-[color:var(--t2)]">
                   {formatDate(session.completed_at)}
                   {minutes != null ? ` · ${minutes} min` : ''}
                 </DialogDescription>
               </DialogHeader>
-              <div className="mt-3 flex items-end justify-between gap-4">
-                <div className="flex items-baseline gap-1">
-                  <span className={cn('text-3xl font-bold tabular-nums leading-none', scoreTextTone(session.overall_score))}>{session.overall_score}</span>
-                  <span className="text-sn-xs font-medium text-[color:var(--t3)]">/100</span>
-                </div>
-                <p className="max-w-[13rem] text-right text-sn-xs leading-5 text-[color:var(--t3)]">
-                  Overall grade. Not the sum of the columns beside it.
-                </p>
+              <div className="mt-4 flex items-baseline gap-1.5">
+                <span className={cn('text-[2.5rem] font-medium leading-none tabular-nums tracking-[-0.04em]', scoreTextTone(session.overall_score))}>
+                  {session.overall_score}
+                </span>
+                <span className="text-sn-sm text-[color:var(--t3)]">/100</span>
               </div>
             </div>
 
-            <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4">
+            <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-5">
               <section>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">Focus</p>
-                {session.improvements.length ? (
-                  <ul className="mt-2 space-y-2">
-                    {session.improvements.map((item) => (
-                      <li key={item} className="rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2.5 text-sn-sm leading-5 text-[color:var(--t1)]">
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="mt-2 rounded-lg border border-[color:var(--line2)] px-3 py-2.5 text-sn-sm leading-5 text-[color:var(--t2)]">
-                    No focus was saved for this call.
-                  </p>
-                )}
-              </section>
-
-              <section className="space-y-3 rounded-lg border border-[color:var(--line2)] px-3 py-3">
-                <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">Saved scores</p>
-                  <p className="mt-1 text-sn-xs leading-5 text-[color:var(--t3)]">
-                    With audio, overall weights tonality 25%, pacing 20%, objection handling 30%, talk/listen 15%, and filler clarity 10%.
-                  </p>
+                <p className="text-[11px] font-medium uppercase tracking-wide text-[color:var(--t3)]">Scores</p>
+                <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+                  <ScoreTile label="Tonality" score={session.dimensions.tonality} />
+                  <ScoreTile label="Pacing" score={session.dimensions.pacing} />
+                  <ScoreTile label="Talk / listen" score={session.dimensions.talk_listen_ratio} />
+                  <ScoreTile label="Objections" score={session.dimensions.objection_handling ?? null} />
                 </div>
-                <ScoreRow label="Tonality" score={session.dimensions.tonality} />
-                <ScoreRow label="Pacing" score={session.dimensions.pacing} />
-                <ScoreRow label="Talk / listen" score={session.dimensions.talk_listen_ratio} />
-                <ScoreRow label="Objection handling" score={session.dimensions.objection_handling ?? null} />
               </section>
-
-              {session.has_audio ? (
-                <section className="space-y-3">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">Voice measurements</p>
-                  <div className="flex flex-wrap gap-2">
-                    <span className="rounded-lg bg-[color:var(--s2)] px-2.5 py-1 text-sn-xs font-semibold text-[color:var(--t1)]">
-                      {session.wpm != null ? `${session.wpm} WPM` : 'Speed not measured'}
-                    </span>
-                    <span className="rounded-lg bg-[color:var(--s2)] px-2.5 py-1 text-sn-xs font-semibold text-[color:var(--t1)]">
-                      {session.filler_count != null ? `${session.filler_count} fillers` : 'Fillers not measured'}
-                    </span>
-                  </div>
-                  <VoiceMetricGrid scores={session.scores} />
-                </section>
-              ) : (
-                <p className="rounded-lg border border-[color:var(--line2)] px-3 py-2.5 text-sn-sm leading-5 text-[color:var(--t2)]">
-                  Speed, fillers, and confidence stay blank until this call has audio analysis.
-                </p>
-              )}
 
               <section>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">Strengths</p>
-                <ul className="mt-2 space-y-2">
-                  {session.strengths.length ? session.strengths.map((item) => (
-                    <li key={item} className="rounded-lg bg-[color:var(--s2)] px-3 py-2.5 text-sn-sm leading-5 text-[color:var(--t1)]">{item}</li>
-                  )) : (
-                    <li className="text-sn-sm text-[color:var(--t3)]">No strengths saved.</li>
-                  )}
-                </ul>
+                <p className="text-[11px] font-medium uppercase tracking-wide text-[color:var(--t3)]">What to improve</p>
+                <NoteList items={session.improvements} empty="No coaching notes for this call." />
               </section>
+
+              <section>
+                <p className="text-[11px] font-medium uppercase tracking-wide text-[color:var(--t3)]">What went well</p>
+                <NoteList items={session.strengths} empty="No strengths saved for this call." />
+              </section>
+
+              {showVoiceExtras ? (
+                <section>
+                  <p className="text-[11px] font-medium uppercase tracking-wide text-[color:var(--t3)]">Voice</p>
+                  {(session.wpm != null || session.filler_count != null) ? (
+                    <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+                      {session.wpm != null ? (
+                        <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 py-3">
+                          <p className="text-[11px] font-medium uppercase tracking-wide text-[color:var(--t3)]">Words per minute</p>
+                          <p className="mt-1.5 text-xl font-medium tabular-nums leading-none text-[color:var(--t1)]">{session.wpm}</p>
+                        </div>
+                      ) : null}
+                      {session.filler_count != null ? (
+                        <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 py-3">
+                          <p className="text-[11px] font-medium uppercase tracking-wide text-[color:var(--t3)]">Fillers</p>
+                          <p className="mt-1.5 text-xl font-medium tabular-nums leading-none text-[color:var(--t1)]">{session.filler_count}</p>
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
+                  {voiceRows.length ? (
+                    <div className="mt-3 space-y-3">
+                      {voiceRows.map(([key, label]) => {
+                        const score = session.scores[key];
+                        return (
+                          <div key={key}>
+                            <div className="mb-1.5 flex items-center justify-between gap-3 text-sn-sm">
+                              <span className="text-[color:var(--t2)]">{label}</span>
+                              <span className={cn('tabular-nums font-medium', scoreTextTone(score))}>{Math.round(score)}</span>
+                            </div>
+                            <RepScoreBar score={score} />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : null}
+                </section>
+              ) : null}
+            </div>
+
+            <div className="shrink-0 border-t border-[color:var(--line2)] px-6 py-4">
+              <Link href={historyHref} className={cn(REP_ANALYTICS_PRIMARY_BTN_CLASS, 'w-full')}>
+                Open full recap
+                <ArrowUpRight className="size-3.5" aria-hidden />
+              </Link>
             </div>
           </div>
         ) : null}
@@ -220,13 +232,13 @@ export function RepVoiceAnalytics({ profile }: { profile: CallProfileData | null
   if (!profile || sessions.length === 0) return null;
 
   return (
-    <section aria-label="Call-by-call voice" className={REP_ANALYTICS_CARD_SURFACE}>
+    <section aria-label="Call by call voice" className={REP_ANALYTICS_CARD_SURFACE}>
       <div className="px-5 pt-5 sm:px-6">
         <RepAnalyticsCardHeader
           icon={Gauge}
           iconShell={WORKSPACE_KPI_ICON_SHELL.blue}
-          title="Call-by-call voice"
-          subtitle="Select a row for focus and the full score breakdown."
+          title="Call by call voice"
+          info="Select a row for the full score breakdown."
         />
       </div>
       <div className="overflow-x-auto">
@@ -250,11 +262,14 @@ export function RepVoiceAnalytics({ profile }: { profile: CallProfileData | null
                     setSelected(session);
                   }
                 }}
-                className={cn('cursor-pointer', selected?.id === session.id && 'bg-blue-500/[0.08]')}
+                className={cn(
+                  'cursor-pointer hover:bg-[color:var(--s3)]/50',
+                  selected?.id === session.id && 'bg-[color:var(--s3)]/70',
+                )}
               >
                 <td>
                   <div className="flex min-w-0 items-center gap-2">
-                    <p className="truncate font-semibold text-[color:var(--t1)]">{session.title}</p>
+                    <p className="truncate font-semibold text-[color:var(--t1)]">{humanizeDisplayText(session.title)}</p>
                     {session.id === sessions[0]?.id ? (
                       <span className="shrink-0 rounded-md bg-blue-500/12 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em] text-blue-700 dark:text-blue-300">
                         Latest

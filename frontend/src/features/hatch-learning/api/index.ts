@@ -317,6 +317,17 @@ export async function submitPersonalizedQuiz(
   );
 }
 
+export async function submitQuizSessionScore(
+  moduleId: string,
+  score: number,
+  blockId?: string,
+) {
+  return api.post<{ ok: boolean; score: number }>(
+    `/api/hatch/learn/modules/${moduleId}/quiz/session-score`,
+    { score, block_id: blockId ?? null },
+  )
+}
+
 export async function explainQuizChoice(
   moduleId: string,
   payload: {

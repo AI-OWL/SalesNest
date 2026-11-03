@@ -78,9 +78,13 @@ const FILTER_KEYWORDS: Record<CoachingMetricKey, string[]> = {
   talk_listen_ratio: ['listen', 'talk', 'discovery', 'question', 'dominat', 'balance', 'ratio', 'ask'],
 };
 
-function matchesMetric(text: string, metric: CoachingMetricKey): boolean {
+export function coachingTextMatchesMetric(text: string, metric: CoachingMetricKey): boolean {
   const t = text.toLowerCase();
   return FILTER_KEYWORDS[metric].some((k) => t.includes(k));
+}
+
+function matchesMetric(text: string, metric: CoachingMetricKey): boolean {
+  return coachingTextMatchesMetric(text, metric);
 }
 
 function clamp(n: unknown): number | null {

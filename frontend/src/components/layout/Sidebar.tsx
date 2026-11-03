@@ -318,7 +318,14 @@ function SidebarNavLink({
 /** useSearchParams opts the caller out of static prerender unless it sits in Suspense; isolating it here keeps
  *  every shell page prerenderable while the sidebar still tracks the analytics ?section= tab. */
 function AnalyticsSectionWatcher({ onChange }: { onChange: (section: string) => void }) {
-  const section = useSearchParams()?.get('section') ?? 'team';
+  const pathname = usePathname();
+  const rawSection = useSearchParams()?.get('section');
+  const section =
+    pathname?.startsWith('/hatch/learn/analytics')
+      ? rawSection === 'courses'
+        ? 'courses'
+        : 'voice'
+      : (rawSection ?? 'team');
   useEffect(() => onChange(section), [section, onChange]);
   return null;
 }
@@ -536,8 +543,18 @@ export function Sidebar() {
     if (href === '/dashboard') return pathname === '/dashboard' || pathname === '/workspace';
     if (href === '/workspace') return pathname === '/workspace';
     if (href.startsWith('/analytics?section=')) {
-      const section = href.split('section=')[1];
+      const section = href.split('section=')[1]?.split('&')[0];
       return pathname === '/analytics' && analyticsSection === section;
+    }
+    if (href.startsWith('/hatch/learn/analytics?section=')) {
+      const section = href.split('section=')[1]?.split('&')[0];
+      return (
+        pathname.startsWith('/hatch/learn/analytics') &&
+        analyticsSection === section
+      );
+    }
+    if (href === '/hatch/learn/analytics') {
+      return pathname.startsWith('/hatch/learn/analytics') && analyticsSection === 'voice';
     }
     if (href === '/analytics') return pathname === '/analytics' || pathname.startsWith('/analytics/');
     if (href === '/team/calls') return pathname.startsWith('/team/calls');
@@ -678,7 +695,10 @@ export function Sidebar() {
           kind: 'group',
           id: 'rep-analytics',
           label: 'Analytics',
-          items: [{ label: 'Analytics', href: '/hatch/learn/analytics', icon: BarChart3 }],
+          items: [
+            { label: 'Training Hub', href: '/hatch/learn/analytics?section=voice', icon: Phone },
+            { label: 'Courses', href: '/hatch/learn/analytics?section=courses', icon: BookOpen },
+          ],
         },
         {
           kind: 'group',

@@ -77,6 +77,43 @@ class HatchLearningService:
         self._recompute_module_score_snapshot(mp)
         progress.module_practice = mp
 
+    def record_in_lesson_quiz_choice(self, progress, *, question: str, correct: bool) -> None:
+        """Persist one in-lesson quiz pick so Course Analytics can show a real quiz score."""
+        import hashlib
+
+        prompt = (question or "").strip()
+        if not prompt:
+            return
+        key = hashlib.sha256(prompt.encode("utf-8")).hexdigest()[:20]
+        mp = self._ensure_module_practice_dict(progress)
+        by_prompt = dict(mp.get("quiz_choice_by_prompt") or {})
+        by_prompt[key] = 100.0 if correct else 0.0
+        scores = [float(v) for v in by_prompt.values() if isinstance(v, (int, float))]
+        mp["quiz_choice_by_prompt"] = by_prompt
+        if scores:
+            avg = round(sum(scores) / len(scores), 1)
+            mp["mcq_avg_score"] = avg
+            progress.assessment_quiz_score = avg
+            progress.assessment_quiz_passed = avg >= 70.0
+        self._recompute_module_score_snapshot(mp)
+        progress.module_practice = mp
+
+    def record_quiz_session_score(
+        self, progress, score: float, block_id: Optional[UUID] = None
+    ) -> None:
+        clamped = max(0.0, min(100.0, float(score)))
+        self._record_mcq_score(
+            progress, clamped, block_id=block_id, score_type="lesson"
+        )
+        progress.assessment_quiz_score = clamped
+        progress.assessment_quiz_passed = clamped >= 70.0
+        mp = self._ensure_module_practice_dict(progress)
+        if block_id is not None:
+            finished = {str(x) for x in (mp.get("quiz_blocks_finished") or []) if x}
+            finished.add(str(block_id))
+            mp["quiz_blocks_finished"] = sorted(finished)
+            progress.module_practice = mp
+
     def _record_activity_score(self, progress, score: float, source: str) -> None:
         mp = self._ensure_module_practice_dict(progress)
         by_source = dict(mp.get("activity_scores_by_source") or {})
@@ -477,7 +514,20 @@ class HatchLearningService:
             if block_id_str not in [str(bid) for bid in completed]:
                 completed.append(block_id_str)
                 progress.content_blocks_completed = completed
-                db.flush()
+            if (block.block_type or "") in {
+                "quiz",
+                "inline_quiz",
+                "knowledge_check",
+                "checkpoint_mcq",
+            }:
+                mp = self._ensure_module_practice_dict(progress)
+                finished = {
+                    str(x) for x in (mp.get("quiz_blocks_finished") or []) if x
+                }
+                finished.add(block_id_str)
+                mp["quiz_blocks_finished"] = sorted(finished)
+                progress.module_practice = mp
+            db.flush()
 
             return BlockCompleteResponse(block_id=block_id, is_completed=True)
 

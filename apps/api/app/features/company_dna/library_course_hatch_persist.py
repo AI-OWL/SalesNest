@@ -15,12 +15,13 @@ from uuid import UUID
 from app.database import get_db_session
 from app.features.company_dna.schemas import LibraryCourseGenResponse
 from app.features.hatch_courses.course_pedagogy import (
-    build_module_block_flow,
+    build_module_block_flow_for_format,
     lesson_titles_from_module,
     pedagogy_module_metadata,
     pick_module_activity,
 )
 from app.features.hatch_courses.service import HatchCourseService
+from app.lib.human_copy import humanize_course_label
 from app.models.hatch_courses import HatchCourse
 from app.models.hatch_modules import HatchModule
 
@@ -154,7 +155,7 @@ def _resolve_persist_course_title(
     if user_title:
         return user_title
 
-    llm_title = (outline.course_title or "").strip()
+    llm_title = humanize_course_label(outline.course_title or "")
     if llm_title and llm_title not in _GENERIC_COURSE_TITLES:
         return llm_title[:255]
     return "Generated course"
@@ -171,6 +172,7 @@ def persist_outline_to_hatch(
     difficulty: str = "standard",
     expectations: str = "",
     user_course_title: str = "",
+    format_pref: str = "mixed",
 ) -> Dict[str, Any]:
     """
     Create or update a HatchCourse and one HatchModule per outline module.
@@ -225,8 +227,9 @@ def persist_outline_to_hatch(
         titles = lesson_titles_from_module(mod)
         num_lessons = len(titles) if titles else 3
         activity = pick_module_activity(mod.title or "")
-        flow = build_module_block_flow(
+        flow = build_module_block_flow_for_format(
             num_lessons,
+            format_pref,
             activity=activity,
             module_title=mod.title or "",
         )
@@ -235,13 +238,14 @@ def persist_outline_to_hatch(
             lesson_topics=titles,
             difficulty=difficulty,
             expectations=expectations,
+            format_pref=format_pref,
         )
         svc.add_module(
             course_id,
             organization_id,
             {
-                "title": (mod.title or f"Module {i + 1}")[:255],
-                "description": md[:8000] if md else None,
+                "title": humanize_course_label(mod.title or f"Module {i + 1}")[:255],
+                "description": humanize_course_label(md)[:8000] if md else None,
                 "order_index": i + 1,
                 "status": "draft",
                 "block_flow": flow,

@@ -16,6 +16,7 @@ from app.features.hatch_courses.course_pedagogy import attach_admin_authored_met
 from app.features.hatch_courses.course_title_key import course_title_match_key
 from app.features.hatch_courses.module_status import normalize_hatch_module_status
 from app.features.hatch_courses.module_voice_defaults import ensure_end_of_module_voice_practice
+from app.lib.hatch_human_copy import display_hatch_description, display_hatch_json, display_hatch_title
 from app.models.audit_logs import AuditLog
 from app.models.hatch_config import HatchConfig
 from app.models.hatch_course_conversations import HatchCourseConversation
@@ -294,15 +295,16 @@ class HatchCourseService:
             module_outline.append(
                 {
                     "id": str(m.id),
-                    "title": (m.title or "Untitled module")[:255],
+                    "title": display_hatch_title(m.title or "Untitled module")[:255],
                     "dna_stale": dna_stale,
                 }
             )
-        desc = (course.description or "").strip()
+        desc = display_hatch_description((course.description or "").strip())
+        desc = (desc or "").strip()
         la = (getattr(course, "library_audience", None) or "").strip() or None
         return {
             "id": str(course.id),
-            "title": course.title,
+            "title": display_hatch_title(course.title),
             "description": desc[:2000] if desc else "",
             "library_audience": la,
             "module_ids": [x["id"] for x in module_outline],
@@ -1266,8 +1268,8 @@ class HatchCourseService:
         return {
             "id": str(course.id),
             "organization_id": str(course.organization_id),
-            "title": course.title,
-            "description": course.description,
+            "title": display_hatch_title(course.title),
+            "description": display_hatch_description(course.description),
             "library_audience": getattr(course, "library_audience", None) or None,
             "status": course.status,
             "version": course.version,
@@ -1288,17 +1290,17 @@ class HatchCourseService:
         return {
             "id": str(module.id),
             "course_id": str(module.course_id),
-            "title": module.title,
-            "description": module.description,
+            "title": display_hatch_title(module.title),
+            "description": display_hatch_description(module.description),
             "order_index": module.order_index,
             "is_required": module.is_required,
             "has_milestone_call": module.has_milestone_call,
             "has_assessment_quiz": module.has_assessment_quiz,
             "block_flow": getattr(module, "block_flow", None),
             "archetype": getattr(module, "archetype", None),
-            "milestone_call_config": module.milestone_call_config,
-            "assessment_quiz_config": module.assessment_quiz_config,
-            "module_metadata": meta_dict,
+            "milestone_call_config": display_hatch_json(module.milestone_call_config),
+            "assessment_quiz_config": display_hatch_json(module.assessment_quiz_config),
+            "module_metadata": display_hatch_json(meta_dict) if meta_dict else meta_dict,
             "dna_stale": dna_stale,
             "built_from_dna_at": built_from,
             "status": HatchCourseService._effective_module_status(module),
@@ -1350,12 +1352,13 @@ class HatchCourseService:
             from app.features.hatch_courses.activity_payload_coerce import coerce_activity_payload
 
             content = coerce_activity_payload(block_type, content or {})
+        content = display_hatch_json(content)
         return {
             "id": str(block.id),
             "module_id": str(block.module_id),
             "block_type": block.block_type,
             "order_index": block.order_index,
-            "title": getattr(block, "title", None) or None,
+            "title": display_hatch_title(block.title) if getattr(block, "title", None) else None,
             "content": content,
             "created_at": block.created_at.isoformat() if block.created_at else "",
             "updated_at": block.updated_at.isoformat() if block.updated_at else "",

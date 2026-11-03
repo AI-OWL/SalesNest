@@ -63,6 +63,7 @@ from .block_registry import build_single_block_prompt, get_block_prompt
 from .context_builder import build_company_context
 from .course_pedagogy import admin_subject_text
 from .generation_prompts import planner_system_prompt, screen_system_prompt
+from app.lib.human_copy import humanize_course_label, humanize_generated_payload
 
 logger = logging.getLogger(__name__)
 
@@ -1336,6 +1337,8 @@ KEY POINTS TO COVER:
                     _normalize_screen_payload(block_type, retry),
                     topic=str(topic or module_title),
                 )
+        if isinstance(out, dict):
+            out = humanize_generated_payload(out)
         return out
     except Exception as e:
         logger.error(f"Failed to generate {block_type}: {e}")
@@ -1353,7 +1356,7 @@ def _finalize_block_content(block_type: str, payload: Any, topic: str) -> dict:
                 topic[:80],
             )
             return _get_placeholder(block_type, topic)
-        return coerced
+        return humanize_generated_payload(coerced)
     if block_type.startswith("checkpoint_"):
         normalized = _normalize_screen_payload(block_type, payload)
         if not _checkpoint_payload_valid(block_type, normalized):
@@ -1363,9 +1366,9 @@ def _finalize_block_content(block_type: str, payload: Any, topic: str) -> dict:
                 topic[:80],
             )
             return _get_placeholder(block_type, topic)
-        return normalized
+        return humanize_generated_payload(normalized)
     if block_type == "module_assessment" and isinstance(payload, dict):
-        return _guard_module_assessment_payload(topic, payload)
+        return humanize_generated_payload(_guard_module_assessment_payload(topic, payload))
     if block_type == "quiz":
         from app.llm_guardrails import GuardrailFailure, deliver_module_quiz
 
@@ -1374,7 +1377,9 @@ def _finalize_block_content(block_type: str, payload: Any, topic: str) -> dict:
         except GuardrailFailure:
             logger.warning("Quiz payload failed gate at write time — using 4-question placeholder")
             return _get_placeholder("quiz", topic)
-    return payload if isinstance(payload, dict) else {}
+    if isinstance(payload, dict):
+        return humanize_generated_payload(payload)
+    return {}
 
 
 def _placeholder_quiz(topic: str) -> dict:
@@ -2475,7 +2480,9 @@ class ContentGenerator:
                 {
                     "type": bt,
                     "title": clamp_hatch_block_title(
-                        _strip_null_bytes(str(brief.get("topic") or bt))
+                        _strip_null_bytes(
+                            humanize_course_label(str(brief.get("topic") or bt))
+                        )
                     )
                     or bt,
                     "content": _strip_null_bytes(
@@ -2811,7 +2818,9 @@ class ContentGenerator:
             {
                 "type": block_type,
                 "title": clamp_hatch_block_title(
-                    _strip_null_bytes(str(brief.get("topic") or block_type))
+                    _strip_null_bytes(
+                        humanize_course_label(str(brief.get("topic") or block_type))
+                    )
                 )
                 or block_type,
                 "content": _strip_null_bytes(

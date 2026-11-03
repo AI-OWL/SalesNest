@@ -25,6 +25,9 @@ export type WorkspaceKpiMetric = {
   invertDelta?: boolean;
   /** Values over time, oldest first — `card` variant draws a trend line like the admin KPI cards. */
   trend?: number[];
+  /** 0–100 fill bar when there is no real history (do not pass a flat two-point trend). */
+  progress?: number;
+  loading?: boolean;
   onClick?: () => void;
   active?: boolean;
 };
@@ -102,11 +105,13 @@ export function WorkspaceKpiMetricStrip({
                 tone={tone}
                 priorDisplay={m.caption}
                 trend={m.trend}
+                progress={m.progress}
                 explain={m.explain ?? (m.info ? { meaning: m.info } : undefined)}
                 headerIcon={m.icon}
                 headerIconShellClassName={m.iconShell ?? DEFAULT_SHELLS[i % DEFAULT_SHELLS.length]}
                 onClick={m.onClick}
                 selected={m.active}
+                loading={m.loading}
                 motionDelayMs={70 + i * 75}
               />
             );

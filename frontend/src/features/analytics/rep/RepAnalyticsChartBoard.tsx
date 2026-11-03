@@ -156,7 +156,7 @@ function RhythmChart({
           <CartesianGrid stroke="var(--line2)" strokeDasharray="3 4" vertical={false} />
           <XAxis dataKey="label" tick={{ fontSize: 11, fill: 'var(--t2)' }} axisLine={false} tickLine={false} minTickGap={18} />
           <YAxis allowDecimals={false} width={28} tick={{ fontSize: 11, fill: 'var(--t2)' }} axisLine={false} tickLine={false} />
-          <Tooltip content={<Tip />} cursor={{ fill: 'color-mix(in oklab, var(--t1) 6%, transparent)' }} />
+          <Tooltip content={<Tip />} cursor={false} />
           <Bar
             dataKey="value"
             radius={[5, 5, 0, 0]}
@@ -219,7 +219,7 @@ export function RepAnalyticsChartBoard({
             <Reveal key={key} delay={delay}>
               <ChartCard
                 title={copy.pace}
-                subtitle={paceSubtitle}
+                info={paceSubtitle}
               >
                 <ForecastOutlookChart points={outlook} height={240} accent="var(--blue)" forecast="color-mix(in oklab, var(--blue) 55%, white)" />
               </ChartCard>
@@ -231,7 +231,7 @@ export function RepAnalyticsChartBoard({
             <Reveal key={key} delay={delay}>
               <ChartCard
                 title="Practice rhythm"
-                subtitle="Each bar is a slice of the range. Blue means you practiced."
+                info="Each bar is a slice of the range. Blue means you practiced."
               >
                 <RhythmChart volume={volume} cardDelaySeconds={delay} />
               </ChartCard>
@@ -243,7 +243,7 @@ export function RepAnalyticsChartBoard({
             <Reveal key={key} delay={delay}>
               <ChartCard
                 title={copy.skills}
-                subtitle="Blue is 65 or higher. Orange is the skill to prep before the next call."
+                info="Blue is 65 or higher. Orange is the skill to prep before the next call."
               >
                 <SkillsChart skills={skills} cardDelaySeconds={delay} />
               </ChartCard>
@@ -254,7 +254,7 @@ export function RepAnalyticsChartBoard({
           <Reveal key={key} delay={delay}>
             <ChartCard
               title={copy.weekdays}
-              subtitle="Same blue as practice rhythm. The number under each day is the average score."
+              info="Same blue as practice rhythm. The number under each day is the average score."
             >
               <WeekdaysChart days={days} bands={bands} cardDelaySeconds={delay} />
             </ChartCard>

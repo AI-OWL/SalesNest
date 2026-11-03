@@ -236,6 +236,13 @@ async def _run_course_content_generation(
 _GENERATION_TASKS: set[asyncio.Task] = set()
 
 
+def _content_generation_running(course_id: UUID) -> bool:
+    prefix = f"hatch-gen-{course_id}"
+    return any(
+        not t.done() and str(t.get_name() or "").startswith(prefix) for t in _GENERATION_TASKS
+    )
+
+
 def schedule_course_content_generation(
     background_tasks: BackgroundTasks,
     course_id: UUID,
@@ -832,13 +839,17 @@ def generation_status(
             target_block_count = len(list(getattr(target, "content_blocks", None) or []))
 
     percent = round((ready / total) * 100) if total > 0 else 0
-    if target_id:
+    job_running = _content_generation_running(cid)
+    if job_running:
+        status = "generating"
+    elif target_id:
         status = "complete" if target_ready else "generating"
     else:
         status = "complete" if (ready >= total and total > 0) else "generating"
 
     return {
         "status": status,
+        "job_running": job_running,
         "modules_ready": ready,
         "total_modules": total,
         "percent": percent,

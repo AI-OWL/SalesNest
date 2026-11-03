@@ -4,7 +4,6 @@
  */
 
 import { buildExpandedVisibleLessons } from '@/lib/curriculum/expandedVisibleLessons';
-import { newHireBlockFlowForOrderIndex } from '@/lib/library/newHireModuleBlockFlow';
 import { extractLessonSections } from '@/lib/library/libraryCurriculumContent';
 import { blockContentRecord } from '@/lib/hatch/normalizeBlockContent';
 import { normalizeReadPayload } from '@/features/hatch-course-rooms/screenFlow/normalizeReadPayload';
@@ -73,14 +72,6 @@ export function expectedLessonCount(blockFlow?: string[] | null): number {
 /** True when a lesson payload is empty or only has "being prepared" stub copy. */
 export function lessonContentNeedsGeneration(content: unknown): boolean {
   return !blockContentIsPopulated(content);
-}
-
-/** DB modules may use 0-based order_index; Sales Ramp specs are 1–13. */
-function salesRampOrderIndex(orderIndex: number | undefined): number | null {
-  if (typeof orderIndex !== 'number' || !Number.isFinite(orderIndex)) return null;
-  if (orderIndex >= 1 && orderIndex <= 13) return orderIndex;
-  if (orderIndex >= 0 && orderIndex <= 12) return orderIndex + 1;
-  return null;
 }
 
 function tutorLessonSectionsNeedGeneration(content: unknown): boolean {
@@ -189,7 +180,8 @@ export function pedagogicalBlockNeedsLessonGeneration(
   if (readTopicShellNeedsGeneration(content)) return true;
   if (lessonContentNeedsGeneration(content)) return true;
   const sections = extractLessonSections(content, blockType);
-  if (!sections.length) return true;
+  // Quiz / practice / voice screens are populated without "read" sections.
+  if (!sections.length) return false;
   const stubCallout =
     sections.length === 1 &&
     sections[0]?.type === 'callout' &&
@@ -213,7 +205,7 @@ export type ModuleLessonCompletenessContext = {
 
 function resolveBlockFlow(
   module: HatchModuleContentShape,
-  ctx?: ModuleLessonCompletenessContext,
+  _ctx?: ModuleLessonCompletenessContext,
 ): string[] | null {
   const flow = module.block_flow;
   if (Array.isArray(flow) && flow.length) {
@@ -227,11 +219,6 @@ function resolveBlockFlow(
         return raw.map((x) => String(x)).filter(Boolean);
       }
     }
-  }
-  const rampOrder = salesRampOrderIndex(module.order_index);
-  if (rampOrder != null) {
-    const ramp = newHireBlockFlowForOrderIndex(rampOrder);
-    if (ramp?.length) return ramp;
   }
   return null;
 }
@@ -320,7 +307,7 @@ export function moduleHasCompleteLessons(
 
   if (expected === 0) {
     if (!rows.length) return false;
-    return rows.every((b) => !curriculumBlockNeedsLessonGeneration(b));
+    return rows.every((b) => !lessonContentNeedsGeneration(b.content));
   }
 
   if (rows.length < expected) return false;
@@ -337,16 +324,7 @@ export function moduleHasCompleteLessons(
 
   for (let i = 0; i < planned.length; i++) {
     const row = sorted[i];
-    const bt = row?.block_type ?? planned[i] ?? '';
-    if (
-      curriculumBlockNeedsLessonGeneration({
-        content: row?.content,
-        block_type: String(bt),
-        title: row?.title,
-      })
-    ) {
-      return false;
-    }
+    if (lessonContentNeedsGeneration(row?.content)) return false;
   }
   return true;
 }
@@ -361,25 +339,20 @@ function moduleNeedsLessonsFromPayload(
 ): boolean {
   const rows = pedagogicalRows(module);
   if (!rows.length) return true;
-
-  if (countLessonsNeedingContentInModule(module) > 0) return true;
-
-  if (rows.some((b) => curriculumBlockNeedsLessonGeneration(b))) return true;
-
+  if (rows.some((b) => lessonContentNeedsGeneration(b.content))) return true;
   const flow = resolveBlockFlow(module, ctx);
-  if (flow?.length && !moduleHasCompleteLessons(module, ctx)) return true;
-
-  return false;
+  if (!flow?.length) return false;
+  return !moduleHasCompleteLessons(module, ctx);
 }
 
 /**
- * Same rules as library course card `incomplete_module_count` (per module).
+ * Same rules as backend `module_needs_lessons_for_library`.
+ * Payload wins over a stale `needs_lessons` flag.
  */
 export function moduleNeedsLessons(
   module: HatchModuleContentShape,
   ctx?: ModuleLessonCompletenessContext,
 ): boolean {
-  if (module.needs_lessons === true) return true;
   return moduleNeedsLessonsFromPayload(module, ctx);
 }
 

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ChevronRight, MessagesSquare, Phone, TrendingUp, Users } from 'lucide-react';
+import { ChevronRight, ListOrdered, Phone, Play, TrendingUp, Users } from 'lucide-react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { SkillTrend } from '@/components/analytics/WeeklyIntelligencePanel';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
@@ -9,10 +9,9 @@ import { recentSessionListTitle } from '@/features/training/recentSessionListTit
 import { cn } from '@/lib/utils';
 import { RepAnalyticsCardHeader, RepAnalyticsEmptyState, scoreTextTone } from './RepAnalyticsCards';
 import { plainSkillLabel } from './repAnalyticsCopy';
-import { REP_ANALYTICS_CARD_PAD, REP_ANALYTICS_CARD_SURFACE } from './repAnalyticsUi';
+import { REP_ANALYTICS_CARD_PAD, REP_ANALYTICS_CARD_SURFACE, REP_ANALYTICS_PRIMARY_BTN_CLASS } from './repAnalyticsUi';
 
 type PersonaItem = { name: string; score: number; label: string; disc?: string };
-type ObjectionItem = { text: string; severity: 'hot' | 'warm' | 'cold'; frequency: number };
 
 function sessionTimeMs(row: Record<string, unknown>): number | null {
   for (const key of ['completed_at', 'started_at', 'created_at'] as const) {
@@ -55,29 +54,25 @@ function personaBarColor(score: number): string {
 export function RepPracticeInsights({
   sessions,
   personas,
-  objections,
   showRecentCalls = true,
 }: {
   sessions: Record<string, unknown>[];
   personas: PersonaItem[] | null | undefined;
-  objections: ObjectionItem[] | null | undefined;
   showRecentCalls?: boolean;
 }) {
-  const recent = [...sessions]
+  const scored = [...sessions]
     .map((row) => ({
       row,
       time: sessionTimeMs(row),
       score: sessionScore(row),
     }))
-    .filter((item) => item.score != null)
-    .sort((a, b) => (b.time ?? 0) - (a.time ?? 0))
-    .slice(0, 5);
+    .filter((item) => item.score != null);
+  const recent = [...scored].sort((a, b) => (b.time ?? 0) - (a.time ?? 0)).slice(0, 5);
+  const toReview = [...scored]
+    .sort((a, b) => (a.score ?? 0) - (b.score ?? 0) || (b.time ?? 0) - (a.time ?? 0))
+    .slice(0, 4);
 
   const styles = [...(personas ?? [])].sort((a, b) => b.score - a.score).slice(0, 5);
-  const blockers = [...(objections ?? [])].sort((a, b) => b.frequency - a.frequency).slice(0, 5);
-
-  if ((showRecentCalls && recent.length === 0) && styles.length === 0 && blockers.length === 0) return null;
-  if (!showRecentCalls && styles.length === 0 && blockers.length === 0) return null;
 
   return (
     <section aria-label="Practice insights" className="grid grid-cols-1 gap-4 xl:grid-cols-2">
@@ -87,7 +82,7 @@ export function RepPracticeInsights({
           icon={Phone}
           iconShell={WORKSPACE_KPI_ICON_SHELL.blue}
           title="Recent calls"
-          subtitle="Your latest scored practice, newest first."
+          info="Your latest scored practice, newest first."
         />
         {recent.length > 0 ? (
           <ul className="space-y-2.5">
@@ -137,7 +132,7 @@ export function RepPracticeInsights({
           icon={Users}
           iconShell={WORKSPACE_KPI_ICON_SHELL.violet}
           title="Buyer styles"
-          subtitle="How you score with each DISC buyer you have practiced."
+          info="How you score with each DISC buyer you have practiced."
         />
         {styles.length > 0 ? (
           <ul className="space-y-3.5">
@@ -165,27 +160,45 @@ export function RepPracticeInsights({
 
       <div className={cn(REP_ANALYTICS_CARD_SURFACE, REP_ANALYTICS_CARD_PAD)}>
         <RepAnalyticsCardHeader
-          icon={MessagesSquare}
+          icon={ListOrdered}
           iconShell={WORKSPACE_KPI_ICON_SHELL.amber}
-          title="Repeating objections"
-          subtitle="Pushback that shows up most often on lower-scoring calls."
+          title="Calls to review"
+          info="Your lowest scored practice in this range. Open one and try that scenario again."
         />
-        {blockers.length > 0 ? (
-          <ul className="space-y-2">
-            {blockers.map((item) => (
-              <li
-                key={item.text}
-                className="flex items-start justify-between gap-3 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]/50 px-3 py-2.5"
-              >
-                <p className="min-w-0 text-sn-sm leading-snug text-[color:var(--t1)]">{item.text}</p>
-                <span className="shrink-0 text-sn-xs font-semibold tabular-nums text-amber-800 dark:text-amber-300">
-                  {item.frequency}×
-                </span>
-              </li>
-            ))}
+        {toReview.length > 0 ? (
+          <ul>
+            {toReview.map((item, index) => {
+              const id = String(item.row.id ?? item.row.session_id ?? '');
+              const when =
+                item.time != null
+                  ? new Date(item.time).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+                  : null;
+              return (
+                <li key={id || String(index)} className="border-t border-[color:var(--line2)] first:border-t-0">
+                  <Link
+                    href={id ? `/hatch/learn/history/${encodeURIComponent(id)}` : '/hatch/learn/history'}
+                    className="flex items-start justify-between gap-3 py-3 transition-colors hover:bg-[color:var(--s3)]/50 first:pt-1"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sn-sm font-medium text-[color:var(--t1)]">{sessionTitle(item.row)}</p>
+                      <p className="mt-0.5 text-sn-xs text-[color:var(--t3)]">{when ?? 'Saved call'}</p>
+                    </div>
+                    <span className={cn('shrink-0 pt-0.5 text-sn-sm font-semibold tabular-nums', scoreTextTone(item.score ?? 0))}>
+                      {item.score}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         ) : (
-          <RepAnalyticsEmptyState message="No repeating objections yet" />
+          <div className="mt-3 space-y-3">
+            <RepAnalyticsEmptyState message="No scored calls yet" hint="Practice once and your lowest scores will land here." />
+            <Link href="/training" className={REP_ANALYTICS_PRIMARY_BTN_CLASS}>
+              <Play className="size-3.5" aria-hidden />
+              Practice
+            </Link>
+          </div>
         )}
       </div>
     </section>
@@ -259,7 +272,7 @@ export function RepSkillMovement({ trends }: { trends: SkillTrend[] | null | und
         icon={TrendingUp}
         iconShell={WORKSPACE_KPI_ICON_SHELL.emerald}
         title="Skill movement"
-        subtitle="Each line is one skill, from the prior week to this week."
+        info="Each line is one skill, from the prior week to this week."
       />
       <div className="h-[280px] w-full">
         <ResponsiveContainer width="100%" height="100%">

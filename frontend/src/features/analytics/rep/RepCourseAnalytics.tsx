@@ -509,7 +509,9 @@ export function RepCourseAnalytics({
         info="Solid line is your quiz and voice average on each scored module. Dashed line continues that pace for the next three modules."
       >
         {readinessOutlook.empty ? (
-          <p className={cn('py-8 text-center', A_META)}>Score two modules to draw this line.</p>
+          <p className={cn('py-8 text-center', A_META)}>
+            Complete a quiz and voice check on two modules to see your readiness trend.
+          </p>
         ) : (
           <ForecastOutlookChart
             points={readinessOutlook.points}

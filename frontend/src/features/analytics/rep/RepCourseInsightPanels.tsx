@@ -15,7 +15,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Clock, Mic, Users } from 'lucide-react';
+import { Mic, Users } from 'lucide-react';
 import { ChartCard } from '@/components/analytics/ui/ChartCard';
 import { A_META } from '@/components/analytics/analyticsUi';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
@@ -27,7 +27,6 @@ import {
   formatClock,
   latestCallCaption,
   practiceGaps,
-  slowerAheadLabel,
   vsMedianCopy,
   READY_MARK,
   type ModuleFinished,
@@ -35,13 +34,6 @@ import {
   type TimeDay,
 } from './courseInsightsRules';
 import { REP_ANALYTICS_CARD_PAD, REP_ANALYTICS_CARD_SURFACE, REP_ANALYTICS_PRIMARY_BTN_CLASS } from './repAnalyticsUi';
-
-const MIX = [
-  { key: 'reading', label: 'Reading', fill: 'var(--blue)' },
-  { key: 'quiz', label: 'Quiz', fill: 'color-mix(in oklab, var(--blue) 50%, white)' },
-  { key: 'voice', label: 'Voice', fill: 'var(--g)' },
-  { key: 'practice', label: 'Practice', fill: 'var(--t2)' },
-] as const;
 
 type CohortBand = {
   you: number | null;
@@ -97,35 +89,8 @@ export type CourseInsights = {
   };
 };
 
-function minLabel(seconds: number): string {
-  const m = Math.round(seconds / 60);
-  return `${m} min`;
-}
-
 function EmptyNote({ text }: { text: string }) {
   return <p className={cn('py-8 text-center text-sn-sm leading-relaxed', A_META)}>{text}</p>;
-}
-
-function MixTip({
-  active,
-  payload,
-  label,
-}: {
-  active?: boolean;
-  payload?: Array<{ name?: string; value?: number; color?: string }>;
-  label?: string;
-}) {
-  if (!active || !payload?.length) return null;
-  return (
-    <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2 shadow-lg">
-      <p className="text-sn-xs font-semibold text-[color:var(--t2)]">{label}</p>
-      {payload.map((item) => (
-        <p key={item.name} className="mt-0.5 text-sn-xs tabular-nums text-[color:var(--t1)]">
-          {item.name}: {item.value} min
-        </p>
-      ))}
-    </div>
-  );
 }
 
 function CohortMeter({
@@ -204,18 +169,6 @@ export function RepCourseInsightPanels({
     facts: { reading_share: null, weak_voice: null, days_active: 0, days_in_range: 0 },
   };
 
-  const days = (pack.time_by_day ?? []).map((d) => ({
-    ...d,
-    label: dayLabel(d.date),
-    reading: Math.round(d.reading / 60),
-    quiz: Math.round(d.quiz / 60),
-    voice: Math.round(d.voice / 60),
-    practice: Math.round(d.practice / 60),
-  }));
-  const mixTotal = days.reduce((n, d) => n + d.reading + d.quiz + d.voice + d.practice, 0);
-  const time = pack.tiles?.time_learning ?? null;
-
-  const modules = pack.time_by_module ?? [];
   const calls = pack.practice_calls ?? [];
   const finished = pack.module_finished ?? [];
   const gaps = practiceGaps(calls, finished);
@@ -251,89 +204,6 @@ export function RepCourseInsightPanels({
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <ChartCard
-            title="Learning time"
-            info="Minutes in this range, from time spent in Hatch lessons, quizzes, voice checks, and practice."
-          >
-            {mixTotal > 0 || (time?.seconds ?? 0) > 0 ? (
-              <>
-            <div className="mb-3 flex flex-wrap items-end gap-x-6 gap-y-1">
-              <p className="text-sn-2xl font-bold tabular-nums text-[color:var(--t1)]">
-                {formatClock(time?.seconds ?? mixTotal * 60)}
-              </p>
-              {time?.from_events && time.days_active > 0 ? (
-                <p className={A_META}>
-                  {time.days_active} {time.days_active === 1 ? 'day' : 'days'} with tracked time
-                </p>
-              ) : !time?.from_events && time?.seconds ? (
-                <p className={A_META}>From lesson timers. Sit in a lesson to split by activity.</p>
-              ) : null}
-            </div>
-            {mixTotal > 0 ? (
-              <>
-                <div className="h-[180px] w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={days} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
-                      <CartesianGrid stroke="var(--line2)" strokeDasharray="3 4" vertical={false} />
-                      <XAxis dataKey="label" tick={{ fontSize: 10, fill: 'var(--t2)' }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
-                      <YAxis allowDecimals={false} width={28} tick={{ fontSize: 10, fill: 'var(--t2)' }} axisLine={false} tickLine={false} />
-                      <Tooltip content={<MixTip />} />
-                      {MIX.map((m) => (
-                        <Bar key={m.key} dataKey={m.key} name={m.label} stackId="t" fill={m.fill} maxBarSize={18} />
-                      ))}
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-                <ul className="mt-3 flex flex-wrap gap-3">
-                  {MIX.map((m) => (
-                    <li key={m.key} className="flex items-center gap-1.5 text-sn-xs text-[color:var(--t2)]">
-                      <span className="size-1.5 rounded-full" style={{ background: m.fill }} aria-hidden />
-                      {m.label}
-                    </li>
-                  ))}
-                </ul>
-              </>
-            ) : null}
-              </>
-            ) : (
-              <EmptyNote text="Open a lesson to start the clock." />
-            )}
-          </ChartCard>
-
-          <article className={cn(REP_ANALYTICS_CARD_SURFACE, REP_ANALYTICS_CARD_PAD)}>
-            <RepAnalyticsCardHeader
-              icon={Clock}
-              iconShell={WORKSPACE_KPI_ICON_SHELL.sky}
-              title="Time by module"
-              info="Your minutes on each module. Comparison to other learners appears only when at least three people have time on that module."
-            />
-            {modules.length ? (
-            <ul className="mt-2">
-              {modules.map((row) => {
-                const max = Math.max(row.you_seconds, row.avg_seconds ?? 0, 1);
-                const compare = slowerAheadLabel(row.you_seconds, row.avg_seconds);
-                return (
-                  <li key={row.module_id} className="border-t border-[color:var(--line2)] py-3 first:border-t-0 first:pt-1">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <p className="min-w-0 truncate text-sn-sm font-medium text-[color:var(--t1)]">{row.title}</p>
-                      <p className="shrink-0 text-sn-xs tabular-nums text-[color:var(--t2)]">{minLabel(row.you_seconds)}</p>
-                    </div>
-                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[color:var(--s4)]">
-                      <div
-                        className="h-full rounded-full bg-[color:var(--blue)]"
-                        style={{ width: `${Math.round((row.you_seconds / max) * 100)}%` }}
-                      />
-                    </div>
-                    {compare ? <p className={cn('mt-1.5', A_META)}>{compare}</p> : null}
-                  </li>
-                );
-              })}
-            </ul>
-            ) : (
-              <EmptyNote text="Time per module shows after you study." />
-            )}
-          </article>
-
           <ChartCard
             title="Is training showing up in your calls?"
             info="Each dot is a scored practice call. Green ticks mark when you finished a module."

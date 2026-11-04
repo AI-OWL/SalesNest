@@ -1,7 +1,13 @@
 import { hatchLearnIsImmersivePathname } from '@/lib/hatchLearnImmersive';
 
+/** Rep home overview — no global “next step in your course” bar above the greeting. */
+export function repHomeOverviewPathname(pathname: string): boolean {
+  return pathname === '/home' || pathname === '/hatch/admin';
+}
+
 /** Routes where the rep “continue learning” strip can appear (role-agnostic). */
 export function repHomeLearningResumeStripRoute(pathname: string): boolean {
+  if (repHomeOverviewPathname(pathname)) return false;
   return (
     !pathname.startsWith('/auth') &&
     !pathname.startsWith('/onboarding') &&

@@ -686,7 +686,7 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
   const { user, profile, session, initialized: authInitialized } = useAuthStore();
   useRepHomeEnrollmentsSync();
   const [timeGreeting, setTimeGreeting] = useState('Welcome');
-  const [dateRange, setDateRange] = useState<AnalyticsDateRange>({ mode: 'preset', days: 30 });
+  const [dateRange, setDateRange] = useState<AnalyticsDateRange>({ mode: 'preset', days: 7 });
 
   const { initialize: initGam, initialized: gamInitialized } = useGamificationStore();
   useEffect(() => {
@@ -702,10 +702,10 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
 
   const header = (
     <WorkspacePageHeader
-      roleLabel="Overview"
       greeting={timeGreeting}
       displayFirstName={firstName || 'there'}
       company=""
+      subtitle="Build confidence for your next conversation."
       dateRange={dateRange}
       onDateRangeChange={setDateRange}
     />

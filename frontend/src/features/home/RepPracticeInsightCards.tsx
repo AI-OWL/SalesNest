@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, History } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { fetchTrainingSessionsList } from '@/features/training/fetchTrainingSessionsList';
 import { REP_HOME_SESSIONS_QUERY_KEY, sessionDateMs, sessionScore } from '@/features/home/RepHomePracticeScoreCard';
 import { repOverviewCopy } from '@/lib/branding/repOverviewCopy';
@@ -40,12 +40,6 @@ function sessionTitle(row: Record<string, unknown>, index: number): string {
   return `Practice session ${index + 1}`;
 }
 
-function formatDuration(seconds: unknown): string | null {
-  if (typeof seconds !== 'number' || seconds <= 0) return null;
-  const m = Math.floor(seconds / 60);
-  return m > 0 ? `${m} min` : `${Math.round(seconds)}s`;
-}
-
 function relativeDay(ms: number | null): string {
   if (ms == null) return '';
   const days = Math.floor((Date.now() - ms) / 86_400_000);
@@ -55,8 +49,8 @@ function relativeDay(ms: number | null): string {
   return new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
-/** Last few roleplays with score and the AI headline, each opening its feedback report. */
-export function RepRecentSessionsCard() {
+/** Last few roleplays with score and feedback links — table layout matches the rep overview mockup. */
+export function RepRecentSessionsCard({ className }: { className?: string }) {
   const { data: sessions = [], isLoading } = useQuery({
     queryKey: REP_HOME_SESSIONS_QUERY_KEY,
     queryFn: ({ signal }) => fetchTrainingSessionsList(signal),
@@ -73,13 +67,13 @@ export function RepRecentSessionsCard() {
   );
 
   return (
-    <section className={REP_CARD_SURFACE} aria-label="Recent sessions">
-      <RepCardHeader variant="info" title="Recent sessions" info={repOverviewCopy.recentSessions} />
+    <section className={cn(REP_CARD_SURFACE, className)} aria-label="Recent practice">
+      <RepCardHeader variant="info" title="Recent practice" info={repOverviewCopy.recentSessions} />
 
       {isLoading ? (
         <div className="space-y-2 px-5 pb-5 sm:px-6" aria-busy="true">
           {Array.from({ length: RECENT_COUNT }).map((_, i) => (
-            <div key={i} className="h-14 sn-sk rounded-xl" />
+            <div key={i} className="h-12 sn-sk rounded-xl" />
           ))}
         </div>
       ) : recent.length === 0 ? (
@@ -89,45 +83,64 @@ export function RepRecentSessionsCard() {
           cta={{ href: '/training', label: 'Start your first roleplay' }}
         />
       ) : (
-        <ul className="flex-1 px-3 pb-3 sm:px-4">
-          {recent.map(({ row, i, ms }) => {
-            const id = String(row.id ?? '');
-            const score = sessionScore(row);
-            const headline = typeof row.ai_headline === 'string' ? row.ai_headline.trim() : '';
-            const meta = [relativeDay(ms), formatDuration(row.duration_seconds)].filter(Boolean).join(' · ');
-            return (
-              <li key={id || i}>
-                <Link
-                  href={id ? `/hatch/learn/history/${encodeURIComponent(id)}` : '/hatch/learn/history'}
-                  className="group flex items-center gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-[color:color-mix(in_oklab,var(--t3)_10%,transparent)]"
-                >
-                  <span
-                    className={cn(
-                      'flex size-11 shrink-0 flex-col items-center justify-center rounded-xl ring-1 ring-inset',
-                      score != null ? scoreTone(score) : 'bg-[color:var(--s2)] text-[color:var(--t3)] ring-[color:var(--line2)]',
-                    )}
+        <div className="min-w-0 flex-1 overflow-x-auto px-3 pb-3 sm:px-5">
+          <table className="w-full min-w-[28rem] border-collapse text-left">
+            <thead>
+              <tr className="border-b border-[color:var(--line2)] text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
+                <th className="px-2 pb-2.5 pt-0 font-semibold">Session</th>
+                <th className="px-2 pb-2.5 pt-0 font-semibold">Score</th>
+                <th className="px-2 pb-2.5 pt-0 font-semibold">Completed</th>
+                <th className="px-2 pb-2.5 pt-0 text-right font-semibold">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {recent.map(({ row, i, ms }) => {
+                const id = String(row.id ?? '');
+                const score = sessionScore(row);
+                const href = id ? `/hatch/learn/history/${encodeURIComponent(id)}` : '/hatch/learn/history';
+                return (
+                  <tr
+                    key={id || i}
+                    className="border-b border-[color:var(--line2)]/70 last:border-0 transition-colors hover:bg-[color:var(--s3)]/50"
                   >
-                    <span className="text-[15px] font-bold leading-none tabular-nums">{score ?? '–'}</span>
-                    {score == null ? <span className="mt-0.5 text-[8px] font-semibold uppercase">No score</span> : null}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sn-sm font-semibold text-[color:var(--t1)]">{sessionTitle(row, i)}</span>
-                    <span className="mt-0.5 block truncate text-sn-xs text-[color:var(--t2)]">
-                      {headline || meta || 'Practice session'}
-                    </span>
-                    {headline && meta ? (
-                      <span className="block text-[11px] text-[color:var(--t3)]">{meta}</span>
-                    ) : null}
-                  </span>
-                  <span className="hidden shrink-0 text-sn-xs font-semibold text-[color:var(--blue)] opacity-0 transition-opacity group-hover:opacity-100 sm:inline">
-                    Feedback
-                  </span>
-                  <ChevronRight className="size-4 shrink-0 text-[color:var(--t3)] transition-transform group-hover:translate-x-0.5" aria-hidden />
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+                    <td className="px-2 py-3">
+                      <Link
+                        href={href}
+                        className="block truncate text-sn-sm font-semibold text-[color:var(--t1)] hover:text-[color:var(--blue)]"
+                      >
+                        {sessionTitle(row, i)}
+                      </Link>
+                    </td>
+                    <td className="px-2 py-3">
+                      <span
+                        className={cn(
+                          'inline-flex rounded-lg px-2 py-1 text-sn-xs font-semibold tabular-nums ring-1 ring-inset',
+                          score != null
+                            ? scoreTone(score)
+                            : 'bg-[color:var(--s2)] text-[color:var(--t3)] ring-[color:var(--line2)]',
+                        )}
+                      >
+                        {score != null ? `${score}/100` : '—'}
+                      </span>
+                    </td>
+                    <td className="px-2 py-3 text-sn-sm tabular-nums text-[color:var(--t2)]">
+                      {relativeDay(ms) || '—'}
+                    </td>
+                    <td className="px-2 py-3 text-right">
+                      <Link
+                        href={href}
+                        className="inline-flex items-center gap-0.5 text-sn-sm font-semibold text-[color:var(--blue)] transition-colors hover:text-[color:var(--blue-h)]"
+                      >
+                        View feedback
+                        <ChevronRight className="size-3.5" aria-hidden />
+                      </Link>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
 
       <RepCardFooter>

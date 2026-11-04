@@ -72,6 +72,8 @@ export type WorkspaceKpiStatisticCardProps = {
   /** One short muted caption under the number. */
   priorDisplay?: string;
   priorClassName?: string;
+  /** Tooltip on an (i) next to the title — use instead of a bottom caption when space is tight. */
+  infoTip?: string;
   className?: string;
   /** Staggered entrance delay (ms) for row polish. */
   motionDelayMs?: number;
@@ -274,6 +276,7 @@ export function WorkspaceKpiStatisticCard({
   comparisonLead: _comparisonLead,
   priorDisplay,
   priorClassName,
+  infoTip,
   className,
   motionDelayMs = 0,
   headerIcon: HeaderIcon = BarChart2,
@@ -389,7 +392,8 @@ export function WorkspaceKpiStatisticCard({
             )}
           >
             <span className="min-w-0 truncate">{title}</span>
-            {explain ? <KpiInfoTip title={title} meaning={explain.meaning} /> : null}
+            {infoTip ? <KpiInfoTip title={title} meaning={infoTip} /> : null}
+            {!infoTip && explain ? <KpiInfoTip title={title} meaning={explain.meaning} /> : null}
           </h3>
           <div
             className={cn(

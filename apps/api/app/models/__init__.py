@@ -100,6 +100,7 @@ from .profiles import Profile
 from .pulse import CompanyNewsItem, MarketPulseItem, PulseRawIngestion, StorePulseItem
 from .rbac_role_permissions import RbacRolePermission
 from .rep_flags import RepFlag
+from .rep_monthly_goal import RepMonthlyGoal
 from .rep_personal_setup import RepPersonalSetup
 from .research_cache import ResearchCache
 from .scouting_reports import ScoutingReport
@@ -128,6 +129,7 @@ from .workspace import (
 from .workspace_coaching import WorkspaceCoachingAlert, WorkspaceIdentityLink
 
 __all__ = [
+    "RepMonthlyGoal",
     "WorkBoardItem",
     "WorkBoardDigestLog",
     "AuditLog",

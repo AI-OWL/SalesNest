@@ -8,6 +8,7 @@ import { buildImprovementChartRows } from '@/components/workspace/OverviewHeroCh
 import { fetchMyRepImprovement } from '@/features/dashboard/api';
 import type { ImprovementMetricKey } from '@/features/dashboard/types';
 import { useAuthStore } from '@/store/authStore';
+import { cn } from '@/lib/utils';
 
 const REP_METRICS: { key: ImprovementMetricKey; label: string; description: string }[] = [
   { key: 'readiness', label: 'Skill score', description: 'Your average practice skill score' },
@@ -22,10 +23,24 @@ const SUBTITLE: Record<ImprovementMetricKey, string> = {
 };
 
 /** Admin overview "Training improvement" chart, scoped to the signed-in rep. */
-export function RepImprovementChart() {
+export function RepImprovementChart({
+  className,
+  title = 'Your training improvement',
+  subtitle,
+  defaultPeriod = '90d',
+  defaultMetric = 'readiness',
+  hideMetricPicker = false,
+}: {
+  className?: string;
+  title?: string;
+  subtitle?: string;
+  defaultPeriod?: HeroPeriod;
+  defaultMetric?: ImprovementMetricKey;
+  hideMetricPicker?: boolean;
+}) {
   const userId = useAuthStore((s) => s.user?.id);
-  const [period, setPeriod] = useState<HeroPeriod>('90d');
-  const [metric, setMetric] = useState<ImprovementMetricKey>('readiness');
+  const [period, setPeriod] = useState<HeroPeriod>(defaultPeriod);
+  const [metric, setMetric] = useState<ImprovementMetricKey>(defaultMetric);
 
   const { data, isLoading } = useQuery({
     queryKey: ['dashboard', 'rep-improvement-me', userId, period, metric],
@@ -46,30 +61,32 @@ export function RepImprovementChart() {
   const series = data?.series[0];
 
   return (
-    <TotalSalesChart
-      title="Your training improvement"
-      subtitle={SUBTITLE[metric]}
-      headlineValue={series?.current_value ?? null}
-      headlineUnit={data?.unit ?? 'index'}
-      headlineDelta={series?.delta_vs_start ?? null}
-      headlineCaption="Your latest"
-      selectedPeriod={period}
-      onPeriodChange={setPeriod}
-      chartData={rows}
-      chartConfig={config}
-      seriesKeys={keys}
-      peopleRows={[]}
-      peopleOptions={[]}
-      selectedUserIds={data?.selected_user_ids ?? []}
-      onSelectedUserIdsChange={() => undefined}
-      availableMetrics={REP_METRICS}
-      selectedMetricKey={metric}
-      onMetricChange={(key) => setMetric(key as ImprovementMetricKey)}
-      insufficientData={Boolean(data?.insufficient_data)}
-      insufficientMessage={data?.insufficient_data_message}
-      loading={isLoading && !data}
-      hidePeoplePicker
-      showForecast
-    />
+    <div className={cn('min-w-0', className)}>
+      <TotalSalesChart
+        title={title}
+        subtitle={subtitle ?? SUBTITLE[metric]}
+        headlineValue={series?.current_value ?? null}
+        headlineUnit={data?.unit ?? 'index'}
+        headlineDelta={series?.delta_vs_start ?? null}
+        headlineCaption="Your latest"
+        selectedPeriod={period}
+        onPeriodChange={setPeriod}
+        chartData={rows}
+        chartConfig={config}
+        seriesKeys={keys}
+        peopleRows={[]}
+        peopleOptions={[]}
+        selectedUserIds={data?.selected_user_ids ?? []}
+        onSelectedUserIdsChange={() => undefined}
+        availableMetrics={hideMetricPicker ? [] : REP_METRICS}
+        selectedMetricKey={metric}
+        onMetricChange={(key) => setMetric(key as ImprovementMetricKey)}
+        insufficientData={Boolean(data?.insufficient_data)}
+        insufficientMessage={data?.insufficient_data_message}
+        loading={isLoading && !data}
+        hidePeoplePicker
+        showForecast
+      />
+    </div>
   );
 }

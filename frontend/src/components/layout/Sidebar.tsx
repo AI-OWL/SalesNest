@@ -30,8 +30,6 @@ import {
   ReceiptText,
   CreditCard,
   MessageSquare,
-  DoorOpen,
-  KanbanSquare,
   User,
   Headphones,
 } from 'lucide-react';
@@ -69,7 +67,6 @@ import { tourIdForNavItem } from '@/features/app-tour/tourSteps';
 import { prefetchRepHomeCourseData } from '@/features/home/repHomeQueries';
 import { getTrainingDashboard } from '@/features/training/api';
 import { trainingDashboardQueryKey, TRAINING_DASHBOARD_STALE_MS } from '@/features/training/dashboardQuery';
-import { SALES_REP_CONNECTED_APPS_PATH } from '@/components/settings/settings-menu-config';
 import { GlobalChromeActions } from '@/components/layout/GlobalChromeActions';
 import { SidebarRepProgress } from '@/components/layout/SidebarRepProgress';
 import { SidebarProfileMenu } from '@/components/layout/SidebarProfileMenu';
@@ -688,16 +685,17 @@ export function Sidebar() {
       }));
     }
     if (role === 'salesrep') {
+      // Practice desk + Work Board stay off sidenav; routes remain reachable by URL.
+      // Streak, Settings, and Profile stay in the sidebar footer (not listed here).
       return [
         { label: 'Overview', href: workspaceHref, icon: 'workspaceGrid' as const },
-        { label: 'Work Board', href: '/work-board', icon: KanbanSquare },
         {
           kind: 'group',
           id: 'rep-analytics',
           label: 'Analytics',
           items: [
-            { label: 'Training Hub', href: '/hatch/learn/analytics?section=voice', icon: Phone },
-            { label: 'Courses', href: '/hatch/learn/analytics?section=courses', icon: BookOpen },
+            { label: 'My Progress', href: '/hatch/learn/analytics/progress', icon: TrendingUp },
+            { label: 'Analytics', href: '/hatch/learn/analytics', icon: BarChart3 },
           ],
         },
         {
@@ -706,8 +704,7 @@ export function Sidebar() {
           label: 'Training',
           items: [
             { label: 'Courses', href: '/home/programs', icon: BookOpen },
-            { label: 'Training Hub', href: '/training', icon: Phone },
-            { label: 'Practice desk', href: '/open-house', icon: DoorOpen },
+            { label: 'Role play', href: '/training', icon: Phone },
             { label: 'Practice history', href: '/hatch/learn/history', icon: History },
           ],
         },
@@ -719,12 +716,6 @@ export function Sidebar() {
             { label: 'Your Team', href: '/hatch/learn/leaderboard', icon: Trophy },
             { label: 'Flock', href: '/flock', icon: MessageSquare },
           ],
-        },
-        {
-          kind: 'group',
-          id: 'rep-account',
-          label: 'Account',
-          items: [{ label: 'Connected apps', href: SALES_REP_CONNECTED_APPS_PATH, icon: Plug }],
         },
       ];
     }
@@ -767,7 +758,6 @@ export function Sidebar() {
           id: 'operations',
           label: 'Operations',
           items: [
-            { label: 'Work Board', href: '/work-board', icon: KanbanSquare },
             { label: 'Billing', href: '/billing', icon: CreditCard },
             { label: 'Team & Managers', href: '/owner/managers', icon: UserCog },
             {
@@ -778,77 +768,29 @@ export function Sidebar() {
             },
             { label: 'Company Information Editor', href: '/companydna', icon: Dna },
             { label: 'Flock', href: '/flock', icon: MessageSquare },
-            { label: 'Practice desk', href: '/open-house', icon: DoorOpen },
           ],
         },
       ];
     }
 
-    // ── Admin nav ─────────────────────────────────────────────────────────
-    // Top-level (ungrouped): the things used every day — Overview, Work Board,
-    // Training Hub, Call History. Groups hold their own remaining items:
-    // - Team = roster, org-wide call review, and Flock (My Team, Team Calls, Flock).
-    // - Analytics = the /analytics page's sections (Team, Training, Training Hub, CRM, Onboarding).
-    // - Training = everything used to build and run practice content (Company Information,
-    //   Library, Practice desk).
-    // - Account = rarely used, high stakes — integrations, billing, profile.
+    // ── Admin nav (flat) — Work Board + Practice desk stay off sidenav ─────
     const items: NavItem[] = [];
     if (canCreateModules) {
-      items.push({ label: 'New Course', href: '/library/create', icon: Plus, variant: 'cta' as const });
+      items.push({ label: 'Create training', href: '/library/create', icon: Plus, variant: 'cta' as const });
     }
     items.push(
       { label: 'Overview', href: workspaceHref, icon: 'workspaceGrid' as const },
-      { label: 'Work Board', href: '/work-board', icon: KanbanSquare },
-      { label: 'Training Hub', href: '/training', icon: Phone },
-      { label: 'Call History', href: '/training/history', icon: History },
+      { label: 'Role play', href: '/training', icon: Phone },
+      { label: 'Practice history', href: '/training/history', icon: History },
+      { label: 'Your Team', href: '/team', icon: Users },
+      { label: 'Analytics', href: '/analytics', icon: BarChart3 },
       {
-        kind: 'group',
-        id: 'admin-team',
-        label: 'Team',
-        items: [
-          { label: 'My Team', href: '/team', icon: Users },
-          { label: 'Team Calls', href: '/team/calls', icon: Headphones },
-          { label: 'Team Results', href: '/team/results', icon: BarChart3 },
-          { label: 'Flock', href: '/flock', icon: MessageSquare },
-        ],
+        label: 'Courses',
+        href: '/library',
+        icon: BookOpen,
+        badge: libraryCourseCount > 0 ? libraryCourseCount : undefined,
       },
-      {
-        kind: 'group',
-        id: 'admin-analytics',
-        label: 'Analytics',
-        items: [
-          { label: 'Team', href: '/analytics?section=team', icon: Users },
-          { label: 'Training', href: '/analytics?section=courses', icon: BookOpen },
-          { label: 'Training Hub', href: '/analytics?section=voice', icon: Phone },
-          { label: 'CRM', href: '/analytics?section=crm', icon: Building2 },
-          { label: 'Onboarding', href: '/analytics?section=onboarding', icon: ClipboardList },
-        ],
-      },
-      {
-        kind: 'group',
-        id: 'admin-training',
-        label: 'Training',
-        items: [
-          { label: 'Company Information', href: '/companydna', icon: Dna },
-          {
-            label: 'Library',
-            href: '/library',
-            icon: 'modulesLines' as const,
-            badge: libraryCourseCount > 0 ? libraryCourseCount : undefined,
-          },
-          { label: 'Practice desk', href: '/open-house', icon: DoorOpen },
-        ],
-      },
-      {
-        kind: 'group',
-        id: 'admin-account',
-        label: 'Account',
-        items: [
-          { label: 'Integrations', href: '/settings/integrations', icon: Plug },
-          { label: 'Billing', href: '/billing', icon: CreditCard },
-          { label: 'Profile', href: '/profile', icon: User },
-        ],
-      },
+      { label: 'Account', href: '/settings', icon: User },
     );
     return items;
   }, [workspaceHref, role, libraryCourseCount, canCreateModules, briefingUnreadCount]);

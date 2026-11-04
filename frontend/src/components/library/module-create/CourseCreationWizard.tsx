@@ -710,13 +710,18 @@ function FieldMeta({
   hint,
 }: {
   label: string
-  hint?: 'Required' | 'Optional'
+  hint?: string
 }) {
   return (
     <div className="mb-1.5 flex items-baseline justify-between gap-2">
       <p className="text-sn-sm font-medium text-[color:var(--t1)]">{label}</p>
       {hint ? (
-        <span className={cn('text-sn-xs', hint === 'Required' ? 'text-[color:var(--t2)]' : 'text-[color:var(--t3)]')}>
+        <span
+          className={cn(
+            'shrink-0 text-sn-xs tabular-nums',
+            hint === 'Required' ? 'text-[color:var(--t2)]' : 'text-[color:var(--t3)]',
+          )}
+        >
           {hint}
         </span>
       ) : null}

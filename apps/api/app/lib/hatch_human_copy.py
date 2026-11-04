@@ -103,7 +103,9 @@ def humanize_hatch_course_tree(course: Any) -> dict[str, int]:
     for module in sorted(getattr(course, "modules", None) or [], key=lambda m: m.order_index or 0):
         if humanize_hatch_module_row(module):
             stats["modules"] += 1
-        for block in sorted(getattr(module, "content_blocks", None) or [], key=lambda b: b.order_index or 0):
+        for block in sorted(
+            getattr(module, "content_blocks", None) or [], key=lambda b: b.order_index or 0
+        ):
             if humanize_hatch_block_row(block):
                 stats["blocks"] += 1
     return stats

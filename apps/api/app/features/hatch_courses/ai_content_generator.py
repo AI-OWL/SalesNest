@@ -58,12 +58,13 @@ class _ModuleGenPlan:
     course_prior_material: str = ""
 
 
+from app.lib.human_copy import humanize_course_label, humanize_generated_payload
+
 from .activity_payload_coerce import coerce_activity_payload
 from .block_registry import build_single_block_prompt, get_block_prompt
 from .context_builder import build_company_context
 from .course_pedagogy import admin_subject_text
 from .generation_prompts import planner_system_prompt, screen_system_prompt
-from app.lib.human_copy import humanize_course_label, humanize_generated_payload
 
 logger = logging.getLogger(__name__)
 
@@ -2480,9 +2481,7 @@ class ContentGenerator:
                 {
                     "type": bt,
                     "title": clamp_hatch_block_title(
-                        _strip_null_bytes(
-                            humanize_course_label(str(brief.get("topic") or bt))
-                        )
+                        _strip_null_bytes(humanize_course_label(str(brief.get("topic") or bt)))
                     )
                     or bt,
                     "content": _strip_null_bytes(
@@ -2818,9 +2817,7 @@ class ContentGenerator:
             {
                 "type": block_type,
                 "title": clamp_hatch_block_title(
-                    _strip_null_bytes(
-                        humanize_course_label(str(brief.get("topic") or block_type))
-                    )
+                    _strip_null_bytes(humanize_course_label(str(brief.get("topic") or block_type)))
                 )
                 or block_type,
                 "content": _strip_null_bytes(

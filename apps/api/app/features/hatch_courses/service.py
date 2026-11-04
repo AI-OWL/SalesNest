@@ -16,7 +16,11 @@ from app.features.hatch_courses.course_pedagogy import attach_admin_authored_met
 from app.features.hatch_courses.course_title_key import course_title_match_key
 from app.features.hatch_courses.module_status import normalize_hatch_module_status
 from app.features.hatch_courses.module_voice_defaults import ensure_end_of_module_voice_practice
-from app.lib.hatch_human_copy import display_hatch_description, display_hatch_json, display_hatch_title
+from app.lib.hatch_human_copy import (
+    display_hatch_description,
+    display_hatch_json,
+    display_hatch_title,
+)
 from app.models.audit_logs import AuditLog
 from app.models.hatch_config import HatchConfig
 from app.models.hatch_course_conversations import HatchCourseConversation

@@ -28,7 +28,6 @@ from app.features.company_dna.library_hatch_wizard import (
     run_library_hatch_wizard_step,
 )
 from app.features.company_dna.onboarding_gap_fill_eval import evaluate_onboarding_gap_fill
-from app.lib.human_copy import sanitize_library_course_start_inputs
 from app.features.company_dna.profile_strength import (
     compute_profile_strength_gaps,
     run_profile_strength_step,
@@ -58,6 +57,7 @@ from app.features.company_dna.schemas import (
 )
 from app.features.company_dna.service import _REGEN_JOBS, CompanyDnaSalesnestService
 from app.features.intelligence.search.scraper import WebScraper
+from app.lib.human_copy import sanitize_library_course_start_inputs
 
 logger = logging.getLogger(__name__)
 

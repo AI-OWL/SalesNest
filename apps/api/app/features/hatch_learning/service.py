@@ -8,7 +8,11 @@ from typing import Optional
 from uuid import UUID
 
 from app.database import get_db_session
-from app.lib.hatch_human_copy import display_hatch_description, display_hatch_json, display_hatch_title
+from app.lib.hatch_human_copy import (
+    display_hatch_description,
+    display_hatch_json,
+    display_hatch_title,
+)
 from app.models.hatch_call_attempts import HatchCallAttempt
 from app.models.hatch_enrollments import HatchEnrollment
 from app.models.hatch_module_content_blocks import HatchModuleContentBlock
@@ -1411,7 +1415,9 @@ class HatchLearningService:
                 enrollment_id=enrollment.id,
                 course_id=enrollment.course_id,
                 course_title=display_hatch_title(course.title if course else ""),
-                course_description=display_hatch_description(course.description if course else None),
+                course_description=display_hatch_description(
+                    course.description if course else None
+                ),
                 status=enrollment.status,
                 completed_at=enrollment.completed_at,
                 modules=module_summaries,

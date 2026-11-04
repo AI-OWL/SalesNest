@@ -22,6 +22,7 @@ from app.features.company_dna.library_course_hatch_persist import (
 from app.features.company_dna.service import CompanyDnaSalesnestService
 from app.features.hatch_courses.content_completion import module_has_complete_content
 from app.features.hatch_courses.service import HatchCourseService
+from app.lib.human_copy import sanitize_library_course_start_inputs
 from app.models.hatch_library_course_generation_job import HatchLibraryCourseGenerationJob
 from app.models.hatch_modules import HatchModule
 
@@ -221,6 +222,27 @@ async def run_library_course_job(
     duration_per_lesson: int | None = None,
     rag_session_id: str | None = None,
 ) -> None:
+    clean = sanitize_library_course_start_inputs(
+        pasted_text=pasted_text or "",
+        wizard_brief=wizard_brief or "",
+        user_course_title=(user_course_title or "").strip(),
+        outcome=outcome or "",
+        audience_type=(audience_type or "").strip(),
+        team=(team or "").strip(),
+        expectations=(expectations or "").strip(),
+        extract_goals=extract_goals,
+        audience=audience,
+    )
+    pasted_text = clean["pasted_text"]
+    wizard_brief = clean["wizard_brief"]
+    user_course_title = clean["user_course_title"]
+    outcome = clean["outcome"]
+    audience_type = clean["audience_type"]
+    team = clean["team"]
+    expectations = clean["expectations"]
+    extract_goals = clean["extract_goals"]
+    audience = clean["audience"]
+
     try:
         jid = UUID(str(job_id).strip())
     except ValueError:
@@ -311,6 +333,7 @@ async def run_library_course_job(
                 user_course_title=(user_course_title or "").strip(),
                 difficulty=(difficulty or "standard").strip()[:32],
                 expectations=(expectations or "").strip(),
+                format_pref=format_pref or "mixed",
             )
 
         result = await run_in_threadpool(_persist)

@@ -57,6 +57,7 @@ from app.features.company_dna.schemas import (
 )
 from app.features.company_dna.service import _REGEN_JOBS, CompanyDnaSalesnestService
 from app.features.intelligence.search.scraper import WebScraper
+from app.lib.human_copy import sanitize_library_course_start_inputs
 
 logger = logging.getLogger(__name__)
 
@@ -397,6 +398,27 @@ async def start_generate_library_course(
         aud = []
     goals_s = [str(x) for x in goals if str(x).strip()][:12]
     aud_s = [str(x) for x in aud if str(x).strip()][:4]
+
+    clean = sanitize_library_course_start_inputs(
+        pasted_text=pasted_text or "",
+        wizard_brief=wizard_brief or "",
+        user_course_title=(course_title or "").strip(),
+        outcome=outcome or "",
+        audience_type=(audience_type or "").strip(),
+        team=(team or "").strip(),
+        expectations=(expectations or "").strip(),
+        extract_goals=goals_s,
+        audience=aud_s,
+    )
+    pasted_text = clean["pasted_text"]
+    wizard_brief = clean["wizard_brief"]
+    course_title = clean["user_course_title"]
+    outcome = clean["outcome"]
+    audience_type = clean["audience_type"]
+    team = clean["team"]
+    expectations = clean["expectations"]
+    goals_s = clean["extract_goals"]
+    aud_s = clean["audience"]
 
     def _optional_int(raw: str) -> int | None:
         t = (raw or "").strip()

@@ -547,11 +547,18 @@ export function Sidebar() {
       const section = href.split('section=')[1]?.split('&')[0];
       return (
         pathname.startsWith('/hatch/learn/analytics') &&
+        !pathname.startsWith('/hatch/learn/analytics/progress') &&
         analyticsSection === section
       );
     }
+    if (href === '/hatch/learn/analytics/progress') {
+      return pathname === '/hatch/learn/analytics/progress' || pathname.startsWith('/hatch/learn/analytics/progress/');
+    }
     if (href === '/hatch/learn/analytics') {
-      return pathname.startsWith('/hatch/learn/analytics') && analyticsSection === 'voice';
+      return (
+        pathname.startsWith('/hatch/learn/analytics') &&
+        !pathname.startsWith('/hatch/learn/analytics/progress')
+      );
     }
     if (href === '/analytics') return pathname === '/analytics' || pathname.startsWith('/analytics/');
     if (href === '/team/calls') return pathname.startsWith('/team/calls');
@@ -692,10 +699,10 @@ export function Sidebar() {
         {
           kind: 'group',
           id: 'rep-analytics',
-          label: 'Analytics',
+          label: 'Your progress',
           items: [
             { label: 'My Progress', href: '/hatch/learn/analytics/progress', icon: TrendingUp },
-            { label: 'Analytics', href: '/hatch/learn/analytics', icon: BarChart3 },
+            { label: 'Course Progress', href: '/hatch/learn/analytics', icon: BarChart3 },
           ],
         },
         {

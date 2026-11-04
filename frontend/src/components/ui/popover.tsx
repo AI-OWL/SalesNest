@@ -21,8 +21,10 @@ function PopoverContent({
   className,
   align = "center",
   sideOffset = 4,
+  showArrow = false,
+  children,
   ...props
-}: React.ComponentProps<typeof PopoverPrimitive.Content>) {
+}: React.ComponentProps<typeof PopoverPrimitive.Content> & { showArrow?: boolean }) {
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
@@ -34,7 +36,12 @@ function PopoverContent({
           className
         )}
         {...props}
-      />
+      >
+        {showArrow ? (
+          <PopoverPrimitive.Arrow className="fill-[color:var(--s2)] stroke-[color:var(--line2)] stroke-[1px]" />
+        ) : null}
+        {children}
+      </PopoverPrimitive.Content>
     </PopoverPrimitive.Portal>
   )
 }

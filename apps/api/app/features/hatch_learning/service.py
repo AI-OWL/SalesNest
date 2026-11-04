@@ -8,6 +8,11 @@ from typing import Optional
 from uuid import UUID
 
 from app.database import get_db_session
+from app.lib.hatch_human_copy import (
+    display_hatch_description,
+    display_hatch_json,
+    display_hatch_title,
+)
 from app.models.hatch_call_attempts import HatchCallAttempt
 from app.models.hatch_enrollments import HatchEnrollment
 from app.models.hatch_module_content_blocks import HatchModuleContentBlock
@@ -282,8 +287,8 @@ class HatchLearningService:
                 module_summaries.append(
                     ModuleSummary(
                         id=m.id,
-                        title=m.title,
-                        description=m.description,
+                        title=display_hatch_title(m.title),
+                        description=display_hatch_description(m.description),
                         order_index=m.order_index,
                         is_required=m.is_required,
                         has_milestone_call=m.has_milestone_call,
@@ -320,8 +325,12 @@ class HatchLearningService:
             return EnrollmentResponse(
                 id=enrollment.id,
                 course_id=enrollment.course_id,
-                course_title=enrollment.course.title if enrollment.course else "",
-                course_description=(enrollment.course.description if enrollment.course else None),
+                course_title=display_hatch_title(
+                    enrollment.course.title if enrollment.course else ""
+                ),
+                course_description=display_hatch_description(
+                    enrollment.course.description if enrollment.course else None
+                ),
                 course_version=enrollment.course_version,
                 status=enrollment.status,
                 enrolled_at=enrollment.enrolled_at,
@@ -387,12 +396,13 @@ class HatchLearningService:
                     )
                     if fixed != (str(brief).strip() if brief else ""):
                         content = {**content, "scenarioBrief": fixed}
+                content = display_hatch_json(content)
                 blocks.append(
                     ContentBlockResponse(
                         id=block.id,
                         block_type=block.block_type,
                         order_index=block.order_index,
-                        title=block.title,
+                        title=display_hatch_title(block.title) if block.title else block.title,
                         content=content,
                         is_completed=str(block.id) in completed_block_ids,
                     )
@@ -410,16 +420,16 @@ class HatchLearningService:
 
             return ModuleDetailResponse(
                 id=module.id,
-                title=module.title,
-                description=module.description,
+                title=display_hatch_title(module.title),
+                description=display_hatch_description(module.description),
                 order_index=module.order_index,
                 is_required=module.is_required,
                 has_milestone_call=module.has_milestone_call,
                 has_assessment_quiz=module.has_assessment_quiz,
                 block_flow=getattr(module, "block_flow", None),
                 archetype=getattr(module, "archetype", None),
-                milestone_call_config=module.milestone_call_config,
-                assessment_quiz_config=module.assessment_quiz_config,
+                milestone_call_config=display_hatch_json(module.milestone_call_config),
+                assessment_quiz_config=display_hatch_json(module.assessment_quiz_config),
                 content_blocks=blocks,
                 progress_status=progress.status if progress else "not_started",
                 blocks_completed=completed_block_ids,
@@ -1285,7 +1295,9 @@ class HatchLearningService:
                         EnrollmentListItemResponse(
                             enrollment_id=e.id,
                             course_id=e.course_id,
-                            course_title=(e.course.title if e.course else "") or "Course",
+                            course_title=display_hatch_title(
+                                (e.course.title if e.course else "") or "Course"
+                            ),
                             status=e.status,
                             updated_at=e.updated_at,
                             completed_at=e.completed_at,
@@ -1301,7 +1313,7 @@ class HatchLearningService:
                 outline = [
                     {
                         "id": m.id,
-                        "title": (m.title or "Module")[:255],
+                        "title": display_hatch_title(m.title or "Module")[:255],
                     }
                     for m in mods
                 ]
@@ -1309,7 +1321,9 @@ class HatchLearningService:
                     EnrollmentListItemResponse(
                         enrollment_id=e.id,
                         course_id=e.course_id,
-                        course_title=(e.course.title if e.course else "") or "Course",
+                        course_title=display_hatch_title(
+                            (e.course.title if e.course else "") or "Course"
+                        ),
                         status=e.status,
                         updated_at=e.updated_at,
                         completed_at=e.completed_at,
@@ -1370,8 +1384,8 @@ class HatchLearningService:
                 module_summaries.append(
                     ModuleSummary(
                         id=m.id,
-                        title=m.title,
-                        description=m.description,
+                        title=display_hatch_title(m.title),
+                        description=display_hatch_description(m.description),
                         order_index=m.order_index,
                         is_required=m.is_required,
                         has_milestone_call=m.has_milestone_call,
@@ -1400,8 +1414,10 @@ class HatchLearningService:
             return ProgressOverviewResponse(
                 enrollment_id=enrollment.id,
                 course_id=enrollment.course_id,
-                course_title=course.title if course else "",
-                course_description=course.description if course else None,
+                course_title=display_hatch_title(course.title if course else ""),
+                course_description=display_hatch_description(
+                    course.description if course else None
+                ),
                 status=enrollment.status,
                 completed_at=enrollment.completed_at,
                 modules=module_summaries,
@@ -1452,7 +1468,7 @@ class HatchLearningService:
                 slim_modules.append(
                     CourseMapModuleSummary(
                         id=m.id,
-                        title=m.title or "Module",
+                        title=display_hatch_title(m.title or "Module"),
                         order_index=m.order_index,
                         progress_status=progress_status,
                         blocks_completed=blocks_completed,
@@ -1466,7 +1482,7 @@ class HatchLearningService:
             return CourseMapProgressResponse(
                 enrollment_id=enrollment.id,
                 course_id=enrollment.course_id,
-                course_title=course.title if course else "",
+                course_title=display_hatch_title(course.title if course else ""),
                 status=enrollment.status,
                 completed_at=enrollment.completed_at,
                 modules=slim_modules,

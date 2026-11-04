@@ -5,7 +5,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil } from 'lucide-react';
 import {
   REP_CARD_SURFACE,
-  RepCardFooter,
   RepCardHeader,
   RepProgressBar,
 } from '@/features/home/RepOverviewCardShell';
@@ -17,6 +16,19 @@ import {
 } from '@/features/home/repGoalsApi';
 import { useAuthStore } from '@/store/authStore';
 import { cn } from '@/lib/utils';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import {
+  REP_HOME_PRIMARY_BTN,
+  REP_OVERVIEW_CAPTION,
+  REP_OVERVIEW_FIELD_EYEBROW,
+  REP_OVERVIEW_GOAL_EDIT_LINK,
+  REP_OVERVIEW_GOAL_PCT,
+  REP_OVERVIEW_GOAL_REVENUE,
+  REP_OVERVIEW_GOAL_SUBMETRIC,
+  REP_OVERVIEW_GOAL_SUBMETRIC_LABEL,
+  REP_OVERVIEW_GOAL_TARGET_SUFFIX,
+  REP_OVERVIEW_HELPER,
+} from '@/features/home/repHomePageChrome';
 
 function monthLabel(year: number, month: number): string {
   return new Date(year, month - 1, 1).toLocaleDateString(undefined, {
@@ -51,7 +63,7 @@ function relativeUpdated(iso: string | null): string {
   return `Updated ${new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
 }
 
-type Editor = 'sales' | 'target' | null;
+type Editor = 'target' | null;
 
 /** Self-reported monthly sales vs target — backed by /api/rep-goals. */
 export function RepMonthlyGoalCard({ className }: { className?: string }) {
@@ -61,6 +73,7 @@ export function RepMonthlyGoalCard({ className }: { className?: string }) {
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth() + 1);
   const [editor, setEditor] = useState<Editor>(null);
+  const [salesPopoverOpen, setSalesPopoverOpen] = useState(false);
   const [draft, setDraft] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -85,7 +98,7 @@ export function RepMonthlyGoalCard({ className }: { className?: string }) {
     },
     onSuccess: (data) => {
       queryClient.setQueryData(queryKey, data);
-      setEditor(null);
+      setSalesPopoverOpen(false);
       setFormError(null);
     },
     onError: (err: Error) => setFormError(err.message || 'Could not save sales'),
@@ -125,35 +138,46 @@ export function RepMonthlyGoalCard({ className }: { className?: string }) {
     return opts;
   }, [now]);
 
-  const openEditor = (kind: Editor) => {
-    if (!kind) return;
+  const openSalesPopover = () => {
     setFormError(null);
-    setDraft(String(kind === 'sales' ? Math.round(sales) : Math.round(target)));
-    setEditor(kind);
+    const n = Math.round(sales);
+    setDraft(n > 0 ? n.toLocaleString() : '');
   };
 
-  const saveEditor = () => {
+  const openTargetEditor = () => {
+    setFormError(null);
+    setDraft(String(Math.round(target)));
+    setEditor('target');
+  };
+
+  const saveSales = () => {
     const value = parseMoneyInput(draft);
     if (value == null) {
       setFormError('Enter a valid amount');
       return;
     }
-    if (editor === 'sales') salesMutation.mutate(value);
-    if (editor === 'target') {
-      if (value <= 0) {
-        setFormError('Target must be greater than zero');
-        return;
-      }
-      targetMutation.mutate(value);
+    salesMutation.mutate(value);
+  };
+
+  const saveTarget = () => {
+    const value = parseMoneyInput(draft);
+    if (value == null) {
+      setFormError('Enter a valid amount');
+      return;
     }
+    if (value <= 0) {
+      setFormError('Target must be greater than zero');
+      return;
+    }
+    targetMutation.mutate(value);
   };
 
   return (
     <section className={cn(REP_CARD_SURFACE, className)} aria-label="Your monthly goal">
       <RepCardHeader
-        variant="info"
+        variant="minimal"
+        dense
         title="Your monthly goal"
-        info="Self-reported sales for the month. Visible to you and your manager."
         action={
           <select
             id="rep-goal-month"
@@ -165,6 +189,7 @@ export function RepMonthlyGoalCard({ className }: { className?: string }) {
                 setYear(y);
                 setMonth(m);
                 setEditor(null);
+                setSalesPopoverOpen(false);
               }
             }}
             className={cn(
@@ -182,11 +207,11 @@ export function RepMonthlyGoalCard({ className }: { className?: string }) {
         }
       />
 
-      <div className="flex flex-1 flex-col gap-4 px-5 pb-5 sm:px-6">
+      <div className="flex flex-1 flex-col gap-3 px-5 pb-4 sm:px-6">
         {goalQuery.isPending ? (
           <div className="space-y-3" aria-busy="true">
             <div className="h-8 w-2/3 sn-sk rounded-md" />
-            <div className="h-3 w-full sn-sk rounded-full" />
+            <div className="h-3.5 w-full sn-sk rounded-full" />
             <div className="h-12 w-full sn-sk rounded-xl" />
           </div>
         ) : goalQuery.isError ? (
@@ -196,14 +221,10 @@ export function RepMonthlyGoalCard({ className }: { className?: string }) {
         ) : (
           <>
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[color:var(--t3)]">
-                Sales revenue
-              </p>
-              <p className="mt-1 text-[1.45rem] font-bold tracking-tight tabular-nums text-[color:var(--t1)] sm:text-[1.6rem]">
-                {formatMoney(sales)}{' '}
-                <span className="text-[1rem] font-semibold text-[color:var(--t2)] sm:text-[1.05rem]">
-                  of {formatMoney(target)} target
-                </span>
+              <p className={REP_OVERVIEW_FIELD_EYEBROW}>Sales revenue</p>
+              <p className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5">
+                <span className={REP_OVERVIEW_GOAL_REVENUE}>{formatMoney(sales)}</span>
+                <span className={REP_OVERVIEW_GOAL_TARGET_SUFFIX}>of {formatMoney(target)} target</span>
               </p>
             </div>
 
@@ -211,45 +232,35 @@ export function RepMonthlyGoalCard({ className }: { className?: string }) {
               <div className="min-w-0 flex-1">
                 <RepProgressBar value={pct} />
               </div>
-              <span className="shrink-0 text-sn-xs font-bold tabular-nums text-[color:var(--blue)]">
-                {pct}% achieved
-              </span>
+              <span className={cn('shrink-0', REP_OVERVIEW_GOAL_PCT)}>{pct}% achieved</span>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 border-t border-[color:var(--line2)] pt-3">
-              <div>
-                <p className="text-[1.05rem] font-bold tabular-nums text-[color:var(--t1)]">
-                  {formatMoney(remaining)}
-                </p>
-                <p className="mt-0.5 text-[11px] text-[color:var(--t3)]">Remaining to target</p>
+            <div className="grid grid-cols-2 gap-0 border-t border-[color:var(--line2)] pt-3">
+              <div className="pr-4">
+                <p className={REP_OVERVIEW_GOAL_SUBMETRIC}>{formatMoney(remaining)}</p>
+                <p className={cn('mt-1', REP_OVERVIEW_GOAL_SUBMETRIC_LABEL)}>Remaining to target</p>
               </div>
               <div className="border-l border-[color:var(--line2)] pl-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="text-[1.05rem] font-bold tabular-nums text-[color:var(--t1)]">
-                      {formatMoney(target)}
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-[color:var(--t3)]">Monthly target</p>
-                  </div>
+                <p className={REP_OVERVIEW_GOAL_SUBMETRIC}>
+                  {formatMoney(target)}
                   {editor !== 'target' ? (
                     <button
                       type="button"
-                      onClick={() => openEditor('target')}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-[11px] font-bold text-[color:var(--blue)] transition-colors hover:bg-[color:color-mix(in_oklab,var(--blue)_10%,transparent)]"
+                      onClick={openTargetEditor}
+                      className={cn('ml-2', REP_OVERVIEW_GOAL_EDIT_LINK)}
                     >
-                      <Pencil className="size-3" aria-hidden />
+                      <Pencil className="size-3.5" aria-hidden />
                       Edit target
                     </button>
                   ) : null}
-                </div>
+                </p>
+                <p className={cn('mt-1', REP_OVERVIEW_GOAL_SUBMETRIC_LABEL)}>Monthly target</p>
               </div>
             </div>
 
-            {editor ? (
+            {editor === 'target' ? (
               <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-3.5 shadow-sm">
-                <p className="text-sn-sm font-bold text-[color:var(--t1)]">
-                  {editor === 'sales' ? 'Total sales this month' : 'Monthly target'}
-                </p>
+                <p className="text-sn-sm font-bold text-[color:var(--t1)]">Monthly target</p>
                 <div className="mt-2 flex items-center gap-2">
                   <span className="text-sn-sm text-[color:var(--t2)]">$</span>
                   <input
@@ -262,11 +273,11 @@ export function RepMonthlyGoalCard({ className }: { className?: string }) {
                       'text-sn-sm tabular-nums text-[color:var(--t1)]',
                       'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35',
                     )}
-                    aria-label={editor === 'sales' ? 'Total sales this month' : 'Monthly target'}
+                    aria-label="Monthly target"
                     autoFocus
                   />
                 </div>
-                {formError ? <p className="mt-2 text-sn-xs text-rose-600 dark:text-rose-400">{formError}</p> : null}
+                {formError ? <p className="mt-2 text-sn-xs text-[color:var(--r)]">{formError}</p> : null}
                 <div className="mt-3 flex items-center justify-end gap-2">
                   <button
                     type="button"
@@ -281,7 +292,7 @@ export function RepMonthlyGoalCard({ className }: { className?: string }) {
                   </button>
                   <button
                     type="button"
-                    onClick={saveEditor}
+                    onClick={saveTarget}
                     disabled={saving}
                     className="rounded-lg bg-[color:var(--blue)] px-3 py-1.5 text-sn-sm font-bold text-white transition-colors hover:bg-[color:var(--blue-h)] disabled:opacity-60"
                   >
@@ -289,25 +300,112 @@ export function RepMonthlyGoalCard({ className }: { className?: string }) {
                   </button>
                 </div>
               </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => openEditor('sales')}
-                className="w-fit rounded-xl bg-[color:var(--blue)] px-3.5 py-2 text-sn-sm font-bold text-white transition-colors hover:bg-[color:var(--blue-h)]"
+            ) : null}
+
+            <div className="flex flex-wrap items-center gap-5 border-t border-[color:var(--line2)] pt-3 sm:gap-6">
+              <Popover
+                open={salesPopoverOpen}
+                onOpenChange={(open) => {
+                  setSalesPopoverOpen(open);
+                  if (open) openSalesPopover();
+                  else setFormError(null);
+                }}
               >
-                Update sales
-              </button>
-            )}
+                <PopoverTrigger asChild>
+                  <button
+                    type="button"
+                    className={cn(
+                      REP_HOME_PRIMARY_BTN,
+                      'h-9 shrink-0 px-5 text-sn-sm font-bold text-white hover:text-white',
+                    )}
+                  >
+                    Update sales
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent
+                  align="start"
+                  side="bottom"
+                  sideOffset={10}
+                  showArrow
+                  className={cn(
+                    'w-[min(100vw-2rem,18.5rem)] gap-0 rounded-xl border border-[color:var(--line2)]',
+                    'bg-[color:var(--s2)] p-4 shadow-[0_8px_28px_rgba(15,23,42,0.12)]',
+                  )}
+                >
+                  <p className="text-base font-bold text-[color:var(--t1)]">Update sales</p>
+                  <label
+                    htmlFor="rep-monthly-sales-input"
+                    className="mt-3 block text-sn-xs font-bold text-[color:var(--t1)]"
+                  >
+                    Total sales this month
+                  </label>
+                  <div className="relative mt-1.5">
+                    <span
+                      className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sn-sm font-medium text-[color:var(--t2)]"
+                      aria-hidden
+                    >
+                      $
+                    </span>
+                    <input
+                      id="rep-monthly-sales-input"
+                      type="text"
+                      inputMode="decimal"
+                      value={draft}
+                      onChange={(e) => setDraft(e.target.value)}
+                      className={cn(
+                        'w-full rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] py-2.5 pl-7 pr-3',
+                        'text-sn-sm tabular-nums text-[color:var(--t1)]',
+                        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35',
+                      )}
+                      aria-describedby="rep-monthly-sales-hint"
+                    />
+                  </div>
+                  <p id="rep-monthly-sales-hint" className="mt-1.5 text-[11px] leading-snug text-[color:var(--t3)]">
+                    Enter your current monthly total.
+                  </p>
+                  {formError && salesPopoverOpen ? (
+                    <p className="mt-2 text-sn-xs text-[color:var(--r)]">{formError}</p>
+                  ) : null}
+                  <div className="mt-4 flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSalesPopoverOpen(false);
+                        setFormError(null);
+                      }}
+                      className={cn(
+                        'rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3.5 py-1.5',
+                        'text-sn-sm font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]',
+                      )}
+                      disabled={saving}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={saveSales}
+                      disabled={saving}
+                      className={cn(
+                        REP_HOME_PRIMARY_BTN,
+                        'h-8 px-4 text-sn-xs font-bold text-white hover:text-white',
+                      )}
+                    >
+                      {saving ? 'Saving…' : 'Save'}
+                    </button>
+                  </div>
+                </PopoverContent>
+              </Popover>
+
+              <div className="min-w-0 space-y-0.5">
+                <p className={REP_OVERVIEW_HELPER}>
+                  Rep reported · {relativeUpdated(goal?.updatedAt ?? null)}
+                </p>
+                <p className={REP_OVERVIEW_CAPTION}>Visible to you and your manager</p>
+              </div>
+            </div>
           </>
         )}
       </div>
-
-      <RepCardFooter>
-        <p className="text-sn-xs text-[color:var(--t2)]">
-          Rep reported · {relativeUpdated(goal?.updatedAt ?? null)}
-          <span className="text-[color:var(--t3)]"> · Visible to you and your manager</span>
-        </p>
-      </RepCardFooter>
     </section>
   );
 }

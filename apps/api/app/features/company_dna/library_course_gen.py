@@ -21,6 +21,8 @@ from app.features.company_dna.schemas import (
 )
 from app.features.hatch_admin.doc_extract import extract_text
 from app.features.hatch_ai.llm import openai_chat_json
+from app.features.hatch_courses.course_pedagogy import normalize_library_format_pref
+from app.lib.human_copy import humanize_course_label
 
 logger = logging.getLogger(__name__)
 
@@ -63,6 +65,26 @@ def _resolve_scope(
     if dpl is not None:
         dpl = max(5, min(30, dpl))
     return nm, lpm, dpl
+
+
+def _format_pref_prompt_block(format_pref: str) -> str:
+    fmt = normalize_library_format_pref(format_pref)
+    if fmt == "quiz":
+        return (
+            "FORMAT (mandatory): Admin chose knowledge-check quizzes only. "
+            "Lesson topics should be quiz-friendly skills; generation will not include read/learn screens."
+        )
+    if fmt == "roleplay":
+        return (
+            "FORMAT (mandatory): Admin chose live voice practice only. "
+            "Lesson topics should be call scenarios; generation will not include read/learn screens."
+        )
+    if fmt == "drill":
+        return (
+            "FORMAT (mandatory): Admin chose written practice drills only. "
+            "Lesson topics should be short-response scenarios; generation will not include read/learn screens."
+        )
+    return ""
 
 
 def _scope_prompt_block(
@@ -111,7 +133,7 @@ def _normalize_lesson(
     *,
     default_duration: int = 8,
 ) -> LibraryCourseLessonOutline:
-    title = str(raw.get("title") or f"Lesson {idx + 1}").strip()[:200]
+    title = humanize_course_label(str(raw.get("title") or f"Lesson {idx + 1}"))[:200]
     t = str(raw.get("type") or "voice_drill").strip()
     if t not in _ALLOWED_LESSON_TYPES:
         t = "voice_drill"
@@ -161,10 +183,10 @@ def _normalize_module(
     default_lessons: int = 3,
     default_duration: int = 8,
 ) -> LibraryCourseModuleOutline | None:
-    title = str(raw.get("title") or "").strip()
+    title = humanize_course_label(str(raw.get("title") or ""))
     if not title:
         return None
-    desc = str(raw.get("description") or "").strip()[:2000]
+    desc = humanize_course_label(str(raw.get("description") or ""))[:2000]
     lessons_raw = raw.get("lessons") or []
     if not isinstance(lessons_raw, list):
         lessons_raw = []
@@ -285,8 +307,12 @@ def _coerce_response(
     default_lessons: int = 3,
     default_duration: int = 8,
 ) -> LibraryCourseGenResponse:
-    ct = str(parsed.get("course_title") or parsed.get("title") or "Generated course").strip()[:240]
-    cd = str(parsed.get("course_description") or parsed.get("description") or "").strip()[:2000]
+    ct = humanize_course_label(
+        str(parsed.get("course_title") or parsed.get("title") or "Generated course")
+    )[:240]
+    cd = humanize_course_label(
+        str(parsed.get("course_description") or parsed.get("description") or "")
+    )[:2000]
     mods_raw = parsed.get("modules") or []
     if not isinstance(mods_raw, list):
         mods_raw = []
@@ -645,6 +671,9 @@ async def generate_library_course_outline(
         wb, num_modules, lessons_per_module, duration_per_lesson
     )
     scope_block = _scope_prompt_block(scope_nm, scope_lpm, scope_dpl)
+    fmt_block = _format_pref_prompt_block(format_pref)
+    if fmt_block:
+        scope_block = f"{scope_block}\n{fmt_block}".strip() if scope_block else fmt_block
     coerce_kw = {
         "max_modules": scope_nm or _MAX_MODULES,
         "default_lessons": scope_lpm or 3,

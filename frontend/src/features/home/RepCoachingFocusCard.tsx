@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, CheckCircle2, Target } from 'lucide-react';
+import { BarChart2, CheckCircle2 } from 'lucide-react';
 import {
   REP_CARD_SURFACE,
   RepCardHeader,
@@ -17,6 +17,13 @@ import { type WeeklyIntelligenceReport } from '@/components/analytics/WeeklyInte
 import { repAnalyticsQueryKey, repAnalyticsUrl } from '@/features/analytics/rep/repAnalyticsFetch';
 import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
 import { cn } from '@/lib/utils';
+import {
+  REP_OVERVIEW_BODY_PRIMARY,
+  REP_OVERVIEW_CARD_TITLE,
+  REP_OVERVIEW_COACHING_BLOCK_TITLE,
+  REP_OVERVIEW_COACHING_BLOCK_TITLE_AMBER,
+  REP_OVERVIEW_LINK,
+} from '@/features/home/repHomePageChrome';
 
 function strList(v: unknown): string[] {
   return Array.isArray(v)
@@ -67,14 +74,9 @@ export function RepCoachingFocusCard({
       (narrative?.what_needs_work ?? []).map((s) => s.trim()).filter(Boolean)[0] ??
       (narrative?.one_thing_to_do?.trim() || null);
 
-    // Prefer weekly LLM when present; otherwise use last-session notes immediately.
     const working = weekWorking ?? sessionWorking;
     const improve = weekImprove ?? sessionImprove;
-    return {
-      working,
-      improve,
-      source: weekWorking || weekImprove ? ('week' as const) : working || improve ? ('session' as const) : ('empty' as const),
-    };
+    return { working, improve };
   }, [weeklyQuery.data, sessionsQuery.data]);
 
   const practiceQuery = useQuery({
@@ -86,65 +88,73 @@ export function RepCoachingFocusCard({
 
   const practiceHref = practiceQuery.data ?? '/training#training-hub-practice';
 
-  // Show session-based coaching as soon as sessions resolve — don't wait on weekly LLM.
   const loading = sessionsQuery.isPending && !sessionsQuery.isError;
+
+  const workingCopy =
+    focus.working ??
+    'Complete your next scored practice session and we will highlight a strength you can repeat on calls.';
+  const improveCopy =
+    focus.improve ??
+    'Run a scored roleplay in Training Hub to get a specific skill to work on next.';
 
   return (
     <section className={cn(REP_CARD_SURFACE, className)} aria-label="Your coaching focus">
-      <RepCardHeader
-        variant="info"
-        title="Your coaching focus"
-        info="What’s working and what to improve, from your weekly coaching brief or last scored practice."
-      />
+      <RepCardHeader variant="minimal" dense title="Your coaching focus" />
 
       {loading ? (
-        <div className="space-y-3 px-5 pb-5 sm:px-6" aria-busy="true">
-          <div className="h-20 sn-sk rounded-xl" />
-          <div className="h-20 sn-sk rounded-xl" />
+        <div className="space-y-2 px-5 pb-4 sm:px-6" aria-busy="true">
+          <div className="h-14 sn-sk rounded-xl" />
+          <div className="h-14 sn-sk rounded-xl" />
         </div>
       ) : !focus.working && !focus.improve ? (
-        <div className="flex flex-1 flex-col items-center justify-center px-6 py-8 text-center">
-          <p className="text-[15px] font-bold text-[color:var(--t1)]">No coaching notes yet</p>
-          <p className="mt-1 max-w-xs text-sn-sm text-[color:var(--t2)]">
+        <div className="flex flex-col items-center justify-center px-5 py-5 text-center sm:px-6">
+          <p className={cn(REP_OVERVIEW_CARD_TITLE)}>No coaching notes yet</p>
+          <p className={cn('mt-1 max-w-xs', REP_OVERVIEW_BODY_PRIMARY, 'text-[color:var(--t2)]')}>
             Finish a scored practice session and your strengths and focus areas show up here.
           </p>
           <Link
             href="/training#training-hub-practice"
-            className="mt-3 inline-flex items-center gap-1 text-sn-sm font-bold text-[color:var(--blue)] transition-colors hover:text-[color:var(--blue-h)]"
+            className={cn('mt-2 inline-block', REP_OVERVIEW_LINK)}
           >
             Start practice
-            <ArrowRight className="size-3.5" aria-hidden />
           </Link>
         </div>
       ) : (
-        <div className="flex flex-1 flex-col gap-3 px-5 pb-5 sm:px-6">
-          <div className="rounded-xl bg-emerald-500/[0.06] p-3.5 ring-1 ring-inset ring-emerald-500/20">
-            <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-emerald-700 dark:text-emerald-300">
-              <CheckCircle2 className="size-3.5" aria-hidden />
+        <div className="flex flex-col gap-2 px-5 pb-4 sm:px-6">
+          <div
+            className={cn(
+              'rounded-[14px] border border-[color:color-mix(in_oklab,var(--g)_28%,var(--line2))] bg-[color:var(--gt)] p-4 sm:p-5',
+            )}
+          >
+            <p className={REP_OVERVIEW_COACHING_BLOCK_TITLE}>
+              <CheckCircle2 className="size-4 shrink-0" aria-hidden />
               What&apos;s working
             </p>
-            <p className="mt-2 text-sn-sm leading-relaxed text-[color:var(--t1)]">
-              {focus.working ?? 'Not enough scored practice yet to call out a strength.'}
-            </p>
+            <p className={cn('mt-3 line-clamp-3', REP_OVERVIEW_BODY_PRIMARY)}>{workingCopy}</p>
+            <Link
+              href="/training#training-hub-practice"
+              className={cn('mt-3 inline-block', REP_OVERVIEW_LINK)}
+            >
+              Practice this skill →
+            </Link>
           </div>
 
-          <div className="rounded-xl bg-amber-500/[0.07] p-3.5 ring-1 ring-inset ring-amber-500/25">
-            <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-amber-700 dark:text-amber-300">
-              <Target className="size-3.5" strokeWidth={2.25} aria-hidden />
+          <div
+            className={cn(
+              'rounded-[14px] border border-[color:color-mix(in_oklab,var(--a)_30%,var(--line2))] bg-[color:var(--at)] p-4 sm:p-5',
+            )}
+          >
+            <p className={REP_OVERVIEW_COACHING_BLOCK_TITLE_AMBER}>
+              <BarChart2 className="size-4 shrink-0" strokeWidth={2.25} aria-hidden />
               Keep improving
             </p>
-            <p className="mt-2 text-sn-sm leading-relaxed text-[color:var(--t1)]">
-              {focus.improve ?? 'Not enough scored practice yet to recommend a focus area.'}
-            </p>
-            {focus.improve ? (
-              <Link
-                href={practiceHref}
-                className="mt-2.5 inline-flex items-center gap-1 text-sn-sm font-bold text-[color:var(--blue)] transition-colors hover:text-[color:var(--blue-h)]"
-              >
-                Practice this skill
-                <ArrowRight className="size-3.5" aria-hidden />
-              </Link>
-            ) : null}
+            <p className={cn('mt-3 line-clamp-3', REP_OVERVIEW_BODY_PRIMARY)}>{improveCopy}</p>
+            <Link
+              href={practiceHref}
+              className={cn('mt-3 inline-block', REP_OVERVIEW_LINK)}
+            >
+              Practice this skill →
+            </Link>
           </div>
         </div>
       )}

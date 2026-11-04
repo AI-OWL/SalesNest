@@ -11,9 +11,9 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import {
   AlertTriangle,
-  ArrowLeft,
   ArrowRight,
   Check,
+  ChevronRight,
   Dna,
   Layers,
   Plus,
@@ -59,7 +59,6 @@ import {
   saveCourseWizardDraft,
 } from '@/lib/library/courseWizardDraft'
 import type { CompanyDnaWire } from '@/types/companyDna'
-import { WORKSPACE_CONTENT_MAX } from '@/components/workspace/workspaceLayoutTokens'
 import { useLibraryCourseJobPoll } from '@/lib/library/useLibraryCourseJobPoll'
 import { humanizeCourseGenerationError } from '@/lib/library/courseGenerationErrors'
 import { getOnboardingRagSessionId } from '@/features/onboarding/rag/onboardingRagSession'
@@ -138,7 +137,7 @@ const SELLING_SITUATIONS = [
   'Discovery call',
   'Pricing objection',
   'Competitor comparison',
-  'Follow-up after demo',
+  'Follow up after demo',
   'Closing conversation',
   'Company information',
 ]
@@ -165,7 +164,7 @@ const FORMAT_OPTIONS: { id: GenerateFormat; label: string; desc: string }[] = [
 const STEPS = [
   { short: 'Audience', full: 'Who is this for?' },
   { short: 'Details', full: 'Name & goal' },
-  { short: 'Scope', full: 'Training scope' },
+  { short: 'Length', full: 'Training scope' },
   { short: 'Topics', full: 'Practice topics' },
   { short: 'Review', full: 'Review & generate' },
 ]
@@ -174,21 +173,21 @@ const AUDIENCE_OPTIONS = [
   {
     id: 'new_hire',
     label: 'New hire',
-    desc: 'Brand new to the company and the role — needs complete onboarding from day one.',
+    desc: 'Brand new to the company and the role. Needs complete onboarding from day one.',
     tag: 'Foundations + culture',
     icon: '🌱',
   },
   {
     id: 'experienced_new_hire',
     label: 'Experienced new hire',
-    desc: 'Industry veteran joining this company — skip generic basics, go straight to company depth.',
-    tag: 'Company-specific',
+    desc: 'Industry veteran joining this company. Skip generic basics, go straight to company depth.',
+    tag: 'Company specific',
     icon: '⚡',
   },
   {
     id: 'existing_employee',
     label: 'Existing employee',
-    desc: 'Already on the team — needs upskilling, a new product, or a role transition.',
+    desc: 'Already on the team. Needs upskilling, a new product, or a role transition.',
     tag: 'Upskill & grow',
     icon: '📈',
   },
@@ -226,68 +225,59 @@ function buildSuggestions(dna?: CompanyDnaWire): string[] {
 
 // ─── Horizontal step strip ────────────────────────────────────────────────────
 
-function StepStrip({ step, total }: { step: number; total: number }) {
+function StepStrip({
+  step,
+  missingRequired,
+  onSelect,
+}: {
+  step: number
+  missingRequired: boolean[]
+  onSelect: (index: number) => void
+}) {
   return (
-    <div className="w-full">
-      {/* Step labels row (desktop) */}
-      <ol className="hidden items-center sm:flex" aria-label="Progress">
+    <nav aria-label="Create course steps">
+      <ol className="flex w-full items-end gap-1 overflow-x-auto">
         {STEPS.map((s, i) => {
           const done = i < step
           const active = i === step
+          const missing = missingRequired[i]
+          const clickable = done
           return (
-            <li key={i} className="flex flex-1 items-center">
-              <div className="flex flex-col items-center gap-1.5">
-                {/* Circle */}
-                <span
-                  className={cn(
-                    'flex size-7 items-center justify-center rounded-full text-sn-xs font-bold ring-2',
-                    done
-                      ? 'bg-[color:var(--blue)] text-white ring-[color:var(--bb)]'
-                      : active
-                      ? 'bg-[color:var(--blue)] text-white ring-[color:var(--bb)]'
-                      : 'bg-[color:var(--s3)] text-[color:var(--t2)] ring-transparent',
-                  )}
-                >
-                  {done ? <Check className="size-3.5" aria-hidden /> : i + 1}
-                </span>
-                {/* Label */}
-                <span
-                  className={cn(
-                    'text-sn-xs font-medium',
-                    active ? 'text-[color:var(--t1)]' : done ? 'text-[color:var(--t2)]' : 'text-[color:var(--t3)]',
-                  )}
-                >
-                  {s.short}
-                </span>
-              </div>
-              {/* Connector */}
-              {i < total - 1 && (
-                <div
-                  className={cn(
-                    'mx-2 h-[2px] flex-1 rounded-full transition-colors duration-300',
-                    i < step ? 'bg-[color:var(--blue)]' : 'bg-[color:var(--line2)]',
-                  )}
-                />
-              )}
+            <li key={s.short} className="min-w-0 flex-1">
+              <button
+                type="button"
+                disabled={!clickable}
+                onClick={() => clickable && onSelect(i)}
+                className={cn(
+                  'relative flex w-full items-center justify-center gap-1.5 px-1 pb-2.5 pt-1 text-sn-sm transition-colors',
+                  active
+                    ? 'font-semibold text-[color:var(--t1)]'
+                    : done
+                      ? 'font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]'
+                      : 'font-medium text-[color:var(--t3)]',
+                  clickable && 'cursor-pointer',
+                  !clickable && 'cursor-default',
+                )}
+              >
+                {done ? <Check className="size-3.5 shrink-0 text-[color:var(--blue)]" aria-hidden /> : null}
+                {missing ? (
+                  <span
+                    className="size-1.5 shrink-0 rounded-full bg-[color:var(--a)]"
+                    aria-label="Required field missing"
+                  />
+                ) : null}
+                <span className="truncate">{s.short}</span>
+                {active ? (
+                  <span className="absolute inset-x-0 bottom-0 h-0.5 bg-[color:var(--blue)]" aria-hidden />
+                ) : (
+                  <span className="absolute inset-x-0 bottom-0 h-px bg-[color:var(--line2)]" aria-hidden />
+                )}
+              </button>
             </li>
           )
         })}
       </ol>
-
-      {/* Mobile: thin progress bar */}
-      <div className="flex items-center gap-3 sm:hidden">
-        <span className="text-sn-xs font-medium text-[color:var(--t2)]">
-          Step {step + 1} of {total}
-        </span>
-        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[color:var(--line2)]">
-          <div
-            className="h-full rounded-full bg-[color:var(--blue)] transition-all duration-400"
-            style={{ width: `${((step + 1) / total) * 100}%` }}
-          />
-        </div>
-        <span className="text-sn-xs text-[color:var(--t3)]">{STEPS[step].short}</span>
-      </div>
-    </div>
+    </nav>
   )
 }
 
@@ -304,21 +294,19 @@ function ScopeAdjustmentCard({
     <button
       type="button"
       onClick={onSelect}
-      className={cn(
-        'flex w-full flex-col gap-2 rounded-[var(--r-lg)] border p-4 text-left transition-colors',
-        'border-[color:var(--line2)] bg-[color:var(--s2)] hover:border-[color:var(--blue)] hover:bg-[color:var(--s3)]',
-      )}
+      className="flex w-full items-start justify-between gap-3 rounded-lg border border-[color:var(--line2)] px-4 py-3 text-left transition-colors hover:bg-[color:var(--s2)]"
     >
-      <span className="text-sn-sm font-semibold text-[color:var(--t1)]">{option.label}</span>
-      <p className="text-sn-xs leading-relaxed text-[color:var(--t2)]">{option.description}</p>
-      <div
-        className="mt-1 flex flex-wrap items-center gap-2 rounded-[var(--r-md)] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2 text-sn-xs tabular-nums"
-        aria-label={`Preview: ${option.beforeLabel} becomes ${option.afterLabel}`}
-      >
-        <span className="font-medium text-[color:var(--t3)]">{option.beforeLabel}</span>
-        <ArrowRight className="size-3 shrink-0 text-[color:var(--t3)]" aria-hidden />
-        <span className="font-semibold text-[color:var(--blue)]">{option.afterLabel}</span>
+      <div className="min-w-0">
+        <p className="text-sn-sm font-medium text-[color:var(--t1)]">{option.label}</p>
+        <p className="mt-0.5 text-sn-sm text-[color:var(--t2)]">{option.description.replace(/ — /g, '. ')}</p>
       </div>
+      <span
+        className="mt-0.5 flex shrink-0 items-center gap-1.5 text-sn-xs text-[color:var(--t3)]"
+        aria-label={`${option.beforeLabel} becomes ${option.afterLabel}`}
+      >
+        <span>{option.afterLabel.replace(/–/g, ' to ')}</span>
+        <ArrowRight className="size-3 shrink-0" aria-hidden />
+      </span>
     </button>
   )
 }
@@ -337,29 +325,32 @@ function AudienceCard({
   return (
     <button
       type="button"
+      role="radio"
+      aria-checked={selected}
       onClick={onClick}
       className={cn(
-        'flex w-full items-start gap-4 rounded-[var(--r-xl)] border p-5 text-left transition-all duration-150',
+        'flex w-full items-start gap-3 rounded-lg border px-4 py-3 text-left transition-colors',
         selected
-          ? 'border-[color:var(--blue)] bg-[color:var(--bt)] shadow-[0_0_0_1px_var(--blue)]'
-          : 'border-[color:var(--line2)] bg-[color:var(--s2)] hover:border-[color:var(--line2)] hover:bg-[color:var(--s3)]',
+          ? 'border-[color:var(--blue)] bg-[color:var(--s1)]'
+          : 'border-[color:var(--line2)] bg-[color:var(--s1)] hover:bg-[color:var(--s2)]',
       )}
     >
-      <span className="mt-0.5 text-2xl leading-none" aria-hidden>{option.icon}</span>
+      <span
+        className={cn(
+          'mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border',
+          selected ? 'border-[color:var(--blue)]' : 'border-[color:var(--t3)]',
+        )}
+        aria-hidden
+      >
+        {selected ? <span className="size-2 rounded-full bg-[color:var(--blue)]" /> : null}
+      </span>
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sn-base font-semibold text-[color:var(--t1)]">{option.label}</span>
-          <span className="rounded-full bg-[color:var(--bt)] px-2 py-0.5 text-sn-xs font-semibold uppercase tracking-wider text-[color:var(--blue)]">
-            {option.tag}
-          </span>
+        <div className="flex flex-wrap items-baseline gap-2">
+          <span className="text-sn-sm font-semibold text-[color:var(--t1)]">{option.label}</span>
+          <span className="text-sn-xs text-[color:var(--t3)]">{option.tag}</span>
         </div>
-        <p className="mt-1 text-sn-sm leading-relaxed text-[color:var(--t2)]">{option.desc}</p>
+        <p className="mt-0.5 text-sn-sm leading-relaxed text-[color:var(--t2)]">{option.desc}</p>
       </div>
-      {selected && (
-        <span className="ml-1 flex size-5 shrink-0 items-center justify-center rounded-full bg-[color:var(--blue)]">
-          <Check className="size-3 text-white" aria-hidden />
-        </span>
-      )}
     </button>
   )
 }
@@ -411,10 +402,9 @@ function CounterRow({
   max,
   onChange,
   unit,
-  isLast,
 }: {
   label: string
-  hint: string
+  hint?: string
   value: number
   min: number
   max: number
@@ -423,39 +413,31 @@ function CounterRow({
   isLast?: boolean
 }) {
   return (
-    <div
-      className={cn(
-        'flex items-center justify-between gap-4 px-5 py-4',
-        !isLast && 'border-b border-[color:var(--line)]',
-      )}
-    >
-      {/* Left: label + hint */}
+    <div className="flex items-center justify-between gap-6 py-1">
       <div className="min-w-0">
-        <p className="text-sn-base font-medium text-[color:var(--t1)]">{label}</p>
-        <p className="mt-0.5 text-sn-xs text-[color:var(--t3)]">{hint}</p>
+        <p className="text-sn-sm font-medium text-[color:var(--t1)]">{label}</p>
+        {hint ? <p className="mt-0.5 text-sn-xs text-[color:var(--t3)]">{hint}</p> : null}
       </div>
-
-      {/* Right: − value unit + */}
-      <div className="flex shrink-0 items-center gap-3">
+      <div className="flex h-9 w-[148px] shrink-0 overflow-hidden rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)]">
         <button
           type="button"
           disabled={value <= min}
           aria-label={`Decrease ${label}`}
           onClick={() => onChange(Math.max(min, value - 1))}
-          className="flex size-8 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] text-sn-base font-medium text-[color:var(--t2)] transition-colors hover:border-[color:var(--t3)] hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-30"
+          className="flex h-full w-9 shrink-0 items-center justify-center text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-30"
         >
           −
         </button>
-        <span className="w-16 text-center">
-          <span className="text-sn-lg font-bold tabular-nums text-[color:var(--t1)]">{value}</span>
-          <span className="ml-1 text-sn-xs text-[color:var(--t3)]">{unit}</span>
+        <span className="flex min-w-0 flex-1 items-center justify-center text-sn-sm font-medium tabular-nums text-[color:var(--t1)]">
+          {value}
+          {unit ? <span className="ml-1 font-normal text-[color:var(--t3)]">{unit}</span> : null}
         </span>
         <button
           type="button"
           disabled={value >= max}
           aria-label={`Increase ${label}`}
           onClick={() => onChange(Math.min(max, value + 1))}
-          className="flex size-8 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] text-sn-base font-medium text-[color:var(--t2)] transition-colors hover:border-[color:var(--t3)] hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-30"
+          className="flex h-full w-9 shrink-0 items-center justify-center text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-30"
         >
           +
         </button>
@@ -464,62 +446,55 @@ function CounterRow({
   )
 }
 
-// ─── Topic pill ───────────────────────────────────────────────────────────────
-
-function TopicPill({
-  label,
-  selected,
-  onToggle,
-  disabled = false,
-  disabledHint,
-}: {
-  label: string
-  selected: boolean
-  onToggle: () => void
-  disabled?: boolean
-  disabledHint?: string
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onToggle}
-      disabled={disabled}
-      aria-disabled={disabled}
-      aria-pressed={selected}
-      title={disabled ? disabledHint : undefined}
-      className={cn(
-        'flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sn-xs font-medium transition-all duration-150',
-        selected
-          ? 'border-[color:var(--blue)] bg-[color:var(--bt)] text-[color:var(--t1)]'
-          : 'border-[color:var(--line2)] bg-transparent text-[color:var(--t2)] hover:border-[color:var(--line2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
-        disabled &&
-          'cursor-not-allowed opacity-40 hover:border-[color:var(--line2)] hover:bg-transparent hover:text-[color:var(--t2)]',
-      )}
-    >
-      {selected && <Check className="size-3 shrink-0 text-[color:var(--blue)]" aria-hidden />}
-      {label}
-    </button>
-  )
-}
-
 // ─── Review row ───────────────────────────────────────────────────────────────
 
-function ReviewRow({ label, value, onEdit }: { label: string; value: string; onEdit: () => void }) {
+function ReviewRow({
+  label,
+  value,
+  editing,
+  onToggle,
+  children,
+  isLast,
+}: {
+  label: string
+  value: string
+  editing: boolean
+  onToggle: () => void
+  children: React.ReactNode
+  isLast?: boolean
+}) {
+  const empty = !value.trim()
   return (
-    <div className="flex items-start justify-between gap-4 border-b border-[color:var(--line)] py-3.5 last:border-0">
-      <div className="min-w-0 flex-1">
-        <p className="text-sn-xs font-semibold uppercase tracking-widest text-[color:var(--t3)]">{label}</p>
-        <p className={cn('mt-0.5 text-sn-sm leading-relaxed', value ? 'text-[color:var(--t1)]' : 'text-[color:var(--t3)]')}>
-          {value || '0'}
-        </p>
+    <div
+      className={cn(
+        'px-5 py-4',
+        !isLast && 'border-b border-[color:var(--line2)]',
+        editing && 'bg-[color:var(--s2)]/40',
+      )}
+    >
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          <p className="text-sn-xs text-[color:var(--t3)]">{label}</p>
+          {!editing ? (
+            <p
+              className={cn(
+                'mt-1 text-sn-sm leading-relaxed',
+                empty ? 'text-[color:var(--a)]' : 'text-[color:var(--t1)]',
+              )}
+            >
+              {empty ? 'Not set' : value}
+            </p>
+          ) : null}
+        </div>
+        <button
+          type="button"
+          onClick={onToggle}
+          className="shrink-0 text-sn-sm font-medium text-[color:var(--blue)] hover:underline"
+        >
+          {editing ? 'Done' : 'Edit'}
+        </button>
       </div>
-      <button
-        type="button"
-        onClick={onEdit}
-        className="shrink-0 rounded-[var(--r-md)] px-2.5 py-1 text-sn-xs font-medium text-[color:var(--blue)] transition-colors hover:bg-[color:var(--bt)]"
-      >
-        Edit
-      </button>
+      {editing ? <div className="mt-3">{children}</div> : null}
     </div>
   )
 }
@@ -719,13 +694,38 @@ function CourseGenerationComplete({
 // ─── Shared input / textarea ──────────────────────────────────────────────────
 
 const fieldBase =
-  'w-full rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3 text-sn-base text-[color:var(--t1)] outline-none transition-colors placeholder:text-[color:var(--t3)] focus:border-[color:var(--blue)]'
+  'w-full rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2.5 text-sn-sm text-[color:var(--t1)] outline-none transition-colors placeholder:text-[color:var(--t3)] focus:border-[color:var(--blue)]'
+const textareaBase = cn(fieldBase, 'min-h-[72px] resize-y')
 
 function FieldLabel({ children }: { children: React.ReactNode }) {
   return (
     <p className="mb-1.5 text-sn-xs font-semibold uppercase tracking-widest text-[color:var(--t3)]">
       {children}
     </p>
+  )
+}
+
+function FieldMeta({
+  label,
+  hint,
+}: {
+  label: string
+  hint?: string
+}) {
+  return (
+    <div className="mb-1.5 flex items-baseline justify-between gap-2">
+      <p className="text-sn-sm font-medium text-[color:var(--t1)]">{label}</p>
+      {hint ? (
+        <span
+          className={cn(
+            'shrink-0 text-sn-xs tabular-nums',
+            hint === 'Required' ? 'text-[color:var(--t2)]' : 'text-[color:var(--t3)]',
+          )}
+        >
+          {hint}
+        </span>
+      ) : null}
+    </div>
   )
 }
 
@@ -752,8 +752,11 @@ function CustomInputCard({
   placeholder?: string; maxLength?: number
 }) {
   return (
-    <div className="rounded-[var(--r-xl)] border border-[color:var(--blue)] bg-[color:var(--bt)] p-4">
-      <FieldLabel>{label}</FieldLabel>
+    <div>
+      <div className="mb-1.5 flex items-baseline justify-between gap-2">
+        <p className="text-sn-sm font-medium text-[color:var(--t1)]">{label}</p>
+        <span className="text-sn-xs text-[color:var(--t3)]">Optional</span>
+      </div>
       <input
         autoFocus
         value={value}
@@ -796,7 +799,7 @@ function applyCustomCourseDefaults(setState: Dispatch<SetStateAction<WizardState
 
 function applyStandardNewHireDefaults(
   setState: Dispatch<SetStateAction<WizardState>>,
-  companyName?: string,
+  _companyName?: string,
 ) {
   setState((p) => ({
     ...p,
@@ -805,13 +808,10 @@ function applyStandardNewHireDefaults(
     numModules: STANDARD_NEW_HIRE_MODULE_COUNT,
     lessonsPerModule: NEW_HIRE_STANDARD_LESSONS_PER_MODULE,
     durationPerLesson: NEW_HIRE_STANDARD_MINUTES_PER_LESSON,
-    courseName:
-      p.courseName.trim().length >= 3
-        ? p.courseName
-        : suggestedCourseName(companyName, 'new_hire', ''),
+    courseName: p.courseName,
     courseGoal:
       p.courseGoal.trim() ||
-      'Ramp new hires from Company Information through live-call readiness with voice checks on every module.',
+      'Ramp new hires from Company Information through live call readiness with voice checks on every module.',
     expectations:
       p.expectations.trim() ||
       'Run discovery and handle top objections on live calls without manager support.',
@@ -846,6 +846,7 @@ export function CourseCreationWizard({
   const [customAudienceText, setCustomAudienceText] = useState('')
   const [showCustomAudience, setShowCustomAudience] = useState(false)
   const [topicInput, setTopicInput] = useState('')
+  const [reviewEdit, setReviewEdit] = useState<string | null>(null)
   const [jobId, setJobId] = useState<string | null>(null)
   const [building, setBuilding] = useState(false)
   const [buildPct, setBuildPct] = useState(0)
@@ -1134,6 +1135,27 @@ export function CourseCreationWizard({
     return true
   }
 
+  const missingRequired = [
+    !(state.audienceType || (showCustomAudience && customAudienceText.trim())),
+    state.courseName.trim().length < 3,
+    false,
+    state.learningFocus.length < TOPIC_SELECT_MIN,
+    false,
+  ]
+
+  const totalLessons = state.numModules * state.lessonsPerModule
+  const totalMinutes = totalLessons * state.durationPerLesson
+  const hoursTenths = Math.round((totalMinutes / 60) * 10) / 10
+  const hoursLabel =
+    totalMinutes < 45
+      ? `${totalMinutes} min`
+      : `about ${Number.isInteger(hoursTenths) ? hoursTenths : hoursTenths.toFixed(1)} ${hoursTenths === 1 ? 'hour' : 'hours'}`
+  const liveSummary = `${state.numModules} modules · ${totalLessons} lessons · ${hoursLabel}`
+
+  const goToCompletedStep = (index: number) => {
+    if (index < step) setStep(index as WizardStep)
+  }
+
   const advance = () => {
     if (!canProceed()) return
     if (step === 0) {
@@ -1141,13 +1163,6 @@ export function CourseCreationWizard({
         upd('audienceCustom', customAudienceText.trim())
       }
       upd('team', 'sales')
-      if (state.courseName.trim().length < 3) {
-        setState((p) => ({
-          ...p,
-          courseName: suggestedCourseName(dna?.company_name, p.audienceType, p.audienceCustom),
-          team: 'sales',
-        }))
-      }
     }
     if (step === 3 && topicInput.trim().length >= 3) {
       const t = topicInput.trim()
@@ -1447,41 +1462,44 @@ export function CourseCreationWizard({
     }
 
     if (step === 0) return (
-      <div className="flex flex-col gap-3 animate-in fade-in slide-in-from-bottom-2 duration-200">
-        <StepHeading
-          title="Who is this course for?"
-          sub="The content adapts to the learner — new hires get full foundations, existing reps get targeted depth."
-        />
-        {AUDIENCE_OPTIONS.map((o) => (
-          <AudienceCard
-            key={o.id}
-            option={o}
-            selected={state.audienceType === o.id && !showCustomAudience}
-            onClick={() => {
-              upd('audienceType', o.id)
-              setShowCustomAudience(false)
-              if (o.id === 'new_hire') {
-                applyStandardNewHireDefaults(setState, dna?.company_name)
-                setNewHireScopeMode('standard')
-              } else {
-                setNewHireScopeMode('custom')
-                applyCustomCourseDefaults(setState)
-              }
-            }}
-          />
-        ))}
+      <div className="flex flex-col gap-5">
+        <div>
+          <div className="mb-1.5 flex items-baseline justify-between gap-2">
+            <p className="text-sn-sm font-medium text-[color:var(--t1)]">Audience type</p>
+            <span className="text-sn-xs text-[color:var(--t2)]">Required</span>
+          </div>
+          <div role="radiogroup" aria-label="Audience type" className="flex flex-col gap-2">
+            {AUDIENCE_OPTIONS.map((o) => (
+              <AudienceCard
+                key={o.id}
+                option={o}
+                selected={state.audienceType === o.id && !showCustomAudience}
+                onClick={() => {
+                  upd('audienceType', o.id)
+                  setShowCustomAudience(false)
+                  if (o.id === 'new_hire') {
+                    applyStandardNewHireDefaults(setState, dna?.company_name)
+                    setNewHireScopeMode('standard')
+                  } else {
+                    setNewHireScopeMode('custom')
+                    applyCustomCourseDefaults(setState)
+                  }
+                }}
+              />
+            ))}
+          </div>
+        </div>
         {!showCustomAudience ? (
           <button
             type="button"
             onClick={() => { upd('audienceType', 'custom'); setShowCustomAudience(true) }}
-            className="flex items-center gap-2 rounded-[var(--r-xl)] border border-dashed border-[color:var(--line2)] px-5 py-4 text-sn-sm font-medium text-[color:var(--t3)] transition-colors hover:border-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t2)]"
+            className="self-start text-sn-sm font-medium text-[color:var(--blue)] hover:underline"
           >
-            <Plus className="size-4" aria-hidden />
             Add custom audience
           </button>
         ) : (
           <CustomInputCard
-            label="Describe the audience"
+            label="Custom audience"
             value={customAudienceText}
             onChange={setCustomAudienceText}
             placeholder="e.g. Part time contractors new to SaaS sales…"
@@ -1491,121 +1509,122 @@ export function CourseCreationWizard({
     )
 
     if (step === 1) return (
-      <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-bottom-2 duration-200">
-        <StepHeading
-          title="Name your lesson"
-          sub="Give it a clear title and describe the outcome you want reps to achieve."
-        />
+      <div className="flex flex-col gap-4">
         <div>
-          <FieldLabel>Lesson name</FieldLabel>
+          <FieldMeta label="Course name" hint="Required" />
           <input
             autoFocus
             value={state.courseName}
             onChange={(e) => upd('courseName', e.target.value)}
-            placeholder={`e.g. ${dna?.company_name ? `${dna.company_name} ` : ''}${teamLabel || 'Sales'} Onboarding Sprint`}
+            placeholder="e.g. Discovery onboarding"
             maxLength={120}
             className={fieldBase}
           />
         </div>
         <div>
-          <FieldLabel>Primary goal</FieldLabel>
+          <FieldMeta label="Goal" />
           <textarea
             value={state.courseGoal}
             onChange={(e) => upd('courseGoal', e.target.value)}
-            placeholder="e.g. By the end, reps can run a confident discovery call, handle the top 3 objections, and close 20% faster…"
+            placeholder="What should reps be able to do after this course?"
             maxLength={600}
-            rows={3}
-            className={cn(fieldBase, 'resize-none')}
+            rows={2}
+            className={textareaBase}
           />
         </div>
         <div>
-          <FieldLabel>Expected outcomes</FieldLabel>
+          <FieldMeta label="Expected outcomes" />
           <textarea
             value={state.expectations}
             onChange={(e) => upd('expectations', e.target.value)}
-            placeholder="e.g. Run discovery, handle the top 3 objections, and book a next step without manager support."
+            placeholder="Specific outcomes, if you have them"
             maxLength={600}
             rows={2}
-            className={cn(fieldBase, 'resize-none')}
+            className={textareaBase}
           />
         </div>
         <div>
-          <FieldLabel>Difficulty & pace</FieldLabel>
-          <div className="mt-2 flex flex-wrap gap-2">
+          <FieldMeta label="Difficulty" />
+          <div className="flex overflow-hidden rounded-lg border border-[color:var(--line2)]">
             {(
               [
-                { id: 'foundational', label: 'Foundational', desc: 'More guidance, simpler language' },
-                { id: 'standard', label: 'Standard', desc: 'Balanced depth' },
-                { id: 'advanced', label: 'Advanced', desc: 'Higher bar, more pushback' },
+                { id: 'foundational', label: 'Foundational' },
+                { id: 'standard', label: 'Standard' },
+                { id: 'advanced', label: 'Advanced' },
               ] as const
-            ).map((opt) => (
+            ).map((opt, i) => (
               <button
                 key={opt.id}
                 type="button"
                 onClick={() => upd('difficulty', opt.id)}
                 className={cn(
-                  'rounded-[var(--r-lg)] border px-4 py-2.5 text-left transition-colors',
+                  'flex-1 px-3 py-2 text-sn-sm transition-colors',
+                  i > 0 && 'border-l border-[color:var(--line2)]',
                   state.difficulty === opt.id
-                    ? 'border-[color:var(--blue)] bg-[color:var(--bt)]'
-                    : 'border-[color:var(--line2)] bg-[color:var(--s2)] hover:bg-[color:var(--s3)]',
+                    ? 'bg-[color:var(--blue)] font-medium text-white'
+                    : 'text-[color:var(--t3)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
                 )}
               >
-                <p className="text-sn-sm font-semibold text-[color:var(--t1)]">{opt.label}</p>
-                <p className="text-sn-xs text-[color:var(--t3)]">{opt.desc}</p>
+                {opt.label}
               </button>
             ))}
           </div>
         </div>
-        <div>
-          <FieldLabel>Selling situation</FieldLabel>
-          <p className="-mt-1 mb-2 text-sn-xs text-[color:var(--t3)]">
-            Which conversations should reps practice? Pick any that apply.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {SELLING_SITUATIONS.map((s) => {
-              const on = state.sellingSituations.includes(s)
-              return (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => toggleInList('sellingSituations', s)}
-                  className={cn(
-                    'rounded-full border px-3.5 py-1.5 text-sn-xs font-medium transition-colors',
-                    on
-                      ? 'border-[color:var(--blue)] bg-[color:var(--bt)] text-[color:var(--t1)]'
-                      : 'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] hover:bg-[color:var(--s3)]',
-                  )}
-                >
-                  {s}
-                </button>
-              )
-            })}
+        <details className="group">
+          <summary className="flex cursor-pointer list-none items-center gap-2 py-1 text-sn-sm text-[color:var(--blue)] hover:underline [&::-webkit-details-marker]:hidden">
+            <ChevronRight className="size-3.5 shrink-0 transition-transform group-open:rotate-90" aria-hidden />
+            <span className="font-medium">Advanced</span>
+            <span className="font-normal">Selling situation and skill focus</span>
+          </summary>
+          <div className="mt-4 flex flex-col gap-4">
+            <div>
+              <FieldMeta label="Selling situation" />
+              <div className="flex flex-wrap gap-2">
+                {SELLING_SITUATIONS.map((s) => {
+                  const on = state.sellingSituations.includes(s)
+                  return (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => toggleInList('sellingSituations', s)}
+                      className={cn(
+                        'rounded-lg border px-3 py-1.5 text-sn-xs font-medium transition-colors',
+                        on
+                          ? 'border-[color:var(--blue)] text-[color:var(--t1)]'
+                          : 'border-[color:var(--line2)] text-[color:var(--t2)] hover:bg-[color:var(--s2)]',
+                      )}
+                    >
+                      {s}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+            <div>
+              <FieldMeta label="Skill focus" />
+              <div className="flex flex-wrap gap-2">
+                {SKILL_FOCUS_OPTIONS.map((s) => {
+                  const on = state.skillFocus.includes(s)
+                  return (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => toggleInList('skillFocus', s)}
+                      className={cn(
+                        'rounded-lg border px-3 py-1.5 text-sn-xs font-medium transition-colors',
+                        on
+                          ? 'border-[color:var(--blue)] text-[color:var(--t1)]'
+                          : 'border-[color:var(--line2)] text-[color:var(--t2)] hover:bg-[color:var(--s2)]',
+                      )}
+                    >
+                      {s}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
           </div>
-        </div>
-        <div>
-          <FieldLabel>Skill focus</FieldLabel>
-          <p className="-mt-1 mb-2 text-sn-xs text-[color:var(--t3)]">Which skills should this lesson build?</p>
-          <div className="flex flex-wrap gap-2">
-            {SKILL_FOCUS_OPTIONS.map((s) => {
-              const on = state.skillFocus.includes(s)
-              return (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => toggleInList('skillFocus', s)}
-                  className={cn(
-                    'rounded-full border px-3.5 py-1.5 text-sn-xs font-medium transition-colors',
-                    on
-                      ? 'border-[color:var(--blue)] bg-[color:var(--bt)] text-[color:var(--t1)]'
-                      : 'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] hover:bg-[color:var(--s3)]',
-                  )}
-                >
-                  {s}
-                </button>
-              )
-            })}
-          </div>
-        </div>
+        </details>
       </div>
     )
 
@@ -1614,41 +1633,29 @@ export function CourseCreationWizard({
         brandNewHire && newHireScopeMode === 'custom'
           ? NEW_HIRE_EXTENDED_MODULE_COUNT
           : CUSTOM_COURSE_MAX_MODULE_COUNT
+      const partTimeAudience = /part\s*time/i.test(`${customAudienceText} ${state.audienceCustom}`)
+      const overFourHours = totalMinutes > 240
 
       if (useStandardNewHireProgram) {
         return (
-          <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-bottom-2 duration-200">
-            <StepHeading
-              title="Standard new hire program"
-              sub="Your org’s Sales Ramp — a fixed 13 module path from Company Information through voice readiness."
-            />
-            <div className="rounded-[var(--r-xl)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-5 py-4">
-              <p className="text-sn-xs font-semibold uppercase tracking-widest text-[color:var(--t3)]">
-                Included in Sales Ramp
+          <div className="flex flex-col gap-5">
+            <div className="rounded-lg border border-[color:var(--line2)] px-4 py-3.5">
+              <p className="text-sn-sm font-medium text-[color:var(--t1)]">Standard Sales Ramp</p>
+              <p className="mt-1 text-sn-sm text-[color:var(--t2)]">
+                {STANDARD_NEW_HIRE_MODULE_COUNT} modules with guided practice and a voice check on each.
               </p>
-              <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sn-sm leading-relaxed text-[color:var(--t2)]">
-                <li>Company Information, role, ICP, product, objections, and methodology</li>
-                <li>Learning reads, examples, guided practice, and a voice check per module</li>
-                <li>Content generated from your Company Information — edit any module after creation</li>
-              </ul>
-            </div>
-            <div className="flex items-center gap-3 rounded-[var(--r-lg)] border border-[color:var(--bb)] bg-[color:var(--bt)] px-4 py-3">
-              <Layers className="size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
-              <p className="text-sn-sm text-[color:var(--t2)]">
-                <span className="font-semibold text-[color:var(--t1)]">
-                  {STANDARD_NEW_HIRE_MODULE_COUNT} modules
-                </span>
-                {' · guided practice and voice readiness on each module'}
+              <p className="mt-1 text-sn-sm text-[color:var(--t3)]">
+                Company Information, role, ICP, product, objections, and methodology.
               </p>
             </div>
-            <div className="rounded-[var(--r-xl)] border border-dashed border-[color:var(--line2)] bg-[color:var(--s1)] p-4">
-              <p className="text-sn-xs font-semibold uppercase tracking-widest text-[color:var(--t3)]">
-                Optional adjustments
+            {overFourHours && partTimeAudience ? (
+              <p className="text-sn-sm text-[color:var(--a)]">
+                This course is over 4 hours. That is a lot for a part time audience.
               </p>
-              <p className="mt-1.5 text-sn-sm text-[color:var(--t2)]">
-                Need something different? Pick an option below — each shows what changes before you continue.
-              </p>
-              <div className="mt-3 grid gap-2 sm:grid-cols-1">
+            ) : null}
+            <div>
+              <p className="mb-2 text-sn-sm font-medium text-[color:var(--t1)]">Optional adjustments</p>
+              <div className="flex flex-col gap-2">
                 {NEW_HIRE_SCOPE_ADJUSTMENTS.map((option) => (
                   <ScopeAdjustmentCard
                     key={option.id}
@@ -1663,74 +1670,70 @@ export function CourseCreationWizard({
       }
 
       return (
-        <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-bottom-2 duration-200">
-        <StepHeading
-          title="Course scope"
-          sub={
-            brandNewHire
-              ? 'Custom structure for this course. The standard 13-module Sales Ramp is recommended for most new hires.'
-              : 'Set the size and structure. You can edit individual modules after the course is created.'
-          }
-        />
+        <div className="flex flex-col gap-8">
+          <div>
+            <h2 className="text-sn-lg font-semibold tracking-tight text-[color:var(--t1)]">Course length</h2>
+            <p className="mt-1 text-sn-sm text-[color:var(--t2)]">
+              You can add or remove modules after the course is generated.
+            </p>
+          </div>
+          {brandNewHire ? (
+            <button
+              type="button"
+              onClick={() => {
+                applyStandardNewHireDefaults(setState, dna?.company_name)
+                setNewHireScopeMode('standard')
+              }}
+              className="self-start text-sn-sm font-medium text-[color:var(--blue)] hover:underline"
+            >
+              Use standard {STANDARD_NEW_HIRE_MODULE_COUNT} module Sales Ramp instead
+            </button>
+          ) : null}
 
-        {brandNewHire ? (
-          <button
-            type="button"
-            onClick={() => {
-              applyStandardNewHireDefaults(setState, dna?.company_name)
-              setNewHireScopeMode('standard')
-            }}
-            className="self-start text-sn-sm font-medium text-[color:var(--blue)] hover:underline"
-          >
-            ← Use standard {STANDARD_NEW_HIRE_MODULE_COUNT}-module Sales Ramp instead
-          </button>
-        ) : null}
+          <div className="flex flex-col gap-3">
+            <CounterRow
+              label="Modules"
+              hint={`Up to ${moduleMax}.`}
+              value={state.numModules}
+              min={1}
+              max={moduleMax}
+              unit=""
+              onChange={(v) => upd('numModules', v)}
+            />
+            <CounterRow
+              label="Lessons per module"
+              hint="Up to 6."
+              value={state.lessonsPerModule}
+              min={1}
+              max={6}
+              unit=""
+              onChange={(v) => upd('lessonsPerModule', v)}
+            />
+            <CounterRow
+              label="Minutes per lesson"
+              hint="Estimated length."
+              value={state.durationPerLesson}
+              min={5}
+              max={30}
+              unit="min"
+              onChange={(v) => upd('durationPerLesson', v)}
+            />
+          </div>
 
-        <div className="overflow-hidden rounded-[var(--r-xl)] border border-[color:var(--line2)] bg-[color:var(--s2)]">
-          <CounterRow
-            label="Modules"
-            hint="How many modules in this course?"
-            value={state.numModules}
-            min={1}
-            max={moduleMax}
-            unit=""
-            onChange={(v) => upd('numModules', v)}
-          />
-          <CounterRow
-            label="Lessons per module"
-            hint="Number of lessons inside each module"
-            value={state.lessonsPerModule}
-            min={1}
-            max={6}
-            unit=""
-            onChange={(v) => upd('lessonsPerModule', v)}
-          />
-          <CounterRow
-            label="Minutes per lesson"
-            hint="Estimated length of each lesson"
-            value={state.durationPerLesson}
-            min={5}
-            max={30}
-            unit="min"
-            onChange={(v) => upd('durationPerLesson', v)}
-            isLast
-          />
+          <div className="rounded-lg bg-[color:var(--s2)] px-4 py-3.5">
+            <p className="text-sn-sm font-semibold text-[color:var(--t1)]">
+              {totalLessons} lessons, {hoursLabel} of content.
+            </p>
+            <p className="mt-1 text-sn-sm text-[color:var(--t2)]">
+              Each module ends with guided practice and a voice readiness check.
+            </p>
+          </div>
+          {overFourHours && partTimeAudience ? (
+            <p className="text-sn-sm text-[color:var(--a)]">
+              This course is over 4 hours. That is a lot for a part time audience.
+            </p>
+          ) : null}
         </div>
-
-        <div className="flex items-center gap-3 rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-3">
-          <Layers className="size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
-          <p className="text-sn-sm text-[color:var(--t2)]">
-            <span className="font-semibold text-[color:var(--t1)]">
-              {state.numModules * state.lessonsPerModule} lessons
-            </span>
-            {' · ~'}
-            <span className="font-semibold text-[color:var(--t1)]">
-              {Math.round(state.numModules * state.lessonsPerModule * state.durationPerLesson / 60 * 10) / 10}h
-            </span>
-            {' of content · each module ends with guided practice and a voice readiness check'}
-          </p>
-        </div>
-      </div>
       )
     }
 
@@ -1739,85 +1742,65 @@ export function CourseCreationWizard({
       const topicCount = state.learningFocus.length
       const atTopicMax = topicCount >= TOPIC_SELECT_MAX
       const topicLimitHint = `You can pick up to ${TOPIC_SELECT_MAX} skill areas. Deselect one to choose another.`
+      const renderTopicCheck = (label: string, custom = false) => {
+        const isSelected = state.learningFocus.includes(label)
+        const disabled = !isSelected && atTopicMax
+        return (
+          <button
+            key={label}
+            type="button"
+            role="checkbox"
+            aria-checked={isSelected}
+            disabled={disabled}
+            title={disabled ? topicLimitHint : undefined}
+            onClick={() => toggleTopic(label)}
+            className={cn(
+              'flex min-h-10 items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors hover:bg-[color:var(--s2)]',
+              disabled && 'cursor-not-allowed opacity-40 hover:bg-transparent',
+            )}
+          >
+            <span
+              className={cn(
+                'flex size-4 shrink-0 items-center justify-center rounded border',
+                isSelected
+                  ? 'border-[color:var(--blue)] bg-[color:var(--blue)]'
+                  : 'border-[color:var(--t3)]',
+              )}
+              aria-hidden
+            >
+              {isSelected ? <Check className="size-3 text-white" /> : null}
+            </span>
+            <span
+              className={cn(
+                'min-w-0 flex-1 text-sn-sm',
+                isSelected ? 'font-medium text-[color:var(--t1)]' : 'text-[color:var(--t2)]',
+              )}
+            >
+              {label}
+            </span>
+            {custom ? <X className="size-3.5 shrink-0 text-[color:var(--t3)]" aria-hidden /> : null}
+          </button>
+        )
+      }
       return (
-        <div className="flex flex-col gap-6 animate-in fade-in slide-in-from-bottom-2 duration-200">
-          {/* Heading with a live "X / 5 selected" counter next to the subtitle */}
-          <div className="mb-6">
-            <h2 className="text-sn-xl font-bold tracking-tight text-[color:var(--t1)]">
-              What should reps practice?
-            </h2>
-            <div className="mt-1.5 flex flex-wrap items-center gap-2">
-              <p className="max-w-[52ch] text-sn-sm leading-relaxed text-[color:var(--t2)]">
-                Pick {TOPIC_SELECT_MIN} to {TOPIC_SELECT_MAX} skill areas for lessons and practice.
-              </p>
-              <span
-                role="status"
-                aria-live="polite"
-                title={atTopicMax ? topicLimitHint : undefined}
-                className={cn(
-                  'inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-sn-xs font-semibold tabular-nums transition-colors',
-                  atTopicMax
-                    ? 'border-[color:var(--blue)] bg-[color:var(--bt)] text-[color:var(--blue)]'
-                    : 'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)]',
-                )}
-              >
-                {topicCount} / {TOPIC_SELECT_MAX} selected
-              </span>
-            </div>
-            {atTopicMax && (
-              <p className="mt-1.5 flex items-center gap-1.5 text-sn-xs text-[color:var(--t3)]">
-                <Dna className="size-3 text-[color:var(--blue)]" aria-hidden />
-                {topicLimitHint}
-              </p>
-            )}
-          </div>
-
-          {/* Topic chips — suggestions pre-selected, custom topics appended */}
-          <div className="flex flex-col gap-3">
-            {suggestions.length > 0 && (
-              <div className="flex items-center gap-1.5 pb-0.5">
-                <Dna className="size-3 text-[color:var(--blue)]" aria-hidden />
-                <span className="text-sn-xs font-semibold uppercase tracking-widest text-[color:var(--t3)]">
-                  Suggested from your Company Information
-                </span>
-              </div>
-            )}
-            <div className="flex flex-wrap gap-2">
-              {suggestions.map((s) => {
-                const isSelected = state.learningFocus.includes(s)
-                return (
-                  <TopicPill
-                    key={s}
-                    label={s}
-                    selected={isSelected}
-                    onToggle={() => toggleTopic(s)}
-                    disabled={!isSelected && atTopicMax}
-                    disabledHint={topicLimitHint}
-                  />
-                )
-              })}
-              {/* Custom topics inline — same row, visually distinct */}
-              {customTopics.map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  onClick={() => toggleTopic(f)}
-                  aria-pressed
-                  className="flex items-center gap-1.5 rounded-full border border-[color:var(--blue)] bg-[color:var(--bt)] px-3.5 py-1.5 text-sn-xs font-medium text-[color:var(--t1)] transition-colors hover:opacity-80"
-                >
-                  {f}
-                  <X className="size-3 opacity-60" aria-hidden />
-                </button>
-              ))}
+        <div className="flex flex-col gap-8">
+          <div>
+            <FieldMeta
+              label="Topics"
+              hint={topicCount < TOPIC_SELECT_MIN ? 'Required' : `${topicCount} of ${TOPIC_SELECT_MAX}`}
+            />
+            <p className="mb-4 text-sn-sm text-[color:var(--t2)]">
+              Pick {TOPIC_SELECT_MIN} to {TOPIC_SELECT_MAX} skill areas.
+            </p>
+            {atTopicMax ? <p className="mb-3 text-sn-sm text-[color:var(--t3)]">{topicLimitHint}</p> : null}
+            <div className="grid grid-cols-1 sm:grid-cols-2 sm:gap-x-8">
+              {suggestions.map((s) => renderTopicCheck(s))}
+              {customTopics.map((f) => renderTopicCheck(f, true))}
             </div>
           </div>
 
-          {/* Divider */}
-          <div className="border-t border-[color:var(--line)]" />
-
-          {/* Add custom topic — inline pill-style input */}
-          <div className="flex flex-col gap-2">
-            <FieldLabel>Add a custom topic</FieldLabel>
+          <div>
+            <FieldMeta label="Add a topic" />
             <div className="flex gap-2">
               <input
                 value={topicInput}
@@ -1830,7 +1813,7 @@ export function CourseCreationWizard({
                 }}
                 disabled={atTopicMax}
                 title={atTopicMax ? topicLimitHint : undefined}
-                placeholder={atTopicMax ? topicLimitHint : 'e.g. Cold email frameworks, Discovery call structure…'}
+                placeholder="Discovery call structure"
                 maxLength={100}
                 className={cn(fieldBase, 'flex-1', atTopicMax && 'cursor-not-allowed opacity-40')}
               />
@@ -1844,228 +1827,429 @@ export function CourseCreationWizard({
                     setTopicInput('')
                   }
                 }}
-                className="flex items-center gap-1.5 rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2 text-sn-sm font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-40"
+                className="rounded-lg bg-[color:var(--blue)] px-4 py-2 text-sn-sm font-medium text-white transition-colors hover:bg-[color:var(--blue-h)] disabled:cursor-not-allowed disabled:opacity-40"
               >
-                <Plus className="size-4" aria-hidden />
                 Add
               </button>
             </div>
           </div>
 
-          {/* Notes — low-key, clearly optional */}
-          <div className="flex flex-col gap-2">
-            <FieldLabel>
-              Additional notes{' '}
-              <span className="font-normal text-[color:var(--t3)]">— optional</span>
-            </FieldLabel>
+          <div>
+            <FieldMeta label="Notes" />
             <textarea
               value={state.extraNotes}
               onChange={(e) => upd('extraNotes', e.target.value)}
-              placeholder="Any must cover scenarios, tone preferences, or edge cases to include…"
+              placeholder="Must cover scenarios, tone, or edge cases"
               maxLength={2000}
               rows={3}
-              className={cn(fieldBase, 'resize-none')}
+              className={textareaBase}
             />
           </div>
 
-          <div className="border-t border-[color:var(--line)]" />
-
-          {/* Company context — supplements Company Information for this lesson */}
-          <div className="flex flex-col gap-3">
-            <FieldLabel>
-              Company context{' '}
-              <span className="font-normal text-[color:var(--t3)]">— optional, pulls from Company Information otherwise</span>
-            </FieldLabel>
-            <div>
-              <p className="mb-1 text-sn-xs text-[color:var(--t3)]">What product, service, or offer should this reference?</p>
-              <input
-                value={state.ctxProduct}
-                onChange={(e) => upd('ctxProduct', e.target.value)}
-                placeholder="e.g. our mid market onboarding package"
-                maxLength={300}
-                className={fieldBase}
-              />
+          <details className="group">
+            <summary className="flex cursor-pointer list-none items-center gap-2 py-1 text-sn-sm text-[color:var(--blue)] hover:underline [&::-webkit-details-marker]:hidden">
+              <ChevronRight className="size-3.5 shrink-0 transition-transform group-open:rotate-90" aria-hidden />
+              <span className="font-medium">Advanced</span>
+              <span className="font-normal">Company context and success criteria</span>
+            </summary>
+            <div className="mt-4 flex flex-col gap-4">
+              <div>
+                <FieldMeta label="Product or offer" />
+                <input
+                  value={state.ctxProduct}
+                  onChange={(e) => upd('ctxProduct', e.target.value)}
+                  placeholder="What should this course reference?"
+                  maxLength={300}
+                  className={fieldBase}
+                />
+              </div>
+              <div>
+                <FieldMeta label="Prospect type" />
+                <input
+                  value={state.ctxProspect}
+                  onChange={(e) => upd('ctxProspect', e.target.value)}
+                  placeholder="Who should reps practice with?"
+                  maxLength={300}
+                  className={fieldBase}
+                />
+              </div>
+              <div>
+                <FieldMeta label="Objections" />
+                <textarea
+                  value={state.ctxObjections}
+                  onChange={(e) => upd('ctxObjections', e.target.value)}
+                  placeholder="Objections or questions to include"
+                  maxLength={600}
+                  rows={2}
+                  className={textareaBase}
+                />
+              </div>
+              <div>
+                <FieldMeta label="Phrases" />
+                <textarea
+                  value={state.ctxPhrases}
+                  onChange={(e) => upd('ctxPhrases', e.target.value)}
+                  placeholder="Phrases to use or avoid"
+                  maxLength={600}
+                  rows={2}
+                  className={textareaBase}
+                />
+              </div>
+              <div>
+                <FieldMeta label="Strong response" />
+                <textarea
+                  value={state.successStrong}
+                  onChange={(e) => upd('successStrong', e.target.value)}
+                  placeholder="What a strong response sounds like"
+                  maxLength={600}
+                  rows={2}
+                  className={textareaBase}
+                />
+              </div>
+              <div>
+                <FieldMeta label="Weak response" />
+                <textarea
+                  value={state.successWeak}
+                  onChange={(e) => upd('successWeak', e.target.value)}
+                  placeholder="What a weak response sounds like"
+                  maxLength={600}
+                  rows={2}
+                  className={textareaBase}
+                />
+              </div>
             </div>
-            <div>
-              <p className="mb-1 text-sn-xs text-[color:var(--t3)]">What prospect type should reps practice with?</p>
-              <input
-                value={state.ctxProspect}
-                onChange={(e) => upd('ctxProspect', e.target.value)}
-                placeholder="e.g. skeptical VP of Ops at a 200 person manufacturer"
-                maxLength={300}
-                className={fieldBase}
-              />
-            </div>
-            <div>
-              <p className="mb-1 text-sn-xs text-[color:var(--t3)]">What objections or questions should be included?</p>
-              <textarea
-                value={state.ctxObjections}
-                onChange={(e) => upd('ctxObjections', e.target.value)}
-                placeholder="e.g. 'You're too expensive', 'We already use a competitor', 'Now isn't a good time'"
-                maxLength={600}
-                rows={2}
-                className={cn(fieldBase, 'resize-none')}
-              />
-            </div>
-            <div>
-              <p className="mb-1 text-sn-xs text-[color:var(--t3)]">Any phrases reps should use or avoid?</p>
-              <textarea
-                value={state.ctxPhrases}
-                onChange={(e) => upd('ctxPhrases', e.target.value)}
-                placeholder="e.g. Use 'partner', avoid 'cheap' or guaranteeing results"
-                maxLength={600}
-                rows={2}
-                className={cn(fieldBase, 'resize-none')}
-              />
-            </div>
-          </div>
-
-          <div className="border-t border-[color:var(--line)]" />
-
-          {/* Success criteria — sharpens how the AI grades responses */}
-          <div className="flex flex-col gap-3">
-            <FieldLabel>
-              Success criteria{' '}
-              <span className="font-normal text-[color:var(--t3)]">— optional, sharpens grading</span>
-            </FieldLabel>
-            <div>
-              <p className="mb-1 text-sn-xs text-[color:var(--t3)]">What a STRONG response sounds like</p>
-              <textarea
-                value={state.successStrong}
-                onChange={(e) => upd('successStrong', e.target.value)}
-                placeholder="e.g. Acknowledges the concern, reframes to value, and proposes a clear next step."
-                maxLength={600}
-                rows={2}
-                className={cn(fieldBase, 'resize-none')}
-              />
-            </div>
-            <div>
-              <p className="mb-1 text-sn-xs text-[color:var(--t3)]">What a WEAK response sounds like</p>
-              <textarea
-                value={state.successWeak}
-                onChange={(e) => upd('successWeak', e.target.value)}
-                placeholder="e.g. Gets defensive, discounts immediately, or talks over the prospect."
-                maxLength={600}
-                rows={2}
-                className={cn(fieldBase, 'resize-none')}
-              />
-            </div>
-          </div>
-
-          {/* Generate-as format */}
-          <div className="flex flex-col gap-2">
-            <FieldLabel>Generate as</FieldLabel>
-            <div className="flex flex-wrap gap-2">
-              {FORMAT_OPTIONS.map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => upd('generateFormat', f.id)}
-                  className={cn(
-                    'rounded-[var(--r-lg)] border px-4 py-2.5 text-left transition-colors',
-                    state.generateFormat === f.id
-                      ? 'border-[color:var(--blue)] bg-[color:var(--bt)]'
-                      : 'border-[color:var(--line2)] bg-[color:var(--s2)] hover:bg-[color:var(--s3)]',
-                  )}
-                >
-                  <p className="text-sn-sm font-semibold text-[color:var(--t1)]">{f.label}</p>
-                  <p className="text-sn-xs text-[color:var(--t3)]">{f.desc}</p>
-                </button>
-              ))}
-            </div>
-          </div>
+          </details>
         </div>
       )
     }
 
-    // Step 5 — Review
-    return (
-      <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-bottom-2 duration-200">
-        <StepHeading
-          title="Review your course"
-          sub="Everything look good? Generate the course — or go back to edit any section."
-        />
+    const toggleReview = (id: string) => setReviewEdit((p) => (p === id ? null : id))
+    const reviewModuleMax =
+      brandNewHire && newHireScopeMode === 'custom'
+        ? NEW_HIRE_EXTENDED_MODULE_COUNT
+        : CUSTOM_COURSE_MAX_MODULE_COUNT
+    const difficultyLabel =
+      state.difficulty === 'foundational'
+        ? 'Foundational'
+        : state.difficulty === 'advanced'
+          ? 'Advanced'
+          : 'Standard'
 
-        <div className="rounded-[var(--r-xl)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-5">
-          <ReviewRow label="Audience" value={audienceLabel} onEdit={() => setStep(0)} />
-          <ReviewRow label="Course name" value={state.courseName.trim() || ''} onEdit={() => setStep(1)} />
-          <ReviewRow label="Goal" value={state.courseGoal} onEdit={() => setStep(1)} />
-          {state.expectations.trim() ? (
-            <ReviewRow label="Expected outcomes" value={state.expectations} onEdit={() => setStep(1)} />
-          ) : null}
+    return (
+      <div className="flex flex-col gap-6">
+        <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
+          Confirm your course details. Edit any row without leaving this step.
+        </p>
+
+        <div className="overflow-hidden rounded-lg border border-[color:var(--line2)]">
           <ReviewRow
-            label="Scope"
+            label="Audience"
+            value={audienceLabel}
+            editing={reviewEdit === 'audience'}
+            onToggle={() => toggleReview('audience')}
+          >
+            <div role="radiogroup" className="flex flex-col gap-2">
+              {AUDIENCE_OPTIONS.map((o) => (
+                <AudienceCard
+                  key={o.id}
+                  option={o}
+                  selected={state.audienceType === o.id && !showCustomAudience}
+                  onClick={() => {
+                    upd('audienceType', o.id)
+                    setShowCustomAudience(false)
+                    if (o.id === 'new_hire') {
+                      applyStandardNewHireDefaults(setState, dna?.company_name)
+                      setNewHireScopeMode('standard')
+                    } else {
+                      setNewHireScopeMode('custom')
+                      applyCustomCourseDefaults(setState)
+                    }
+                  }}
+                />
+              ))}
+            </div>
+          </ReviewRow>
+
+          <ReviewRow
+            label="Course name"
+            value={state.courseName.trim()}
+            editing={reviewEdit === 'name'}
+            onToggle={() => toggleReview('name')}
+          >
+            <input
+              value={state.courseName}
+              onChange={(e) => upd('courseName', e.target.value)}
+              maxLength={120}
+              className={fieldBase}
+            />
+          </ReviewRow>
+
+          <ReviewRow
+            label="Goal"
+            value={state.courseGoal}
+            editing={reviewEdit === 'goal'}
+            onToggle={() => toggleReview('goal')}
+          >
+            <textarea
+              value={state.courseGoal}
+              onChange={(e) => upd('courseGoal', e.target.value)}
+              maxLength={600}
+              rows={3}
+              className={textareaBase}
+            />
+          </ReviewRow>
+
+          <ReviewRow
+            label="Expected outcomes"
+            value={state.expectations}
+            editing={reviewEdit === 'outcomes'}
+            onToggle={() => toggleReview('outcomes')}
+          >
+            <textarea
+              value={state.expectations}
+              onChange={(e) => upd('expectations', e.target.value)}
+              maxLength={600}
+              rows={3}
+              className={textareaBase}
+            />
+          </ReviewRow>
+
+          <ReviewRow
+            label="Difficulty"
+            value={difficultyLabel}
+            editing={reviewEdit === 'difficulty'}
+            onToggle={() => toggleReview('difficulty')}
+          >
+            <div className="flex overflow-hidden rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)]">
+              {(['foundational', 'standard', 'advanced'] as const).map((id, i) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => upd('difficulty', id)}
+                  className={cn(
+                    'flex-1 px-3 py-2 text-sn-sm capitalize transition-colors',
+                    i > 0 && 'border-l border-[color:var(--line2)]',
+                    state.difficulty === id
+                      ? 'bg-[color:var(--blue)] font-medium text-white'
+                      : 'text-[color:var(--t3)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
+                  )}
+                >
+                  {id}
+                </button>
+              ))}
+            </div>
+          </ReviewRow>
+
+          <ReviewRow
+            label="Length"
             value={
               useStandardNewHireProgram
                 ? standardNewHireScopeLabel()
-                : customScopeLabel(
-                    state.numModules,
-                    state.lessonsPerModule,
-                    state.durationPerLesson,
-                  )
+                : customScopeLabel(state.numModules, state.lessonsPerModule, state.durationPerLesson)
             }
-            onEdit={() => setStep(2)}
-          />
-          {state.sellingSituations.length > 0 ? (
-            <ReviewRow label="Selling situations" value={state.sellingSituations.join(', ')} onEdit={() => setStep(1)} />
-          ) : null}
-          {state.skillFocus.length > 0 ? (
-            <ReviewRow label="Skill focus" value={state.skillFocus.join(', ')} onEdit={() => setStep(1)} />
-          ) : null}
-          {state.learningFocus.length > 0 ? (
-            <ReviewRow label="Practice topics" value={state.learningFocus.join(', ')} onEdit={() => setStep(3)} />
-          ) : null}
-          {state.ctxProduct || state.ctxProspect || state.ctxObjections || state.ctxPhrases ? (
-            <ReviewRow
-              label="Company context"
-              value={[
-                state.ctxProduct && `Offer: ${state.ctxProduct}`,
-                state.ctxProspect && `Prospect: ${state.ctxProspect}`,
-                state.ctxObjections && `Objections: ${state.ctxObjections}`,
-                state.ctxPhrases && `Phrasing: ${state.ctxPhrases}`,
-              ]
-                .filter(Boolean)
-                .join('  ·  ')}
-              onEdit={() => setStep(3)}
-            />
-          ) : null}
-          {state.successStrong || state.successWeak ? (
-            <ReviewRow
-              label="Success criteria"
-              value={[
-                state.successStrong && `Strong: ${state.successStrong}`,
-                state.successWeak && `Weak: ${state.successWeak}`,
-              ]
-                .filter(Boolean)
-                .join('  ·  ')}
-              onEdit={() => setStep(3)}
-            />
-          ) : null}
+            editing={reviewEdit === 'length'}
+            onToggle={() => toggleReview('length')}
+          >
+            <div className="flex flex-col gap-3">
+              <CounterRow
+                label="Modules"
+                value={state.numModules}
+                min={1}
+                max={reviewModuleMax}
+                unit=""
+                onChange={(v) => {
+                  setNewHireScopeMode('custom')
+                  upd('numModules', v)
+                }}
+              />
+              <CounterRow
+                label="Lessons per module"
+                value={state.lessonsPerModule}
+                min={1}
+                max={6}
+                unit=""
+                onChange={(v) => {
+                  setNewHireScopeMode('custom')
+                  upd('lessonsPerModule', v)
+                }}
+              />
+              <CounterRow
+                label="Minutes per lesson"
+                value={state.durationPerLesson}
+                min={5}
+                max={30}
+                unit="min"
+                onChange={(v) => {
+                  setNewHireScopeMode('custom')
+                  upd('durationPerLesson', v)
+                }}
+              />
+            </div>
+          </ReviewRow>
+
           <ReviewRow
-            label="Format"
-            value={FORMAT_OPTIONS.find((f) => f.id === state.generateFormat)?.label ?? 'All of them'}
-            onEdit={() => setStep(3)}
-          />
-          {state.extraNotes ? (
-            <ReviewRow label="Extra notes" value={state.extraNotes} onEdit={() => setStep(3)} />
-          ) : null}
+            label="Topics"
+            value={state.learningFocus.join(', ')}
+            editing={reviewEdit === 'topics'}
+            onToggle={() => toggleReview('topics')}
+          >
+            <div className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
+              {[...suggestions, ...state.learningFocus.filter((f) => !suggestions.includes(f))].map((label) => {
+                const isSelected = state.learningFocus.includes(label)
+                const atMax = state.learningFocus.length >= TOPIC_SELECT_MAX
+                const disabled = !isSelected && atMax
+                return (
+                  <button
+                    key={label}
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => toggleTopic(label)}
+                    className={cn(
+                      'flex min-h-9 items-center gap-2.5 rounded-lg px-1 py-1.5 text-left hover:bg-[color:var(--s2)]',
+                      disabled && 'cursor-not-allowed opacity-40',
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        'flex size-4 shrink-0 items-center justify-center rounded border',
+                        isSelected
+                          ? 'border-[color:var(--blue)] bg-[color:var(--blue)]'
+                          : 'border-[color:var(--t3)]',
+                      )}
+                    >
+                      {isSelected ? <Check className="size-3 text-white" aria-hidden /> : null}
+                    </span>
+                    <span className="text-sn-sm text-[color:var(--t1)]">{label}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </ReviewRow>
+
+          <ReviewRow
+            label="Notes"
+            value={state.extraNotes}
+            editing={reviewEdit === 'notes'}
+            onToggle={() => toggleReview('notes')}
+            isLast
+          >
+            <textarea
+              value={state.extraNotes}
+              onChange={(e) => upd('extraNotes', e.target.value)}
+              maxLength={2000}
+              rows={3}
+              className={textareaBase}
+            />
+          </ReviewRow>
         </div>
 
-        {dna && (
-          <div className="flex items-start gap-3 rounded-[var(--r-xl)] border border-[color:var(--bb)] bg-[color:var(--bt)] p-4">
-            <Dna className="mt-0.5 size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
-            <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
-              Lessons pull from your Company Information — product, ICP, objections, competitors, and methodology — so content fits{' '}
-              <span className="font-semibold text-[color:var(--t1)]">{dna.company_name}</span>.
-            </p>
+        <div>
+          <FieldMeta label="Generate as" />
+          <div className="flex overflow-hidden rounded-lg border border-[color:var(--line2)]">
+            {FORMAT_OPTIONS.map((f, i) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => upd('generateFormat', f.id)}
+                className={cn(
+                  'flex-1 px-3 py-2.5 text-sn-sm transition-colors',
+                  i > 0 && 'border-l border-[color:var(--line2)]',
+                  state.generateFormat === f.id
+                    ? 'bg-[color:var(--blue)] font-medium text-white'
+                    : 'text-[color:var(--t3)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
+                )}
+              >
+                {f.label}
+              </button>
+            ))}
           </div>
-        )}
+        </div>
 
-        {error && (
-          <div className="rounded-[var(--r-lg)] border border-[color:var(--rb,rgba(255,69,58,0.30))] bg-[color:var(--rt)] px-4 py-3 text-sn-sm text-[color:var(--r)]">
+        <details className="group">
+          <summary className="flex cursor-pointer list-none items-center gap-2 py-1 text-sn-sm text-[color:var(--blue)] hover:underline [&::-webkit-details-marker]:hidden">
+            <ChevronRight className="size-3.5 shrink-0 transition-transform group-open:rotate-90" aria-hidden />
+            <span className="font-medium">Advanced</span>
+            <span className="font-normal">Selling situation, skill focus, and context</span>
+          </summary>
+          <div className="mt-4 flex flex-col gap-4 rounded-lg border border-[color:var(--line2)] px-5 py-4">
+            <div>
+              <FieldMeta label="Selling situation" />
+              <div className="flex flex-wrap gap-2">
+                {SELLING_SITUATIONS.map((s) => {
+                  const on = state.sellingSituations.includes(s)
+                  return (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => toggleInList('sellingSituations', s)}
+                      className={cn(
+                        'rounded-lg border px-3 py-1.5 text-sn-xs font-medium transition-colors',
+                        on
+                          ? 'border-[color:var(--blue)] text-[color:var(--t1)]'
+                          : 'border-[color:var(--line2)] text-[color:var(--t2)] hover:bg-[color:var(--s2)]',
+                      )}
+                    >
+                      {s}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+            <div>
+              <FieldMeta label="Skill focus" />
+              <div className="flex flex-wrap gap-2">
+                {SKILL_FOCUS_OPTIONS.map((s) => {
+                  const on = state.skillFocus.includes(s)
+                  return (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => toggleInList('skillFocus', s)}
+                      className={cn(
+                        'rounded-lg border px-3 py-1.5 text-sn-xs font-medium transition-colors',
+                        on
+                          ? 'border-[color:var(--blue)] text-[color:var(--t1)]'
+                          : 'border-[color:var(--line2)] text-[color:var(--t2)] hover:bg-[color:var(--s2)]',
+                      )}
+                    >
+                      {s}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+            <div>
+              <FieldMeta label="Product or offer" />
+              <input value={state.ctxProduct} onChange={(e) => upd('ctxProduct', e.target.value)} maxLength={300} className={fieldBase} />
+            </div>
+            <div>
+              <FieldMeta label="Prospect type" />
+              <input value={state.ctxProspect} onChange={(e) => upd('ctxProspect', e.target.value)} maxLength={300} className={fieldBase} />
+            </div>
+            <div>
+              <FieldMeta label="Objections" />
+              <textarea value={state.ctxObjections} onChange={(e) => upd('ctxObjections', e.target.value)} maxLength={600} rows={2} className={textareaBase} />
+            </div>
+            <div>
+              <FieldMeta label="Phrases" />
+              <textarea value={state.ctxPhrases} onChange={(e) => upd('ctxPhrases', e.target.value)} maxLength={600} rows={2} className={textareaBase} />
+            </div>
+            <div>
+              <FieldMeta label="Strong response" />
+              <textarea value={state.successStrong} onChange={(e) => upd('successStrong', e.target.value)} maxLength={600} rows={2} className={textareaBase} />
+            </div>
+            <div>
+              <FieldMeta label="Weak response" />
+              <textarea value={state.successWeak} onChange={(e) => upd('successWeak', e.target.value)} maxLength={600} rows={2} className={textareaBase} />
+            </div>
+          </div>
+        </details>
+
+        {error ? (
+          <div className="mt-4 rounded-lg border border-[color:var(--line2)] px-4 py-3 text-sn-sm text-[color:var(--r)]">
             {error}
           </div>
-        )}
+        ) : null}
       </div>
     )
   }
@@ -2073,110 +2257,89 @@ export function CourseCreationWizard({
   // ── Layout ────────────────────────────────────────────────────────────────
 
   return (
-    // Renders inside the workspace layout — app sidebar stays visible.
-    // Header + scroll body + footer are siblings so the footer never overlays form fields
-    // (sticky-in-scroll + wide max-width made the notes textarea read as sitting between Back / Continue).
     <div
       className="sn-scrollbar-none flex min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--bg)]"
       style={{ fontFamily: 'var(--font-inter, system-ui, sans-serif)' }}
     >
-      {/* ── Page header ───────────────────────────────────────────────────── */}
-      <header className="shrink-0 border-b border-[color:var(--line)] bg-[color:var(--bg)] px-5 py-5 sm:px-8">
-        <div className={cn('mx-auto flex w-full items-center justify-between gap-4', WORKSPACE_CONTENT_MAX)}>
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              aria-label="Back to Library"
-              onClick={handleClose}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
-            >
-              <ArrowLeft className="size-4" aria-hidden />
-            </button>
-            <div>
-              <p className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]">
-                Library
-              </p>
-              <h1 className="text-sn-lg font-bold tracking-tight text-[color:var(--t1)]">
-                Create lesson
-              </h1>
-            </div>
+      <header className="shrink-0 px-5 py-5 sm:px-8">
+        <div className="mx-auto flex w-full max-w-[1040px] items-start justify-between gap-4">
+          <div>
+            <p className="text-sn-xs font-medium uppercase tracking-[0.08em] text-[color:var(--t3)]">
+              Library
+            </p>
+            <h1 className="mt-1 text-sn-xl font-semibold tracking-tight text-[color:var(--t1)]">
+              Create course
+            </h1>
           </div>
           <button
             type="button"
-            aria-label="Close"
             onClick={handleClose}
-            className="flex size-8 items-center justify-center rounded-full border border-[color:var(--line2)] text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
+            className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2 text-sn-sm font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
           >
-            <X className="size-4" aria-hidden />
+            Save and exit
           </button>
         </div>
       </header>
 
-      {/* ── Scrollable body only (footer sits below, never overlaps fields) ─ */}
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
-        <div className={cn('mx-auto w-full px-5 py-8 sm:px-8', WORKSPACE_CONTENT_MAX)}>
-          {/* Step progress strip */}
-          {!building && !completedCourseId && !fatalGenerationError && (
-            <div className="mb-8">
-              <StepStrip step={step} total={STEPS.length} />
+        <div className="mx-auto w-full max-w-[1040px] px-5 py-4 sm:px-8 sm:py-6">
+          {building || completedCourseId || fatalGenerationError ? (
+            <div className="min-h-[640px] rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-8 py-10">
+              {renderStep()}
+            </div>
+          ) : (
+            <div className="flex min-h-[640px] flex-col rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)]">
+              <div className="shrink-0 px-4 pt-3 sm:px-6">
+                <StepStrip
+                  step={step}
+                  missingRequired={missingRequired}
+                  onSelect={goToCompletedStep}
+                />
+              </div>
+
+              {onboardingRampNote ? (
+                <div className="mx-4 mt-3 flex items-start gap-3 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3 sm:mx-6">
+                  <Dna className="mt-0.5 size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
+                  <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">{onboardingRampNote}</p>
+                </div>
+              ) : null}
+
+              <div className="min-h-0 flex-1 px-8 py-8 sm:px-10">{renderStep()}</div>
+
+              <footer className="relative z-[80] mt-auto flex shrink-0 flex-col gap-3 border-t border-[color:var(--line2)] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                <p className="min-w-0 text-sn-sm text-[color:var(--t2)]">{liveSummary}</p>
+                <div className="flex shrink-0 items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={step === 0 ? handleClose : () => setStep((s) => Math.max(0, s - 1) as WizardStep)}
+                    className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-2 text-sn-sm font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+                  >
+                    Back
+                  </button>
+                  {step < 4 ? (
+                    <button
+                      type="button"
+                      disabled={!canProceed()}
+                      onClick={advance}
+                      className="rounded-lg bg-[color:var(--blue)] px-4 py-2 text-sn-sm font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      Continue
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => void generate()}
+                      className="rounded-lg bg-[color:var(--blue)] px-4 py-2 text-sn-sm font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
+                    >
+                      Generate course
+                    </button>
+                  )}
+                </div>
+              </footer>
             </div>
           )}
-
-          {onboardingRampNote && !building && !completedCourseId && !fatalGenerationError ? (
-            <div className="mb-6 flex items-start gap-3 rounded-[var(--r-lg)] border border-[color:var(--bb)] bg-[color:var(--bt)] px-4 py-3">
-              <Dna className="mt-0.5 size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
-              <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">{onboardingRampNote}</p>
-            </div>
-          ) : null}
-
-          {/* Step content card */}
-          <div className="rounded-[var(--r-xl)] border border-[color:var(--line2)] bg-[color:var(--s1)] px-6 py-8 sm:px-8">
-            {renderStep()}
-          </div>
         </div>
       </div>
-
-      {/* ── Footer bar (sibling of scroll region, not sticky-over-content) ─ */}
-      {!building && !completedCourseId && !fatalGenerationError && (
-        <footer className="shrink-0 border-t border-[color:var(--line)] bg-[color:var(--bg)] py-4">
-          <div
-            className={cn(
-              'mx-auto flex w-full items-center justify-between gap-4 px-5 sm:px-8',
-              WORKSPACE_CONTENT_MAX,
-            )}
-          >
-            <button
-              type="button"
-              onClick={step === 0 ? handleClose : () => setStep((s) => Math.max(0, s - 1) as WizardStep)}
-              className="flex shrink-0 items-center gap-2 rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2.5 text-sn-sm font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
-            >
-              <ArrowLeft className="size-4" aria-hidden />
-              {step === 0 ? 'Cancel' : 'Back'}
-            </button>
-
-            {step < 4 ? (
-              <button
-                type="button"
-                disabled={!canProceed()}
-                onClick={advance}
-                className="flex shrink-0 items-center gap-2 rounded-[var(--r-lg)] bg-[color:var(--blue)] px-6 py-2.5 text-sn-sm font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)] disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                Continue
-                <ArrowRight className="size-4" aria-hidden />
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => void generate()}
-                className="flex shrink-0 items-center gap-2 rounded-[var(--r-lg)] bg-[color:var(--blue)] px-6 py-2.5 text-sn-sm font-semibold text-white shadow-[0_4px_16px_rgba(79,142,247,0.28)] transition-all hover:bg-[color:var(--blue-h)] hover:shadow-[0_4px_20px_rgba(79,142,247,0.38)]"
-              >
-                <Layers className="size-4" aria-hidden />
-                Generate course
-              </button>
-            )}
-          </div>
-        </footer>
-      )}
     </div>
   )
 }

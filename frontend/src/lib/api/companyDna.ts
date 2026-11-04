@@ -1,4 +1,5 @@
 import { authFetch } from '@/lib/api/authFetch'
+import { sanitizeLibraryCourseJobFormData } from '@/lib/library/sanitizeCourseGenerationInput'
 import type {
   CompanyDnaWire,
   LibraryCourseJobStatusWire,
@@ -85,7 +86,7 @@ export async function postStartLibraryCourseJob(formData: FormData) {
     `${BASE}/generate-library-course/start`,
     {
       method: 'POST',
-      body: formData,
+      body: sanitizeLibraryCourseJobFormData(formData),
     },
   )
 }

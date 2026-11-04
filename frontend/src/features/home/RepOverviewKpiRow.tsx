@@ -1,10 +1,8 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Award, BookOpen, Focus, Target } from 'lucide-react';
-import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
-import { REP_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
+import { motion, useReducedMotion } from 'framer-motion';
 import { useRepHomeSessionsQuery } from '@/features/home/RepGrowthCards';
 import { sessionDateMs, sessionScore } from '@/features/home/RepHomePracticeScoreCard';
 import { getWeakestSkill } from '@/features/home/homeDashboardInsights';
@@ -23,9 +21,24 @@ import type { SkillRadarData } from '@/components/analytics/SkillRadar';
 import { repAnalyticsQueryKey, repAnalyticsUrl } from '@/features/analytics/rep/repAnalyticsFetch';
 import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
 import { cn } from '@/lib/utils';
+import {
+  REP_OVERVIEW_KPI_CAPTION,
+  REP_OVERVIEW_KPI_EYEBROW,
+  REP_OVERVIEW_KPI_PILL,
+  REP_OVERVIEW_KPI_STAT,
+  REP_OVERVIEW_METRIC_MUTED,
+  REP_OVERVIEW_SCORE_DENOM,
+  REP_OVERVIEW_SCORE_VALUE,
+} from '@/features/home/repHomePageChrome';
 
 /** Product default until org-level weekly practice targets exist. Count is always real. */
 export const DEFAULT_WEEKLY_PRACTICE_GOAL = 5;
+
+const REP_KPI_TILE = cn(
+  'flex min-h-[7.5rem] flex-col justify-between gap-2.5 rounded-[14px] border border-[color:var(--line2)]',
+  'bg-[color:var(--s2)] p-4 shadow-[0_1px_2px_rgba(15,23,42,0.06),0_4px_16px_rgba(15,23,42,0.04)]',
+  'dark:border-[color:var(--line)] dark:bg-[color:var(--s3)]',
+);
 
 function startOfWeekMs(now: Date): number {
   const d = new Date(now);
@@ -45,6 +58,93 @@ function formatDueCaption(dueDate: string | null | undefined, remainingLessons: 
   }
   const day = new Date(ms).toLocaleDateString(undefined, { weekday: 'long' });
   return remainingLessons === 1 ? `1 lesson due ${day}` : `${remainingLessons} lessons · due ${day}`;
+}
+
+function KpiTile({
+  title,
+  children,
+  delayMs = 0,
+  loading = false,
+}: {
+  title: string;
+  children: React.ReactNode;
+  delayMs?: number;
+  loading?: boolean;
+}) {
+  const reduceMotion = useReducedMotion();
+  if (loading) {
+    return (
+      <div className={cn(REP_KPI_TILE, 'animate-pulse')} aria-busy="true">
+        <div className="h-3.5 w-28 rounded bg-[color:var(--s4)]" />
+        <div className="h-8 w-24 rounded-lg bg-[color:var(--s4)]" />
+        <div className="h-3 w-full rounded bg-[color:var(--s4)]" />
+      </div>
+    );
+  }
+  return (
+    <motion.article
+      initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={
+        reduceMotion
+          ? { duration: 0 }
+          : { type: 'spring', stiffness: 420, damping: 28, mass: 0.85, delay: delayMs / 1000 }
+      }
+      className={REP_KPI_TILE}
+    >
+      <h3 className={REP_OVERVIEW_KPI_EYEBROW}>{title}</h3>
+      {children}
+    </motion.article>
+  );
+}
+
+function PracticeScoreValue({ value, muted }: { value: number; muted?: boolean }) {
+  return (
+    <span className="inline-flex items-baseline gap-0">
+      <span className={cn(REP_OVERVIEW_SCORE_VALUE, muted && REP_OVERVIEW_METRIC_MUTED)}>{value}</span>
+      <span className={REP_OVERVIEW_SCORE_DENOM}>/100</span>
+    </span>
+  );
+}
+
+function DeltaPill({
+  label,
+  tone,
+}: {
+  label: string;
+  tone: 'up' | 'down' | 'muted';
+}) {
+  return (
+    <span
+      className={cn(
+        'inline-flex shrink-0 items-center rounded-full px-2.5 py-1 ring-1 ring-inset',
+        REP_OVERVIEW_KPI_PILL,
+        tone === 'up' && 'bg-[color:var(--gt)] text-[color:var(--g)] ring-[color:var(--gb)]',
+        tone === 'down' && 'bg-[color:var(--rt)] text-[color:var(--r)] ring-[color:color-mix(in_oklab,var(--r)_30%,transparent)]',
+        tone === 'muted' && 'bg-[color:var(--s4)] text-[color:var(--t3)] ring-[color:var(--line2)]',
+      )}
+    >
+      {label}
+    </span>
+  );
+}
+
+function BlueProgressBar({ value, className }: { value: number; className?: string }) {
+  const pct = Math.min(100, Math.max(0, value));
+  return (
+    <div
+      className={cn(
+        'h-2 w-full overflow-hidden rounded-full bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s4))]',
+        className,
+      )}
+      role="progressbar"
+      aria-valuenow={pct}
+      aria-valuemin={0}
+      aria-valuemax={100}
+    >
+      <div className="h-full rounded-full bg-[color:var(--blue)] transition-[width] duration-700 ease-out" style={{ width: `${pct}%` }} />
+    </div>
+  );
 }
 
 /** Four overview KPIs from live sessions, skill radar, and course progress — no fabricated values. */
@@ -145,86 +245,96 @@ export function RepOverviewKpiRow({
     (sessionsQuery.isPending && !sessionsQuery.isError) ||
     Boolean(enabled && enrollmentId && progressQuery.isPending && !progressQuery.isError);
 
+  const weeklyPct = Math.min(100, Math.round((weeklyGoal.rawCount / weeklyGoal.goal) * 100));
+
+  const practiceDeltaPill = (() => {
+    if (practiceScore.avg == null) return <DeltaPill tone="muted" label="No data" />;
+    if (practiceScore.delta == null || practiceScore.delta === 0) {
+      return <DeltaPill tone="muted" label="No change" />;
+    }
+    if (practiceScore.delta > 0) {
+      return <DeltaPill tone="up" label={`Up ${practiceScore.delta} points`} />;
+    }
+    return <DeltaPill tone="down" label={`Down ${Math.abs(practiceScore.delta)} points`} />;
+  })();
+
   return (
     <div className={cn('grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4', className)}>
-      <WorkspaceKpiStatisticCard
-        title="Practice score"
-        valueDisplay={practiceScore.avg != null ? `${practiceScore.avg}/100` : '—'}
-        deltaDisplay={
-          practiceScore.delta != null && practiceScore.delta !== 0
-            ? `${practiceScore.delta > 0 ? '+' : ''}${practiceScore.delta} points`
-            : undefined
-        }
-        tone={
-          practiceScore.delta == null || practiceScore.delta === 0
-            ? 'neutral'
-            : practiceScore.delta > 0
-              ? 'up'
-              : 'down'
-        }
-        priorDisplay={
-          practiceScore.count > 0
+      <KpiTile title="Practice score" delayMs={0} loading={loading}>
+        <div className="flex flex-wrap items-baseline gap-2">
+          <PracticeScoreValue
+            value={practiceScore.avg != null ? practiceScore.avg : 0}
+            muted={practiceScore.avg == null}
+          />
+          {practiceDeltaPill}
+        </div>
+        <p className={REP_OVERVIEW_KPI_CAPTION}>
+          {practiceScore.count > 0
             ? `Last ${practiceScore.count} scored session${practiceScore.count === 1 ? '' : 's'}`
-            : 'No scored sessions yet'
-        }
-        headerIcon={Award}
-        headerIconShellClassName={REP_KPI_ICON_SHELL.emerald}
-        loading={loading}
-        motionDelayMs={0}
-        density="compact"
-      />
+            : 'No scored sessions yet'}
+        </p>
+      </KpiTile>
 
-      <WorkspaceKpiStatisticCard
-        title="Weekly practice goal"
-        valueDisplay={`${weeklyGoal.rawCount} of ${weeklyGoal.goal}`}
-        priorDisplay={
-          weeklyGoal.remaining > 0
+      <KpiTile title="Weekly practice goal" delayMs={40} loading={loading}>
+        <p className={REP_OVERVIEW_KPI_STAT}>
+          {weeklyGoal.rawCount} of {weeklyGoal.goal}
+        </p>
+        <div className="flex items-center gap-2">
+          <BlueProgressBar value={weeklyPct} className="min-w-0 flex-1" />
+          <span className={cn('shrink-0 text-[color:var(--blue)]', REP_OVERVIEW_KPI_PILL)}>{weeklyPct}%</span>
+        </div>
+        <p className={REP_OVERVIEW_KPI_CAPTION}>
+          {weeklyGoal.remaining > 0
             ? `${weeklyGoal.remaining} session${weeklyGoal.remaining === 1 ? '' : 's'} remaining`
             : weeklyGoal.rawCount > 0
               ? 'Weekly goal met'
-              : 'No practice this week yet'
-        }
-        progress={Math.min(100, Math.round((weeklyGoal.rawCount / weeklyGoal.goal) * 100))}
-        headerIcon={Target}
-        headerIconShellClassName={REP_KPI_ICON_SHELL.sky}
-        loading={loading}
-        motionDelayMs={40}
-        density="compact"
-        explain={{
-          meaning: `Target of ${DEFAULT_WEEKLY_PRACTICE_GOAL} practice sessions this week. Progress is counted from your completed sessions.`,
-        }}
-      />
+              : 'No practice this week yet'}
+        </p>
+      </KpiTile>
 
-      <WorkspaceKpiStatisticCard
-        title="Current focus"
-        valueDisplay={focus ? focus.label : '—'}
-        deltaDisplay={focus ? `${focus.value}/100` : undefined}
-        tone="neutral"
-        priorDisplay={
-          focus
+      <KpiTile title="Current focus" delayMs={80} loading={loading || (skillQuery.isPending && !skillQuery.isError)}>
+        <p
+          className={cn(
+            REP_OVERVIEW_KPI_STAT,
+            !focus && REP_OVERVIEW_METRIC_MUTED,
+          )}
+        >
+          {focus ? focus.label : 'None yet'}
+        </p>
+        <span
+          className={cn(
+            'inline-flex w-fit rounded-full px-2.5 py-0.5 ring-1 ring-inset',
+            REP_OVERVIEW_KPI_PILL,
+            focus
+              ? 'bg-[color:var(--at)] text-[color:var(--a)] ring-[color:var(--ab)]'
+              : 'bg-[color:var(--s4)] text-[color:var(--t3)] ring-[color:var(--line2)]',
+          )}
+        >
+          {focus ? `${focus.value}/100` : '0/100'}
+        </span>
+        <p className={REP_OVERVIEW_KPI_CAPTION}>
+          {focus
             ? 'Recommended skill to practice'
             : skillQuery.isPending
               ? 'Loading skills…'
-              : 'Practice to unlock skill focus'
-        }
-        headerIcon={Focus}
-        headerIconShellClassName={REP_KPI_ICON_SHELL.amber}
-        loading={loading || (skillQuery.isPending && !skillQuery.isError)}
-        motionDelayMs={80}
-        density="compact"
-      />
+              : 'Practice to unlock skill focus'}
+        </p>
+      </KpiTile>
 
-      <WorkspaceKpiStatisticCard
-        title="Training progress"
-        valueDisplay={training.total > 0 ? `${training.done} of ${training.total}` : '—'}
-        priorDisplay={training.total > 0 ? training.caption : 'No active course yet'}
-        progress={training.total > 0 ? training.pct : undefined}
-        headerIcon={BookOpen}
-        headerIconShellClassName={REP_KPI_ICON_SHELL.violet}
-        loading={loading}
-        motionDelayMs={120}
-        density="compact"
-      />
+      <KpiTile title="Training progress" delayMs={120} loading={loading}>
+        <p
+          className={cn(
+            REP_OVERVIEW_KPI_STAT,
+            training.total <= 0 && REP_OVERVIEW_METRIC_MUTED,
+          )}
+        >
+          {training.total > 0 ? `${training.done} of ${training.total}` : '0 of 0'}
+        </p>
+        <BlueProgressBar value={training.total > 0 ? training.pct : 0} />
+        <p className={REP_OVERVIEW_KPI_CAPTION}>
+          {training.total > 0 ? training.caption : 'No active course yet'}
+        </p>
+      </KpiTile>
     </div>
   );
 }

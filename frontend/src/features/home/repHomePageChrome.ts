@@ -11,6 +11,116 @@ export const REP_HOME_PAGE_HEADER = cn(
 /** Muted copy grey — matches admin secondary text. */
 export const REP_HOME_MUTED_TEXT = 'text-[color:var(--t2)]';
 
+/* ─── Rep home overview typography (~1280px targets) ─── */
+
+export const REP_OVERVIEW_PAGE_TITLE =
+  'text-[30px] font-bold leading-[1.15] tracking-[-0.02em] text-[color:var(--t1)]';
+
+export const REP_OVERVIEW_PAGE_SUBTITLE =
+  'sn-measure text-[16px] font-normal leading-normal text-[color:var(--text-dim)]';
+
+export const REP_OVERVIEW_CARD_TITLE =
+  'text-[20px] font-bold leading-snug text-[color:var(--t1)]';
+
+export const REP_OVERVIEW_BANNER_EYEBROW =
+  'text-[12px] font-bold uppercase tracking-[0.07em] text-[color:var(--blue)]';
+
+export const REP_OVERVIEW_BANNER_TITLE =
+  'text-[22px] font-bold leading-snug text-[color:var(--t1)]';
+
+export const REP_OVERVIEW_BANNER_BODY =
+  'text-[15px] font-normal leading-normal text-[color:var(--t2)]';
+
+export const REP_OVERVIEW_KPI_LABEL =
+  'text-[14px] font-semibold leading-snug text-[color:var(--t1)]';
+
+/** KPI label alias — same scale as {@link REP_OVERVIEW_KPI_LABEL}. */
+export const REP_OVERVIEW_KPI_EYEBROW = REP_OVERVIEW_KPI_LABEL;
+
+export const REP_OVERVIEW_SCORE_VALUE =
+  'text-[30px] font-bold tabular-nums tracking-[-0.02em] text-[color:var(--t1)]';
+
+export const REP_OVERVIEW_SCORE_DENOM =
+  'text-[20px] font-normal tabular-nums text-[color:var(--t3)]';
+
+/** Counts and focus skill name — e.g. 3 of 5, skill label, None yet (muted). */
+export const REP_OVERVIEW_KPI_STAT =
+  'text-[22px] font-bold leading-snug tabular-nums text-[color:var(--t1)]';
+
+export const REP_OVERVIEW_METRIC_MUTED = 'text-[color:var(--t3)]';
+
+export const REP_OVERVIEW_GOAL_SUBMETRIC =
+  'text-[22px] font-bold tabular-nums text-[color:var(--t1)]';
+
+/** @deprecated Use {@link REP_OVERVIEW_KPI_STAT} or {@link REP_OVERVIEW_SCORE_VALUE}. */
+export const REP_OVERVIEW_METRIC_XL = REP_OVERVIEW_SCORE_VALUE;
+
+/** @deprecated Use {@link REP_OVERVIEW_KPI_STAT}. */
+export const REP_OVERVIEW_METRIC_LG = REP_OVERVIEW_KPI_STAT;
+
+/** @deprecated Use {@link REP_OVERVIEW_GOAL_SUBMETRIC}. */
+export const REP_OVERVIEW_METRIC_MD = REP_OVERVIEW_GOAL_SUBMETRIC;
+
+export const REP_OVERVIEW_KPI_CAPTION =
+  'text-[13px] font-normal leading-snug text-[color:var(--t2)]';
+
+export const REP_OVERVIEW_CAPTION =
+  'text-[13px] font-normal leading-snug text-[color:var(--t3)]';
+
+export const REP_OVERVIEW_HELPER = REP_OVERVIEW_KPI_CAPTION;
+
+export const REP_OVERVIEW_KPI_PILL =
+  'text-[13px] font-semibold tabular-nums leading-none';
+
+export const REP_OVERVIEW_BODY = REP_OVERVIEW_BANNER_BODY;
+
+export const REP_OVERVIEW_BODY_PRIMARY =
+  'text-[14px] font-normal leading-[1.5] text-[color:var(--t1)]';
+
+export const REP_OVERVIEW_COACHING_BLOCK_TITLE =
+  'flex items-center gap-1.5 text-[15px] font-bold leading-snug text-[color:var(--g)]';
+
+export const REP_OVERVIEW_COACHING_BLOCK_TITLE_AMBER =
+  'flex items-center gap-1.5 text-[15px] font-bold leading-snug text-[color:var(--a)]';
+
+/** @deprecated Use {@link REP_OVERVIEW_COACHING_BLOCK_TITLE}. */
+export const REP_OVERVIEW_COACHING_LABEL_GREEN = REP_OVERVIEW_COACHING_BLOCK_TITLE;
+
+/** @deprecated Use {@link REP_OVERVIEW_COACHING_BLOCK_TITLE_AMBER}. */
+export const REP_OVERVIEW_COACHING_LABEL_AMBER = REP_OVERVIEW_COACHING_BLOCK_TITLE_AMBER;
+
+export const REP_OVERVIEW_LINK =
+  'text-[14px] font-medium text-[color:var(--blue)] transition-colors hover:text-[color:var(--blue-h)]';
+
+export const REP_OVERVIEW_LINK_SM = REP_OVERVIEW_LINK;
+
+export const REP_OVERVIEW_ASSIGNMENT_TITLE =
+  'text-[15px] font-medium leading-snug text-[color:var(--t1)]';
+
+export const REP_OVERVIEW_ASSIGNMENT_DUE =
+  'text-[12px] font-medium leading-none text-[color:var(--t3)]';
+
+export const REP_OVERVIEW_FIELD_EYEBROW =
+  'text-[11px] font-bold uppercase tracking-[0.08em] text-[color:var(--t3)]';
+
+export const REP_OVERVIEW_GOAL_REVENUE =
+  'text-[40px] font-bold tabular-nums tracking-[-0.02em] text-[color:var(--t1)]';
+
+export const REP_OVERVIEW_GOAL_TARGET_SUFFIX =
+  'text-[15px] font-normal tabular-nums text-[color:var(--t2)]';
+
+/** @deprecated Use {@link REP_OVERVIEW_GOAL_TARGET_SUFFIX}. */
+export const REP_OVERVIEW_METRIC_SUB = REP_OVERVIEW_GOAL_TARGET_SUFFIX;
+
+export const REP_OVERVIEW_GOAL_PCT =
+  'text-[14px] font-medium tabular-nums text-[color:var(--blue)]';
+
+export const REP_OVERVIEW_GOAL_SUBMETRIC_LABEL =
+  'text-[14px] font-normal leading-snug text-[color:var(--t2)]';
+
+export const REP_OVERVIEW_GOAL_EDIT_LINK =
+  'inline-flex items-center gap-0.5 align-middle text-[14px] font-medium text-[color:var(--blue)] transition-colors hover:text-[color:var(--blue-h)]';
+
 /** Admin-aligned blue eyebrow (see `WorkspacePageHeader`). */
 export const REP_HOME_HEADER_EYEBROW =
   'mb-2 text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]';

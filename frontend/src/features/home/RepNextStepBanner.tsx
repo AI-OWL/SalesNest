@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { motion, useReducedMotion } from 'framer-motion';
-import { ArrowRight, Target } from 'lucide-react';
+import { Target } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import {
   getProgress,
@@ -25,6 +25,12 @@ import { resolveRepHomeProgressEnrollmentId } from '@/features/home/repHomeQueri
 import { authFetch } from '@/lib/api/authFetch';
 import type { GamificationSummary } from '@/features/gamification/api';
 import { cn } from '@/lib/utils';
+import {
+  REP_OVERVIEW_BANNER_BODY,
+  REP_OVERVIEW_BANNER_EYEBROW,
+  REP_OVERVIEW_BANNER_TITLE,
+  REP_OVERVIEW_CAPTION,
+} from '@/features/home/repHomePageChrome';
 
 function toSnapshot(mod: {
   title: string;
@@ -160,38 +166,42 @@ export function RepNextStepBanner({ className }: { className?: string }) {
           : { type: 'spring', stiffness: 420, damping: 28, mass: 0.85 }
       }
       className={cn(
-        'relative overflow-hidden rounded-2xl border border-[color:color-mix(in_oklab,var(--blue)_18%,var(--line2))]',
-        'bg-[color:color-mix(in_oklab,var(--blue)_7%,var(--s1))]',
-        'px-5 py-5 sm:px-6',
+        'relative overflow-hidden rounded-[14px] border border-[color:color-mix(in_oklab,var(--blue)_24%,var(--line2))]',
+        'bg-[color:color-mix(in_oklab,var(--blue)_18%,var(--s2))]',
+        'shadow-[0_1px_2px_rgba(15,23,42,0.06),0_4px_16px_rgba(15,23,42,0.04)]',
+        'px-4 py-3 sm:px-5 sm:py-3.5',
         className,
       )}
     >
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-        <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[color:var(--blue)]">
-            <Target className="size-3.5 shrink-0" strokeWidth={2.25} aria-hidden />
-            Your next step
-          </p>
-          <h2 className="mt-1.5 text-[1.15rem] font-bold leading-snug tracking-tight text-[color:var(--t1)] sm:text-[1.25rem]">
-            {headline}
-          </h2>
-          <p className="mt-1.5 max-w-2xl text-sn-sm leading-relaxed text-[color:var(--t2)]">{support}</p>
-          {inputsReady && briefQuery.isPending && !brief ? (
-            <p className="mt-1.5 text-[11px] text-[color:var(--t3)]">Personalizing your next step…</p>
-          ) : null}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <div className="flex min-w-0 flex-1 items-stretch gap-3 sm:gap-3.5">
+          <div
+            className="flex size-12 shrink-0 items-center justify-center rounded-[12px] bg-white shadow-[0_1px_4px_rgba(15,23,42,0.08)] dark:bg-[color:var(--s1)] sm:size-[3.25rem]"
+            aria-hidden
+          >
+            <Target className="size-6 text-[color:var(--blue)] sm:size-7" strokeWidth={2.25} />
+          </div>
+          <div className="hidden w-px shrink-0 bg-[color:color-mix(in_oklab,var(--blue)_32%,var(--line2))] sm:block" aria-hidden />
+          <div className="min-w-0 flex-1">
+            <p className={REP_OVERVIEW_BANNER_EYEBROW}>Your next step</p>
+            <h2 className={cn('mt-0.5', REP_OVERVIEW_BANNER_TITLE)}>{headline}</h2>
+            <p className={cn('mt-1 max-w-2xl', REP_OVERVIEW_BANNER_BODY)}>{support}</p>
+            {inputsReady && briefQuery.isPending && !brief ? (
+              <p className={cn('mt-1', REP_OVERVIEW_CAPTION)}>Personalizing your next step…</p>
+            ) : null}
+          </div>
         </div>
 
-        <div className="flex shrink-0 flex-col items-stretch gap-2 sm:items-end">
+        <div className="flex shrink-0 sm:pl-2">
           <Link
             href="/training#training-hub-practice"
             className={cn(
-              'inline-flex items-center justify-center gap-1.5 rounded-xl bg-[color:var(--blue)] px-4 py-2.5',
+              'inline-flex w-full items-center justify-center rounded-xl bg-[color:var(--blue)] px-5 py-2 sm:w-auto',
               'text-sn-sm font-bold text-white transition-colors hover:bg-[color:var(--blue-h)]',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40',
             )}
           >
             Start practice
-            <ArrowRight className="size-4" aria-hidden />
           </Link>
         </div>
       </div>

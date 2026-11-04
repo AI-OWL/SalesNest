@@ -24,6 +24,49 @@ def strip_dash_punctuation(text: str) -> str:
     return _MULTI_SPACE.sub(" ", s).strip()
 
 
+def humanize_course_label(text: Optional[str]) -> str:
+    """Course, module, and lesson titles shown in Library and Hatch."""
+    return humanize_display_text(text) or ""
+
+
+def humanize_multiline_text(text: Optional[str]) -> str:
+    """Apply display humanization line by line (wizard briefs, pasted notes)."""
+    if not text:
+        return ""
+    return "\n".join(humanize_display_text(line) or "" for line in str(text).split("\n"))
+
+
+def sanitize_library_course_start_inputs(
+    *,
+    pasted_text: str = "",
+    wizard_brief: str = "",
+    user_course_title: str = "",
+    outcome: str = "",
+    audience_type: str = "",
+    team: str = "",
+    expectations: str = "",
+    extract_goals: Optional[List[str]] = None,
+    audience: Optional[List[str]] = None,
+) -> dict[str, Any]:
+    """Strip dash punctuation from wizard / job-start text before outline generation."""
+    return {
+        "pasted_text": humanize_multiline_text(pasted_text),
+        "wizard_brief": humanize_multiline_text(wizard_brief),
+        "user_course_title": humanize_course_label(user_course_title),
+        "outcome": humanize_course_label(outcome),
+        "audience_type": humanize_course_label(audience_type),
+        "team": humanize_course_label(team),
+        "expectations": humanize_course_label(expectations),
+        "extract_goals": humanize_display_list(extract_goals or []),
+        "audience": humanize_display_list(audience or []),
+    }
+
+
+def humanize_generated_payload(payload: Any) -> Any:
+    """Sanitize LLM JSON before persisting to Hatch (titles, body copy, quiz text)."""
+    return humanize_nested_strings(payload)
+
+
 def humanize_display_text(text: Optional[str]) -> Optional[str]:
     """Replace word hyphens / dash punctuation and tighten whitespace for on-screen copy."""
     if text is None:

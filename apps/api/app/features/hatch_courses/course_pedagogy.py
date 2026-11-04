@@ -18,6 +18,8 @@ PEDAGOGY_SUFFIX: List[str] = [
 
 PEDAGOGY_MARKER = "sales_ramp"
 
+_MAX_LESSONS_PER_MODULE = 6
+
 # Legacy quiz alias (FE adapter maps inline_quiz → quiz).
 _QUIZ_BLOCK_TYPES = frozenset({"quiz", "inline_quiz"})
 
@@ -179,6 +181,49 @@ def pick_module_activity(module_title: str, description: str = "") -> str:
     return "activity_so_what"
 
 
+def normalize_library_format_pref(format_pref: str) -> str:
+    """Wizard ``format`` / ``Generate as`` values → block-flow mode."""
+    raw = (format_pref or "mixed").strip().lower()
+    if raw in ("quiz", "knowledge_check", "knowledge check"):
+        return "quiz"
+    if raw in ("roleplay", "practice", "voice", "live_sim"):
+        return "roleplay"
+    if raw in ("drill", "written", "written_drill"):
+        return "drill"
+    return "mixed"
+
+
+def build_module_block_flow_for_format(
+    num_lessons: int,
+    format_pref: str,
+    *,
+    activity: Optional[str] = None,
+    module_title: str = "",
+) -> List[str]:
+    """
+    Admin-selected practice format from the create-course wizard.
+
+    ``mixed`` keeps Sales Ramp reads + examples + activity + module quiz + voice cert.
+    """
+    fmt = normalize_library_format_pref(format_pref)
+    n = max(1, min(_MAX_LESSONS_PER_MODULE, int(num_lessons or 3)))
+    act = activity or pick_module_activity(module_title)
+
+    if fmt == "quiz":
+        inner = ["quiz"] * n
+        return ["intro", *inner, "complete"]
+
+    if fmt == "roleplay":
+        inner = [act] * n
+        return ["intro", *inner, "module_assessment", "module_assessment_report", "complete"]
+
+    if fmt == "drill":
+        inner = [act] * n
+        return ["intro", *inner, "complete"]
+
+    return build_module_block_flow(n, activity=act, module_title=module_title)
+
+
 def build_module_block_flow(
     num_lessons: int,
     *,
@@ -186,10 +231,10 @@ def build_module_block_flow(
     module_title: str = "",
 ) -> List[str]:
     """
-    intro → (lesson read) × N → examples read → activity → knowledge_check → cert → complete.
+    intro → (lesson read) × N → examples read → activity → quiz → cert → complete.
 
-    Feature 2: trailing ``knowledge_check`` sits last before voice certification
-    (see ``ensure_pre_assessment_practice``). Mid-module ``quiz`` is not used here.
+    Trailing ``quiz`` (5 MCQ module quiz) sits last before voice certification.
+    Post-read ``postReadCheck`` checkpoints still nest on each read (Feature 1).
     """
     # Local import avoids circular imports with new_hire_course helpers.
     from app.features.hatch_courses.new_hire_course import ensure_checkpoints_in_content_types
@@ -205,7 +250,7 @@ def build_module_block_flow(
     flow_body = ["intro", *inner]
     flow_body = ensure_checkpoints_in_content_types(flow_body)  # no-op; keeps call-site stable
     flow = [*flow_body, act, *PEDAGOGY_SUFFIX]
-    return ensure_pre_assessment_practice(flow)
+    return ensure_pre_assessment_practice(flow, practice_type="quiz")
 
 
 def lesson_titles_from_module(mod: Any) -> List[str]:
@@ -340,12 +385,14 @@ def pedagogy_module_metadata(
     lesson_topics: List[str],
     difficulty: str = "standard",
     expectations: str = "",
+    format_pref: str = "mixed",
 ) -> Dict[str, Any]:
     meta: Dict[str, Any] = {
         "pedagogy": PEDAGOGY_MARKER,
         "creation_brief": (creation_brief or "")[:12000],
         "lesson_topics": lesson_topics[:8],
         "difficulty": (difficulty or "standard")[:32],
+        "format_pref": normalize_library_format_pref(format_pref),
     }
     if expectations:
         meta["expectations"] = expectations[:4000]

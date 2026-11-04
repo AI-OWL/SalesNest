@@ -30,6 +30,7 @@ export function SupportChatWidget() {
     pathname.includes('/hatch/learn/modules/') ||
     pathname.includes('/hatch/rooms/') ||
     (pathname.includes('/library/') && pathname.includes('/preview'))
+  const fabCompact = pathname === '/home' || pathname === '/hatch/admin'
   const [open, setOpen] = useState(false)
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
@@ -113,6 +114,7 @@ export function SupportChatWidget() {
       onCloseReset={resetConversation}
       clearBottomFooter={clearBottomFooter}
       dockSide={clearBottomFooter ? 'left' : 'right'}
+      fabCompact={fabCompact}
       input={input}
       onInputChange={setInput}
       onSend={() => void send()}

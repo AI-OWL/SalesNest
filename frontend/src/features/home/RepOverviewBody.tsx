@@ -25,7 +25,7 @@ function CardSkeleton({ className }: { className?: string }) {
       aria-busy
       aria-label="Loading"
     >
-      <div className="h-full min-h-[16rem] rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-5">
+      <div className="h-full min-h-[12rem] rounded-[14px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-5 shadow-[0_1px_2px_rgba(15,23,42,0.06)]">
         <div className="h-5 w-40 sn-sk rounded-md" />
         <div className="mt-4 h-8 w-2/3 sn-sk rounded-md" />
         <div className="mt-3 h-3 w-full sn-sk rounded-full" />
@@ -92,16 +92,16 @@ export function RepOverviewBody({ header, dateRange }: { header: ReactNode; date
       <Reveal label="Monthly goal and coaching" className="min-w-0" delay={0.08}>
         <div className="grid min-w-0 grid-cols-1 items-stretch gap-4 lg:grid-cols-5">
           <Suspense
-            fallback={<CardSkeleton className="flex min-h-[22rem] min-w-0 lg:col-span-3" />}
+            fallback={<CardSkeleton className="flex min-h-0 min-w-0 lg:col-span-3" />}
           >
-            <div className="flex min-h-[22rem] min-w-0 lg:col-span-3">
+            <div className="flex min-w-0 lg:col-span-3">
               <RepMonthlyGoalCard className="h-full w-full" />
             </div>
           </Suspense>
           <Suspense
-            fallback={<CardSkeleton className="flex min-h-[22rem] min-w-0 lg:col-span-2" />}
+            fallback={<CardSkeleton className="flex min-h-0 min-w-0 lg:col-span-2" />}
           >
-            <div className="flex min-h-[22rem] min-w-0 lg:col-span-2">
+            <div className="flex min-w-0 lg:col-span-2">
               <RepCoachingFocusCard dateRange={dateRange} className="h-full w-full" />
             </div>
           </Suspense>

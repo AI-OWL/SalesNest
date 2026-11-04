@@ -43,6 +43,8 @@ export type FloatingAiAssistantProps = {
   clearBottomFooter?: boolean
   /** Course lessons: dock on the left so the tutor can sit on the right. */
   dockSide?: 'left' | 'right'
+  /** Smaller FAB on dense dashboard pages so it does not cover cards. */
+  fabCompact?: boolean
 }
 
 export function FloatingAiAssistant({
@@ -64,6 +66,7 @@ export function FloatingAiAssistant({
   onCloseReset,
   clearBottomFooter = false,
   dockSide = 'right',
+  fabCompact = false,
 }: FloatingAiAssistantProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const charCount = input.length
@@ -107,13 +110,14 @@ export function FloatingAiAssistant({
         'fixed z-[60]',
         dockLeft ? 'left-6' : 'right-6',
         /* Sit above lesson ActionBar (~4.25rem) so Continue stays clickable */
-        clearBottomFooter ? 'bottom-[5.25rem] sm:bottom-[5.5rem]' : 'bottom-6',
+        clearBottomFooter ? 'bottom-[5.25rem] sm:bottom-[5.5rem]' : fabCompact ? 'bottom-24' : 'bottom-6',
       )}
     >
       <button
         type="button"
         className={cn(
-          'floating-ai-button relative flex h-14 w-14 items-center justify-center rounded-full transition-all duration-500',
+          'floating-ai-button relative flex items-center justify-center rounded-full transition-all duration-500',
+          fabCompact ? 'h-11 w-11' : 'h-14 w-14',
           open ? 'is-open scale-95 rotate-90' : 'scale-100 rotate-0',
         )}
         onClick={() => {
@@ -134,7 +138,7 @@ export function FloatingAiAssistant({
       >
         <div className="pointer-events-none absolute inset-0 rounded-full bg-gradient-to-b from-white/25 to-transparent opacity-40" />
         <div className="relative z-10 text-white">
-          {open ? <X className="size-6" /> : <Bot className="size-7" />}
+          {open ? <X className={fabCompact ? 'size-5' : 'size-6'} /> : <Bot className={fabCompact ? 'size-5' : 'size-7'} />}
         </div>
         {!open ? (
           <span

@@ -4,15 +4,18 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ArrowRight, Info, type LucideIcon } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
-import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
+import { REP_OVERVIEW_CARD_TITLE } from '@/features/home/repHomePageChrome';
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 
 export type RepCardTone = keyof typeof WORKSPACE_KPI_ICON_SHELL;
 
+/** Rep overview card — white surface, thin border, subtle shadow. */
 export const REP_CARD_SURFACE = cn(
-  ENTERPRISE_SURFACE_STATIC,
-  'flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden',
+  'flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden rounded-[14px]',
+  'border border-[color:var(--line2)] bg-[color:var(--s2)]',
+  'shadow-[0_1px_2px_rgba(15,23,42,0.06),0_4px_16px_rgba(15,23,42,0.04)]',
+  'dark:border-[color:var(--line)] dark:bg-[color:var(--s3)] dark:shadow-sm',
 );
 
 export const REP_CARD_INTERACTIVE = cn(
@@ -57,6 +60,7 @@ export function RepCardHeader({
   tone = 'blue',
   action,
   variant = 'minimal',
+  dense = false,
 }: {
   title: string;
   /** Visible secondary line (course name, session context) — not hidden in the tooltip. */
@@ -67,6 +71,8 @@ export function RepCardHeader({
   tone?: RepCardTone;
   action?: ReactNode;
   variant?: 'minimal' | 'info' | 'icon';
+  /** Tighter header for dense overview cards. */
+  dense?: boolean;
 }) {
   const resolved =
     variant === 'info' || (info && variant !== 'icon')
@@ -76,7 +82,12 @@ export function RepCardHeader({
         : 'minimal';
 
   return (
-    <header className="flex items-start justify-between gap-3 px-5 pb-4 pt-5 sm:px-6 sm:pt-6">
+    <header
+      className={cn(
+        'flex items-start justify-between gap-3 px-5 sm:px-6',
+        dense ? 'pb-2.5 pt-4 sm:pt-4' : 'pb-4 pt-5 sm:pt-6',
+      )}
+    >
       <div className="min-w-0 flex-1">
         {resolved === 'icon' && Icon ? (
           <div className="flex min-w-0 items-start gap-3">
@@ -90,14 +101,14 @@ export function RepCardHeader({
               <Icon className="size-[18px]" strokeWidth={2} />
             </span>
             <div className="min-w-0">
-              <h3 className="truncate text-base font-bold tracking-tight text-[color:var(--t1)]">{title}</h3>
+              <h3 className={cn('truncate', REP_OVERVIEW_CARD_TITLE)}>{title}</h3>
               {meta ? <p className="mt-1 truncate text-sn-sm leading-snug text-[color:var(--t2)]">{meta}</p> : null}
             </div>
           </div>
         ) : (
           <>
             <div className="flex min-w-0 items-center gap-1">
-              <h3 className="truncate text-base font-bold tracking-tight text-[color:var(--t1)]">{title}</h3>
+              <h3 className={cn('truncate', REP_OVERVIEW_CARD_TITLE)}>{title}</h3>
               {resolved === 'info' && info ? <InfoTip label={`About ${title}`}>{info}</InfoTip> : null}
             </div>
             {meta ? <p className="mt-1 truncate text-sn-sm leading-snug text-[color:var(--t2)]">{meta}</p> : null}
@@ -113,7 +124,7 @@ export function RepCardFooter({ children, className }: { children: ReactNode; cl
   return (
     <div
       className={cn(
-        'mt-auto flex items-center justify-between gap-3 border-t border-[color:var(--line2)] px-5 py-3.5 sm:px-6',
+        'mt-auto border-t border-[color:var(--line2)] px-5 py-3.5 sm:px-6',
         className,
       )}
     >
@@ -185,7 +196,10 @@ export function RepProgressBar({ value, className, tone = 'blue' }: { value: num
   const pct = Math.max(0, Math.min(100, value));
   return (
     <div
-      className={cn('h-2 w-full overflow-hidden rounded-full bg-[color:color-mix(in_oklab,var(--t3)_30%,transparent)]', className)}
+      className={cn(
+        'h-3.5 w-full overflow-hidden rounded-full bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s4))]',
+        className,
+      )}
       role="progressbar"
       aria-valuenow={pct}
       aria-valuemin={0}
@@ -196,7 +210,7 @@ export function RepProgressBar({ value, className, tone = 'blue' }: { value: num
           'h-full rounded-full transition-[width] duration-700 ease-out',
           tone === 'orange'
             ? 'bg-gradient-to-r from-amber-400 to-orange-500'
-            : 'bg-gradient-to-r from-[color:color-mix(in_oklab,var(--blue)_70%,white)] to-[color:var(--blue)]',
+            : 'bg-[color:var(--blue)]',
         )}
         style={{ width: `${pct}%` }}
       />

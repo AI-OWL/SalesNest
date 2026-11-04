@@ -1,5 +1,10 @@
 'use client';
 
+import {
+  REP_OVERVIEW_PAGE_SUBTITLE,
+  REP_OVERVIEW_PAGE_TITLE,
+} from '@/features/home/repHomePageChrome';
+
 export type WorkspacePageHeaderProps = {
   roleLabel?: string;
   greeting: string;
@@ -12,6 +17,7 @@ export type WorkspacePageHeaderProps = {
   subtitle?: string | null;
 };
 
+/** Rep overview welcome — hierarchy tuned for `/home` overview only. */
 export function WorkspacePageHeader({
   roleLabel,
   greeting,
@@ -19,17 +25,17 @@ export function WorkspacePageHeader({
   subtitle,
 }: WorkspacePageHeaderProps) {
   return (
-    <header className="w-full min-w-0 shrink-0 bg-[color:var(--bg)] pb-8 pt-7 antialiased">
-      <div className="min-w-0">
+    <header className="flex w-full min-w-0 shrink-0 items-start justify-between gap-4 bg-[color:var(--bg)] pb-8 pt-7 antialiased">
+      <div className="min-w-0 flex-1">
         {roleLabel ? (
-          <p className="mb-2 text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">{roleLabel}</p>
+          <p className="mb-2 text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
+            {roleLabel}
+          </p>
         ) : null}
-        <h1 className="sn-dashboard-welcome mb-2 text-[color:var(--t1)]">
+        <h1 className={`mb-2 ${REP_OVERVIEW_PAGE_TITLE}`}>
           {greeting}, {displayFirstName}
         </h1>
-        {subtitle ? (
-          <p className="max-w-xl text-sn-sm leading-relaxed text-[color:var(--t2)]">{subtitle}</p>
-        ) : null}
+        {subtitle ? <p className={REP_OVERVIEW_PAGE_SUBTITLE}>{subtitle}</p> : null}
       </div>
     </header>
   );

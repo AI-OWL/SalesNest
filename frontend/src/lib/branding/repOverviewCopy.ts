@@ -14,6 +14,8 @@ export const repOverviewCopy = {
   lastCallCoaching: 'Coaching notes from your most recent scored roleplay.',
   thisWeek: 'Practice streak, sessions, minutes, and score compared with last week.',
   recentSessions: 'Latest roleplays with scores and links to feedback.',
+  coachingFocus: 'What’s working and what to improve from your weekly coaching brief.',
+  nextStep: 'Recommended practice based on your course progress and recent scores.',
   leaderboard: 'How you rank against teammates by XP.',
   trainingImprovement:
     'Day by day skill and practice progress for your roleplays in the selected period.',

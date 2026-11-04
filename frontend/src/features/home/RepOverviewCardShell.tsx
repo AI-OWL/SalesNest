@@ -90,14 +90,14 @@ export function RepCardHeader({
               <Icon className="size-[18px]" strokeWidth={2} />
             </span>
             <div className="min-w-0">
-              <h3 className="truncate text-base font-semibold tracking-tight text-[color:var(--t1)]">{title}</h3>
+              <h3 className="truncate text-base font-bold tracking-tight text-[color:var(--t1)]">{title}</h3>
               {meta ? <p className="mt-1 truncate text-sn-sm leading-snug text-[color:var(--t2)]">{meta}</p> : null}
             </div>
           </div>
         ) : (
           <>
             <div className="flex min-w-0 items-center gap-1">
-              <h3 className="truncate text-base font-semibold tracking-tight text-[color:var(--t1)]">{title}</h3>
+              <h3 className="truncate text-base font-bold tracking-tight text-[color:var(--t1)]">{title}</h3>
               {resolved === 'info' && info ? <InfoTip label={`About ${title}`}>{info}</InfoTip> : null}
             </div>
             {meta ? <p className="mt-1 truncate text-sn-sm leading-snug text-[color:var(--t2)]">{meta}</p> : null}

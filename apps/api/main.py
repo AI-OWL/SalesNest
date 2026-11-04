@@ -83,6 +83,7 @@ from app.features.platform_ops import api_router as platform_ops_router
 from app.features.playground import routes as playground_routes
 from app.features.practice_desk import routes as practice_desk_routes
 from app.features.pulse import routes as pulse_routes
+from app.features.rep_goals import routes as rep_goals_routes
 from app.features.scoring import routes as scoring_routes
 from app.features.settings import routes as settings_routes
 from app.features.support_agent import routes as support_agent_routes
@@ -340,6 +341,7 @@ app.include_router(
 )
 app.include_router(hatch_admin_routes.router, prefix="/api/hatch/admin", tags=["Hatch Admin"])
 app.include_router(work_board_routes.router, prefix="/api/work-board", tags=["Work Board"])
+app.include_router(rep_goals_routes.router, prefix="/api/rep-goals", tags=["Rep Goals"])
 app.include_router(
     company_intelligence_router,
     prefix="/api/hatch/admin",

@@ -19,7 +19,7 @@ export const ALL_TIME_ANALYTICS_RANGE: AnalyticsDateRange = { mode: 'all' };
 
 export const ANALYTICS_PRESET_OPTIONS: { days: AnalyticsPresetDays; label: string }[] = [
   { days: 1, label: 'Today' },
-  { days: 7, label: 'Week' },
+  { days: 7, label: 'This week' },
   { days: 30, label: 'Month' },
   { days: 90, label: '90D' },
 ];

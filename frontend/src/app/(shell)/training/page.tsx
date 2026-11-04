@@ -56,7 +56,7 @@ export default function PracticeHubPage() {
   if (!authInitialized || !roleReady || !role || (role !== 'salesrep' && role !== 'admin')) {
     return (
       <HatchLearnDashboardShell innerClassName="py-10">
-        <RouteMorphLoading label="Loading Training Hub" variant="embedded" />
+        <RouteMorphLoading label="Loading Role play" variant="embedded" />
       </HatchLearnDashboardShell>
     );
   }
@@ -66,7 +66,7 @@ export default function PracticeHubPage() {
       <div className="sn-dashboard-readable w-full space-y-8">
         <RepPageHeader
           roleLabel="Training"
-          pageTitle="Training Hub"
+          pageTitle="Role play"
           subtitle="Practice customer conversations with realistic scenarios, or create your own"
         />
         {role === 'admin' ? (
@@ -79,7 +79,7 @@ export default function PracticeHubPage() {
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-sn-base font-semibold text-[color:var(--t1)]">
-                Training Hub analytics
+                Role play analytics
               </span>
               <span className="mt-0.5 block text-sn-sm leading-relaxed text-[color:var(--t2)]">
                 Compare reps, pick a date range, or open your own scenario practice.

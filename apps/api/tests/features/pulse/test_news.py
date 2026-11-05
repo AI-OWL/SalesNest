@@ -232,8 +232,7 @@ class _NewsRepo:
         rows = [
             r
             for r in self.store
-            if r.dealership_id in dealership_ids
-            and self._after(r.computed_at, r.id, cursor)
+            if r.dealership_id in dealership_ids and self._after(r.computed_at, r.id, cursor)
         ]
         return sorted(rows, key=lambda r: (r.computed_at, r.id), reverse=True)[:limit]
 

@@ -19,6 +19,7 @@ import { useReveal } from '@/hooks/useReveal'
 import { useLandingSectionSnap } from '@/hooks/useLandingSectionSnap'
 import { CosmosFlowBoundary } from '@/components/cosmos/CosmosFlowBoundary'
 import { MarketingThemeScope } from '@/components/theme/MarketingThemeScope'
+import { PublicLegalFooter } from '@/components/legal/PublicLegalFooter'
 
 type CosmosLandingPageProps = {
   heroSubtitle: string
@@ -105,6 +106,7 @@ export function CosmosLandingPage({ heroSubtitle }: CosmosLandingPageProps) {
             </CosmosFlowBoundary>
           </div>
         </main>
+        <PublicLegalFooter />
       </div>
       </div>
     </DemoBookingProvider>

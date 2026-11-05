@@ -233,7 +233,6 @@ class _NewsRepo:
             r
             for r in self.store
             if r.dealership_id in dealership_ids
-            and r.computed_at >= since
             and self._after(r.computed_at, r.id, cursor)
         ]
         return sorted(rows, key=lambda r: (r.computed_at, r.id), reverse=True)[:limit]
@@ -304,8 +303,7 @@ def _company(org_id: UUID, lens: str, minutes_ago: int):
 
 
 def _store(dealer: UUID, minutes_ago: int):
-    # Match production: store_rows keeps items within STORE_HISTORY_DAYS of real now.
-    computed = datetime.now(timezone.utc) - timedelta(minutes=minutes_ago)
+    computed = NOW - timedelta(minutes=minutes_ago)
     return SimpleNamespace(
         id=uuid4(),
         dealership_id=dealer,

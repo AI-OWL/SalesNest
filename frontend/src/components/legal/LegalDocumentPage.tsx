@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { Nav } from '@/components/nav/Nav'
 import { ObsidianMarketingChrome } from '@/components/cosmos/ObsidianMarketingChrome'
 import { LegalDocumentContent } from '@/components/legal/LegalDocumentContent'
+import { PublicLegalFooter } from '@/components/legal/PublicLegalFooter'
 import type { LegalDocument } from '@/content/legal/types'
 
 type LegalDocumentPageProps = {
@@ -26,6 +27,7 @@ export function LegalDocumentPage({ document }: LegalDocumentPageProps) {
         </div>
         <LegalDocumentContent document={document} variant="page" />
       </main>
+      <PublicLegalFooter />
     </div>
   )
 }

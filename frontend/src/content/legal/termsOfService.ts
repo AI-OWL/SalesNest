@@ -10,9 +10,17 @@ export const TERMS_OF_SERVICE: LegalDocument = {
     'AI coaching is for practice only, not legal or financial advice.',
     'Use the platform responsibly and keep your login secure.',
   ],
-  lastUpdated: 'July 8, 2026',
+  lastUpdated: 'November 5, 2026',
   contactEmail: 'info@salesnest.org',
   sections: [
+    {
+      title: 'Who we are',
+      bullets: [
+        'Legal name: SalesNest LLC',
+        'Contact: info@salesnest.org',
+        'SalesNest LLC provides the SalesNest sales training platform.',
+      ],
+    },
     {
       title: 'What you are agreeing to',
       lead: 'By signing in or using SalesNest, you accept these terms.',

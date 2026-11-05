@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import Link from 'next/link'
 import { PRIVACY_POLICY, TERMS_OF_SERVICE } from '@/content/legal'
 import type { LegalDocument } from '@/content/legal/types'
 import { LegalDocumentModal } from '@/components/legal/LegalDocumentModal'
@@ -17,33 +18,18 @@ const linkStyles =
   'font-medium text-[color:var(--brand)] underline underline-offset-2 hover:text-[color:var(--brand-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_oklab,var(--brand)_35%,transparent)] focus-visible:ring-offset-0'
 
 export function AuthLegalLinks({ className, linkClassName }: AuthLegalLinksProps) {
-  const [openDoc, setOpenDoc] = React.useState<LegalDocId | null>(null)
-
-  const document = openDoc === 'terms' ? TERMS_OF_SERVICE : openDoc === 'privacy' ? PRIVACY_POLICY : null
-
   return (
-    <>
-      <p className={cn('text-center text-sn-xs leading-snug text-[color:var(--text-40)]', className)}>
-        By continuing you agree to our{' '}
-        <button type="button" className={cn(linkStyles, linkClassName)} onClick={() => setOpenDoc('terms')}>
-          Terms
-        </button>{' '}
-        and{' '}
-        <button type="button" className={cn(linkStyles, linkClassName)} onClick={() => setOpenDoc('privacy')}>
-          Privacy Policy
-        </button>
-        .
-      </p>
-
-      <LegalDocumentModal
-        document={document}
-        open={openDoc !== null}
-        onOpenChange={(next) => {
-          if (!next) setOpenDoc(null)
-        }}
-        variant="auth"
-      />
-    </>
+    <p className={cn('text-center text-sn-xs leading-snug text-[color:var(--text-40)]', className)}>
+      By continuing you agree to our{' '}
+      <Link href="/terms" className={cn(linkStyles, linkClassName)}>
+        Terms
+      </Link>{' '}
+      and{' '}
+      <Link href="/privacy" className={cn(linkStyles, linkClassName)}>
+        Privacy Policy
+      </Link>
+      .
+    </p>
   )
 }
 
@@ -54,7 +40,7 @@ type LegalLinkTriggerProps = {
   variant?: 'default' | 'auth'
 }
 
-/** Single legal link + shared modal (footer, marketing, etc.). */
+/** Single legal link + shared modal (cookie banner, etc.). Marketing footer uses /privacy and /terms directly. */
 export function LegalLinkTrigger({ doc, children, className, variant = 'default' }: LegalLinkTriggerProps) {
   const [open, setOpen] = React.useState(false)
   const document = doc === 'terms' ? TERMS_OF_SERVICE : PRIVACY_POLICY

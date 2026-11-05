@@ -304,13 +304,15 @@ def _company(org_id: UUID, lens: str, minutes_ago: int):
 
 
 def _store(dealer: UUID, minutes_ago: int):
+    # Match production: store_rows keeps items within STORE_HISTORY_DAYS of real now.
+    computed = datetime.now(timezone.utc) - timedelta(minutes=minutes_ago)
     return SimpleNamespace(
         id=uuid4(),
         dealership_id=dealer,
         headline=f"store {minutes_ago}",
         summary="Objections up",
         category="objections",
-        computed_at=NOW - timedelta(minutes=minutes_ago),
+        computed_at=computed,
     )
 
 

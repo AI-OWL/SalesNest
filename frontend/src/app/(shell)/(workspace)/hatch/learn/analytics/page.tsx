@@ -18,8 +18,7 @@ import {
 import { AnalyticsMotionProvider, MOTION, TIMELINE } from '@/components/analytics/ui/motion';
 import { Reveal } from '@/components/analytics/ui/Reveal';
 import { parseRepAnalyticsSection } from '@/features/analytics/rep/repAnalyticsNav';
-import { RepCourseEnrollmentSelect } from '@/features/analytics/rep/RepCourseAnalytics';
-import { useRepCourseEnrollmentPicker } from '@/features/analytics/rep/useRepCourseEnrollmentPicker';
+import { RepCourseProgressPage } from '@/features/analytics/rep/RepCourseProgressPage';
 import { RepAnalyticsChartBoard } from '@/features/analytics/rep/RepAnalyticsChartBoard';
 import { RepAnalyticsKpiStrip } from '@/features/analytics/rep/RepAnalyticsKpiStrip';
 import { A_CARD_TITLE } from '@/components/analytics/analyticsUi';
@@ -441,10 +440,6 @@ function HatchLearnAnalyticsPageContent() {
   const [quickActive, setQuickActive] = useState(false);
   const skipQuickRef = useRef(true);
   const analyticsEnabled = Boolean(user?.id && initialized);
-  const coursePicker = useRepCourseEnrollmentPicker(
-    user?.id,
-    analyticsEnabled && section === 'courses',
-  );
 
   useEffect(() => {
     const end = window.setTimeout(() => setSequence('idle'), MOTION.fullSequenceMs);
@@ -657,6 +652,9 @@ function HatchLearnAnalyticsPageContent() {
   return (
     <AnalyticsMotionProvider sequence={sequence} quickActive={quickActive}>
     <HatchLearnDashboardShell>
+          {section === 'courses' ? (
+            <RepCourseProgressPage />
+          ) : (
           <div className="sn-dashboard-readable w-full space-y-5 pb-24 sm:space-y-6">
 
             <header className="w-full min-w-0 shrink-0 bg-[color:var(--bg)] pb-8 pt-7 antialiased">
@@ -666,7 +664,7 @@ function HatchLearnAnalyticsPageContent() {
                     Analytics
                   </p>
                   <h1 className="sn-page-title mb-2 max-w-[28ch] text-[color:var(--t1)] sm:max-w-none">
-                    {section === 'voice' ? 'Voice Call Analytics' : 'Course Analytics'}
+                    Voice Call Analytics
                   </h1>
                   {dateRange.mode === 'all' ? null : (
                     <p className="sn-measure max-w-[52ch] text-sn-sm font-normal leading-snug tracking-[-0.01em] text-[color:var(--text-dim)]">
@@ -674,7 +672,6 @@ function HatchLearnAnalyticsPageContent() {
                     </p>
                   )}
                 </Reveal>
-                {section === 'voice' ? (
                 <Reveal
                   delay={TIMELINE.headerControls}
                   className="flex w-auto shrink-0 items-center gap-2 self-start lg:pt-1"
@@ -685,30 +682,16 @@ function HatchLearnAnalyticsPageContent() {
                     className="w-full min-w-[11rem] sm:w-auto"
                   />
                 </Reveal>
-                ) : coursePicker.showSelect ? (
-                <Reveal
-                  delay={TIMELINE.headerControls}
-                  className="flex w-full shrink-0 justify-end self-start lg:w-auto lg:pt-1"
-                >
-                  <RepCourseEnrollmentSelect
-                    courses={coursePicker.enrollments}
-                    value={coursePicker.selectedEnrollmentId}
-                    onChange={coursePicker.selectEnrollment}
-                  />
-                </Reveal>
-                ) : null}
               </div>
             </header>
 
-            <div key={section} className="min-w-0 space-y-5 sm:space-y-6">
+            <div className="min-w-0 space-y-5 sm:space-y-6">
                 {sessionsFailed ? (
                   <div className={cn(HATCH_WARN_ALERT_BANNER_CLASS, 'rounded-lg px-4 py-3 text-sn-sm leading-snug')} role="alert">
                     Could not load practice sessions, so simulation counts may be incomplete. Refresh and try again.
                   </div>
                 ) : null}
 
-                {section === 'voice' ? (
-                  <>
                     <RepAnalyticsKpiStrip
                       repId={user?.id ?? 'self'}
                       repName={repName}
@@ -781,20 +764,6 @@ function HatchLearnAnalyticsPageContent() {
                       showRecentCalls={false}
                     />
                     </Reveal>
-                  </>
-                ) : (
-                  <Reveal delay={TIMELINE.kpiCardsStart}>
-                  <RepDeepAnalytics
-                    userId={user?.id}
-                    enabled={analyticsEnabled}
-                    dateRange={dateRange}
-                    view="courses"
-                    enrollmentId={coursePicker.selectedEnrollmentId}
-                    enrollmentsReady={coursePicker.ready}
-                    hasEnrollments={coursePicker.enrollments.length > 0}
-                  />
-                  </Reveal>
-                )}
             </div>
 
             <Dialog open={insightModal != null} onOpenChange={(open) => { if (!open) setInsightModal(null); }}>
@@ -1016,7 +985,8 @@ function HatchLearnAnalyticsPageContent() {
               </DialogContent>
             </Dialog>
 
-          </div>{/* end sn-dashboard-readable */}
+          </div>
+          )}
         </HatchLearnDashboardShell>
     </AnalyticsMotionProvider>
   );

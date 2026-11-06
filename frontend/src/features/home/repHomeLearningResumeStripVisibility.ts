@@ -9,9 +9,22 @@ export function repHomeOverviewPathname(pathname: string): boolean {
   );
 }
 
+function isCourseProgressAnalyticsPath(
+  pathname: string,
+  section: string | null | undefined,
+): boolean {
+  if (!pathname.startsWith('/hatch/learn/analytics')) return false;
+  if (pathname.startsWith('/hatch/learn/analytics/progress')) return false;
+  return section === 'courses';
+}
+
 /** Routes where the rep “continue learning” strip can appear (role-agnostic). */
-export function repHomeLearningResumeStripRoute(pathname: string): boolean {
+export function repHomeLearningResumeStripRoute(
+  pathname: string,
+  section?: string | null,
+): boolean {
   if (repHomeOverviewPathname(pathname)) return false;
+  if (isCourseProgressAnalyticsPath(pathname, section ?? null)) return false;
   return (
     !pathname.startsWith('/auth') &&
     !pathname.startsWith('/onboarding') &&
@@ -26,12 +39,16 @@ export function repHomeLearningResumeStripRoute(pathname: string): boolean {
 export function repHomeLearningResumeStripVisible(
   pathname: string,
   role: string | null | undefined,
+  section?: string | null,
 ): boolean {
   if (role !== 'salesrep') return false;
-  return repHomeLearningResumeStripRoute(pathname);
+  return repHomeLearningResumeStripRoute(pathname, section);
 }
 
 /** Hide floating notification/settings so they do not overlap the resume strip (incl. analytics). */
-export function hideGlobalChromeForResumeStripRoute(pathname: string): boolean {
-  return repHomeLearningResumeStripRoute(pathname);
+export function hideGlobalChromeForResumeStripRoute(
+  pathname: string,
+  section?: string | null,
+): boolean {
+  return repHomeLearningResumeStripRoute(pathname, section);
 }

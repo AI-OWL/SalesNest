@@ -28,7 +28,6 @@ import { prefetchWorkspaceNav } from '@/lib/nav/prefetchMainNav'
 import { isInviteSwitchLogin, loginHintFromSearchParams } from '@/lib/auth/inviteAuth'
 import { cn } from '@/lib/utils'
 import { AuthLegalLinks } from '@/components/legal/AuthLegalLinks'
-import { PublicLegalFooter } from '@/components/legal/PublicLegalFooter'
 import { AuthFieldInput } from '@/components/ui/auth-shell-layout'
 import { useAppTopLoader } from '@/hooks/useAppTopLoader'
 
@@ -301,8 +300,8 @@ export function AuthPage() {
 
   return (
     <>
-      <div className="obsidian-cosmos sn-auth-shell flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden">
-        <main className="relative grid min-h-0 flex-1 grid-rows-1 overflow-hidden lg:grid-cols-2">
+      <div className="obsidian-cosmos sn-auth-shell h-[100dvh] max-h-[100dvh] overflow-hidden">
+        <main className="relative grid h-full min-h-0 grid-rows-1 overflow-hidden lg:grid-cols-2">
         <div className="sn-auth-left relative hidden h-full min-h-0 flex-col border-r border-[color:var(--border)] p-8 lg:flex">
           <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[color:var(--cosmos-base)] via-transparent to-[color:color-mix(in_oklab,var(--cosmos-base)_72%,transparent)]" />
           <div className="relative z-20 flex shrink-0 items-center">
@@ -487,7 +486,6 @@ export function AuthPage() {
           </div>
         </div>
         </main>
-        <PublicLegalFooter variant="auth" />
       </div>
     </>
   )

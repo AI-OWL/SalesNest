@@ -25,6 +25,8 @@ import {
 } from 'lucide-react';
 import type { WeeklyIntelligenceReport } from '@/components/analytics/WeeklyIntelligencePanel';
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
+import { RepPageHeader } from '@/components/layout/RepPageHeader';
+import { RepMyProgressPageSkeleton } from '@/components/layout/rep-route-skeletons';
 import { RepPerformanceDateRangeControl } from '@/features/analytics/rep/RepPerformanceDateRangeControl';
 import { repAnalyticsQueryKey, repAnalyticsUrl } from '@/features/analytics/rep/repAnalyticsFetch';
 import { REP_ANALYTICS_PRIMARY_BTN_CLASS } from '@/features/analytics/rep/repAnalyticsUi';
@@ -84,17 +86,17 @@ function spring(delay = 0, reduce = false) {
 
 function SkillCardSkeleton() {
   return (
-    <div className={cn(ENTERPRISE_SURFACE_STATIC, PROGRESS_CARD_PAD)} aria-hidden>
-      <div className="h-5 w-40 sn-sk rounded" />
-      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="space-y-3 px-2">
-            <div className="h-4 w-24 sn-sk rounded" />
-            <div className="h-8 w-28 sn-sk rounded" />
-            <div className="h-2 w-full sn-sk rounded-full" />
-          </div>
-        ))}
-      </div>
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-4" aria-hidden>
+      {Array.from({ length: 4 }).map((_, i) => (
+        <div
+          key={i}
+          className="space-y-3 rounded-[14px] border border-[color:var(--line2)] bg-[color:var(--s3)] p-4 sm:p-5"
+        >
+          <div className="h-4 w-28 sn-sk rounded" />
+          <div className="h-9 w-20 sn-sk rounded" />
+          <div className="h-2 w-full sn-sk rounded-full" />
+        </div>
+      ))}
     </div>
   );
 }
@@ -123,7 +125,7 @@ function SkillProgressBar({ score, meeting }: { score: number | null; meeting: b
           aria-hidden
         />
       </div>
-      <div className="relative mt-1 h-4 text-[11px] font-normal text-[color:var(--t3)]">
+      <div className="relative mt-1 h-4 text-sn-xs font-normal text-[color:var(--t3)]">
         <span className="absolute left-0 top-0">0</span>
         <span className="absolute top-0 -translate-x-1/2" style={{ left: `${SKILL_TARGET}%` }}>
           {SKILL_TARGET}
@@ -139,14 +141,14 @@ function SkillScoreDisplay({ value, muted }: { value: number | null; muted?: boo
     <span className="inline-flex items-baseline tabular-nums">
       <span
         className={cn(
-          'text-[32px] font-bold leading-none tracking-[-0.02em]',
+          'text-[clamp(1.35rem,2.2vw,1.75rem)] font-semibold leading-none tracking-[-0.02em]',
           muted ? 'text-[color:var(--t3)]' : 'text-[color:var(--t1)]',
         )}
       >
         {value != null ? value : '—'}
       </span>
       {value != null ? (
-        <span className="text-[20px] font-normal text-[color:var(--t3)]">/100</span>
+        <span className="text-sn-sm font-normal text-[color:var(--t3)]">/100</span>
       ) : null}
     </span>
   );
@@ -288,7 +290,7 @@ function MiniAudioPlayer({
           );
         })}
       </div>
-      <span className="shrink-0 text-[12px] font-medium tabular-nums text-[color:var(--t2)]">
+      <span className="shrink-0 text-sn-xs font-medium tabular-nums text-[color:var(--t2)]">
         {formatDuration(durationSec)}
       </span>
     </div>
@@ -374,7 +376,7 @@ function SkillTrendChart({
       </ResponsiveContainer>
       {!showTrend ? (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-6 pt-4">
-          <p className="max-w-xs text-center text-[14px] leading-snug text-[color:var(--t2)]">{emptyMessage}</p>
+          <p className="max-w-xs text-center text-sn-sm leading-snug text-[color:var(--t2)]">{emptyMessage}</p>
         </div>
       ) : null}
     </div>
@@ -387,6 +389,11 @@ export function RepMyProgressView() {
   const getToken = useAuthStore((s) => s.getToken);
   const [dateRange, setDateRange] = useState<AnalyticsDateRange>(DEFAULT_ANALYTICS_DATE_RANGE);
   const [selectedKey, setSelectedKey] = useState<ProgressSkillKey | null>(null);
+  const [relatedPracticePage, setRelatedPracticePage] = useState(0);
+
+  const RELATED_PRACTICE_PAGE_SIZE = 4;
+  const RELATED_PRACTICE_TABLE_HEIGHT =
+    'flex h-[15.5rem] min-h-[15.5rem] max-h-[15.5rem] flex-col overflow-hidden';
 
   const profileQuery = useQuery({
     queryKey: repAnalyticsQueryKey('call-profile', userId, dateRange),
@@ -571,26 +578,41 @@ export function RepMyProgressView() {
     return latest?.improvements?.[0]?.trim() || latest?.next_steps?.[0]?.trim() || null;
   }, [latest, latestDetailQuery.data?.moments]);
 
-  const related = profileSessions.slice(0, 6);
+  const related = profileSessions;
+  const relatedPracticePages = Math.max(
+    1,
+    Math.ceil(related.length / RELATED_PRACTICE_PAGE_SIZE),
+  );
+  const safeRelatedPage = Math.min(relatedPracticePage, relatedPracticePages - 1);
+  const pagedRelated = useMemo(() => {
+    const start = safeRelatedPage * RELATED_PRACTICE_PAGE_SIZE;
+    return related.slice(start, start + RELATED_PRACTICE_PAGE_SIZE);
+  }, [related, safeRelatedPage]);
+
+  useEffect(() => {
+    setRelatedPracticePage(0);
+  }, [dateRange]);
   const loadingSkills = profileQuery.isPending;
+  const initialLoading = profileQuery.isPending && !profileQuery.isFetched;
   const durationHint =
     latestDetailQuery.data?.recording?.duration_ms != null
       ? latestDetailQuery.data.recording.duration_ms / 1000
       : latest?.duration_seconds ?? null;
 
+  if (initialLoading) {
+    return <RepMyProgressPageSkeleton />;
+  }
+
   return (
-    <div className="flex min-w-0 flex-col gap-4 pb-8 pt-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-[20px] font-bold text-[color:var(--t1)] sm:text-[1.75rem]">
-            My Progress
-          </h1>
-          <p className="mt-1 text-[14px] leading-normal text-[color:var(--t2)]">
-            See your strengths. Know what to improve next.
-          </p>
-        </div>
-        <RepPerformanceDateRangeControl value={dateRange} onChange={setDateRange} />
-      </header>
+    <div className="page-enter sn-dashboard-readable flex min-w-0 flex-col space-y-8 pb-24">
+      <RepPageHeader
+        roleLabel="Analytics"
+        pageTitle="My Progress"
+        subtitle="See your strengths. Know what to improve next."
+        actions={
+          <RepPerformanceDateRangeControl value={dateRange} onChange={setDateRange} />
+        }
+      />
 
       {bannerDelta != null && bannerDelta !== 0 ? (
         <motion.div
@@ -600,7 +622,7 @@ export function RepMyProgressView() {
           className="flex items-center gap-2.5 rounded-xl border border-[color:color-mix(in_oklab,var(--blue)_22%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s1))] px-4 py-2.5"
         >
           <TrendingUp className="size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
-          <p className="text-[14px] leading-snug text-[color:var(--t1)]">
+          <p className="text-sn-sm leading-snug text-[color:var(--t1)]">
             Your practice score {bannerDelta > 0 ? 'improved' : 'changed by'}{' '}
             <span className="font-bold tabular-nums">{Math.abs(bannerDelta)} points</span> this period.
           </p>
@@ -612,38 +634,32 @@ export function RepMyProgressView() {
           <SkillCardSkeleton />
         ) : skills.every((s) => s.score == null) ? (
           <div className={cn(ENTERPRISE_SURFACE_STATIC, PROGRESS_CARD_PAD, 'text-center')}>
-            <p className="text-[20px] font-bold text-[color:var(--t1)]">No scored practice yet</p>
-            <p className="mt-1 text-[14px] text-[color:var(--t2)]">
+            <p className="text-sn-base font-semibold text-[color:var(--t1)]">No scored practice yet</p>
+            <p className="mt-1 text-sn-sm text-[color:var(--t2)]">
               Complete a few roleplays and your skill scores show up here.
             </p>
             <Link
               href="/training#training-hub-practice"
-              className="mt-3 inline-flex items-center gap-1 text-[14px] font-medium text-[color:var(--blue)] hover:text-[color:var(--blue-h)]"
+              className="mt-3 inline-flex items-center gap-1 text-sn-sm font-semibold text-[color:var(--blue)] hover:text-[color:var(--blue-h)]"
             >
               Start practice
               <ArrowRight className="size-3.5" aria-hidden />
             </Link>
           </div>
         ) : (
-          <div className={cn(ENTERPRISE_SURFACE_STATIC, 'overflow-hidden')}>
-            <div
-              className={cn(
-                'flex flex-wrap items-start justify-between gap-2 border-b border-[color:var(--line2)]',
-                PROGRESS_CARD_PAD,
-                'pb-3 pt-4 sm:pt-5',
-              )}
-            >
-              <h2 className="text-[20px] font-bold text-[color:var(--t1)]">Your sales skills</h2>
-              <p className="text-[14px] text-[color:var(--t2)]">
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-2 px-0.5">
+              <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">Your sales skills</h2>
+              <p className="text-sn-sm text-[color:var(--t2)]">
                 Company target:{' '}
                 <span className="font-semibold tabular-nums text-[color:var(--t1)]">
                   {SKILL_TARGET}/100
                 </span>
               </p>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 xl:divide-x xl:divide-[color:var(--line2)]">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-4">
               {skills.map((skill, idx) => {
-                const selected = skill.key === focusKey;
+                const isActive = skill.key === focusKey;
                 const toneOk = skill.meeting;
                 return (
                   <motion.button
@@ -654,35 +670,29 @@ export function RepMyProgressView() {
                     animate={{ opacity: 1, y: 0 }}
                     transition={spring(idx * 0.03, Boolean(reduceMotion))}
                     className={cn(
-                      'relative p-4 text-left transition-colors duration-200 sm:p-5',
-                      'hover:bg-[color:var(--s2)]/80',
-                      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--blue)]/35',
-                      selected &&
-                        'bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s1))] hover:bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s1))]',
-                      selected &&
-                        'after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:bg-[color:var(--blue)]',
+                      ENTERPRISE_SURFACE_STATIC,
+                      'p-4 text-left transition-[border-color,box-shadow,background-color] duration-200 sm:p-5',
+                      'hover:border-[color:var(--bb)] hover:shadow-[0_2px_6px_rgba(15,23,42,0.05),0_8px_22px_rgba(15,23,42,0.06)]',
+                      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35',
+                      isActive &&
+                        'border-[color:var(--bb)] bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s1))] shadow-[0_0_0_1px_color-mix(in_oklab,var(--blue)_22%,transparent)]',
                     )}
-                    aria-pressed={selected}
+                    aria-pressed={isActive}
                   >
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-[15px] font-semibold text-[color:var(--t1)]">{skill.label}</p>
-                      {selected ? (
-                        <span className="rounded-full bg-[color:var(--blue)] px-2 py-0.5 text-[12px] font-semibold text-white">
-                          Start here
-                        </span>
-                      ) : null}
+                      <p className="text-sn-sm font-semibold text-[color:var(--t1)]">{skill.label}</p>
                     </div>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <SkillScoreDisplay value={skill.score} muted={skill.score == null} />
                       {skill.score == null ? (
-                        <span className="text-[12px] font-medium text-[color:var(--t3)]">No data</span>
+                        <span className="text-sn-xs font-medium text-[color:var(--t3)]">No data</span>
                       ) : toneOk ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[color:var(--gt)] px-2 py-0.5 text-[12px] font-semibold text-[color:var(--g)] ring-1 ring-inset ring-[color:var(--gb)]">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[color:var(--gt)] px-2 py-0.5 text-sn-xs font-semibold text-[color:var(--g)] ring-1 ring-inset ring-[color:var(--gb)]">
                           <CheckCircle2 className="size-3" aria-hidden />
                           Meeting target
                         </span>
                       ) : (
-                        <span className="inline-flex rounded-full bg-[color:var(--at)] px-2 py-0.5 text-[12px] font-semibold text-[color:var(--a)] ring-1 ring-inset ring-[color:var(--ab)]">
+                        <span className="inline-flex rounded-full bg-[color:var(--at)] px-2 py-0.5 text-sn-xs font-semibold text-[color:var(--a)] ring-1 ring-inset ring-[color:var(--ab)]">
                           {skill.gap} point{skill.gap === 1 ? '' : 's'} to target
                         </span>
                       )}
@@ -698,19 +708,18 @@ export function RepMyProgressView() {
 
       <section aria-label={`Coaching for ${focusSkill.label}`}>
         <div className="mb-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-          <h2 className="text-[22px] font-bold text-[color:var(--t1)]">
+          <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">
             Coaching for {focusSkill.label}
           </h2>
-          <span className="text-[14px] text-[color:var(--t2)]">
+          <span className="text-sn-sm text-[color:var(--t2)]">
             · Based on {coaching.practices} relevant practice
             {coaching.practices === 1 ? '' : 's'}
           </span>
         </div>
-        <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 items-stretch gap-4 sm:gap-6 lg:grid-cols-2">
           <div
             className={cn(
-              'rounded-[14px] border border-[color:var(--line2)] border-t-[3px] border-t-[color:var(--g)]',
-              'bg-[color:var(--gt)]',
+              'rounded-[14px] border border-[color:var(--line2)] bg-[color:var(--gt)]',
               PROGRESS_CARD_PAD,
             )}
           >
@@ -722,10 +731,10 @@ export function RepMyProgressView() {
                 <CheckCircle2 className="size-5" strokeWidth={2.25} />
               </span>
               <div className="min-w-0 flex-1">
-                <h3 className="text-[22px] font-bold leading-snug text-[color:var(--t1)]">
+                <h3 className="text-sn-base font-semibold leading-snug text-[color:var(--t1)]">
                   What you&apos;re doing well
                 </h3>
-                <p className="mt-2 text-[15px] leading-normal text-[color:var(--t1)]">
+                <p className="mt-2 text-sn-sm leading-snug text-[color:var(--t1)]">
                   {coaching.working ??
                     'Finish a scored practice to surface a concrete strength for this skill.'}
                 </p>
@@ -734,8 +743,7 @@ export function RepMyProgressView() {
           </div>
           <div
             className={cn(
-              'flex flex-col rounded-[14px] border border-[color:var(--line2)] border-t-[3px] border-t-[color:var(--a)]',
-              'bg-[color:var(--at)]',
+              'flex flex-col rounded-[14px] border border-[color:var(--line2)] bg-[color:var(--at)]',
               PROGRESS_CARD_PAD,
             )}
           >
@@ -747,10 +755,10 @@ export function RepMyProgressView() {
                 <Target className="size-5" strokeWidth={2.25} />
               </span>
               <div className="min-w-0 flex-1">
-                <h3 className="text-[22px] font-bold leading-snug text-[color:var(--t1)]">
+                <h3 className="text-sn-base font-semibold leading-snug text-[color:var(--t1)]">
                   What to improve
                 </h3>
-                <p className="mt-2 text-[15px] leading-normal text-[color:var(--t1)]">
+                <p className="mt-2 text-sn-sm leading-snug text-[color:var(--t1)]">
                   {coaching.improve ??
                     'Not enough scored practice yet to recommend a focused drill.'}
                 </p>
@@ -770,21 +778,21 @@ export function RepMyProgressView() {
         </div>
       </section>
 
-      <div className="grid min-w-0 grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
+      <div className="grid min-w-0 grid-cols-1 items-stretch gap-4 sm:gap-6 lg:grid-cols-2">
         <section className={cn(ENTERPRISE_SURFACE_STATIC, 'flex flex-col', PROGRESS_CARD_PAD)}>
-          <h3 className="text-[20px] font-bold text-[color:var(--t1)]">{focusSkill.label} progress</h3>
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-[14px] text-[color:var(--t2)]">
-            <span className="text-[15px] font-bold tabular-nums text-[color:var(--t1)]">
+          <h3 className="text-sn-base font-semibold text-[color:var(--t1)]">{focusSkill.label} progress</h3>
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-sn-sm text-[color:var(--t2)]">
+            <span className="text-sn-sm font-semibold tabular-nums text-[color:var(--t1)]">
               {focusSkill.score != null ? `${focusSkill.score}/100` : '—'}
             </span>
             <span aria-hidden>·</span>
             <span>Target {SKILL_TARGET}</span>
             {chartDelta != null && chartDelta > 0 ? (
-              <span className="inline-flex items-center rounded-full bg-[color:var(--gt)] px-2.5 py-0.5 text-[12px] font-semibold tabular-nums text-[color:var(--g)] ring-1 ring-inset ring-[color:var(--gb)]">
+              <span className="inline-flex items-center rounded-full bg-[color:var(--gt)] px-2.5 py-0.5 text-sn-xs font-semibold tabular-nums text-[color:var(--g)] ring-1 ring-inset ring-[color:var(--gb)]">
                 ↑ {chartDelta} points
               </span>
             ) : chartDelta != null && chartDelta < 0 ? (
-              <span className="inline-flex items-center rounded-full bg-[color:var(--at)] px-2.5 py-0.5 text-[12px] font-semibold tabular-nums text-[color:var(--a)] ring-1 ring-inset ring-[color:var(--ab)]">
+              <span className="inline-flex items-center rounded-full bg-[color:var(--at)] px-2.5 py-0.5 text-sn-xs font-semibold tabular-nums text-[color:var(--a)] ring-1 ring-inset ring-[color:var(--ab)]">
                 ↓ {Math.abs(chartDelta)} points
               </span>
             ) : null}
@@ -801,14 +809,14 @@ export function RepMyProgressView() {
         </section>
 
         <section className={cn(ENTERPRISE_SURFACE_STATIC, 'flex flex-col', PROGRESS_CARD_PAD)}>
-          <h3 className="text-[20px] font-bold text-[color:var(--t1)]">From your latest practice</h3>
+          <h3 className="text-sn-base font-semibold text-[color:var(--t1)]">From your latest practice</h3>
           {!latest ? (
-            <p className="mt-3 text-[14px] text-[color:var(--t2)]">
+            <p className="mt-3 text-sn-sm text-[color:var(--t2)]">
               No scored practice in this date range yet.
             </p>
           ) : (
             <>
-              <p className="mt-1 text-[14px] text-[color:var(--t2)]">
+              <p className="mt-1 text-sn-sm text-[color:var(--t2)]">
                 {sessionTitle(latest)} ·{' '}
                 {formatShortDate(latest.completed_at ? Date.parse(latest.completed_at) : null)}
                 {latest.has_audio ? ' · Recording available' : ''}
@@ -819,26 +827,26 @@ export function RepMyProgressView() {
               <div className="mt-3 space-y-2">
                 {transcriptSnippet.prospect ? (
                   <div className="flex items-start gap-2.5">
-                    <span className="mt-0.5 shrink-0 rounded-md bg-[color:var(--s4)] px-2 py-0.5 text-[11px] font-medium text-[color:var(--t2)] ring-1 ring-inset ring-[color:var(--line2)]">
+                    <span className="mt-0.5 shrink-0 rounded-md bg-[color:var(--s4)] px-2 py-0.5 text-sn-xs font-medium text-[color:var(--t2)] ring-1 ring-inset ring-[color:var(--line2)]">
                       Prospect
                     </span>
-                    <p className="min-w-0 text-[14px] leading-snug text-[color:var(--t1)]">
+                    <p className="min-w-0 text-sn-sm leading-snug text-[color:var(--t1)]">
                       {transcriptSnippet.prospect}
                     </p>
                   </div>
                 ) : null}
                 {transcriptSnippet.you ? (
                   <div className="flex items-start gap-2.5">
-                    <span className="mt-0.5 shrink-0 rounded-md bg-[color:var(--s4)] px-2 py-0.5 text-[11px] font-medium text-[color:var(--t2)] ring-1 ring-inset ring-[color:var(--line2)]">
+                    <span className="mt-0.5 shrink-0 rounded-md bg-[color:var(--s4)] px-2 py-0.5 text-sn-xs font-medium text-[color:var(--t2)] ring-1 ring-inset ring-[color:var(--line2)]">
                       You
                     </span>
-                    <p className="min-w-0 text-[14px] leading-snug text-[color:var(--t1)]">
+                    <p className="min-w-0 text-sn-sm leading-snug text-[color:var(--t1)]">
                       {transcriptSnippet.you}
                     </p>
                   </div>
                 ) : null}
                 {!transcriptSnippet.prospect && !transcriptSnippet.you && !latestDetailQuery.isPending ? (
-                  <p className="text-[12px] text-[color:var(--t3)]">
+                  <p className="text-sn-xs text-[color:var(--t3)]">
                     Transcript snippet not available for this session.
                   </p>
                 ) : null}
@@ -848,11 +856,11 @@ export function RepMyProgressView() {
               </div>
               {suggestedApproach ? (
                 <div className="mt-3 rounded-xl bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s1))] px-3.5 py-3 ring-1 ring-inset ring-[color:color-mix(in_oklab,var(--blue)_18%,var(--line2))]">
-                  <p className="flex items-center gap-2 text-[14px] font-bold text-[color:var(--blue)]">
+                  <p className="flex items-center gap-2 text-sn-sm font-semibold text-[color:var(--blue)]">
                     <MessageSquare className="size-4 shrink-0" aria-hidden />
                     Suggested approach
                   </p>
-                  <p className="mt-1.5 text-[14px] leading-snug text-[color:var(--t1)]">
+                  <p className="mt-1.5 text-sn-sm leading-snug text-[color:var(--t1)]">
                     &ldquo;{suggestedApproach}&rdquo;
                   </p>
                 </div>
@@ -862,75 +870,102 @@ export function RepMyProgressView() {
         </section>
       </div>
 
-      <section>
-        <div className={cn(ENTERPRISE_SURFACE_STATIC, 'overflow-hidden')}>
-          <div className={cn(PROGRESS_CARD_PAD, 'pb-2')}>
-            <h3 className="text-[20px] font-bold text-[color:var(--t1)]">Related practice</h3>
+      <section aria-label="Related practice">
+        <div className={cn(ENTERPRISE_SURFACE_STATIC, RELATED_PRACTICE_TABLE_HEIGHT, 'p-0')}>
+          <div className={cn(PROGRESS_CARD_PAD, 'shrink-0 border-b border-[color:var(--line2)] pb-3')}>
+            <h3 className="text-sn-base font-semibold text-[color:var(--t1)]">Related practice</h3>
           </div>
-          <div className="overflow-x-auto px-3 pb-1 sm:px-4">
-            <table className="w-full min-w-[28rem] border-collapse text-left">
-              <thead>
-                <tr className="border-b border-[color:var(--line2)] text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
-                  <th className="px-2 pb-2">Scenario</th>
-                  <th className="px-2 pb-2">Date</th>
-                  <th className="px-2 pb-2">Score</th>
-                  <th className="px-2 pb-2 text-right"> </th>
-                </tr>
-              </thead>
-              <tbody>
-                {profileQuery.isPending ? (
-                  <tr>
-                    <td colSpan={4} className="px-2 py-4">
-                      <div className="h-8 sn-sk rounded-lg" aria-busy />
-                    </td>
+          <div className="flex min-h-0 flex-1 flex-col">
+            <div className="min-h-0 flex-1 overflow-x-auto overflow-y-auto px-3 sm:px-4">
+              <table className="w-full min-w-[28rem] border-collapse text-left">
+                <thead className="sticky top-0 z-[1] bg-[color:var(--s1)]">
+                  <tr className="border-b border-[color:var(--line2)] text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
+                    <th className="px-2 py-2">Scenario</th>
+                    <th className="px-2 py-2">Date</th>
+                    <th className="px-2 py-2">Score</th>
+                    <th className="px-2 py-2 text-right"> </th>
                   </tr>
-                ) : related.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="px-2 py-6 text-center text-[14px] text-[color:var(--t2)]">
-                      No related practice in this range.
-                    </td>
-                  </tr>
-                ) : (
-                  related.map((session) => {
-                    const id = session.id;
-                    const ms = session.completed_at ? Date.parse(session.completed_at) : null;
-                    const score = Number.isFinite(session.overall_score)
-                      ? Math.round(session.overall_score)
-                      : null;
-                    return (
-                      <tr
-                        key={id || `${sessionTitle(session)}-${ms}`}
-                        className="border-b border-[color:var(--line2)] last:border-0 transition-colors hover:bg-[color:var(--s3)]/40"
-                      >
-                        <td className="px-2 py-2.5 text-[14px] font-normal text-[color:var(--t1)]">
-                          {sessionTitle(session)}
-                        </td>
-                        <td className="px-2 py-2.5 text-[14px] text-[color:var(--t2)]">
-                          {formatShortDate(ms)}
-                        </td>
-                        <td className="px-2 py-2.5 text-[14px] font-bold tabular-nums text-[color:var(--t1)]">
-                          {score ?? '—'}
-                        </td>
-                        <td className="px-2 py-2.5 text-right">
-                          {id ? (
-                            <Link
-                              href={`/hatch/learn/history/${encodeURIComponent(id)}`}
-                              className="inline-flex items-center gap-0.5 text-[14px] font-medium text-[color:var(--blue)] transition-colors hover:text-[color:var(--blue-h)]"
-                            >
-                              Review
-                              <span aria-hidden>→</span>
-                            </Link>
-                          ) : null}
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {profileQuery.isPending ? (
+                    <tr>
+                      <td colSpan={4} className="px-2 py-4">
+                        <div className="h-8 sn-sk rounded-lg" aria-busy />
+                      </td>
+                    </tr>
+                  ) : related.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="px-2 py-6 text-center text-sn-sm text-[color:var(--t2)]">
+                        No related practice in this range.
+                      </td>
+                    </tr>
+                  ) : (
+                    pagedRelated.map((session) => {
+                      const id = session.id;
+                      const ms = session.completed_at ? Date.parse(session.completed_at) : null;
+                      const score = Number.isFinite(session.overall_score)
+                        ? Math.round(session.overall_score)
+                        : null;
+                      return (
+                        <tr
+                          key={id || `${sessionTitle(session)}-${ms}`}
+                          className="border-b border-[color:var(--line2)] last:border-0 transition-colors hover:bg-[color:var(--s3)]/40"
+                        >
+                          <td className="px-2 py-2.5 text-sn-sm font-normal text-[color:var(--t1)]">
+                            {sessionTitle(session)}
+                          </td>
+                          <td className="px-2 py-2.5 text-sn-sm text-[color:var(--t2)]">
+                            {formatShortDate(ms)}
+                          </td>
+                          <td className="px-2 py-2.5 text-sn-sm font-semibold tabular-nums text-[color:var(--t1)]">
+                            {score ?? '—'}
+                          </td>
+                          <td className="px-2 py-2.5 text-right">
+                            {id ? (
+                              <Link
+                                href={`/hatch/learn/history/${encodeURIComponent(id)}`}
+                                className="inline-flex items-center gap-0.5 text-sn-sm font-semibold text-[color:var(--blue)] transition-colors hover:text-[color:var(--blue-h)]"
+                              >
+                                Review
+                                <span aria-hidden>→</span>
+                              </Link>
+                            ) : null}
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+            {related.length > 0 && relatedPracticePages > 1 ? (
+              <div className="flex shrink-0 items-center justify-between border-t border-[color:var(--line2)] px-4 py-2 sm:px-5">
+                <button
+                  type="button"
+                  disabled={safeRelatedPage <= 0}
+                  onClick={() => setRelatedPracticePage((p) => Math.max(0, p - 1))}
+                  className="text-sn-xs font-semibold text-[color:var(--blue)] disabled:cursor-not-allowed disabled:text-[color:var(--t3)]"
+                >
+                  Previous
+                </button>
+                <span className="text-sn-xs tabular-nums text-[color:var(--t2)]">
+                  {safeRelatedPage + 1} / {relatedPracticePages}
+                </span>
+                <button
+                  type="button"
+                  disabled={safeRelatedPage >= relatedPracticePages - 1}
+                  onClick={() =>
+                    setRelatedPracticePage((p) => Math.min(relatedPracticePages - 1, p + 1))
+                  }
+                  className="text-sn-xs font-semibold text-[color:var(--blue)] disabled:cursor-not-allowed disabled:text-[color:var(--t3)]"
+                >
+                  Next
+                </button>
+              </div>
+            ) : null}
           </div>
         </div>
-        <p className="mt-2 text-right text-[12px] text-[color:var(--t3)]">
+        <p className="mt-2 text-right text-sn-xs text-[color:var(--t3)]">
           Practice results only · scores from your completed roleplays
         </p>
       </section>

@@ -245,6 +245,52 @@ export function RepAnalyticsPageSkeleton() {
   );
 }
 
+function MyProgressSkillTileSkeleton() {
+  return (
+    <div
+      className="space-y-3 rounded-[14px] border border-[color:var(--line2)] bg-[color:var(--s3)] p-4 sm:p-5"
+      aria-hidden
+    >
+      <Skeleton className="h-4 w-28" />
+      <Skeleton className="h-9 w-20" />
+      <Skeleton className="h-2 w-full rounded-full" />
+    </div>
+  );
+}
+
+/** Matches My Progress card stack + spacing (same rhythm as Course Progress loading). */
+export function RepMyProgressPageSkeleton() {
+  return (
+    <div
+      className="sn-dashboard-readable flex min-w-0 flex-col space-y-8 pb-24 pt-2"
+      aria-busy
+      aria-label="Loading My Progress"
+    >
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0 space-y-2">
+          <Skeleton className="h-8 w-36" />
+          <Skeleton className="h-4 w-[min(100%,20rem)]" />
+        </div>
+        <Skeleton className="h-9 w-[11rem] rounded-lg" />
+      </header>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <MyProgressSkillTileSkeleton key={i} />
+        ))}
+      </div>
+      <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
+        <Skeleton className="h-[11rem] w-full rounded-[14px]" />
+        <Skeleton className="h-[11rem] w-full rounded-[14px]" />
+      </div>
+      <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
+        <Skeleton className="h-64 w-full rounded-[14px]" />
+        <Skeleton className="h-64 w-full rounded-[14px]" />
+      </div>
+      <Skeleton className="h-52 w-full rounded-[14px]" />
+    </div>
+  );
+}
+
 export function RepGenericPageSkeleton() {
   return (
     <div className={cn(REP_HOME_PAGE_COLUMN, 'space-y-8 pb-16 pt-2')}>

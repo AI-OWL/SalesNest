@@ -292,7 +292,10 @@ export function RepCourseProgressPage() {
     return mergeEnrolledCoursesWithLibrary(base, libraryCatalogQuery.data ?? []);
   }, [coursesQuery.data, libraryCatalogQuery.data]);
 
-  const workBoard = workBoardQuery.data ?? [];
+  const workBoard = useMemo(
+    () => workBoardQuery.data ?? [],
+    [workBoardQuery.data],
+  );
 
   const summary = useMemo(() => {
     const assigned = enrolledCourses.filter((c) => !isEnrollmentPreviousProgram(c));

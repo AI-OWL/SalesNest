@@ -1,5 +1,10 @@
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
+import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
+import { RepMyProgressPageSkeleton } from '@/components/layout/rep-route-skeletons';
 
 export default function RepMyProgressLoading() {
-  return <RouteMorphLoading label="Loading My Progress" variant="embedded" />;
+  return (
+    <HatchLearnDashboardShell>
+      <RepMyProgressPageSkeleton />
+    </HatchLearnDashboardShell>
+  );
 }

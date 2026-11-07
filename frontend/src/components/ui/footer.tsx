@@ -4,7 +4,6 @@ import Link from 'next/link'
 import { DIcons } from 'dicons'
 import { useTheme } from 'next-themes'
 import type { ComponentType } from 'react'
-import { LegalLinkTrigger } from '@/components/legal/AuthLegalLinks'
 import { SalesNestLogo } from '@/components/layout/SalesNestLogo'
 
 function handleScrollTop() {
@@ -60,8 +59,8 @@ const navigation = {
     {
       id: 'legal',
       items: [
-        { name: 'Privacy', legal: 'privacy' as const },
-        { name: 'Terms', legal: 'terms' as const },
+        { name: 'Privacy', href: '/privacy' },
+        { name: 'Terms', href: '/terms' },
         { name: 'Support', href: 'mailto:info@salesnest.org?subject=Support' },
       ],
     },
@@ -125,13 +124,13 @@ export function Footer() {
                 <ul role="list" className="flex flex-col space-y-1.5">
                   {section.items.map((item) => (
                     <li key={item.name} className="flow-root">
-                      {'legal' in item && item.legal ? (
-                        <LegalLinkTrigger
-                          doc={item.legal}
+                      {item.href.startsWith('/') ? (
+                        <Link
+                          href={item.href}
                           className="text-sm text-white/60 transition-colors hover:text-white md:text-xs"
                         >
                           {item.name}
-                        </LegalLinkTrigger>
+                        </Link>
                       ) : (
                         <a
                           href={item.href}
@@ -186,15 +185,15 @@ export function Footer() {
       </div>
 
       <div className="mx-auto mb-5 mt-4 flex max-w-7xl flex-col justify-between text-center text-xs">
-        <div className="flex flex-row items-center justify-center gap-1 text-white/55">
-          <span>©</span>
-          <span>{new Date().getFullYear()}</span>
-          <span>Made with</span>
-          <Icon name="Heart" className="mx-1 h-4 w-4 animate-pulse text-red-500" />
-          <span>by</span>
+        <div className="flex flex-row flex-wrap items-center justify-center gap-1 text-white/55">
+          <span>© {new Date().getFullYear()} SalesNest LLC. All rights reserved.</span>
+          <span className="hidden sm:inline">·</span>
+          <span className="hidden sm:inline">Made with</span>
+          <Icon name="Heart" className="mx-1 hidden h-4 w-4 animate-pulse text-red-500 sm:inline" />
+          <span className="hidden sm:inline">by</span>
           <span className="cursor-pointer font-bold text-white transition-colors hover:text-teal-400">
-            <Link aria-label="SalesNest" href="/">
-              SalesNest
+            <Link aria-label="SalesNest LLC home" href="/">
+              SalesNest LLC
             </Link>
           </span>
         </div>

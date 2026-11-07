@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import Link from 'next/link'
 import { Sparkles } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -436,9 +437,15 @@ export function AnimatedCharactersLoginPage({
         </div>
 
         <div className="relative z-20 flex shrink-0 flex-wrap items-center gap-x-6 gap-y-1 text-xs text-white/55">
-          <span>Privacy Policy</span>
-          <span>Terms of Service</span>
-          <span>Contact</span>
+          <Link href="/privacy" className="transition-colors hover:text-white/90">
+            Privacy Policy
+          </Link>
+          <Link href="/terms" className="transition-colors hover:text-white/90">
+            Terms of Service
+          </Link>
+          <a href="mailto:info@salesnest.org" className="transition-colors hover:text-white/90">
+            Contact
+          </a>
         </div>
 
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_30%,rgba(45,212,191,0.14),transparent_38%),radial-gradient(circle_at_75%_70%,rgba(99,102,241,0.18),transparent_45%)]" />

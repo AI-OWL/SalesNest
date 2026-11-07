@@ -3,12 +3,12 @@
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import { LegalDocumentContent } from '@/components/legal/LegalDocumentContent'
 import type { LegalDocument } from '@/content/legal/types'
 import { cn } from '@/lib/utils'
 
@@ -26,101 +26,6 @@ const MODAL_SHELL = {
   auth:
     'flex max-h-[min(90dvh,780px)] w-full flex-col gap-0 overflow-hidden rounded-2xl border-0 bg-transparent p-0 shadow-none ring-0 sm:max-w-2xl',
 } as const
-
-function SectionBlock({
-  index,
-  title,
-  lead,
-  paragraphs,
-  bullets,
-  variant,
-}: {
-  index: number
-  title: string
-  lead?: string
-  paragraphs?: string[]
-  bullets?: string[]
-  variant: 'default' | 'auth'
-}) {
-  const isAuth = variant === 'auth'
-
-  return (
-    <section
-      className={cn(
-        'rounded-xl border px-4 py-4 sm:px-5 sm:py-5',
-        isAuth ? 'sn-legal-modal-section' : 'border-[color:var(--line2)] bg-[color:var(--s1)]',
-      )}
-    >
-      <div className="mb-3 flex items-start gap-3">
-        <span
-          className={cn(
-            'mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-sn-xs font-semibold tabular-nums',
-            isAuth
-              ? 'sn-legal-modal-index'
-              : 'bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s2))] text-[color:var(--blue)]',
-          )}
-          aria-hidden
-        >
-          {index}
-        </span>
-        <div className="min-w-0 space-y-1">
-          <h3
-            className={cn(
-              'text-sn-base font-semibold leading-snug tracking-tight',
-              isAuth ? 'text-[color:var(--text)]' : 'text-[color:var(--t1)]',
-            )}
-          >
-            {title}
-          </h3>
-          {lead ? (
-            <p
-              className={cn(
-                'text-sn-base leading-relaxed',
-                isAuth ? 'text-[color:var(--text-subhead)]' : 'text-[color:var(--t2)]',
-              )}
-            >
-              {lead}
-            </p>
-          ) : null}
-        </div>
-      </div>
-
-      {bullets?.length ? (
-        <ul className="ml-9 space-y-2.5">
-          {bullets.map((item) => (
-            <li
-              key={item.slice(0, 64)}
-              className={cn(
-                'relative pl-4 text-sn-base leading-[1.65] before:absolute before:left-0 before:top-[0.55em] before:size-1.5 before:rounded-full',
-                isAuth
-                  ? 'text-[color:var(--text-subhead)] before:bg-[color:var(--brand)]'
-                  : 'text-[color:var(--t2)] before:bg-[color:var(--blue)]',
-              )}
-            >
-              {item}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-
-      {paragraphs?.length ? (
-        <div className={cn('space-y-3', bullets?.length ? 'ml-9 mt-3' : 'ml-9')}>
-          {paragraphs.map((paragraph) => (
-            <p
-              key={paragraph.slice(0, 64)}
-              className={cn(
-                'text-sn-base leading-[1.65]',
-                isAuth ? 'text-[color:var(--text-subhead)]' : 'text-[color:var(--t2)]',
-              )}
-            >
-              {paragraph}
-            </p>
-          ))}
-        </div>
-      ) : null}
-    </section>
-  )
-}
 
 export function LegalDocumentModal({
   document,
@@ -140,60 +45,14 @@ export function LegalDocumentModal({
             : 'border-[color:var(--line2)] bg-[color:var(--s2)]',
         )}
       >
-        <div className="space-y-2 pr-8">
-          <DialogTitle
-            className={cn(
-              'text-xl font-semibold tracking-tight sm:text-[1.35rem]',
-              isAuth ? 'text-[color:var(--text)]' : 'text-[color:var(--t1)]',
-            )}
-          >
-            {document.title}
-          </DialogTitle>
-          <DialogDescription
-            className={cn(
-              'text-sm leading-relaxed',
-              isAuth ? 'text-[color:var(--text-subhead)]' : 'text-[color:var(--t2)]',
-            )}
-          >
-            {document.summary}
-          </DialogDescription>
-        </div>
-
-        <div
+        <DialogTitle
           className={cn(
-            'rounded-xl border px-4 py-3.5',
-            isAuth ? 'sn-legal-modal-highlight' : 'border-[color:var(--line2)] bg-[color:var(--s1)]',
+            'text-xl font-semibold tracking-tight sm:text-[1.35rem]',
+            isAuth ? 'text-[color:var(--text)]' : 'text-[color:var(--t1)]',
           )}
         >
-          <p
-            className={cn(
-              'mb-2 text-sn-xs font-semibold uppercase tracking-[0.14em]',
-              isAuth ? 'text-[color:var(--brand-soft)]' : 'text-[color:var(--blue)]',
-            )}
-          >
-            Quick summary
-          </p>
-          <ul className="space-y-2">
-            {document.highlights.map((item) => (
-              <li
-                key={item}
-                className={cn(
-                  'flex gap-2 text-sn-sm leading-snug sm:text-sn-base',
-                  isAuth ? 'text-[color:var(--text)]' : 'text-[color:var(--t1)]',
-                )}
-              >
-                <span className={isAuth ? 'text-[color:var(--brand)]' : 'text-[color:var(--blue)]'} aria-hidden>
-                  ✓
-                </span>
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <p className={cn('text-xs', isAuth ? 'text-[color:var(--text-40)]' : 'text-[color:var(--t3)]')}>
-          Last updated {document.lastUpdated}
-        </p>
+          {document.title}
+        </DialogTitle>
       </DialogHeader>
 
       <div
@@ -202,46 +61,15 @@ export function LegalDocumentModal({
           isAuth ? 'sn-legal-modal-body sn-legal-scroll' : 'bg-[color:var(--s2)] sn-v3-scrollbar',
         )}
       >
-        <div className="space-y-4">
-          {document.sections.map((section, index) => (
-            <SectionBlock
-              key={section.title}
-              index={index + 1}
-              title={section.title}
-              lead={section.lead}
-              paragraphs={section.paragraphs}
-              bullets={section.bullets}
-              variant={variant}
-            />
-          ))}
-        </div>
+        <LegalDocumentContent document={document} variant={isAuth ? 'auth' : 'default'} />
       </div>
 
       <DialogFooter
         className={cn(
-          'mt-0 mb-0 shrink-0 flex-row items-center justify-between gap-3 rounded-none border-t px-6 pt-4 pb-6 sm:justify-between',
+          'mt-0 mb-0 shrink-0 flex-row items-center justify-end gap-3 rounded-none border-t px-6 pt-4 pb-6',
           isAuth ? 'sn-legal-modal-footer' : 'border-[color:var(--line2)] bg-[color:var(--s1)]',
         )}
       >
-        <p
-          className={cn(
-            'text-left text-xs leading-relaxed',
-            isAuth ? 'text-[color:var(--text-40)]' : 'text-[color:var(--t3)]',
-          )}
-        >
-          Questions?{' '}
-          <a
-            href={`mailto:${document.contactEmail}?subject=${encodeURIComponent(document.title)}`}
-            className={cn(
-              'font-medium underline underline-offset-2',
-              isAuth
-                ? 'text-[color:var(--brand)] hover:text-[color:var(--brand-hover)]'
-                : 'text-[color:var(--blue)] hover:opacity-90',
-            )}
-          >
-            {document.contactEmail}
-          </a>
-        </p>
         <Button
           type="button"
           size="default"

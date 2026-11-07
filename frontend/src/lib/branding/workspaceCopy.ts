@@ -45,6 +45,6 @@ export const workspaceCopy = {
   aiDisclaimer: {
     body:
       'SalesNest prepares training with AI from your company knowledge. Review each module before you assign it, so your team learns the version you approve.',
-    copyright: '© 2026 SalesNest. All rights reserved.',
+    copyright: '© 2026 SalesNest LLC. All rights reserved.',
   },
 } as const

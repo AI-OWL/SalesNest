@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { BookOpen, ChevronRight } from 'lucide-react';
 import { repHomeLearningResumeStripVisible } from '@/features/home/repHomeLearningResumeStripVisibility';
@@ -45,9 +45,10 @@ export function RepHomeLearningResumeStrip({
   collapsed = false,
 }: RepHomeLearningResumeStripProps) {
   const pathname = usePathname() ?? '';
+  const analyticsSection = useSearchParams()?.get('section');
   const { user, role, initialized: authInitialized } = useAuthStore();
 
-  const stripEnabled = repHomeLearningResumeStripVisible(pathname, role);
+  const stripEnabled = repHomeLearningResumeStripVisible(pathname, role, analyticsSection);
   const [eventEnrollmentId, setEventEnrollmentId] = useState<string | null>(null);
 
   useEffect(() => {

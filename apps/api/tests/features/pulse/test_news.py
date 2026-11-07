@@ -232,9 +232,7 @@ class _NewsRepo:
         rows = [
             r
             for r in self.store
-            if r.dealership_id in dealership_ids
-            and r.computed_at >= since
-            and self._after(r.computed_at, r.id, cursor)
+            if r.dealership_id in dealership_ids and self._after(r.computed_at, r.id, cursor)
         ]
         return sorted(rows, key=lambda r: (r.computed_at, r.id), reverse=True)[:limit]
 
@@ -304,13 +302,14 @@ def _company(org_id: UUID, lens: str, minutes_ago: int):
 
 
 def _store(dealer: UUID, minutes_ago: int):
+    computed = NOW - timedelta(minutes=minutes_ago)
     return SimpleNamespace(
         id=uuid4(),
         dealership_id=dealer,
         headline=f"store {minutes_ago}",
         summary="Objections up",
         category="objections",
-        computed_at=NOW - timedelta(minutes=minutes_ago),
+        computed_at=computed,
     )
 
 

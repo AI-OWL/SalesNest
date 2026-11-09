@@ -23,6 +23,24 @@ import { cn } from '@/lib/utils';
 
 export type CoursesView = 'lessons' | 'reps';
 
+/** Certification funnel: assigned → started → completed → certified. */
+export const COURSES_CERT_FUNNEL_FILLS = [
+  'var(--blue)',
+  'color-mix(in oklab, var(--blue) 48%, var(--g))',
+  'var(--a)',
+  'var(--g)',
+] as const;
+
+/** Ranked rep progress bars (top six). */
+export const COURSES_LEADERBOARD_BAR_FILLS = [
+  'var(--g)',
+  'var(--blue)',
+  'color-mix(in oklab, var(--blue) 52%, var(--a))',
+  'var(--a)',
+  'color-mix(in oklab, var(--t3) 28%, var(--blue))',
+  'color-mix(in oklab, var(--t3) 45%, transparent)',
+] as const;
+
 type CourseOption = { id: string; title: string; lessonCount: number };
 
 const LESSON_HEALTH_LABEL: Record<LessonCardData['health'], string> = {

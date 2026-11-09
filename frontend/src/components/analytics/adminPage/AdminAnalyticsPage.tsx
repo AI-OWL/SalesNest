@@ -11,21 +11,16 @@ import {
   ENTERPRISE_PAGE_TYPOGRAPHY,
 } from '@/components/layout/enterprisePageChrome';
 import { AnalyticsDateRangeControl } from '@/components/analytics/AnalyticsDateRangeControl';
-import { SELECT_TRIGGER_COMPACT } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import { AnalyticsReportReading, mapReportConversations, readingForSection } from '@/components/analytics/adminPage/AnalyticsReportReading';
-import { TeamAnalyticsSection } from '@/components/analytics/adminPage/TeamAnalyticsSection';
+import {
+  AdminTeamAnalyticsView,
+  type TeamTabId,
+} from '@/components/analytics/adminPage/AdminTeamAnalyticsView';
+import { TeamAnalyticsHeaderFilters } from '@/components/analytics/adminPage/TeamAnalyticsHeaderFilters';
 import { CoursesAnalyticsSection } from '@/components/analytics/adminPage/CoursesAnalyticsSection';
 import { VoiceLiveAnalyticsSection } from '@/components/analytics/adminPage/VoiceLiveAnalyticsSection';
 import { CrmIntegrationsAnalyticsSection } from '@/components/analytics/adminPage/CrmIntegrationsAnalyticsSection';
 import { OnboardingDnaAnalyticsSection } from '@/components/analytics/adminPage/OnboardingDnaAnalyticsSection';
-import { A_FOCUS } from '@/components/analytics/analyticsUi';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import {
   fetchAdminCohorts,
   fetchAdminSectionInsights,
@@ -40,12 +35,16 @@ import {
   fetchTeamAnalytics,
   fetchVoiceLiveAnalytics,
 } from '@/features/hatch-admin/api';
-import { analyticsRangeMetricsCaption, analyticsRangeQueryKey, DEFAULT_ANALYTICS_DATE_RANGE, type AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
+import {
+  analyticsRangeMetricsCaption,
+  analyticsRangeQueryKey,
+  DEFAULT_ANALYTICS_DATE_RANGE,
+  type AnalyticsDateRange,
+} from '@/lib/analytics/analyticsDateRange';
 import {
   mapManagerBriefFromApi,
   mapSectionInsightFromApi,
 } from '@/lib/analytics/mapAdminAnalyticsApi';
-import { wording } from '@/lib/wording/wording';
 import { cn } from '@/lib/utils';
 import {
   ADMIN_ANALYTICS_SECTIONS,
@@ -93,7 +92,10 @@ export default function AdminAnalyticsPage() {
   const selectedTeamId = useAdminAnalyticsStore((s) => s.selectedTeamId);
   const setSection = useAdminAnalyticsStore((s) => s.setSection);
   const setSelectedTeamId = useAdminAnalyticsStore((s) => s.setSelectedTeamId);
+  const compareMode = useAdminAnalyticsStore((s) => s.compareMode);
+  const setCompareMode = useAdminAnalyticsStore((s) => s.setCompareMode);
   const [dateRange, setDateRange] = useState<AnalyticsDateRange>(DEFAULT_ANALYTICS_DATE_RANGE);
+  const [teamAnalyticsTab, setTeamAnalyticsTab] = useState<TeamTabId>('skills');
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [mountedSections, setMountedSections] = useState<Record<AdminAnalyticsSection, boolean>>({
     team: true,
@@ -293,6 +295,11 @@ export default function AdminAnalyticsPage() {
     return repsAll.filter((r) => r.course_id === selectedTeamId);
   }, [repsAll, selectedTeamId, teamFiltered]);
 
+  const scopedRepIds = useMemo(() => {
+    if (!teamFiltered) return null;
+    return new Set(reps.map((r) => r.user_id));
+  }, [reps, teamFiltered]);
+
   const scopedHeatmap = useMemo(() => {
     if (!teamFiltered) return heatmap;
     if (!heatmap.some((c) => c.course_id)) return heatmap;
@@ -325,7 +332,7 @@ export default function AdminAnalyticsPage() {
   ]);
 
   const sectionError =
-    (section === 'team' && (overviewQuery.error || progressQuery.error || flagsQuery.error)) ||
+    (section === 'team' && progressQuery.error) ||
     (section === 'courses' && coursesSectionQuery.error) ||
     (section === 'voice' && voiceQuery.error) ||
     (section === 'crm' && crmQuery.error) ||
@@ -409,6 +416,16 @@ export default function AdminAnalyticsPage() {
   const showDateRange = section !== 'onboarding';
   const showTeamFilter = section === 'team';
 
+  const teamAnalyticsSubtitle = useMemo(() => {
+    if (teamAnalyticsTab === 'practice') {
+      return 'Understand participation, consistency, and training follow-through.';
+    }
+    if (teamAnalyticsTab === 'sales') {
+      return 'Compare reported revenue with your team\u2019s monthly targets.';
+    }
+    return 'Understand skill trends and focus your team\u2019s coaching.';
+  }, [teamAnalyticsTab]);
+
   return (
     <AnalyticsMotionProvider sequence="idle" quickActive={false}>
     <div className={cn('w-full min-w-0 overflow-x-clip bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
@@ -416,44 +433,59 @@ export default function AdminAnalyticsPage() {
         <header className="flex flex-col gap-5">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
             <Reveal delay={TIMELINE.headerTitle} className="min-w-0 flex-1">
-              <p className="text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
-                Analytics
-              </p>
-              <h1 className="mt-1.5 text-[clamp(1.45rem,2.4vw,1.7rem)] font-semibold leading-[1.2] tracking-[-0.035em] text-[color:var(--t1)]">
-                {section === 'team'
-                  ? wording.manager.screens.analytics.defaultView
-                  : (sectionMeta?.label ?? 'Analytics')}
-              </h1>
+              {section === 'team' ? (
+                <>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h1 className="text-[clamp(1.45rem,2.4vw,1.85rem)] font-semibold leading-[1.2] tracking-[-0.035em] text-[color:var(--t1)]">
+                      Team Analytics
+                    </h1>
+                  </div>
+                  <p className="mt-2 max-w-2xl text-sn-sm leading-snug text-[color:var(--t2)]">
+                    {teamAnalyticsSubtitle}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
+                    Analytics
+                  </p>
+                  <h1 className="mt-1.5 text-[clamp(1.45rem,2.4vw,1.7rem)] font-semibold leading-[1.2] tracking-[-0.035em] text-[color:var(--t1)]">
+                    {sectionMeta?.label ?? 'Analytics'}
+                  </h1>
+                </>
+              )}
             </Reveal>
 
-            <Reveal delay={TIMELINE.headerControls} className="flex w-full shrink-0 flex-col items-stretch gap-2.5 sm:w-auto sm:flex-row sm:items-center">
-              {showTeamFilter ? (
-                <Select value={selectedTeamId} onValueChange={setSelectedTeamId}>
-                  <SelectTrigger
-                    className={cn(A_FOCUS, SELECT_TRIGGER_COMPACT, 'h-10 min-w-[11rem] sm:w-[14rem]')}
-                    aria-label="Team filter"
-                  >
-                    <SelectValue placeholder="All teams" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={ALL_TEAMS_ID}>All teams</SelectItem>
-                    {(cohortsQuery.data ?? [])
+            <Reveal
+              delay={TIMELINE.headerControls}
+              className="flex w-full min-w-0 shrink flex-col items-stretch gap-2.5 sm:w-auto sm:items-end"
+            >
+              {section === 'team' && showTeamFilter ? (
+                <TeamAnalyticsHeaderFilters
+                  selectedTeamId={selectedTeamId}
+                  onTeamChange={setSelectedTeamId}
+                  teams={[
+                    { id: ALL_TEAMS_ID, name: 'All teams' },
+                    ...(cohortsQuery.data ?? [])
                       .filter((t) => t.id !== ALL_TEAMS_ID)
-                      .map((t) => (
-                        <SelectItem key={t.id} value={t.id}>
-                          {t.name}
-                        </SelectItem>
-                      ))}
-                  </SelectContent>
-                </Select>
-              ) : null}
-              {showDateRange ? (
-                <AnalyticsDateRangeControl
-                  value={dateRange}
-                  onChange={setDateRange}
-                  ariaLabel="Analytics time range"
+                      .map((t) => ({ id: t.id, name: t.name })),
+                  ]}
+                  dateRange={dateRange}
+                  onDateRangeChange={setDateRange}
+                  compareMode={compareMode}
+                  onCompareModeChange={setCompareMode}
                 />
-              ) : null}
+              ) : (
+                <>
+                  {showDateRange ? (
+                    <AnalyticsDateRangeControl
+                      value={dateRange}
+                      onChange={setDateRange}
+                      ariaLabel="Analytics time range"
+                    />
+                  ) : null}
+                </>
+              )}
             </Reveal>
           </div>
         </header>
@@ -466,13 +498,15 @@ export default function AdminAnalyticsPage() {
             />
           ) : (
             <>
-              <AnalyticsReportReading
-                combined={combinedReading}
-                conversations={section === 'voice' ? conversations : []}
-                selectedId={section === 'voice' ? selectedConversation?.id ?? null : null}
-                onSelect={setConversationId}
-                periodLabel={analyticsRangeMetricsCaption(dateRange)}
-              />
+              {section !== 'team' ? (
+                <AnalyticsReportReading
+                  combined={combinedReading}
+                  conversations={section === 'voice' ? conversations : []}
+                  selectedId={section === 'voice' ? selectedConversation?.id ?? null : null}
+                  onSelect={setConversationId}
+                  periodLabel={analyticsRangeMetricsCaption(dateRange)}
+                />
+              ) : null}
 
               {mountedSections.team ? (
                 <AnalyticsSectionPanel
@@ -486,24 +520,15 @@ export default function AdminAnalyticsPage() {
                       'opacity-[0.88] transition-opacity duration-200',
                   )}
                 >
-                  <TeamAnalyticsSection
-                    reps={reps}
-                    heatmap={scopedHeatmap}
-                    completion={completion}
-                    flaggedIds={flaggedIds}
-                    teamFiltered={teamFiltered}
+                  <AdminTeamAnalyticsView
                     dateRange={dateRange}
-                    managerBrief={managerBriefQuery.data ?? null}
-                    workspaceKpis={
-                      overviewQuery.data?.workspace_kpis ??
-                      teamAnalyticsQuery.data?.workspace_kpis ??
-                      null
-                    }
-                    scoreDistribution={
-                      overviewQuery.data?.score_distribution ??
-                      teamAnalyticsQuery.data?.score_distribution ??
-                      []
-                    }
+                    compareMode={compareMode}
+                    repIds={scopedRepIds}
+                    scopedReps={reps}
+                    coursesSectionData={coursesSectionQuery.data ?? null}
+                    coursesLoading={coursesSectionQuery.isFetching && !coursesSectionQuery.data}
+                    heatmap={scopedHeatmap}
+                    onTabChange={setTeamAnalyticsTab}
                   />
                 </AnalyticsSectionPanel>
               ) : null}

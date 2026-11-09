@@ -14,6 +14,8 @@ import { CoursesModuleDetailDialog } from '@/components/analytics/adminPage/Cour
 import { CoursesProgressMatrixPanel } from '@/components/analytics/adminPage/CoursesProgressMatrixPanel';
 import {
   CoursesAnalyticsHeader,
+  COURSES_CERT_FUNNEL_FILLS,
+  COURSES_LEADERBOARD_BAR_FILLS,
   type CoursesView,
 } from '@/components/analytics/adminPage/coursesAnalyticsUi';
 import {
@@ -237,6 +239,8 @@ export function CoursesAnalyticsSection({
       <div className={cn('grid grid-cols-1 xl:grid-cols-2', ADMIN_DENSE_GAP)}>
         <ChartCard title="Certification funnel" subtitle="Assigned through certified for this course.">
           <FunnelBars
+            barFills={[...COURSES_CERT_FUNNEL_FILLS]}
+            tooltipCursor={false}
             steps={(() => {
               const assigned = repRows.length;
               const started = repRows.filter((row) => row.status !== 'not_started' || row.progressPct > 0).length;
@@ -258,6 +262,7 @@ export function CoursesAnalyticsSection({
         </ChartCard>
         <ChartCard title="Leaderboard" subtitle="Highest score, then progress.">
           <Leaderboard
+            barFills={[...COURSES_LEADERBOARD_BAR_FILLS]}
             rows={[...repRows]
               .sort((a, b) => (b.avgScore ?? -1) - (a.avgScore ?? -1) || b.progressPct - a.progressPct)
               .slice(0, 6)
@@ -478,8 +483,8 @@ export function CoursesAnalyticsSection({
                       </p>
                     ) : null}
                   </div>,
-                  <AdminPctCell key="st" value={started} warnBelow={50} />,
-                  <AdminPctCell key="pr" value={lesson.passRate} warnBelow={70} />,
+                  <AdminPctCell key="st" value={started} warnBelow={50} tone="info" />,
+                  <AdminPctCell key="pr" value={lesson.passRate} warnBelow={70} tone="green" />,
                   <AdminScoreCell key="as" value={lesson.avgScore} />,
                   <span key="p" className="tabular-nums text-[color:var(--t1)]">
                     <span className="font-semibold">{lesson.passed}</span>

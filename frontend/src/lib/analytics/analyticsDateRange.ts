@@ -159,6 +159,65 @@ export function analyticsRangeComparisonLead(range: AnalyticsDateRange): string 
   return `prior ${formatAnalyticsPeriod(count, unit)}`;
 }
 
+/** How team analytics compares the current range to an earlier window. */
+export type AnalyticsCompareMode =
+  | 'prior_period'
+  | 'prior_month'
+  | 'prior_quarter'
+  | 'none';
+
+export const ANALYTICS_COMPARE_MODES: AnalyticsCompareMode[] = [
+  'prior_period',
+  'prior_month',
+  'prior_quarter',
+  'none',
+];
+
+/** Human label for the compare dropdown (no leading "Compare:"). */
+export function analyticsCompareModeLabel(
+  mode: AnalyticsCompareMode,
+  range: AnalyticsDateRange,
+): string {
+  if (mode === 'none') return 'No comparison';
+  if (mode === 'prior_month') return 'Previous calendar month';
+  if (mode === 'prior_quarter') return 'Previous 90 days';
+  const lead = analyticsRangeComparisonLead(range);
+  if (lead === 'prior day') return 'Previous day';
+  if (lead.startsWith('prior ')) {
+    const tail = lead.slice('prior '.length);
+    return `Previous ${tail}`;
+  }
+  return lead.charAt(0).toUpperCase() + lead.slice(1);
+}
+
+/** Date range to fetch for comparison metrics; `null` when comparison is off. */
+export function analyticsCompareRange(
+  range: AnalyticsDateRange,
+  mode: AnalyticsCompareMode,
+): AnalyticsDateRange | null {
+  if (mode === 'none') return null;
+  if (mode === 'prior_period') {
+    const { startMs, endMs } = analyticsPriorRangeBounds(range);
+    return customRange(isoDateOnly(new Date(startMs)), isoDateOnly(new Date(endMs)));
+  }
+  if (mode === 'prior_month') {
+    const { endMs } = analyticsRangeBounds(range);
+    const d = new Date(endMs);
+    const y = d.getFullYear();
+    const m = d.getMonth();
+    const start = new Date(y, m - 1, 1);
+    const end = new Date(y, m, 0);
+    return customRange(isoDateOnly(start), isoDateOnly(end));
+  }
+  if (mode === 'prior_quarter') {
+    const { startMs } = analyticsRangeBounds(range);
+    const end = new Date(startMs - 86_400_000);
+    const start = new Date(end.getTime() - 89 * 86_400_000);
+    return customRange(isoDateOnly(start), isoDateOnly(end));
+  }
+  return null;
+}
+
 export function isSameAnalyticsRange(a: AnalyticsDateRange, b: AnalyticsDateRange): boolean {
   return analyticsRangeQueryKey(a) === analyticsRangeQueryKey(b);
 }

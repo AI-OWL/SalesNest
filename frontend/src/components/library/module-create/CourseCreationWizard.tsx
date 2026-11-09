@@ -181,7 +181,7 @@ const AUDIENCE_OPTIONS = [
     id: 'experienced_new_hire',
     label: 'Experienced new hire',
     desc: 'Industry veteran joining this company. Skip generic basics, go straight to company depth.',
-    tag: 'Company specific',
+    tag: 'Company-specific',
     icon: '⚡',
   },
   {
@@ -329,28 +329,29 @@ function AudienceCard({
       aria-checked={selected}
       onClick={onClick}
       className={cn(
-        'flex w-full items-start gap-3 rounded-lg border px-4 py-3 text-left transition-colors',
+        'flex w-full items-start gap-4 rounded-[var(--r-xl)] border p-5 text-left transition-all duration-150',
         selected
-          ? 'border-[color:var(--blue)] bg-[color:var(--s1)]'
-          : 'border-[color:var(--line2)] bg-[color:var(--s1)] hover:bg-[color:var(--s2)]',
+          ? 'border-[color:var(--blue)] bg-[color:var(--bt)] shadow-[0_0_0_1px_var(--blue)]'
+          : 'border-[color:var(--line2)] bg-[color:var(--s2)] hover:border-[color:var(--line2)] hover:bg-[color:var(--s3)]',
       )}
     >
-      <span
-        className={cn(
-          'mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border',
-          selected ? 'border-[color:var(--blue)]' : 'border-[color:var(--t3)]',
-        )}
-        aria-hidden
-      >
-        {selected ? <span className="size-2 rounded-full bg-[color:var(--blue)]" /> : null}
+      <span className="mt-0.5 text-2xl leading-none" aria-hidden>
+        {option.icon}
       </span>
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-baseline gap-2">
-          <span className="text-sn-sm font-semibold text-[color:var(--t1)]">{option.label}</span>
-          <span className="text-sn-xs text-[color:var(--t3)]">{option.tag}</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sn-base font-semibold text-[color:var(--t1)]">{option.label}</span>
+          <span className="rounded-full bg-[color:var(--bt)] px-2 py-0.5 text-sn-xs font-semibold uppercase tracking-wider text-[color:var(--blue)]">
+            {option.tag}
+          </span>
         </div>
-        <p className="mt-0.5 text-sn-sm leading-relaxed text-[color:var(--t2)]">{option.desc}</p>
+        <p className="mt-1 text-sn-sm leading-relaxed text-[color:var(--t2)]">{option.desc}</p>
       </div>
+      {selected ? (
+        <span className="ml-1 flex size-5 shrink-0 items-center justify-center rounded-full bg-[color:var(--blue)]">
+          <Check className="size-3 text-white" aria-hidden />
+        </span>
+      ) : null}
     </button>
   )
 }
@@ -731,10 +732,11 @@ function FieldMeta({
 
 // ─── Step heading ─────────────────────────────────────────────────────────────
 
-function StepHeading({ title }: { title: string; sub?: string }) {
+function StepHeading({ title, sub }: { title: string; sub?: string }) {
   return (
-    <div className="mb-6">
+    <div className="mb-2">
       <h2 className="text-sn-xl font-bold tracking-tight text-[color:var(--t1)]">{title}</h2>
+      {sub ? <p className="mt-2 text-sn-sm leading-relaxed text-[color:var(--t2)]">{sub}</p> : null}
     </div>
   )
 }
@@ -752,11 +754,8 @@ function CustomInputCard({
   placeholder?: string; maxLength?: number
 }) {
   return (
-    <div>
-      <div className="mb-1.5 flex items-baseline justify-between gap-2">
-        <p className="text-sn-sm font-medium text-[color:var(--t1)]">{label}</p>
-        <span className="text-sn-xs text-[color:var(--t3)]">Optional</span>
-      </div>
+    <div className="rounded-[var(--r-xl)] border border-[color:var(--blue)] bg-[color:var(--bt)] p-4">
+      <FieldLabel>{label}</FieldLabel>
       <input
         autoFocus
         value={value}
@@ -1461,52 +1460,58 @@ export function CourseCreationWizard({
       )
     }
 
-    if (step === 0) return (
-      <div className="flex flex-col gap-5">
-        <div>
-          <div className="mb-1.5 flex items-baseline justify-between gap-2">
-            <p className="text-sn-sm font-medium text-[color:var(--t1)]">Audience type</p>
-            <span className="text-sn-xs text-[color:var(--t2)]">Required</span>
-          </div>
-          <div role="radiogroup" aria-label="Audience type" className="flex flex-col gap-2">
-            {AUDIENCE_OPTIONS.map((o) => (
-              <AudienceCard
-                key={o.id}
-                option={o}
-                selected={state.audienceType === o.id && !showCustomAudience}
-                onClick={() => {
-                  upd('audienceType', o.id)
-                  setShowCustomAudience(false)
-                  if (o.id === 'new_hire') {
-                    applyStandardNewHireDefaults(setState, dna?.company_name)
-                    setNewHireScopeMode('standard')
-                  } else {
-                    setNewHireScopeMode('custom')
-                    applyCustomCourseDefaults(setState)
-                  }
-                }}
-              />
-            ))}
-          </div>
-        </div>
-        {!showCustomAudience ? (
-          <button
-            type="button"
-            onClick={() => { upd('audienceType', 'custom'); setShowCustomAudience(true) }}
-            className="self-start text-sn-sm font-medium text-[color:var(--blue)] hover:underline"
-          >
-            Add custom audience
-          </button>
-        ) : (
-          <CustomInputCard
-            label="Custom audience"
-            value={customAudienceText}
-            onChange={setCustomAudienceText}
-            placeholder="e.g. Part time contractors new to SaaS sales…"
+    if (step === 0) {
+      return (
+        <div
+          role="radiogroup"
+          aria-label="Audience type"
+          className="flex flex-col gap-3 animate-in fade-in slide-in-from-bottom-2 duration-200"
+        >
+          <StepHeading
+            title="Who is this course for?"
+            sub="The content adapts to the learner. New hires get full foundations; existing reps get targeted depth."
           />
-        )}
-      </div>
-    )
+          {AUDIENCE_OPTIONS.map((o) => (
+            <AudienceCard
+              key={o.id}
+              option={o}
+              selected={state.audienceType === o.id && !showCustomAudience}
+              onClick={() => {
+                upd('audienceType', o.id)
+                setShowCustomAudience(false)
+                if (o.id === 'new_hire') {
+                  applyStandardNewHireDefaults(setState, dna?.company_name)
+                  setNewHireScopeMode('standard')
+                } else {
+                  setNewHireScopeMode('custom')
+                  applyCustomCourseDefaults(setState)
+                }
+              }}
+            />
+          ))}
+          {!showCustomAudience ? (
+            <button
+              type="button"
+              onClick={() => {
+                upd('audienceType', 'custom')
+                setShowCustomAudience(true)
+              }}
+              className="flex items-center gap-2 rounded-[var(--r-xl)] border border-dashed border-[color:var(--line2)] px-5 py-4 text-sn-sm font-medium text-[color:var(--t3)] transition-colors hover:border-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t2)]"
+            >
+              <Plus className="size-4" aria-hidden />
+              Add custom audience
+            </button>
+          ) : (
+            <CustomInputCard
+              label="Describe the audience"
+              value={customAudienceText}
+              onChange={setCustomAudienceText}
+              placeholder="e.g. Part time contractors new to SaaS sales…"
+            />
+          )}
+        </div>
+      )
+    }
 
     if (step === 1) return (
       <div className="flex flex-col gap-4">

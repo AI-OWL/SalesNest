@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CalendarDays,
   Info,
   Search,
+  Target,
   Users,
 } from 'lucide-react';
 import {
@@ -15,6 +16,18 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  APP_FILTER_SELECT_CONTENT,
+  APP_FILTER_SELECT_ITEM,
+  APP_FILTER_SELECT_TRIGGER,
+} from '@/components/hatch/hatchUiTokens';
 import {
   fetchTeamMonthlyGoals,
   parseTeamMonthlyGoal,
@@ -62,11 +75,36 @@ function formatInputValue(n: number): string {
   return new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(Math.round(n));
 }
 
-const selectClass = cn(
-  'w-full rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] py-2.5 pl-9 pr-3',
-  'text-sn-sm font-medium text-[color:var(--t1)]',
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35',
+const filterTriggerClass = cn(
+  APP_FILTER_SELECT_TRIGGER,
+  'w-full pl-9 text-left font-semibold',
+  '[&_[data-slot=select-value]]:line-clamp-1 [&_[data-slot=select-value]]:min-w-0',
 );
+
+function FilterField({
+  label,
+  icon: Icon,
+  children,
+}: {
+  label: string;
+  icon: typeof CalendarDays;
+  children: ReactNode;
+}) {
+  return (
+    <div className="block min-w-0 space-y-1.5">
+      <span className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[color:var(--t3)]">
+        {label}
+      </span>
+      <div className="relative">
+        <Icon
+          className="pointer-events-none absolute left-3 top-1/2 z-[1] size-3.5 -translate-y-1/2 text-[color:var(--t2)]"
+          aria-hidden
+        />
+        {children}
+      </div>
+    </div>
+  );
+}
 
 export function AdminManageTargetsDrawer({
   open,
@@ -207,7 +245,7 @@ export function AdminManageTargetsDrawer({
       <DialogContent
         placement="right"
         showCloseButton
-        className="bg-[color:var(--s1)] sm:w-[min(100vw,32rem)]"
+        className="w-[min(100vw,38rem)] bg-[color:var(--s1)]"
         overlayClassName="bg-black/40 backdrop-blur-[2px]"
       >
         <div className="flex min-h-full flex-col">
@@ -223,57 +261,60 @@ export function AdminManageTargetsDrawer({
           </div>
 
           <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 py-5 sm:px-6">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <label className="block min-w-0">
-                <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.06em] text-[color:var(--t3)]">
-                  Month
-                </span>
-                <span className="relative block">
-                  <CalendarDays
-                    className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t3)]"
-                    aria-hidden
-                  />
-                  <select
-                    value={`${year}-${month}`}
-                    onChange={(e) => {
-                      const [y, m] = e.target.value.split('-').map(Number);
-                      if (y && m) {
-                        setYear(y);
-                        setMonth(m);
-                      }
-                    }}
-                    className={selectClass}
-                  >
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <FilterField label="Month" icon={CalendarDays}>
+                <Select
+                  value={`${year}-${month}`}
+                  onValueChange={(value) => {
+                    const [y, m] = value.split('-').map(Number);
+                    if (y && m) {
+                      setYear(y);
+                      setMonth(m);
+                    }
+                  }}
+                >
+                  <SelectTrigger className={filterTriggerClass} aria-label="Month">
+                    <SelectValue placeholder="Select month" />
+                  </SelectTrigger>
+                  <SelectContent className={APP_FILTER_SELECT_CONTENT} position="popper">
                     {monthOptions.map((opt) => (
-                      <option key={`${opt.year}-${opt.month}`} value={`${opt.year}-${opt.month}`}>
+                      <SelectItem
+                        key={`${opt.year}-${opt.month}`}
+                        value={`${opt.year}-${opt.month}`}
+                        className={APP_FILTER_SELECT_ITEM}
+                      >
                         {opt.label}
-                      </option>
+                      </SelectItem>
                     ))}
-                  </select>
-                </span>
-              </label>
-              <label className="block min-w-0">
-                <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.06em] text-[color:var(--t3)]">
-                  Team
-                </span>
-                <span className="relative block">
-                  <Users
-                    className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t3)]"
-                    aria-hidden
-                  />
-                  <select className={selectClass} defaultValue="sales" aria-label="Team">
-                    <option value="sales">Sales team</option>
-                  </select>
-                </span>
-              </label>
-              <label className="block min-w-0">
-                <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.06em] text-[color:var(--t3)]">
-                  Goal metric
-                </span>
-                <select className={cn(selectClass, 'pl-3')} defaultValue="revenue" aria-label="Goal metric">
-                  <option value="revenue">Sales revenue ($)</option>
-                </select>
-              </label>
+                  </SelectContent>
+                </Select>
+              </FilterField>
+              <FilterField label="Team" icon={Users}>
+                <Select value="sales">
+                  <SelectTrigger className={filterTriggerClass} aria-label="Team">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className={APP_FILTER_SELECT_CONTENT} position="popper">
+                    <SelectItem value="sales" className={APP_FILTER_SELECT_ITEM}>
+                      Sales team
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </FilterField>
+              <div className="min-w-0 sm:col-span-2">
+                <FilterField label="Goal metric" icon={Target}>
+                  <Select value="revenue">
+                    <SelectTrigger className={filterTriggerClass} aria-label="Goal metric">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className={APP_FILTER_SELECT_CONTENT} position="popper">
+                      <SelectItem value="revenue" className={APP_FILTER_SELECT_ITEM}>
+                        Sales revenue ($)
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </FilterField>
+              </div>
             </div>
 
             <div className="rounded-xl border border-[color:color-mix(in_oklab,var(--blue)_22%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s1))] px-4 py-3.5">

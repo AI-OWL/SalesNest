@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useEffect, useRef } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { hatchLearnIsImmersivePathname } from '@/lib/hatchLearnImmersive';
 import { cn } from '@/lib/utils';
@@ -229,7 +229,9 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
         )}
       >
         {!hideSidebarForBranchGate && !isPlatformAdmin ? (
-          <RepHomeLearningResumeStrip variant="banner" />
+          <Suspense fallback={null}>
+            <RepHomeLearningResumeStrip variant="banner" />
+          </Suspense>
         ) : null}
         {!hideSidebarForBranchGate && !isPlatformAdmin ? (
           <CompanyDnaResumeStrip variant="banner" />

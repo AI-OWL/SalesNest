@@ -557,7 +557,8 @@ export function Sidebar() {
     if (href === '/hatch/learn/analytics') {
       return (
         pathname.startsWith('/hatch/learn/analytics') &&
-        !pathname.startsWith('/hatch/learn/analytics/progress')
+        !pathname.startsWith('/hatch/learn/analytics/progress') &&
+        analyticsSection === 'voice'
       );
     }
     if (href === '/analytics') return pathname === '/analytics' || pathname.startsWith('/analytics/');
@@ -702,7 +703,7 @@ export function Sidebar() {
           label: 'Your progress',
           items: [
             { label: 'My Progress', href: '/hatch/learn/analytics/progress', icon: TrendingUp },
-            { label: 'Course Progress', href: '/hatch/learn/analytics', icon: BarChart3 },
+            { label: 'Course Progress', href: '/hatch/learn/analytics?section=courses', icon: BarChart3 },
           ],
         },
         {

@@ -25,6 +25,9 @@ const VALUE_LABEL = {
   fontWeight: 600,
 } as const;
 
+const LESSON_TIME_TYPICAL = 'color-mix(in oklab, var(--blue) 42%, var(--g))';
+const LESSON_TRIES_FILL = 'color-mix(in oklab, var(--a) 88%, var(--r))';
+
 const AXIS_LABEL_WIDTH = 148;
 const MAX_ROWS = 8;
 
@@ -117,7 +120,7 @@ export function CoursesLessonsCharts({ lessons, courseTitle, onSelectLesson }: P
               >
                 <Bar
                   dataKey="attempts"
-                  fill="var(--a)"
+                  fill={LESSON_TRIES_FILL}
                   maxBarSize={14}
                   radius={[0, 8, 8, 0]}
                   background={ADMIN_BAR_TRACK}
@@ -132,8 +135,8 @@ export function CoursesLessonsCharts({ lessons, courseTitle, onSelectLesson }: P
             <AdminChartCard
               title="Time in lesson"
               legend={[
-                { label: 'Typical', color: 'var(--blue)' },
-                { label: 'Longer than usual', color: 'var(--a)' },
+                { label: 'Typical', color: LESSON_TIME_TYPICAL },
+                { label: 'Longer than usual', color: 'var(--r)' },
               ]}
               height="md"
             >
@@ -147,7 +150,7 @@ export function CoursesLessonsCharts({ lessons, courseTitle, onSelectLesson }: P
               >
                 <Bar dataKey="minutes" maxBarSize={14} radius={[0, 8, 8, 0]} background={ADMIN_BAR_TRACK}>
                   {timeSpent.map((d) => (
-                    <Cell key={d.full} fill={d.longer ? 'var(--a)' : 'var(--blue)'} />
+                    <Cell key={d.full} fill={d.longer ? 'var(--r)' : LESSON_TIME_TYPICAL} />
                   ))}
                   <LabelList
                     dataKey="minutes"

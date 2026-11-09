@@ -409,7 +409,7 @@ export function AdminTeamPracticeTab({
                     <XAxis dataKey="label" tick={{ fill: 'var(--t3)', fontSize: 11 }} axisLine={false} tickLine={false} />
                     <YAxis allowDecimals={false} tick={{ fill: 'var(--t3)', fontSize: 11 }} axisLine={false} tickLine={false} width={28} />
                     <Tooltip
-                      cursor={{ fill: 'color-mix(in oklab, var(--blue) 8%, transparent)' }}
+                      cursor={false}
                       contentStyle={{
                         background: 'var(--s2)',
                         border: '1px solid var(--line2)',

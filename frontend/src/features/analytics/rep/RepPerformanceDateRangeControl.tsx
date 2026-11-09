@@ -97,7 +97,7 @@ export function RepPerformanceDateRangeControl({
         onClick={() => setOpen((o) => !o)}
         className={cn(
           repAnalyticsUi.interactive,
-          'inline-flex h-10 min-w-[11rem] items-center justify-between gap-2 rounded-[12px]',
+          'inline-flex h-10 w-full max-w-full min-w-0 items-center justify-between gap-2 rounded-[12px] sm:w-auto sm:min-w-[11rem] sm:max-w-[14rem]',
           'border border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5',
           'text-sn-sm font-medium text-[color:var(--t1)] shadow-none',
           'transition-colors hover:bg-[color:var(--s2)]',

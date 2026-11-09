@@ -83,6 +83,29 @@ function recomputeTeamAverage(rows: TeamResultsSkillRow[]): TeamResultsSkillRow 
   };
 }
 
+function repOverallImprovementCounts(
+  currentRows: TeamResultsSkillRow[],
+  priorRows: TeamResultsSkillRow[] | undefined,
+): { improved: number; unchanged: number; declined: number; comparable: number } {
+  const priorByUser = new Map((priorRows ?? []).map((r) => [r.user_id, r]));
+  let improved = 0;
+  let unchanged = 0;
+  let declined = 0;
+  let comparable = 0;
+  for (const row of currentRows) {
+    const cur = row.overall.avg_score;
+    if (cur == null || row.overall.session_count <= 0) continue;
+    const priorScore = priorByUser.get(row.user_id)?.overall.avg_score;
+    if (priorScore == null) continue;
+    comparable += 1;
+    const delta = cur - priorScore;
+    if (delta > 0) improved += 1;
+    else if (delta < 0) declined += 1;
+    else unchanged += 1;
+  }
+  return { improved, unchanged, declined, comparable };
+}
+
 function filterByRepIds(
   people: TeamResultsPersonRow[],
   skillRows: TeamResultsSkillRow[],
@@ -438,21 +461,14 @@ export function AdminTeamAnalyticsView({
     [scoredReps],
   );
 
-  const insights = useMemo(() => {
-    if (!skillBreakdown.length) return null;
-    const ranked = [...skillBreakdown].sort((a, b) => (b.current ?? 0) - (a.current ?? 0));
-    const strongest = ranked[0]!;
-    const weakest = ranked[ranked.length - 1]!;
-    const improvedOnStrong = filtered?.people.filter((p) => (p.score_delta ?? 0) > 0).length ?? 0;
-    const belowTarget = scoredReps.filter((r) => {
-      const cell = skillAttr(r, weakest.key as (typeof MEASURED_SKILLS)[number]['key']);
-      return cell.avg_score != null && cell.avg_score < COACHING_TARGET;
-    }).length;
-    return { strongest, weakest, improvedOnStrong, belowTarget, scoredCount: scoredReps.length };
-  }, [skillBreakdown, filtered?.people, scoredReps]);
-
   const improvement = useMemo(() => {
-    const comparable = (filtered?.people ?? []).filter((p) => p.avg_score != null);
+    if (compareOff) {
+      return { improved: 0, unchanged: 0, declined: 0, comparable: 0 };
+    }
+    if (priorFiltered?.rows?.length) {
+      return repOverallImprovementCounts(filtered?.skills.rows ?? [], priorFiltered.rows);
+    }
+    const comparable = (filtered?.people ?? []).filter((p) => p.avg_score != null && p.score_delta != null);
     let improved = 0;
     let declined = 0;
     let unchanged = 0;
@@ -463,7 +479,24 @@ export function AdminTeamAnalyticsView({
       else declined += 1;
     }
     return { improved, unchanged, declined, comparable: comparable.length };
-  }, [filtered?.people]);
+  }, [compareOff, filtered?.skills.rows, filtered?.people, priorFiltered?.rows]);
+
+  const insights = useMemo(() => {
+    if (!skillBreakdown.length) return null;
+    const ranked = [...skillBreakdown].sort((a, b) => (b.current ?? 0) - (a.current ?? 0));
+    const strongest = ranked[0]!;
+    const weakest = ranked[ranked.length - 1]!;
+    const improvedOnStrong = compareOff
+      ? 0
+      : priorFiltered?.rows?.length
+        ? improvement.improved
+        : (filtered?.people.filter((p) => (p.score_delta ?? 0) > 0).length ?? 0);
+    const belowTarget = scoredReps.filter((r) => {
+      const cell = skillAttr(r, weakest.key as (typeof MEASURED_SKILLS)[number]['key']);
+      return cell.avg_score != null && cell.avg_score < COACHING_TARGET;
+    }).length;
+    return { strongest, weakest, improvedOnStrong, belowTarget, scoredCount: scoredReps.length };
+  }, [skillBreakdown, compareOff, priorFiltered?.rows, improvement.improved, filtered?.people, scoredReps]);
 
   const weeklyPoints = useMemo(
     () => weeklyAverages(filtered?.trend.series ?? []),

@@ -41,20 +41,19 @@ export function TeamAnalyticsHeaderFilters({
 }: TeamAnalyticsHeaderFiltersProps) {
   const compareTriggerLabel = analyticsCompareModeLabel(compareMode, dateRange);
 
+  const filterTrigger =
+    '!w-full max-w-full min-w-0 overflow-hidden border border-[color:var(--line2)] shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:!w-[12.5rem] sm:max-w-[12.5rem]';
+
   return (
     <div
       className={cn(
-        'flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end',
+        'flex w-full min-w-0 max-w-full flex-col gap-2 sm:w-auto sm:max-w-[min(100%,42rem)] sm:flex-row sm:flex-wrap sm:items-center sm:justify-end sm:gap-2',
         className,
       )}
     >
       <Select value={selectedTeamId} onValueChange={onTeamChange}>
         <SelectTrigger
-          className={cn(
-            A_FOCUS,
-            SELECT_TRIGGER_COMPACT,
-            'h-10 w-full min-w-[10.5rem] border border-[color:var(--line2)] shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:w-[11.5rem]',
-          )}
+          className={cn(A_FOCUS, SELECT_TRIGGER_COMPACT, filterTrigger)}
           aria-label="Team filter"
         >
           <SelectValue placeholder="All teams" />
@@ -71,19 +70,15 @@ export function TeamAnalyticsHeaderFilters({
       <RepPerformanceDateRangeControl
         value={dateRange}
         onChange={onDateRangeChange}
-        className="w-full sm:w-auto"
+        className="w-full min-w-0 max-w-full shrink-0 sm:w-auto sm:max-w-[14rem]"
       />
 
       <Select value={compareMode} onValueChange={(v) => onCompareModeChange(v as AnalyticsCompareMode)}>
         <SelectTrigger
-          className={cn(
-            A_FOCUS,
-            SELECT_TRIGGER_COMPACT,
-            'h-10 w-full min-w-[12rem] border border-[color:var(--line2)] shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:w-[15rem]',
-          )}
+          className={cn(A_FOCUS, SELECT_TRIGGER_COMPACT, filterTrigger, 'sm:max-w-[15rem]')}
           aria-label="Comparison period"
         >
-          <span className="truncate text-left">Compare: {compareTriggerLabel}</span>
+          <span className="min-w-0 truncate text-left">Compare: {compareTriggerLabel}</span>
         </SelectTrigger>
         <SelectContent align="end">
           {ANALYTICS_COMPARE_MODES.map((mode) => (

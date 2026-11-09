@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { AnalyticsCompareMode } from '@/lib/analytics/analyticsDateRange';
 
 export type AdminAnalyticsSection =
   | 'team'
@@ -32,13 +33,17 @@ export const ALL_COURSES_ID = 'all';
 type AdminAnalyticsState = {
   section: AdminAnalyticsSection;
   selectedTeamId: string;
+  compareMode: AnalyticsCompareMode;
   setSection: (section: AdminAnalyticsSection) => void;
   setSelectedTeamId: (id: string) => void;
+  setCompareMode: (mode: AnalyticsCompareMode) => void;
 };
 
 export const useAdminAnalyticsStore = create<AdminAnalyticsState>((set) => ({
   section: 'team',
   selectedTeamId: ALL_TEAMS_ID,
+  compareMode: 'prior_period',
   setSection: (section) => set({ section }),
   setSelectedTeamId: (selectedTeamId) => set({ selectedTeamId }),
+  setCompareMode: (compareMode) => set({ compareMode }),
 }));

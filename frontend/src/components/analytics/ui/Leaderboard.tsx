@@ -22,16 +22,20 @@ export type LeaderboardRow = {
   meta?: string;
 };
 
+const DEFAULT_LEADERBOARD_BAR = 'var(--blue)';
+
 function LeaderboardRowItem({
   row,
   index,
   blockDelaySeconds,
   onSelect,
+  barFill,
 }: {
   row: LeaderboardRow;
   index: number;
   blockDelaySeconds: number;
   onSelect?: (id: string) => void;
+  barFill?: string;
 }) {
   const intro = useIntroOnce();
   const pct = Math.max(0, Math.min(100, row.pct));
@@ -68,7 +72,8 @@ function LeaderboardRowItem({
         ) : null}
         <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[color:color-mix(in_oklab,var(--line2)_80%,transparent)]">
           <motion.div
-            className="h-full w-full origin-left rounded-full bg-[color:var(--blue)]"
+            className="h-full w-full origin-left rounded-full"
+            style={{ background: barFill ?? DEFAULT_LEADERBOARD_BAR }}
             initial={false}
             animate={{ scaleX: !intro || barRun ? pct / 100 : 0 }}
             transition={
@@ -103,12 +108,15 @@ function LeaderboardRowItem({
 
 export function Leaderboard({
   rows,
+  barFills,
   emptyTitle = 'No ranking yet',
   emptyHint = 'Shows up when reps have scores.',
   onSelect,
   blockDelaySeconds = TIMELINE.chartsRow2Start,
 }: {
   rows: LeaderboardRow[];
+  /** Optional per-row progress bar color (by rank index). */
+  barFills?: string[];
   emptyTitle?: string;
   emptyHint?: string;
   onSelect?: (id: string) => void;
@@ -127,6 +135,7 @@ export function Leaderboard({
           index={index}
           blockDelaySeconds={blockDelaySeconds}
           onSelect={onSelect}
+          barFill={barFills?.[index]}
         />
       ))}
     </ol>

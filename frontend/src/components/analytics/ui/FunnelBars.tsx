@@ -1,6 +1,6 @@
 'use client';
 
-import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { AnalyticsChartTooltip } from '@/components/analytics/ui/ChartCard';
 import { useChartMotion } from '@/components/analytics/ui/chartMotion';
 import { MOTION } from '@/components/analytics/ui/motion';
@@ -14,14 +14,19 @@ export type FunnelStep = {
 
 export function FunnelBars({
   steps,
+  barFills,
   emptyTitle = 'No funnel yet',
   emptyHint = 'Shows up after assignment.',
   cardDelaySeconds = 0,
+  tooltipCursor = true,
 }: {
   steps: FunnelStep[];
+  /** Per-step bar fill; length should match `steps` (falls back to blue). */
+  barFills?: string[];
   emptyTitle?: string;
   emptyHint?: string;
   cardDelaySeconds?: number;
+  tooltipCursor?: boolean;
 }) {
   const motion = useChartMotion(cardDelaySeconds, MOTION.funnelOffset);
   const hasSignal = steps.some((step) => step.count > 0);
@@ -48,7 +53,12 @@ export function FunnelBars({
             tickLine={false}
             tick={{ fill: 'var(--t1)', fontSize: 12 }}
           />
-          <Tooltip cursor={{ fill: 'color-mix(in oklab, var(--blue) 8%, transparent)' }} content={<AnalyticsChartTooltip />} />
+          <Tooltip
+            cursor={
+              tooltipCursor ? { fill: 'color-mix(in oklab, var(--blue) 8%, transparent)' } : false
+            }
+            content={<AnalyticsChartTooltip />}
+          />
           <Bar
             dataKey="count"
             name="People"
@@ -61,6 +71,11 @@ export function FunnelBars({
             animationEasing={motion.animationEasing}
             animationBegin={motion.animationBegin}
           >
+            {barFills?.length
+              ? steps.map((step, i) => (
+                  <Cell key={step.label} fill={barFills[i] ?? barFills[barFills.length - 1] ?? 'var(--blue)'} />
+                ))
+              : null}
             <LabelList
               dataKey="pct"
               position="right"

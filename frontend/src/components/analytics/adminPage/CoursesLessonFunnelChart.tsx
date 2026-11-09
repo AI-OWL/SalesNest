@@ -97,7 +97,11 @@ export function CoursesLessonFunnelChart({ steps, courseTitle, onSelectLesson }:
                 style={{ cursor: onSelectLesson ? 'pointer' : undefined }}
               >
                 <defs>
-                  <ChartAreaGradientDef id="courseStartedFill" topOpacity={0.25} />
+                  <ChartAreaGradientDef
+                    id="courseStartedFill"
+                    color="color-mix(in oklab, var(--blue) 55%, var(--g))"
+                    topOpacity={0.28}
+                  />
                   <ChartAreaGradientDef id="coursePassedFill" color="var(--g)" topOpacity={0.22} />
                 </defs>
                 <CartesianGrid {...CHART_GRID} vertical={false} />
@@ -120,10 +124,10 @@ export function CoursesLessonFunnelChart({ steps, courseTitle, onSelectLesson }:
                   type="monotone"
                   dataKey="started"
                   name="Started"
-                  stroke="var(--blue)"
+                  stroke="color-mix(in oklab, var(--blue) 55%, var(--g))"
                   strokeWidth={CHART_AREA_STROKE_WIDTH}
                   fill="url(#courseStartedFill)"
-                  dot={{ r: 3, strokeWidth: 0, fill: 'var(--blue)' }}
+                  dot={{ r: 3, strokeWidth: 0, fill: 'color-mix(in oklab, var(--blue) 55%, var(--g))' }}
                   activeDot={{ ...CHART_AREA_ACTIVE_DOT, r: 5 }}
                 />
                 <Area

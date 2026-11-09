@@ -458,7 +458,7 @@ export default function AdminAnalyticsPage() {
 
             <Reveal
               delay={TIMELINE.headerControls}
-              className="flex w-full min-w-0 max-w-full shrink flex-col items-stretch gap-2.5 sm:w-auto sm:max-w-[min(100%,42rem)] sm:items-end"
+              className="flex w-full min-w-0 shrink flex-col items-stretch gap-2.5 sm:w-auto sm:items-end"
             >
               {section === 'team' && showTeamFilter ? (
                 <TeamAnalyticsHeaderFilters

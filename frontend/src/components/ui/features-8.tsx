@@ -161,10 +161,10 @@ const slideVariants = {
 function SpotlightSkeleton() {
   return (
     <div
-      className="grid h-full min-h-0 w-full gap-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.85fr)] lg:gap-4"
+      className="grid w-full gap-3 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] lg:items-center lg:gap-4"
       aria-hidden
     >
-      <div className="flex min-h-[200px] flex-col gap-3 rounded-[18px] border border-[color:var(--line2)] bg-[color:var(--s1)] p-5 sm:p-6">
+      <div className="flex max-h-[min(48vh,360px)] flex-col gap-2.5 rounded-[18px] border border-[color:var(--line2)] bg-[color:var(--s1)] p-4 sm:p-5">
         <div className="flex justify-between">
           <div className="sn-skeleton-shimmer size-11 rounded-[12px]" />
           <div className="sn-skeleton-shimmer h-8 w-14 rounded-lg" />
@@ -292,7 +292,7 @@ export function Features() {
     <div
       ref={rootRef}
       data-landing-story
-      className="mx-auto flex h-full min-h-0 w-full max-w-5xl flex-col items-center gap-[clamp(0.65rem,1.6vh,1.1rem)]"
+      className="mx-auto flex w-full max-w-5xl flex-col items-center gap-[clamp(0.5rem,1.2vh,0.85rem)]"
     >
       <style>{`
         @keyframes sn-spotlight-progress-x {
@@ -342,7 +342,7 @@ export function Features() {
       </div>
 
       <div
-        className="min-h-0 w-full flex-1"
+        className="w-full"
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
         onFocusCapture={() => setPaused(true)}
@@ -353,8 +353,8 @@ export function Features() {
         {!ready ? (
           <SpotlightSkeleton />
         ) : (
-          <div className="grid h-full min-h-0 w-full gap-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.85fr)] lg:items-stretch lg:gap-4">
-            <div className="relative min-h-[200px] sm:min-h-[220px] lg:min-h-0">
+          <div className="grid w-full gap-3 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] lg:items-center lg:gap-4">
+            <div className="flex w-full items-center justify-center">
               <AnimatePresence mode="wait" custom={direction} initial={false}>
                 <motion.article
                   key={`${tab.key}-${active.title}`}
@@ -369,7 +369,7 @@ export function Features() {
                       : { duration: 0.42, ease: EASE }
                   }
                   aria-live="polite"
-                  className="absolute inset-0 flex flex-col overflow-hidden rounded-[18px] border border-[color:var(--line2)] bg-[color:var(--s1)] p-5 shadow-[0_14px_36px_-24px_rgba(15,23,42,0.16)] sm:p-6"
+                  className="relative flex w-full max-h-[min(48vh,360px)] flex-col overflow-hidden rounded-[18px] border border-[color:var(--line2)] bg-[color:var(--s1)] p-4 shadow-[0_14px_36px_-24px_rgba(15,23,42,0.16)] sm:p-5"
                 >
                   <motion.div
                     className="flex items-start justify-between gap-4"
@@ -399,7 +399,7 @@ export function Features() {
                     </motion.span>
                   </motion.div>
 
-                  <div className="mt-4 flex min-h-0 flex-1 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-5">
+                  <div className="mt-3 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                     <div className="min-w-0 flex-1">
                       <motion.h3
                         initial={reduceMotion ? false : { opacity: 0, y: 12 }}
@@ -413,7 +413,7 @@ export function Features() {
                         initial={reduceMotion ? false : { opacity: 0, y: 10 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={reduceMotion ? { duration: 0 } : { duration: 0.36, ease: EASE, delay: 0.14 }}
-                        className="mt-2 max-w-[36ch] text-[0.88rem] leading-relaxed text-[color:var(--t2)] text-pretty sm:text-[0.92rem]"
+                        className="mt-1.5 max-w-[36ch] text-[0.85rem] leading-snug text-[color:var(--t2)] text-pretty sm:text-[0.88rem]"
                       >
                         {active.body}
                       </motion.p>
@@ -429,12 +429,12 @@ export function Features() {
                         scene={active.scene}
                         washClassName={palette.wash}
                         inkClassName={palette.ink}
-                        className="shadow-[inset_0_1px_0_rgba(255,255,255,0.55)] ring-1 ring-black/[0.04]"
+                        className="max-w-[9.5rem] shadow-[inset_0_1px_0_rgba(255,255,255,0.55)] ring-1 ring-black/[0.04]"
                       />
                     </motion.div>
                   </div>
 
-                  <div className="mt-auto flex items-center justify-between gap-3 pt-4">
+                  <div className="mt-auto flex items-center justify-between gap-3 pt-3">
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
@@ -458,7 +458,7 @@ export function Features() {
                     </span>
                   </div>
 
-                  <div className="mt-4 h-1 overflow-hidden rounded-full bg-black/5" aria-hidden>
+                  <div className="mt-3 h-1 overflow-hidden rounded-full bg-black/5" aria-hidden>
                     {reduceMotion ? (
                       <div className={cn('h-full w-full rounded-full', palette.rail)} />
                     ) : (
@@ -483,7 +483,7 @@ export function Features() {
               aria-label={`${tab.label} problems`}
               aria-orientation="vertical"
               onKeyDown={onListKeyDown}
-              className="flex min-h-0 flex-col justify-center gap-1 overflow-hidden"
+              className="flex max-h-[min(48vh,360px)] flex-col justify-center gap-1 overflow-y-auto overflow-x-hidden [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
               {items.map((item, i) => {
                 const selected = i === activeIndex

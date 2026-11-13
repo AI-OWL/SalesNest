@@ -22,6 +22,7 @@ export type IntegrationsSectionItemStatus =
   | 'connected_warning'
   | 'disconnected'
   | 'coming_soon'
+  | 'checking'
 
 export type IntegrationsSectionFeature = {
   label: string
@@ -135,6 +136,19 @@ function StatusBadge({ status }: { status: IntegrationsSectionItemStatus }) {
       >
         <Circle className="size-3" aria-hidden />
         Coming soon
+      </span>
+    )
+  }
+  if (status === 'checking') {
+    return (
+      <span
+        className={cn(
+          'inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[color:var(--s3)] px-2 py-1 text-sn-xs font-semibold uppercase tracking-wider',
+          DNA_CARD_MUTED,
+        )}
+      >
+        <Loader2 className="size-3 animate-spin" aria-hidden />
+        Checking…
       </span>
     )
   }

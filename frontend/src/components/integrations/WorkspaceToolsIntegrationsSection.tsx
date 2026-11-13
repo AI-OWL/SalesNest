@@ -6,7 +6,10 @@ import IntegrationsSection, { type IntegrationsSectionItem } from '@/components/
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
 import { useWorkspaceStore } from '@/features/workspace/workspaceStore'
-import type { WorkspaceProviderId } from '@/features/workspace/api'
+import {
+  workspaceSettingsCatalog,
+  type WorkspaceProviderId,
+} from '@/features/workspace/api'
 import {
   formatWorkspaceSyncTime,
   resolveWorkspaceLiveStatus,
@@ -41,6 +44,8 @@ export function WorkspaceToolsIntegrationsSection({
     loading,
     providersLoaded,
     connecting,
+    syncing,
+    connectionsLoaded,
     fetchConnections,
     initialize,
     startOAuth,
@@ -61,15 +66,26 @@ export function WorkspaceToolsIntegrationsSection({
     const token = await getToken()
     if (!token) return
     await initialize(token, {
-      force: true,
+      force: !connectionsLoaded,
       repView: repView || isOnboarding,
       ownerId: user?.id,
     })
-  }, [getToken, initialize, repView, isOnboarding, user?.id])
+  }, [getToken, initialize, repView, isOnboarding, user?.id, connectionsLoaded])
 
   useEffect(() => {
     void load()
   }, [load])
+
+  useEffect(() => {
+    if (
+      connecting &&
+      connections.some(
+        (c) => c.provider === connecting && (c.status === 'connected' || c.status === 'error'),
+      )
+    ) {
+      useWorkspaceStore.setState({ connecting: null })
+    }
+  }, [connecting, connections])
 
   const oauthReturnTo = useMemo(() => {
     if (returnTo && returnTo.startsWith('/')) {
@@ -116,6 +132,18 @@ export function WorkspaceToolsIntegrationsSection({
 
   const items: IntegrationsSectionItem[] = useMemo(() => {
     const byId = new Map(providers.map((p) => [p.id, p]))
+    for (const id of workspaceSettingsCatalog(repView || isOnboarding)) {
+      if (!byId.has(id)) {
+        const meta = workspaceProviderMeta(id)
+        byId.set(id, {
+          id,
+          name: meta.label,
+          description: meta.defaultDescription,
+          auth_type: id === 'followupboss' ? 'api_key' : 'oauth2',
+          sync_modes: ['hybrid'],
+        })
+      }
+    }
     // Ensure every live connection appears even if providers list is incomplete.
     for (const c of connections) {
       if (!byId.has(c.provider)) {
@@ -148,10 +176,11 @@ export function WorkspaceToolsIntegrationsSection({
       const linked = isRepFlow
         ? conn?.status === 'connected'
         : conn?.status === 'connected' || conn?.status === 'error'
+      const connectionsReady = connectionsLoaded || connections.length > 0
       const liveStatus = linked && conn ? resolveWorkspaceLiveStatus(conn) : 'disconnected'
       const meta = workspaceProviderMeta(p.id, p.name)
       const isConnecting = connecting === p.id
-      const isBusy = busy === p.id
+      const isSyncing = syncing === p.id || busy === p.id
       const isDisconnecting = disconnecting === p.id
 
       const statusMap = {
@@ -178,14 +207,18 @@ export function WorkspaceToolsIntegrationsSection({
         },
         accentColor: meta.iconWrap,
         icon: meta.icon,
-        status: statusMap[liveStatus],
+        status: !connectionsReady && !linked && !isConnecting
+          ? ('checking' as const)
+          : statusMap[liveStatus],
         meta: linked
           ? isRepFlow
             ? 'Connected'
             : syncError
               ? `${workspaceStatusLabel(liveStatus)} · ${syncError}`
               : `${workspaceStatusLabel(liveStatus)} · ${syncDetail}`
-          : 'Not connected',
+          : !connectionsReady && !isConnecting
+            ? 'Checking connection…'
+            : 'Not connected',
         primaryAction:
           isOnboarding
             ? {
@@ -204,7 +237,7 @@ export function WorkspaceToolsIntegrationsSection({
               }
             : linked
               ? {
-                  label: isBusy ? 'Syncing…' : 'Sync now',
+                  label: isSyncing ? 'Syncing…' : 'Sync now',
                   onClick: () => {
                     void (async () => {
                       const token = await getToken()
@@ -212,7 +245,6 @@ export function WorkspaceToolsIntegrationsSection({
                       setBusy(p.id)
                       try {
                         const result = await syncNow(p.id, token)
-                        await fetchConnections(token, { force: true, ownerId: user?.id })
                         setSyncModalProvider(p.id as WorkspaceProviderId)
                         setSyncResult(result)
                         setSyncModalOpen(true)
@@ -221,8 +253,8 @@ export function WorkspaceToolsIntegrationsSection({
                       }
                     })()
                   },
-                  disabled: isBusy || isDisconnecting || liveStatus === 'syncing' || syncAllBusy,
-                  loading: isBusy || liveStatus === 'syncing',
+                  disabled: isSyncing || isDisconnecting || syncAllBusy,
+                  loading: isSyncing,
                   variant: liveStatus === 'needs_attention' ? ('outline' as const) : ('default' as const),
                 }
               : {
@@ -234,7 +266,7 @@ export function WorkspaceToolsIntegrationsSection({
                       await startOAuth(p.id as WorkspaceProviderId, token, oauthReturnTo)
                     })()
                   },
-                  disabled: isConnecting,
+                  disabled: isConnecting || (!connectionsReady && !isConnecting),
                   loading: isConnecting,
                   variant: 'default' as const,
                 },
@@ -246,7 +278,7 @@ export function WorkspaceToolsIntegrationsSection({
                 onClick: () => {
                   setDisconnectTarget(p.id as WorkspaceProviderId)
                 },
-                disabled: isBusy || isDisconnecting || syncAllBusy,
+                disabled: isSyncing || isDisconnecting || syncAllBusy,
                 loading: isDisconnecting,
                 variant: 'outline' as const,
               },
@@ -262,7 +294,9 @@ export function WorkspaceToolsIntegrationsSection({
   }, [
     providers,
     connections,
+    connectionsLoaded,
     connecting,
+    syncing,
     busy,
     syncAllBusy,
     disconnecting,
@@ -276,7 +310,7 @@ export function WorkspaceToolsIntegrationsSection({
     user?.id,
   ])
 
-  if (loading && !providersLoaded) {
+  if (loading && !providersLoaded && !connectionsLoaded) {
     return (
       <div
         className={cn(

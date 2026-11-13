@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
+from app.features.hatch_learning.scoring import effective_threshold
 from app.llm_guardrails.constants import (
     MODULE_QUIZ_MAX_QUESTIONS,
     MODULE_QUIZ_MIN_QUESTIONS,
@@ -222,7 +223,7 @@ def deliver_assessment_quiz(raw: Any, *, topic: str = "") -> dict[str, Any]:
         raise GuardrailFailure("assessment_quiz", failures, raw=raw)
     payload = to_block_payload(questions)
     if isinstance(raw, dict):
-        payload["pass_threshold"] = float(raw.get("pass_threshold") or 0.8)
+        payload["pass_threshold"] = effective_threshold(raw.get("pass_threshold") or 0.8)
         payload["max_attempts"] = int(raw.get("max_attempts") or 3)
     else:
         payload["pass_threshold"] = 0.8

@@ -7,6 +7,7 @@ import base64
 import json
 import logging
 from typing import List, Optional, Tuple
+from uuid import UUID
 
 from fastapi import (
     APIRouter,
@@ -49,6 +50,7 @@ from . import recordings
 from .data import TrainingData
 from .dto import TrainingSessionCreate, TrainingSessionResponse
 from .engine import TrainingEngine
+from .session_access import require_session_read_access, viewer_can_read_user_sessions_async
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -146,18 +148,28 @@ def _feedback_email_lines(body: dict) -> List[Tuple[str, str]]:
 async def list_training_sessions(
     user_id: Optional[str] = None,
     limit: Optional[int] = Query(None, ge=1, le=500),
-    current_user=Depends(get_current_user),
+    auth: AuthContext = Depends(get_auth_context),
     token: str = Depends(get_token),
 ):
-    """List training sessions, optionally filtered by user and limited (e.g. home widget)."""
+    """List training sessions for the caller, or for a teammate when the caller is org staff."""
     engine = TrainingEngine(token=token)
-    # If user_id not provided, use current user
-    if not user_id:
-        user_id = current_user.id
     try:
-        return await engine.list_sessions(str(user_id), limit=limit)
+        target_uuid = UUID(str(user_id or auth.user_id))
     except Exception:
-        logger.exception("list_training_sessions failed for user %s", user_id)
+        raise HTTPException(status_code=400, detail="Invalid user_id")
+
+    if target_uuid != auth.user_id:
+        allowed = await viewer_can_read_user_sessions_async(auth, target_uuid)
+        if not allowed:
+            raise HTTPException(
+                status_code=403,
+                detail="Not authorized to view this teammate's practice",
+            )
+
+    try:
+        return await engine.list_sessions(str(target_uuid), limit=limit)
+    except Exception:
+        logger.exception("list_training_sessions failed for user %s", target_uuid)
         return []
 
 
@@ -386,7 +398,10 @@ async def rename_uploaded_call(
 
 
 @router.get("/sessions/{session_id}/analysis.pdf")
-async def download_analysis_pdf(session_id: str, user=Depends(get_current_user)):
+async def download_analysis_pdf(
+    session_id: str,
+    auth: AuthContext = Depends(get_auth_context),
+):
     """Download the saved post-call analysis as a PDF."""
     from app.features.scoring.engine import ScoringEngine
 
@@ -394,8 +409,9 @@ async def download_analysis_pdf(session_id: str, user=Depends(get_current_user))
 
     data = TrainingData()
     session = await data.get_session_by_id(session_id)
-    if not session or str(session.user_id) != str(user.id):
+    if not session:
         raise HTTPException(status_code=404, detail="Session not found")
+    await require_session_read_access(auth, UUID(str(session.user_id)))
 
     engine = ScoringEngine(openai_api_key=settings.OPENAI_API_KEY)
     scores = await engine.get_session_scores(session_id)
@@ -555,7 +571,7 @@ async def get_session_recording_audio(
 @router.get("/sessions/{session_id}", response_model=TrainingSessionResponse)
 async def get_training_session(
     session_id: str,
-    current_user=Depends(get_current_user),
+    auth: AuthContext = Depends(get_auth_context),
     token: str = Depends(get_token),
 ):
     """Get a specific training session by ID"""
@@ -563,17 +579,21 @@ async def get_training_session(
     session = await engine.get_session(session_id)
     if not session:
         raise HTTPException(status_code=404, detail="Training session not found")
+    await require_session_read_access(auth, UUID(str(session.user_id)))
     return session
 
 
 @router.post("/sessions/{session_id}/complete")
 async def complete_training_session(
     session_id: str,
-    current_user=Depends(get_current_user),
+    auth: AuthContext = Depends(get_auth_context),
     token: str = Depends(get_token),
 ):
     """Mark a training session as completed and calculate scores"""
     engine = TrainingEngine(token=token)
+    session = await engine.get_session(session_id)
+    if not session or str(session.user_id) != str(auth.user_id):
+        raise HTTPException(status_code=404, detail="Training session not found")
     success = await engine.complete_session(session_id)
     if not success:
         raise HTTPException(status_code=404, detail="Training session not found")
@@ -601,22 +621,22 @@ async def abandon_training_session(
 
 
 @router.get("/sessions/{session_id}/transcript")
-async def get_session_transcript(session_id: str, user=Depends(get_current_user)):
+async def get_session_transcript(
+    session_id: str,
+    auth: AuthContext = Depends(get_auth_context),
+):
     """Get the conversation transcript for a training session"""
     logger.info(
         "training.transcript.fetch_start session_id=%s user_id=%s",
         session_id,
-        user.id,
+        auth.user_id,
     )
 
     try:
-        from uuid import UUID
-
         from app.database import get_db_session
         from app.models.session_transcripts import SessionTranscript
 
         session_uuid = UUID(session_id)
-        user_uuid = UUID(str(user.id))
 
         # Get session to verify ownership using TrainingData
         data = TrainingData()
@@ -625,8 +645,7 @@ async def get_session_transcript(session_id: str, user=Depends(get_current_user)
         if not session:
             raise HTTPException(status_code=404, detail="Session not found")
 
-        if str(session.user_id) != str(user_uuid):
-            raise HTTPException(status_code=403, detail="Not authorized")
+        await require_session_read_access(auth, UUID(str(session.user_id)))
 
         def _load_messages() -> list:
             with get_db_session() as db:
@@ -679,7 +698,7 @@ async def get_session_transcript(session_id: str, user=Depends(get_current_user)
         logger.info(
             "training.transcript.fetch_done session_id=%s user_id=%s message_count=%s duration_seconds=%s",
             session_id,
-            user.id,
+            auth.user_id,
             len(messages),
             duration_seconds,
         )

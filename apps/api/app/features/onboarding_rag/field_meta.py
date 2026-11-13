@@ -124,6 +124,8 @@ def record_human_value(
     value_source: str,
     sources: List[Dict[str, Any]],
     source_document_date: Optional[datetime],
+    previous_value: Any = None,
+    new_value: Any = None,
 ) -> None:
     """A human decision always replaces extraction provenance; flags are left alone."""
     if field_key not in FIELD_BY_KEY:
@@ -140,6 +142,10 @@ def record_human_value(
             "sources": json.dumps(sources, default=str),
         },
     )
+    if new_value is not None:
+        from app.features.onboarding_rag.field_version import note_field_value_change
+
+        note_field_value_change(db, organization_id, field_key, previous_value, new_value)
 
 
 def persist_org_field_meta(

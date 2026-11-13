@@ -1,32 +1,53 @@
 'use client';
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   AlertTriangle,
   CalendarDays,
-  Check,
-  ChevronDown,
   Info,
+  Plus,
   Search,
   Target,
   TrendingUp,
   Users,
 } from 'lucide-react';
+import { fetchTeam } from '@/features/teams/api';
 import type { EnhancedDashboardData, HatchRepProgressRow } from '@/features/hatch-admin/api';
 import type {
   CommandCenterResponse,
   TeamAnalyticsLite,
 } from '@/features/hatch-admin/types/commandCenterTypes';
-import type { LucideIcon } from 'lucide-react';
-import { REP_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
+import {
+  APP_FILTER_SELECT_CONTENT,
+  APP_FILTER_SELECT_ITEM,
+  APP_FILTER_SELECT_TRIGGER,
+  WORKSPACE_KPI_ICON_SHELL,
+} from '@/components/hatch/hatchUiTokens';
 import {
   REP_CARD_SURFACE,
 } from '@/features/home/RepOverviewCardShell';
 import { AdminManageTargetsDrawer } from '@/components/workspace/AdminManageTargetsDrawer';
-import { fetchTeamMonthlyGoals, parseTeamMonthlyGoal } from '@/features/home/adminTeamGoalsApi';
+import { ScrollPop } from '@/components/ui/scroll-pop';
+import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  fetchTeamMonthlyGoals,
+  parseTeamMonthlyGoal,
+  saveTeamMonthlyTargets,
+} from '@/features/home/adminTeamGoalsApi';
+import {
+  GoalProgressSlider,
+  moneySliderStep,
+} from '@/features/home/GoalProgressSlider';
 import { authFetch } from '@/lib/api/authFetch';
 import type { WorkBoardItem, WorkBoardSummary } from '@/features/work-board/api';
 import { DEFAULT_WEEKLY_PRACTICE_GOAL } from '@/features/home/RepOverviewKpiRow';
@@ -35,20 +56,32 @@ import { greetingWithName } from '@/lib/timeGreeting';
 import { useAuthStore } from '@/store/authStore';
 import { cn } from '@/lib/utils';
 import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
-const DROPDOWN_CONTENT =
-  'min-w-[12.5rem] border-0 bg-[#1e293b] p-1.5 text-white shadow-xl dark:bg-[#0f172a]';
-const DROPDOWN_ITEM =
-  'cursor-pointer rounded-lg px-2.5 py-2 text-sn-sm font-medium text-white/90 focus:bg-[color:var(--blue)] focus:text-white data-[highlighted]:bg-[color:var(--blue)] data-[highlighted]:text-white';
-const DROPDOWN_TRIGGER =
-  'inline-flex items-center gap-1.5 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2 text-sn-sm font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35';
+function redistributeTargets(
+  rows: { userId: string; target: number }[],
+  nextTotal: number,
+): { user_id: string; target_amount: number }[] {
+  const n = rows.length;
+  if (n === 0) return [];
+  const current = rows.reduce((s, r) => s + Math.max(0, r.target), 0);
+  const targetTotal = Math.max(n, Math.round(nextTotal));
+  if (current <= 0) {
+    const each = Math.max(1, Math.round(targetTotal / n));
+    const out = rows.map((r) => ({ user_id: r.userId, target_amount: each }));
+    const sum = out.reduce((s, r) => s + r.target_amount, 0);
+    const drift = targetTotal - sum;
+    if (out[0]) out[0].target_amount = Math.max(1, out[0].target_amount + drift);
+    return out;
+  }
+  const raw = rows.map((r) => ({
+    user_id: r.userId,
+    target_amount: Math.max(1, Math.round((Math.max(0, r.target) / current) * targetTotal)),
+  }));
+  const sum = raw.reduce((s, r) => s + r.target_amount, 0);
+  const drift = targetTotal - sum;
+  if (raw[0]) raw[0].target_amount = Math.max(1, raw[0].target_amount + drift);
+  return raw;
+}
 
 const ATTENTION_SHOWN = 3;
 
@@ -62,8 +95,6 @@ const PILL_OK =
   'inline-flex rounded-full bg-[color:var(--gt)] px-2.5 py-0.5 text-[12px] font-medium text-[color:var(--g)]';
 const PILL_DELTA_UP =
   'inline-flex items-center gap-0.5 rounded-full bg-[color:var(--gt)] px-2 py-0.5 text-[12px] font-semibold tabular-nums text-[color:var(--g)] ring-1 ring-inset ring-[color:var(--gb)]';
-const PILL_DELTA_DOWN =
-  'inline-flex items-center gap-0.5 rounded-full bg-[color:var(--rt)] px-2 py-0.5 text-[12px] font-semibold tabular-nums text-[color:var(--r)]';
 const OUTLINE_BTN =
   'inline-flex items-center justify-center rounded-xl border border-[color:var(--blue)] px-3.5 py-2 text-sn-sm font-bold text-[color:var(--blue)] transition-colors hover:bg-[color:color-mix(in_oklab,var(--blue)_8%,transparent)]';
 
@@ -134,105 +165,6 @@ function latestUpdatedLabel(isos: (string | null | undefined)[]): string {
 
 type AttentionReason = { label: string; kind: 'overdue' | 'goal' | 'idle' };
 
-const KPI_VALUE =
-  'text-[30px] font-bold leading-none tabular-nums tracking-[-0.02em] text-[color:var(--t1)]';
-
-function KpiContextLine({ line, tooltip }: { line: string; tooltip: string }) {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <p className="mt-1 truncate whitespace-nowrap text-[13px] leading-snug text-[color:var(--t2)]">
-          {line}
-        </p>
-      </TooltipTrigger>
-      <TooltipContent side="bottom" className="max-w-[16rem] px-2.5 py-1.5 text-xs leading-snug">
-        {tooltip}
-      </TooltipContent>
-    </Tooltip>
-  );
-}
-
-function AdminKpiTile({
-  icon: Icon,
-  iconShellClassName,
-  label,
-  labelTooltip,
-  value,
-  valueSuffix,
-  contextLine,
-  contextTooltip,
-  footer,
-  reserveFooterSpace = true,
-}: {
-  icon: LucideIcon;
-  iconShellClassName: string;
-  label: string;
-  labelTooltip?: string;
-  value: ReactNode;
-  valueSuffix?: ReactNode;
-  contextLine: string;
-  contextTooltip: string;
-  footer?: ReactNode;
-  reserveFooterSpace?: boolean;
-}) {
-  const labelNode = labelTooltip ? (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          type="button"
-          className="max-w-full truncate text-left text-[13px] font-semibold leading-snug text-[color:var(--t1)] underline decoration-transparent underline-offset-2 hover:decoration-[color:var(--line2)]"
-        >
-          {label}
-        </button>
-      </TooltipTrigger>
-      <TooltipContent side="top" className="max-w-[18rem] px-2.5 py-1.5 text-xs leading-snug">
-        {labelTooltip}
-      </TooltipContent>
-    </Tooltip>
-  ) : (
-    <p className="truncate text-[13px] font-semibold leading-snug text-[color:var(--t1)]">{label}</p>
-  );
-
-  return (
-    <div className={cn(REP_CARD_SURFACE, 'flex h-full min-h-[8.75rem] flex-col p-4')}>
-      <div className="flex min-w-0 items-center gap-2">
-        <span
-          className={cn(
-            'flex size-7 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset',
-            iconShellClassName,
-          )}
-        >
-          <Icon className="size-3.5" strokeWidth={2.25} aria-hidden />
-        </span>
-        <div className="min-w-0 flex-1">{labelNode}</div>
-      </div>
-      <div className="mt-2 flex min-h-[2.25rem] flex-wrap items-baseline gap-2">
-        {value}
-        {valueSuffix}
-      </div>
-      <KpiContextLine line={contextLine} tooltip={contextTooltip} />
-      {reserveFooterSpace ? (
-        <div className="mt-auto pt-2.5">{footer ?? <div className="h-1.5 w-full" aria-hidden />}</div>
-      ) : null}
-    </div>
-  );
-}
-
-function ThinBlueProgressBar({ value }: { value: number }) {
-  const pct = Math.max(0, Math.min(100, value));
-  return (
-    <div
-      className="h-1.5 w-full overflow-hidden rounded-full bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s4))]"
-      role="progressbar"
-      aria-valuenow={pct}
-      aria-valuemin={0}
-      aria-valuemax={100}
-    >
-      <div className="h-full rounded-full bg-[color:var(--blue)] transition-[width] duration-700" style={{ width: `${pct}%` }} />
-    </div>
-  );
-}
-
 export function AdminTeamOverview({
   dashboard,
   displayFirstName = 'there',
@@ -250,27 +182,34 @@ export function AdminTeamOverview({
 }) {
   const reduceMotion = useReducedMotion();
   const userId = useAuthStore((s) => s.user?.id);
+  const queryClient = useQueryClient();
   const now = useMemo(() => new Date(), []);
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth() + 1);
   const [repQuery, setRepQuery] = useState('');
   const [targetsOpen, setTargetsOpen] = useState(false);
+  const [draftTargetTotal, setDraftTargetTotal] = useState<number | null>(null);
+  const [targetSaveError, setTargetSaveError] = useState<string | null>(null);
   const [selectedTeam, setSelectedTeam] = useState<AdminTeam>({
     id: 'all',
-    name: 'All teams',
+    name: 'Everyone',
     color: '#4f8ef7',
     repCount: 0,
   });
-  const { teams, loading: teamsLoading } = useAdminTeams();
+  const { teams, orgTeamId, loading: teamsLoading } = useAdminTeams();
   const greeting = useMemo(() => greetingWithName(displayFirstName), [displayFirstName]);
 
   useEffect(() => {
     if (!teams.length) return;
-    if (selectedTeam.id === 'all') return;
-    if (!teams.some((t) => t.id === selectedTeam.id)) {
-      setSelectedTeam(teams.find((t) => t.id === 'all') ?? teams[0]!);
+    if (selectedTeam.id === orgTeamId) {
+      const org = teams.find((t) => t.id === orgTeamId);
+      if (org && selectedTeam.name !== org.name) setSelectedTeam(org);
+      return;
     }
-  }, [teams, selectedTeam.id]);
+    if (!teams.some((t) => t.id === selectedTeam.id)) {
+      setSelectedTeam(teams.find((t) => t.id === orgTeamId) ?? teams[0]!);
+    }
+  }, [teams, selectedTeam.id, selectedTeam.name, orgTeamId]);
 
   const goalsQuery = useQuery({
     queryKey: ['admin-team-goals', userId, year, month],
@@ -305,17 +244,21 @@ export function AdminTeamOverview({
     staleTime: 60_000,
   });
 
+  const customTeamMembersQuery = useQuery({
+    queryKey: ['overview-team-members', selectedTeam.id],
+    queryFn: async () => {
+      const res = await fetchTeam(selectedTeam.id);
+      if (res.error || !res.data) throw new Error(res.error || 'Failed to load team');
+      return new Set((res.data.members ?? []).map((m) => m.user_id));
+    },
+    enabled: selectedTeam.id !== orgTeamId,
+    staleTime: 30_000,
+  });
+
   const teamMemberIds = useMemo(() => {
-    if (selectedTeam.id === 'all') return null as Set<string> | null;
-    const ids = new Set<string>();
-    for (const r of cc.skill_radar_reps ?? []) {
-      if (r.team_id === selectedTeam.id && r.user_id) ids.add(r.user_id);
-    }
-    for (const r of enrolledProgressReps ?? []) {
-      if (r.course_id === selectedTeam.id && r.user_id) ids.add(r.user_id);
-    }
-    return ids;
-  }, [selectedTeam.id, cc.skill_radar_reps, enrolledProgressReps]);
+    if (selectedTeam.id === orgTeamId) return null as Set<string> | null;
+    return customTeamMembersQuery.data ?? new Set<string>();
+  }, [selectedTeam.id, orgTeamId, customTeamMembersQuery.data]);
 
   const reps = useMemo(() => {
     const all = cc.rep_details ?? [];
@@ -350,10 +293,13 @@ export function AdminTeamOverview({
       const fromProgress = (enrolledProgressReps ?? [])
         .map((r) => r.avg_score)
         .filter((n): n is number => typeof n === 'number' && Number.isFinite(n));
-      if (!fromProgress.length) return { avg: null as number | null, delta: null as number | null };
+      if (!fromProgress.length) {
+        return { avg: null as number | null, delta: null as number | null, trend: undefined as number[] | undefined };
+      }
       return {
         avg: Math.round(fromProgress.reduce((a, b) => a + b, 0) / fromProgress.length),
         delta: null,
+        trend: undefined,
       };
     }
     const avg = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
@@ -374,7 +320,32 @@ export function AdminTeamOverview({
               prior.reduce((a, b) => a + b, 0) / prior.length,
           )
         : null;
-    return { avg, delta };
+
+    // Team mean score at each shared history index (oldest → newest) — only real points.
+    const maxLen = Math.max(
+      0,
+      ...reps.map((r) => (r.session_history ?? []).filter((h) => Number.isFinite(h.score)).length),
+    );
+    const trend: number[] = [];
+    for (let i = 0; i < Math.min(maxLen, 8); i += 1) {
+      const bucket: number[] = [];
+      for (const r of reps) {
+        const hist = (r.session_history ?? [])
+          .map((h) => h.score)
+          .filter((n) => Number.isFinite(n));
+        const idx = hist.length - Math.min(maxLen, 8) + i;
+        if (idx >= 0 && idx < hist.length) bucket.push(hist[idx]!);
+      }
+      if (bucket.length) trend.push(Math.round(bucket.reduce((a, b) => a + b, 0) / bucket.length));
+    }
+    const trendSeries =
+      trend.length >= 2
+        ? trend
+        : delta != null
+          ? [Math.max(0, avg - delta), avg]
+          : undefined;
+
+    return { avg, delta, trend: trendSeries };
   }, [reps, enrolledProgressReps]);
 
   const assignments = useMemo(() => {
@@ -469,12 +440,56 @@ export function AdminTeamOverview({
     };
   }, [goalsQuery.data, teamMemberIds]);
 
+  const savedTargetTotal = goals?.targetTotal ?? 0;
+  const salesTotal = goals?.salesTotal ?? 0;
+  const displayTargetTotal = draftTargetTotal ?? savedTargetTotal;
   const salesPct =
-    goals && goals.targetTotal > 0
-      ? Math.min(100, Math.round((goals.salesTotal / goals.targetTotal) * 100))
+    displayTargetTotal > 0
+      ? Math.min(100, Math.round((salesTotal / displayTargetTotal) * 100))
       : 0;
-  const remaining = Math.max(0, (goals?.targetTotal ?? 0) - (goals?.salesTotal ?? 0));
+  const remaining = Math.max(0, displayTargetTotal - salesTotal);
   const reportedUpdated = latestUpdatedLabel((goals?.rows ?? []).map((r) => r.updatedAt));
+  const targetSliderMin = Math.max(
+    moneySliderStep(Math.max(savedTargetTotal, 100_000)),
+    Math.ceil(salesTotal) || moneySliderStep(100_000),
+  );
+  const targetSliderMax = Math.max(
+    savedTargetTotal * 2,
+    salesTotal * 2,
+    200_000,
+    targetSliderMin + moneySliderStep(200_000),
+  );
+  const targetSliderStep = moneySliderStep(targetSliderMax);
+
+  useEffect(() => {
+    setDraftTargetTotal(null);
+    setTargetSaveError(null);
+  }, [year, month, savedTargetTotal, selectedTeam.id]);
+
+  const saveTeamTargetMutation = useMutation({
+    mutationFn: async (nextTotal: number) => {
+      const rows = goals?.rows ?? [];
+      if (!rows.length) throw new Error('No reps to update');
+      const targets = redistributeTargets(
+        rows.map((r) => ({ userId: r.userId, target: r.target })),
+        nextTotal,
+      );
+      const res = await saveTeamMonthlyTargets(year, month, targets);
+      if (res.error || !res.data) throw new Error(res.error || 'Could not save targets');
+      return parseTeamMonthlyGoal(res.data);
+    },
+    onSuccess: (data) => {
+      setTargetSaveError(null);
+      setDraftTargetTotal(null);
+      queryClient.setQueryData(['admin-team-goals', userId, year, month], data);
+      void queryClient.invalidateQueries({ queryKey: ['admin-team-goals'] });
+      void queryClient.invalidateQueries({ queryKey: ['rep-monthly-goal'] });
+    },
+    onError: (err: Error) => {
+      setTargetSaveError(err.message || 'Could not save targets');
+      setDraftTargetTotal(null);
+    },
+  });
 
   const tableRows = useMemo(() => {
     const goalByUser = new Map((goals?.rows ?? []).map((r) => [r.userId, r]));
@@ -581,316 +596,315 @@ export function AdminTeamOverview({
   const attentionPreview = attention.slice(0, ATTENTION_SHOWN);
   const lowestSkill = skills.length ? skills[skills.length - 1]! : null;
 
-  const teamOptions = useMemo(() => {
-    const hasAll = teams.some((t) => t.id === 'all');
-    return hasAll
-      ? teams
-      : [{ id: 'all', name: 'All teams', color: '#4f8ef7', repCount: 0 }, ...teams];
-  }, [teams]);
+  const teamOptions = teams;
 
   const practiceGoalPct =
     practiced.eligible > 0
       ? Math.round((practiced.meeting / Math.max(practiced.eligible, 1)) * 100)
       : 0;
 
+  const kpiLoading =
+    teamsLoading ||
+    (Boolean(userId) && boardItemsQuery.isPending && boardItemsQuery.data === undefined);
+
+  const practiceScoreDelta =
+    practiceScores.avg != null && practiceScores.delta != null && practiceScores.delta !== 0
+      ? `${practiceScores.delta > 0 ? '+' : ''}${practiceScores.delta}`
+      : undefined;
+
+  const focusSubtitle = useMemo(() => {
+    if (attention.length > 0) {
+      return attention.length === 1
+        ? '1 rep needs support this week. Start with them below.'
+        : `${attention.length} reps need support this week. Start with them below.`;
+    }
+    if (practiced.eligible > 0 && practiced.meeting === 0) {
+      return 'No one has hit the weekly practice goal yet. Assign a short role play to get momentum.';
+    }
+    return 'Start with coaching signals, then check monthly revenue.';
+  }, [attention.length, practiced.eligible, practiced.meeting]);
+
+  const hasAnyTargets = (goals?.targetTotal ?? 0) > 0;
+  const hasSalesActivity = (goals?.salesTotal ?? 0) > 0 || (goals?.repsReported ?? 0) > 0;
+
   return (
-    <div className="flex min-w-0 flex-col gap-4 pb-6">
+    <div className="flex min-w-0 flex-col gap-5 pb-6">
       <header className="flex flex-wrap items-start justify-between gap-4 pt-6">
         <div className="min-w-0">
-          <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[color:var(--blue)]">
+          <p className="text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
             Admin
           </p>
-          <h1 className="mt-1 text-[30px] font-bold leading-[1.15] tracking-[-0.02em] text-[color:var(--t1)]">
+          <h1 className="mt-1 text-sn-2xl font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
             {greeting}
           </h1>
-          <p className="mt-1 text-[15px] leading-normal text-[color:var(--t2)]">
-            See who needs support and where to focus training.
+          <p className="mt-1.5 max-w-xl text-sn-base leading-normal text-[color:var(--t2)]">
+            {focusSubtitle}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button type="button" className={DROPDOWN_TRIGGER} disabled={teamsLoading}>
-                <Users className="size-3.5 text-[color:var(--t3)]" aria-hidden />
-                <span className="max-w-[9rem] truncate">{selectedTeam.name}</span>
-                <ChevronDown className="size-3.5 text-[color:var(--t3)]" aria-hidden />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className={DROPDOWN_CONTENT}>
-              {teamOptions.map((team) => {
-                const active = team.id === selectedTeam.id;
-                return (
-                  <DropdownMenuItem
-                    key={team.id}
-                    className={cn(DROPDOWN_ITEM, active && 'bg-[color:var(--blue)] text-white')}
-                    onSelect={() => setSelectedTeam(team)}
-                  >
-                    <Check
-                      className={cn('size-3.5 shrink-0', active ? 'opacity-100' : 'opacity-0')}
-                      aria-hidden
-                    />
-                    <span className="min-w-0 flex-1 truncate">{team.name}</span>
-                    {team.repCount > 0 ? (
-                      <span className="text-[11px] text-white/60">{team.repCount}</span>
-                    ) : null}
-                  </DropdownMenuItem>
-                );
-              })}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <div className="flex items-center gap-1.5">
+            <Select
+              value={selectedTeam.id}
+              onValueChange={(id) => {
+                const next = teamOptions.find((t) => t.id === id);
+                if (next) setSelectedTeam(next);
+              }}
+              disabled={teamsLoading}
+            >
+              <SelectTrigger
+                className={cn(APP_FILTER_SELECT_TRIGGER, 'min-w-[10.5rem]')}
+                aria-label="Filter by team"
+              >
+                <Users className="size-3.5 shrink-0 text-[color:var(--t2)]" aria-hidden />
+                <SelectValue placeholder="Everyone" />
+              </SelectTrigger>
+              <SelectContent align="end" className={APP_FILTER_SELECT_CONTENT}>
+                {teamOptions.map((team) => (
+                  <SelectItem key={team.id} value={team.id} className={APP_FILTER_SELECT_ITEM}>
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="min-w-0 truncate">{team.name}</span>
+                      {team.id === orgTeamId ? (
+                        <span className="shrink-0 text-sn-xs text-[color:var(--t3)]">All reps</span>
+                      ) : team.repCount > 0 ? (
+                        <span className="shrink-0 text-sn-xs tabular-nums text-[color:var(--t3)]">
+                          {team.repCount}
+                        </span>
+                      ) : null}
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Link
+              href="/team?tab=teams&create=1"
+              aria-label="Create a new team"
+              title="Create team"
+              className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--blue)] transition-colors hover:bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s1))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35"
+            >
+              <Plus className="size-4" strokeWidth={2.25} aria-hidden />
+            </Link>
+          </div>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button type="button" className={DROPDOWN_TRIGGER}>
-                <CalendarDays className="size-3.5 text-[color:var(--t3)]" aria-hidden />
-                <span>{monthLabel(year, month)}</span>
-                <ChevronDown className="size-3.5 text-[color:var(--t3)]" aria-hidden />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className={DROPDOWN_CONTENT}>
-              {monthOptions.map((opt) => {
-                const active = opt.year === year && opt.month === month;
-                return (
-                  <DropdownMenuItem
-                    key={`${opt.year}-${opt.month}`}
-                    className={cn(DROPDOWN_ITEM, active && 'bg-[color:var(--blue)] text-white')}
-                    onSelect={() => {
-                      setYear(opt.year);
-                      setMonth(opt.month);
-                    }}
-                  >
-                    <Check
-                      className={cn('size-3.5 shrink-0', active ? 'opacity-100' : 'opacity-0')}
-                      aria-hidden
-                    />
-                    {opt.label}
-                  </DropdownMenuItem>
-                );
-              })}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <Select
+            value={`${year}-${month}`}
+            onValueChange={(v) => {
+              const [yRaw, mRaw] = v.split('-');
+              const nextYear = Number(yRaw);
+              const nextMonth = Number(mRaw);
+              if (!Number.isFinite(nextYear) || !Number.isFinite(nextMonth)) return;
+              setYear(nextYear);
+              setMonth(nextMonth);
+            }}
+          >
+            <SelectTrigger
+              className={cn(APP_FILTER_SELECT_TRIGGER, 'min-w-[10.5rem]')}
+              aria-label="Select month"
+            >
+              <CalendarDays className="size-3.5 shrink-0 text-[color:var(--t2)]" aria-hidden />
+              <SelectValue placeholder="Month" />
+            </SelectTrigger>
+            <SelectContent align="end" className={APP_FILTER_SELECT_CONTENT}>
+              {monthOptions.map((opt) => (
+                <SelectItem
+                  key={`${opt.year}-${opt.month}`}
+                  value={`${opt.year}-${opt.month}`}
+                  className={APP_FILTER_SELECT_ITEM}
+                >
+                  {opt.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
           <Link
             href="/library?tab=courses"
-            className="inline-flex items-center justify-center rounded-xl bg-[color:var(--blue)] px-3.5 py-2 text-sn-sm font-bold text-white transition-colors hover:bg-[color:var(--blue-h)]"
+            className="inline-flex h-9 items-center justify-center rounded-lg bg-[color:var(--blue)] px-3.5 text-sn-sm font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
           >
             Assign training
           </Link>
         </div>
       </header>
 
-      <section aria-label="Training this week">
-        <TooltipProvider delayDuration={200}>
-          <div className="grid min-w-0 grid-cols-1 items-stretch gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <AdminKpiTile
-              icon={Target}
-              iconShellClassName={REP_KPI_ICON_SHELL.sky}
-              label="Meeting practice goals"
-              labelTooltip={`Share of eligible reps who met the weekly practice goal (${DEFAULT_WEEKLY_PRACTICE_GOAL}+ scored sessions this week).`}
-              value={
-                <span className={KPI_VALUE}>
-                  {practiced.eligible > 0
-                    ? `${practiced.meeting} of ${practiced.eligible}`
-                    : '—'}
-                </span>
-              }
-              contextLine={
-                practiced.eligible > 0
-                  ? `${practiceGoalPct}% of eligible reps`
-                  : 'No eligible reps yet'
-              }
-              contextTooltip={
-                practiced.eligible > 0
-                  ? `${practiceGoalPct}% of eligible reps met the weekly practice goal (${DEFAULT_WEEKLY_PRACTICE_GOAL}+ sessions).`
-                  : 'No eligible reps in the selected team for this week yet.'
-              }
-              footer={
-                <ThinBlueProgressBar value={practiced.eligible > 0 ? practiceGoalPct : 0} />
-              }
-            />
-            <AdminKpiTile
-              icon={TrendingUp}
-              iconShellClassName={REP_KPI_ICON_SHELL.emerald}
-              label="Team practice score"
-              value={
-                <span className={KPI_VALUE}>
-                  {practiceScores.avg != null ? `${practiceScores.avg}/100` : '—'}
-                </span>
-              }
-              valueSuffix={
-                practiceScores.avg != null &&
-                practiceScores.delta != null &&
-                practiceScores.delta > 0 ? (
-                  <span className={PILL_DELTA_UP}>↑ {practiceScores.delta} points</span>
-                ) : null
-              }
-              contextLine={
-                practiceScores.avg != null ? 'Vs prior week' : 'No scored practice yet'
-              }
-              contextTooltip={
-                practiceScores.avg != null
-                  ? 'Average of recent scored practice vs the prior half of each rep’s history in the selected team.'
-                  : 'No scored practice yet for this team and period.'
-              }
-            />
-            <AdminKpiTile
-              icon={CalendarDays}
-              iconShellClassName={REP_KPI_ICON_SHELL.blue}
-              label="Assignments on time"
-              value={
-                <span className={KPI_VALUE}>
-                  {assignments.pct != null ? `${assignments.pct}%` : '—'}
-                </span>
-              }
-              contextLine={
-                assignments.dueSoon > 0
-                  ? `${assignments.onTime} of ${assignments.dueSoon} due this week`
-                  : 'None due this week'
-              }
-              contextTooltip={
-                assignments.dueSoon > 0
-                  ? `${assignments.onTime} of ${assignments.dueSoon} assignments with due dates are still on time this week.`
-                  : 'No assignments with due dates this week.'
-              }
-            />
-            <AdminKpiTile
-              icon={AlertTriangle}
-              iconShellClassName={REP_KPI_ICON_SHELL.amber}
-              label="Training needs attention"
-              value={
-                <span
-                  className={cn(
-                    'inline-flex items-center rounded-full px-3 py-1 text-[22px] font-bold tabular-nums leading-none',
-                    attention.length > 0
-                      ? 'bg-[color:var(--at)] text-[color:var(--a)] ring-1 ring-inset ring-[color:var(--ab)]'
-                      : 'bg-[color:var(--s4)] text-[color:var(--t3)] ring-1 ring-inset ring-[color:var(--line2)]',
-                  )}
-                >
-                  {attention.length} reps
-                </span>
-              }
-              contextLine={
-                attention.length > 0 ? 'Overdue or missed goals' : 'All reps on track'
-              }
-              contextTooltip={
-                attention.length > 0
-                  ? 'Reps with overdue assignments or missed weekly practice goals in the selected team.'
-                  : 'No reps need attention right now.'
-              }
-            />
+      {attention.length > 0 ? (
+        <div
+          className="flex flex-col gap-3 rounded-[14px] border border-[color:color-mix(in_oklab,var(--a)_28%,var(--line2))] bg-[color:color-mix(in_oklab,var(--a)_8%,var(--s1))] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+          role="status"
+        >
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-[color:color-mix(in_oklab,var(--a)_16%,var(--s1))] text-[color:var(--a)]">
+              <AlertTriangle className="size-4" aria-hidden />
+            </span>
+            <div className="min-w-0">
+              <p className="text-sn-sm font-semibold text-[color:var(--t1)]">
+                {attention.length === 1
+                  ? '1 rep needs your attention'
+                  : `${attention.length} reps need your attention`}
+              </p>
+              <p className="mt-0.5 text-sn-xs leading-snug text-[color:var(--t2)]">
+                Overdue work or missed practice this week. Open a rep to coach or assign training.
+              </p>
+            </div>
           </div>
-        </TooltipProvider>
-      </section>
+          <Link
+            href="/team"
+            className="inline-flex shrink-0 items-center justify-center rounded-[10px] bg-[color:var(--blue)] px-3.5 py-2 text-sn-sm font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
+          >
+            Open My Team
+          </Link>
+        </div>
+      ) : null}
 
-      <motion.section
-        aria-label="Team revenue"
-        className={cn(REP_CARD_SURFACE, 'overflow-hidden')}
-        initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={
-          reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 28 }
-        }
-      >
-        <div
-          className={cn(
-            'flex flex-wrap items-start justify-between gap-3 border-b border-[color:var(--line2)]',
-            ADMIN_CARD_PAD,
-            'pb-3',
-          )}
-        >
-          <h2 className="text-[20px] font-bold text-[color:var(--t1)]">
-            Team revenue · {monthShort(year, month)}
-          </h2>
-          <button type="button" onClick={() => setTargetsOpen(true)} className={OUTLINE_BTN}>
-            Manage targets
-          </button>
-        </div>
-        <div
-          className={cn(
-            'grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(10rem,auto)] lg:items-center',
-            ADMIN_CARD_PAD,
-            'pt-4',
-          )}
-        >
-          <div>
-            {goalsQuery.isPending ? (
-              <div className="space-y-3" aria-busy>
-                <div className="h-9 w-2/3 sn-sk rounded-md" />
-                <div className="h-4 w-full sn-sk rounded-full" />
-              </div>
-            ) : goalsQuery.isError ? (
-              <p className="text-[14px] text-[color:var(--t2)]">Could not load team revenue.</p>
-            ) : (
-              <>
-                <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0">
-                  <span className="text-[44px] font-bold tabular-nums leading-none tracking-[-0.02em] text-[color:var(--t1)]">
-                    {money(goals?.salesTotal ?? 0)}
-                  </span>
-                  <span className="text-[18px] font-normal tabular-nums text-[color:var(--t2)]">
-                    of {money(goals?.targetTotal ?? 0)} target
-                  </span>
-                </p>
-                <div className="mt-3">
-                  <div
-                    className="h-4 w-full overflow-hidden rounded-full bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s4))]"
-                    role="progressbar"
-                    aria-valuenow={salesPct}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                  >
-                    <div
-                      className="h-full rounded-full bg-[color:var(--blue)] transition-[width] duration-700"
-                      style={{ width: `${salesPct}%` }}
-                    />
-                  </div>
-                </div>
-                <div className="mt-2 flex flex-wrap items-center gap-3 text-[14px] text-[color:var(--t2)]">
-                  <span className="font-bold tabular-nums text-[color:var(--t1)]">
-                    {salesPct}% achieved
-                  </span>
-                  <span className="h-4 w-px shrink-0 bg-[color:var(--line2)]" aria-hidden />
-                  <span>
-                    <span className="font-bold tabular-nums text-[color:var(--t1)]">
-                      {money(remaining)}
-                    </span>{' '}
-                    remaining
-                  </span>
-                </div>
-              </>
-            )}
-          </div>
-          <div className="flex flex-col justify-center border-t border-[color:var(--line2)] pt-4 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
-            <p className="text-[22px] font-bold tabular-nums text-[color:var(--t1)]">
-              {goals?.repsReported ?? 0} of {goals?.repsTotal ?? 0} reps reported
-            </p>
-            <p className="mt-1 text-[14px] leading-snug text-[color:var(--t2)]">
-              Rep reported · {reportedUpdated}
-            </p>
-          </div>
-        </div>
-        <div className="border-t border-[color:var(--line2)] px-4 py-3 sm:px-5">
-          <p className="flex items-start gap-1.5 text-[13px] leading-snug text-[color:var(--t3)]">
-            <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-            Team target is the sum of assigned rep targets. Revenue is monthly independently of
-            weekly training metrics.
+      <section aria-label="This week at a glance" className="flex min-w-0 flex-col gap-2.5">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <p className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
+            This week at a glance
+          </p>
+          <p className="text-sn-xs text-[color:var(--t3)]">
+            Practice goal · {DEFAULT_WEEKLY_PRACTICE_GOAL} sessions
           </p>
         </div>
-      </motion.section>
+        <div className="grid min-w-0 grid-cols-1 items-stretch gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <WorkspaceKpiStatisticCard
+            title="Meeting practice goals"
+            valueDisplay={
+              practiced.eligible > 0 ? `${practiced.meeting} of ${practiced.eligible}` : '—'
+            }
+            priorDisplay={
+              practiced.eligible > 0
+                ? practiced.meeting === 0
+                  ? `0% · goal is ${DEFAULT_WEEKLY_PRACTICE_GOAL}+ sessions`
+                  : `${practiceGoalPct}% of eligible reps`
+                : 'Invite or enroll reps to track this'
+            }
+            progress={practiced.eligible > 0 ? practiceGoalPct : undefined}
+            explain={{
+              meaning: `Share of eligible reps who met the weekly practice goal (${DEFAULT_WEEKLY_PRACTICE_GOAL}+ scored sessions this week).`,
+            }}
+            headerIcon={Target}
+            headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky}
+            loading={kpiLoading}
+            motionDelayMs={70}
+          />
+          <WorkspaceKpiStatisticCard
+            title="Team practice score"
+            valueDisplay={
+              practiceScores.avg != null && practiceScores.avg > 0
+                ? `${practiceScores.avg}/100`
+                : '—'
+            }
+            deltaDisplay={practiceScoreDelta}
+            tone={
+              practiceScores.delta == null || practiceScores.delta === 0
+                ? 'neutral'
+                : practiceScores.delta > 0
+                  ? 'up'
+                  : 'down'
+            }
+            priorDisplay={
+              practiceScores.avg != null && practiceScores.avg > 0
+                ? practiceScores.delta != null
+                  ? 'Vs previous period'
+                  : 'From recent scored sessions'
+                : 'No scored practice yet'
+            }
+            trend={
+              practiceScores.trend && practiceScores.trend.length >= 2
+                ? practiceScores.trend
+                : undefined
+            }
+            progress={
+              practiceScores.avg != null &&
+              practiceScores.avg > 0 &&
+              !(practiceScores.trend && practiceScores.trend.length >= 2)
+                ? practiceScores.avg
+                : undefined
+            }
+            explain={{
+              meaning:
+                'Average of recent scored practice vs the prior half of each rep’s history in the selected team.',
+            }}
+            headerIcon={TrendingUp}
+            headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.emerald}
+            loading={kpiLoading}
+            motionDelayMs={145}
+          />
+          <WorkspaceKpiStatisticCard
+            title="Assignments on time"
+            valueDisplay={assignments.pct != null ? `${assignments.pct}%` : '—'}
+            priorDisplay={
+              assignments.dueSoon > 0
+                ? `${assignments.onTime} of ${assignments.dueSoon} due this week`
+                : 'Nothing due this week'
+            }
+            progress={assignments.dueSoon > 0 && assignments.pct != null ? assignments.pct : undefined}
+            explain={{
+              meaning:
+                'Share of open assignments with due dates that are still on time this week.',
+            }}
+            headerIcon={CalendarDays}
+            headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.blue}
+            loading={kpiLoading}
+            motionDelayMs={220}
+          />
+          <WorkspaceKpiStatisticCard
+            title="Needs attention"
+            valueDisplay={String(attention.length)}
+            priorDisplay={
+              attention.length > 0
+                ? attention.length === 1
+                  ? '1 rep overdue or behind'
+                  : `${attention.length} reps overdue or behind`
+                : 'Everyone on track this week'
+            }
+            tone={attention.length > 0 ? 'down' : 'neutral'}
+            valueClassName={
+              attention.length > 0 ? 'text-[color:var(--a)]' : undefined
+            }
+            className={
+              attention.length > 0
+                ? 'border-[color:color-mix(in_oklab,var(--a)_32%,var(--line2))] bg-[color:color-mix(in_oklab,var(--a)_6%,var(--s1))]'
+                : undefined
+            }
+            explain={{
+              meaning:
+                'Reps with overdue assignments or missed weekly practice goals in the selected team.',
+            }}
+            headerIcon={AlertTriangle}
+            headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.amber}
+            loading={kpiLoading}
+            motionDelayMs={295}
+            onClick={attention.length > 0 ? () => {
+              document.getElementById('overview-attention')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            } : undefined}
+            ariaLabel={attention.length > 0 ? 'Jump to reps needing attention' : undefined}
+          />
+        </div>
+      </section>
 
+      {/* Coaching first — then money. Admins decide who to help before reviewing targets. */}
       <div className="grid min-w-0 grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
-        <section className={cn(REP_CARD_SURFACE, 'flex flex-col overflow-hidden')}>
+        <ScrollPop delayMs={0} className="flex min-h-0 min-w-0 flex-col">
+        <section
+          id="overview-attention"
+          className={cn(REP_CARD_SURFACE, 'flex h-full scroll-mt-4 flex-col overflow-hidden')}
+        >
           <div className={cn(ADMIN_CARD_PAD, 'pb-2')}>
-            <h3 className="text-[20px] font-bold text-[color:var(--t1)]">Reps needing attention</h3>
-            {attention.length > 0 ? (
-              <p className="mt-0.5 text-[13px] text-[color:var(--t2)]">
-                {attention.length} rep{attention.length === 1 ? '' : 's'} ·{' '}
-                {Math.min(ATTENTION_SHOWN, attention.length)} shown
-              </p>
-            ) : null}
+            <h3 className="text-sn-lg font-semibold text-[color:var(--t1)]">Reps needing attention</h3>
+            <p className="mt-0.5 text-sn-sm text-[color:var(--t2)]">
+              {attention.length > 0
+                ? `${attention.length} rep${attention.length === 1 ? '' : 's'} · ${Math.min(ATTENTION_SHOWN, attention.length)} shown`
+                : 'Overdue assignments and missed practice show up here.'}
+            </p>
           </div>
           {attention.length === 0 ? (
-            <div className="flex flex-1 items-center justify-center px-4 py-6 text-center">
-              <p className="text-[14px] text-[color:var(--t2)]">No attention items right now.</p>
+            <div className="flex flex-1 flex-col items-center justify-center gap-2 px-5 py-8 text-center">
+              <span className="flex size-10 items-center justify-center rounded-full bg-[color:var(--gt)] text-[color:var(--g)]">
+                <Target className="size-5" aria-hidden />
+              </span>
+              <p className="text-sn-sm font-semibold text-[color:var(--t1)]">No coaching fires right now</p>
+              <p className="max-w-[28ch] text-sn-xs leading-snug text-[color:var(--t2)]">
+                When someone falls behind on practice or due work, they’ll appear here with a clear next step.
+              </p>
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -898,13 +912,16 @@ export function AdminTeamOverview({
                 <thead>
                   <tr className={ADMIN_TABLE_HEAD}>
                     <th className="px-4 py-2 font-semibold sm:px-5">Rep</th>
-                    <th className="px-2 py-2 font-semibold">Reason</th>
-                    <th className="px-4 py-2 text-right font-semibold sm:px-5">Next action</th>
+                    <th className="px-2 py-2 font-semibold">Why</th>
+                    <th className="px-4 py-2 text-right font-semibold sm:px-5">Next</th>
                   </tr>
                 </thead>
                 <tbody>
                   {attentionPreview.map((row) => (
-                    <tr key={row.id} className="border-b border-[color:var(--line2)] last:border-0">
+                    <tr
+                      key={row.id}
+                      className="border-b border-[color:var(--line2)] last:border-0 transition-colors hover:bg-[color:var(--s3)]/40"
+                    >
                       <td className="h-12 px-4 py-0 pr-2 sm:px-5">
                         <div className="flex h-12 items-center gap-2.5">
                           <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[color:var(--s3)] text-[11px] font-bold text-[color:var(--t1)]">
@@ -927,10 +944,14 @@ export function AdminTeamOverview({
                       <td className="h-12 px-4 py-0 text-right sm:px-5">
                         <div className="flex h-12 items-center justify-end">
                           <Link
-                            href={row.id ? `/team?rep=${encodeURIComponent(row.id)}` : '/team'}
-                            className="inline-flex items-center gap-0.5 text-[14px] font-medium text-[color:var(--blue)] hover:text-[color:var(--blue-h)]"
+                            href={
+                              row.id
+                                ? `/team/members/${encodeURIComponent(row.id)}`
+                                : '/team'
+                            }
+                            className="inline-flex items-center gap-0.5 text-[14px] font-medium text-[color:var(--blue)] transition-colors hover:text-[color:var(--blue-h)]"
                           >
-                            View rep
+                            Coach
                             <span aria-hidden>→</span>
                           </Link>
                         </div>
@@ -948,67 +969,298 @@ export function AdminTeamOverview({
             >
               {attention.length > ATTENTION_SHOWN
                 ? `View all ${attention.length} reps`
-                : 'View full team'}
+                : 'Open My Team'}
               <span aria-hidden>→</span>
             </Link>
           </div>
         </section>
+        </ScrollPop>
 
-        <section className={cn(REP_CARD_SURFACE, 'flex flex-col')}>
+        <ScrollPop delayMs={60} className="flex min-h-0 min-w-0 flex-col">
+        <section className={cn(REP_CARD_SURFACE, 'flex h-full flex-col')}>
           <div className={cn(ADMIN_CARD_PAD, 'pb-3')}>
-            <h3 className="text-[20px] font-bold text-[color:var(--t1)]">Team skill focus</h3>
-            <p className="mt-0.5 text-[13px] text-[color:var(--t2)]">
-              Average scores from recent scored practice
+            <h3 className="text-sn-lg font-semibold text-[color:var(--t1)]">Where to focus training</h3>
+            <p className="mt-0.5 text-sn-sm text-[color:var(--t2)]">
+              Team averages from recent scored practice
             </p>
           </div>
-          <div className={cn('flex flex-1 flex-col gap-3', ADMIN_CARD_PAD, 'pt-0')}>
+          <div className={cn('flex flex-1 flex-col gap-3.5', ADMIN_CARD_PAD, 'pt-0')}>
             {skills.length === 0 ? (
-              <p className="text-[14px] text-[color:var(--t2)]">
-                Not enough scored practice to rank skills yet.
-              </p>
+              <div className="flex flex-1 flex-col items-center justify-center gap-2 py-6 text-center">
+                <p className="text-sn-sm font-semibold text-[color:var(--t1)]">Not enough scored practice yet</p>
+                <p className="max-w-[32ch] text-sn-xs leading-snug text-[color:var(--t2)]">
+                  After a few scored sessions, you’ll see which skills to coach first.
+                </p>
+                <Link href="/library?tab=courses" className={cn(OUTLINE_BTN, 'mt-2')}>
+                  Assign training
+                </Link>
+              </div>
             ) : (
-              skills.map((skill) => {
-                const isLowest = lowestSkill?.name === skill.name;
-                return (
-                  <div key={skill.name} className="flex items-center gap-3">
-                    <p className="w-28 shrink-0 truncate text-[14px] font-medium text-[color:var(--t1)]">
-                      {skill.name}
-                    </p>
-                    <div className="min-w-0 flex-1">
-                      <div className="h-2 overflow-hidden rounded-full bg-[color:var(--s4)]">
-                        <div
+              <>
+                <div className="flex h-16 items-end gap-1.5" aria-hidden>
+                  {skills.map((skill, i) => {
+                    const isLowest = lowestSkill?.name === skill.name;
+                    const h = Math.max(10, Math.min(100, skill.score));
+                    return (
+                      <motion.div
+                        key={skill.name}
+                        className={cn(
+                          'min-w-0 flex-1 rounded-t-md',
+                          isLowest ? 'bg-[color:var(--a)]' : 'bg-[color:var(--blue)]',
+                        )}
+                        initial={reduceMotion ? { height: `${h}%` } : { height: 0 }}
+                        animate={{ height: `${h}%` }}
+                        transition={{
+                          duration: 0.85,
+                          delay: reduceMotion ? 0 : 0.2 + i * 0.05,
+                          ease: [0.22, 1, 0.36, 1],
+                        }}
+                        title={`${skill.name}: ${skill.score}`}
+                      />
+                    );
+                  })}
+                </div>
+                <ul className="flex flex-col gap-1.5">
+                  {skills.map((skill) => {
+                    const isLowest = lowestSkill?.name === skill.name;
+                    return (
+                      <li
+                        key={skill.name}
+                        className="flex items-center justify-between gap-3 text-sn-sm"
+                      >
+                        <span
                           className={cn(
-                            'h-full rounded-full transition-[width] duration-700',
-                            isLowest ? 'bg-[color:var(--a)]' : 'bg-[color:var(--blue)]',
+                            'min-w-0 truncate font-medium',
+                            isLowest ? 'text-[color:var(--a)]' : 'text-[color:var(--t1)]',
                           )}
-                          style={{ width: `${Math.max(0, Math.min(100, skill.score))}%` }}
-                        />
-                      </div>
-                    </div>
-                    <span className="w-9 shrink-0 text-right text-[14px] font-bold tabular-nums text-[color:var(--t1)]">
-                      {skill.score}
-                    </span>
-                  </div>
-                );
-              })
+                        >
+                          {skill.name}
+                          {isLowest ? (
+                            <span className="ml-1.5 text-sn-xs font-normal text-[color:var(--a)]">
+                              · coach first
+                            </span>
+                          ) : null}
+                        </span>
+                        <span className="shrink-0 tabular-nums font-semibold text-[color:var(--t1)]">
+                          {skill.score}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {lowestSkill ? (
+                  <p className="flex items-start gap-1.5 text-sn-xs leading-snug text-[color:var(--t2)]">
+                    <Info className="mt-0.5 size-3.5 shrink-0 text-[color:var(--t3)]" aria-hidden />
+                    Lowest skill right now: {lowestSkill.name}. Assign focused practice to close the gap.
+                  </p>
+                ) : null}
+                <Link
+                  href="/analytics?section=team&teamTab=skills"
+                  className={cn(OUTLINE_BTN, 'mt-1 w-fit self-start')}
+                >
+                  Open skill analytics
+                </Link>
+              </>
             )}
-            {lowestSkill ? (
-              <p className="flex items-start gap-1.5 text-[13px] leading-snug text-[color:var(--t2)]">
-                <Info className="mt-0.5 size-3.5 shrink-0 text-[color:var(--t3)]" aria-hidden />
-                {lowestSkill.name} is the lowest scored skill.
-              </p>
-            ) : null}
-            <Link
-              href="/training#training-hub-practice"
-              className={cn(OUTLINE_BTN, 'mt-1 w-fit self-start')}
-            >
-              Assign focused practice
-            </Link>
           </div>
         </section>
+        </ScrollPop>
       </div>
 
-      <section aria-label="Sales and training by rep">
+      <ScrollPop delayMs={80}>
+        <section
+          aria-label="Team revenue"
+          className={cn(
+            REP_CARD_SURFACE,
+            'overflow-hidden',
+            hasAnyTargets && !hasSalesActivity &&
+              'border-[color:color-mix(in_oklab,var(--a)_28%,var(--line2))]',
+          )}
+        >
+        <div
+          className={cn(
+            'flex flex-wrap items-start justify-between gap-3 border-b border-[color:var(--line2)]',
+            ADMIN_CARD_PAD,
+            'pb-3',
+          )}
+        >
+          <div className="min-w-0">
+            <h2 className="text-sn-lg font-semibold tracking-[-0.01em] text-[color:var(--t1)]">
+              Team revenue · {monthShort(year, month)}
+            </h2>
+            <p className="mt-0.5 text-sn-sm text-[color:var(--t2)]">
+              Monthly targets, separate from this week’s practice metrics
+            </p>
+          </div>
+          <button type="button" onClick={() => setTargetsOpen(true)} className={OUTLINE_BTN}>
+            Manage targets
+          </button>
+        </div>
+
+        {hasAnyTargets && !hasSalesActivity && !goalsQuery.isPending && !goalsQuery.isError ? (
+          <div className="flex items-start gap-2.5 border-b border-[color:color-mix(in_oklab,var(--a)_22%,var(--line2))] bg-[color:color-mix(in_oklab,var(--a)_8%,var(--s1))] px-4 py-2.5 sm:px-5">
+            <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-[color:var(--a)]" aria-hidden />
+            <p className="text-sn-xs leading-snug text-[color:var(--t1)]">
+              <span className="font-semibold">Targets are set, but no sales are logged yet.</span>{' '}
+              <span className="text-[color:var(--t2)]">
+                Ask reps to report this month’s revenue so attainment updates.
+              </span>
+            </p>
+          </div>
+        ) : null}
+
+        <div
+          className={cn(
+            'grid gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(11rem,0.9fr)] lg:items-stretch',
+            ADMIN_CARD_PAD,
+            'pt-5',
+          )}
+        >
+          <div className="min-w-0">
+            {goalsQuery.isPending ? (
+              <div className="space-y-3" aria-busy>
+                <div className="h-9 w-2/3 sn-sk rounded-md" />
+                <div className="h-3 w-40 sn-sk rounded-md" />
+              </div>
+            ) : goalsQuery.isError ? (
+              <p className="text-sn-sm text-[color:var(--t2)]">Could not load team revenue.</p>
+            ) : !hasAnyTargets && !hasSalesActivity ? (
+              <div className="space-y-2">
+                <p className="text-sn-base font-semibold text-[color:var(--t1)]">No targets set for this month</p>
+                <p className="max-w-md text-sn-sm leading-snug text-[color:var(--t2)]">
+                  Use Manage targets to assign monthly goals. Revenue updates appear here as reps report.
+                </p>
+              </div>
+            ) : (
+              <>
+                <p className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                  <span
+                    className={cn(
+                      'text-[clamp(2.15rem,4.2vw,2.85rem)] font-semibold tabular-nums leading-none tracking-[-0.03em]',
+                      hasSalesActivity ? 'text-[color:var(--t1)]' : 'text-[color:var(--a)]',
+                    )}
+                  >
+                    {money(salesTotal)}
+                  </span>
+                  <span className="text-sn-base font-medium tabular-nums text-[color:var(--t2)]">
+                    of{' '}
+                    <span className="font-semibold text-[color:var(--t1)]">
+                      {money(displayTargetTotal)}
+                    </span>{' '}
+                    target
+                  </span>
+                </p>
+
+                <div className="mt-4">
+                  <div className="mb-1 flex flex-wrap items-center justify-between gap-2 text-sn-sm">
+                    {hasSalesActivity ? (
+                      <>
+                        <span className="font-semibold tabular-nums text-[color:var(--t1)]">
+                          {salesPct}% achieved
+                        </span>
+                        <span className="text-[color:var(--t2)]">
+                          <span className="font-semibold tabular-nums text-[color:var(--t1)]">
+                            {money(remaining)}
+                          </span>{' '}
+                          remaining
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="font-medium text-[color:var(--a)]">0% reported</span>
+                        <span className="text-[color:var(--t2)]">
+                          {money(displayTargetTotal)} still open
+                        </span>
+                      </>
+                    )}
+                  </div>
+                  <GoalProgressSlider
+                    value={displayTargetTotal}
+                    min={targetSliderMin}
+                    max={targetSliderMax}
+                    step={targetSliderStep}
+                    fillRatio={
+                      displayTargetTotal > 0 ? Math.min(1, salesTotal / displayTargetTotal) : 0
+                    }
+                    tone={hasSalesActivity ? 'accent' : 'caution'}
+                    disabled={(goals?.rows.length ?? 0) === 0}
+                    busy={saveTeamTargetMutation.isPending}
+                    ariaLabel="Drag to adjust team target"
+                    mapRatioToValue={(ratio) => {
+                      if (salesTotal > 0) {
+                        const r = Math.max(0.05, Math.min(1, ratio));
+                        return Math.round(salesTotal / r);
+                      }
+                      return Math.round(
+                        targetSliderMin + ratio * (targetSliderMax - targetSliderMin),
+                      );
+                    }}
+                    onChange={setDraftTargetTotal}
+                    onCommit={(next) => {
+                      setDraftTargetTotal(next);
+                      if (Math.round(next) === Math.round(savedTargetTotal)) {
+                        setDraftTargetTotal(null);
+                        return;
+                      }
+                      saveTeamTargetMutation.mutate(next);
+                    }}
+                  />
+                  <p className="mt-1.5 text-[11px] leading-snug text-[color:var(--t3)]">
+                    Drag to adjust team target · saves for each rep when you release
+                  </p>
+                  {targetSaveError ? (
+                    <p className="mt-1 text-sn-xs font-medium text-[color:var(--r)]" role="alert">
+                      {targetSaveError}
+                    </p>
+                  ) : null}
+                </div>
+              </>
+            )}
+          </div>
+
+          <div
+            className={cn(
+              'flex flex-col justify-center gap-1 rounded-[12px] border px-4 py-3.5',
+              hasAnyTargets && !hasSalesActivity
+                ? 'border-[color:color-mix(in_oklab,var(--a)_24%,var(--line2))] bg-[color:color-mix(in_oklab,var(--a)_7%,var(--s1))]'
+                : 'border-[color:var(--line2)] bg-[color:var(--s2)]/55',
+            )}
+          >
+            <p className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[color:var(--t3)]">
+              Reps reported
+            </p>
+            <p
+              className={cn(
+                'text-[clamp(1.5rem,2.8vw,1.85rem)] font-semibold tabular-nums leading-none tracking-[-0.02em]',
+                hasSalesActivity ? 'text-[color:var(--t1)]' : 'text-[color:var(--a)]',
+              )}
+            >
+              {goals?.repsReported ?? 0}
+              <span className="text-sn-base font-medium text-[color:var(--t2)]">
+                {' '}
+                / {goals?.repsTotal ?? 0}
+              </span>
+            </p>
+            <p className="text-sn-xs leading-snug text-[color:var(--t2)]">
+              {hasSalesActivity
+                ? reportedUpdated
+                : (goals?.repsTotal ?? 0) > 0
+                  ? 'Waiting on first update'
+                  : 'No reps to report'}
+            </p>
+          </div>
+        </div>
+        <div className="border-t border-[color:var(--line2)] px-4 py-3 sm:px-5">
+          <p className="flex items-start gap-1.5 text-sn-xs leading-snug text-[color:var(--t3)]">
+            <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+            Team target = sum of each rep’s assigned target. Figures update when reps report sales.
+          </p>
+        </div>
+        </section>
+      </ScrollPop>
+
+      <ScrollPop delayMs={120}>
+        <section aria-label="Sales and training by rep">
         <div className={cn(REP_CARD_SURFACE, 'overflow-hidden')}>
           <div
             className={cn(
@@ -1018,10 +1270,10 @@ export function AdminTeamOverview({
             )}
           >
             <div className="min-w-0">
-              <h3 className="text-[20px] font-bold text-[color:var(--t1)]">
+              <h3 className="text-sn-lg font-semibold text-[color:var(--t1)]">
                 Sales and training by rep
               </h3>
-              <p className="mt-0.5 text-[13px] text-[color:var(--t2)]">
+              <p className="mt-0.5 text-sn-sm text-[color:var(--t2)]">
                 Sales: {monthShort(year, month)} · Practice: this week
               </p>
             </div>
@@ -1137,8 +1389,9 @@ export function AdminTeamOverview({
             </table>
           </div>
         </div>
-        <p className="mt-2 text-[12px] text-[color:var(--t3)]">Revenue is rep reported</p>
-      </section>
+        <p className="mt-2 text-sn-xs text-[color:var(--t3)]">Revenue is rep reported</p>
+        </section>
+      </ScrollPop>
 
       <AdminManageTargetsDrawer
         open={targetsOpen}

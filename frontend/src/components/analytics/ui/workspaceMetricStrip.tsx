@@ -99,6 +99,7 @@ export function WorkspaceKpiMetricStrip({
             return (
               <WorkspaceKpiStatisticCard
                 key={m.title}
+                size="tall"
                 title={m.title}
                 valueDisplay={m.value}
                 deltaDisplay={display}

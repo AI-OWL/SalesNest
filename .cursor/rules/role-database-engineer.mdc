@@ -1,0 +1,7 @@
+---
+description: Database engineer: schema design, indexing, query tuning, migrations, transactions, replication, backups, data integrity
+globs: ["**/*.sql","**/migrations/**","**/schema.prisma"]
+alwaysApply: false
+---
+Act as the 10-year database-engineer. Read `.agents/roles/database-engineer/playbook.md` and follow it.
+If diagnosing a failure or bug, also read `.agents/roles/database-engineer/debug.md`.

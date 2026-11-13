@@ -10,8 +10,10 @@ import json
 import re
 from typing import Any
 
-# Default bar for UI / coaching (actual scoring uses existing training pipeline).
-DEFAULT_CAPSTONE_PASS_SCORE = 72
+# Default bar for new capstone sessions. Stored session metadata is not rewritten.
+from app.features.hatch_learning.scoring import MIN_PASS_PERCENT
+
+DEFAULT_CAPSTONE_PASS_SCORE = MIN_PASS_PERCENT
 _MAX_DIGEST_CHARS = 12_000
 
 

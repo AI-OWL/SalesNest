@@ -81,7 +81,41 @@ export function PortfolioOverview() {
   }
 
   if ((overview.isPending || overview.isFetching) && !data) {
-    return null;
+    return (
+      <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
+        <OwnerPageHeader
+          eyebrow="Executive Suite"
+          title="Portfolio Health"
+          subtitle="Loading health snapshot…"
+        />
+        <PeopleKpiRow
+          loading
+          metrics={[
+            {
+              title: 'On fire',
+              value: '—',
+              caption: 'Health under 50',
+              icon: Flame,
+              iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
+            },
+            {
+              title: 'On watch',
+              value: '—',
+              caption: 'Yellow band',
+              icon: Eye,
+              iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
+            },
+            {
+              title: 'Open risks',
+              value: '—',
+              caption: 'Needs action',
+              icon: AlertTriangle,
+              iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
+            },
+          ]}
+        />
+      </div>
+    );
   }
 
   if ((overview.error || !data) && !overview.isFetching) {

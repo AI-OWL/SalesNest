@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   AlertTriangle,
   ChevronRight,
@@ -17,7 +17,12 @@ import {
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import { AnalyticsMotionProvider, MOTION, TIMELINE } from '@/components/analytics/ui/motion';
 import { Reveal } from '@/components/analytics/ui/Reveal';
-import { parseRepAnalyticsSection } from '@/features/analytics/rep/repAnalyticsNav';
+import {
+  parseRepAnalyticsSection,
+  REP_ANALYTICS_PRIMARY_TABS,
+  repAnalyticsNeedsPracticeData,
+  type RepAnalyticsSection,
+} from '@/features/analytics/rep/repAnalyticsNav';
 import { RepCourseProgressPage } from '@/features/analytics/rep/RepCourseProgressPage';
 import { RepAnalyticsChartBoard } from '@/features/analytics/rep/RepAnalyticsChartBoard';
 import { RepAnalyticsKpiStrip } from '@/features/analytics/rep/RepAnalyticsKpiStrip';
@@ -53,6 +58,7 @@ import type { GamificationSummary } from '@/features/gamification/api';
 import { normalizeSessionsPayload } from '@/features/training/fetchTrainingSessionsList';
 import { useAuthStore } from '@/store/authStore';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
+import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
 import { cn } from '@/lib/utils';
 import { ANALYTICS_CARD } from '@/components/analytics/ui/motion';
 import { HATCH_WARN_ALERT_BANNER_CLASS } from '@/components/hatch/hatchUiTokens';
@@ -432,14 +438,26 @@ function insightModalToApiKind(m: InsightModalKey): 'style_fit' | 'weak_spots' |
 
 function HatchLearnAnalyticsPageContent() {
   const { user, initialized, profile } = useAuthStore();
+  const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const section = parseRepAnalyticsSection(searchParams.get('section'));
+  const needsPracticeData = repAnalyticsNeedsPracticeData(section);
   const [dateRange, setDateRange] = useState<AnalyticsDateRange>(ALL_TIME_ANALYTICS_RANGE);
   const [insightModal, setInsightModal] = useState<InsightModalKey | null>(null);
   const [sequence, setSequence] = useState<'full' | 'idle'>('full');
   const [quickActive, setQuickActive] = useState(false);
   const skipQuickRef = useRef(true);
   const analyticsEnabled = Boolean(user?.id && initialized);
+
+  const onSectionChange = useCallback(
+    (next: RepAnalyticsSection) => {
+      const params = new URLSearchParams(searchParams.toString());
+      params.set('section', next);
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    },
+    [router, pathname, searchParams],
+  );
 
   useEffect(() => {
     const end = window.setTimeout(() => setSequence('idle'), MOTION.fullSequenceMs);
@@ -463,7 +481,7 @@ function HatchLearnAnalyticsPageContent() {
       if (r.error || !r.data) return null;
       return r.data;
     },
-    enabled: Boolean(user?.id && initialized && section === 'voice'),
+    enabled: Boolean(user?.id && initialized && needsPracticeData),
     staleTime: 60_000,
     retry: 1,
   });
@@ -490,7 +508,7 @@ function HatchLearnAnalyticsPageContent() {
       }
       return normalizeSessionsPayload(res.data);
     },
-    enabled: Boolean(user?.id && initialized && section === 'voice'),
+    enabled: Boolean(user?.id && initialized && needsPracticeData),
     staleTime: 60_000,
     retry: 2,
   });
@@ -504,7 +522,7 @@ function HatchLearnAnalyticsPageContent() {
       if (r.error || !r.data) return null;
       return r.data;
     },
-    enabled: Boolean(user?.id && initialized && section === 'voice'),
+    enabled: Boolean(user?.id && initialized && section === 'training-calls'),
     staleTime: 60_000,
   });
 
@@ -517,7 +535,7 @@ function HatchLearnAnalyticsPageContent() {
       if (r.error || !r.data) return null;
       return r.data;
     },
-    enabled: Boolean(user?.id && initialized && section === 'voice'),
+    enabled: Boolean(user?.id && initialized && section === 'training-calls'),
     staleTime: 60_000,
   });
 
@@ -530,7 +548,7 @@ function HatchLearnAnalyticsPageContent() {
       if (r.error || !r.data) return null;
       return r.data;
     },
-    enabled: Boolean(user?.id && initialized && section === 'voice'),
+    enabled: Boolean(user?.id && initialized && section === 'training-calls'),
     staleTime: 60_000,
   });
 
@@ -564,7 +582,7 @@ function HatchLearnAnalyticsPageContent() {
       }
       return normalizeInsightAiPayload(r.data);
     },
-    enabled: Boolean(user?.id && initialized && section === 'voice' && insightModal),
+    enabled: Boolean(user?.id && initialized && section === 'training-calls' && insightModal),
     staleTime: 20 * 60_000,
     retry: 1,
   });
@@ -578,7 +596,7 @@ function HatchLearnAnalyticsPageContent() {
       if (r.error || !r.data) return null;
       return r.data;
     },
-    enabled: Boolean(user?.id && initialized && section === 'voice'),
+    enabled: Boolean(user?.id && initialized && needsPracticeData),
     staleTime: 60_000,
   });
 
@@ -649,42 +667,84 @@ function HatchLearnAnalyticsPageContent() {
 
   const isNewToAnalytics = !allSessions.some(isCompletedSimulation);
 
+  const sectionTitle =
+    section === 'courses'
+      ? 'Courses'
+      : section === 'voice-delivery'
+        ? 'Voice Delivery'
+        : 'Training Calls';
+  const sectionBlurb =
+    section === 'courses'
+      ? 'Your Hatch and course progress — modules, pace, and what’s next.'
+      : section === 'voice-delivery'
+        ? 'How you sound on practice calls: pace, fillers, talk ratio, and delivery coaching.'
+        : 'Your practice volume, process scores, and trends — only your data.';
+
   return (
     <AnalyticsMotionProvider sequence={sequence} quickActive={quickActive}>
     <HatchLearnDashboardShell>
-          {section === 'courses' ? (
-            <RepCourseProgressPage />
-          ) : (
           <div className="sn-dashboard-readable w-full space-y-5 pb-24 sm:space-y-6">
 
-            <header className="w-full min-w-0 shrink-0 bg-[color:var(--bg)] pb-8 pt-7 antialiased">
+            <header className="w-full min-w-0 shrink-0 bg-[color:var(--bg)] pb-4 pt-7 antialiased">
               <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
                 <Reveal delay={TIMELINE.headerTitle} className="min-w-0 w-auto flex-1">
                   <p className="mb-2 text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
                     Analytics
                   </p>
                   <h1 className="sn-page-title mb-2 max-w-[28ch] text-[color:var(--t1)] sm:max-w-none">
-                    Voice Call Analytics
+                    {sectionTitle}
                   </h1>
-                  {dateRange.mode === 'all' ? null : (
-                    <p className="sn-measure max-w-[52ch] text-sn-sm font-normal leading-snug tracking-[-0.01em] text-[color:var(--text-dim)]">
-                      {`${analyticsRangeMetricsCaption(dateRange)}. Compared with ${comparisonLead}.`}
-                    </p>
-                  )}
+                  <p className="sn-measure max-w-[52ch] text-sn-sm font-normal leading-snug tracking-[-0.01em] text-[color:var(--text-dim)]">
+                    {section === 'training-calls' && dateRange.mode !== 'all'
+                      ? `${sectionBlurb} ${analyticsRangeMetricsCaption(dateRange)}. Compared with ${comparisonLead}.`
+                      : sectionBlurb}
+                  </p>
                 </Reveal>
-                <Reveal
-                  delay={TIMELINE.headerControls}
-                  className="flex w-auto shrink-0 items-center gap-2 self-start lg:pt-1"
-                >
-                  <RepPerformanceDateRangeControl
-                    value={dateRange}
-                    onChange={setDateRange}
-                    className="w-full min-w-[11rem] sm:w-auto"
+                {section !== 'courses' ? (
+                  <Reveal
+                    delay={TIMELINE.headerControls}
+                    className="flex w-auto shrink-0 items-center gap-2 self-start lg:pt-1"
+                  >
+                    <RepPerformanceDateRangeControl
+                      value={dateRange}
+                      onChange={setDateRange}
+                      className="w-full min-w-[11rem] sm:w-auto"
+                    />
+                  </Reveal>
+                ) : null}
+              </div>
+
+              <Reveal
+                delay={TIMELINE.headerControls}
+                className="mt-5 border-b border-[color:var(--line2)]"
+              >
+                <PageSectionTabBar
+                  ariaLabel="Your analytics"
+                  tabs={REP_ANALYTICS_PRIMARY_TABS}
+                  active={section}
+                  onChange={onSectionChange}
+                />
+              </Reveal>
+            </header>
+
+            {section === 'courses' ? (
+              <RepCourseProgressPage />
+            ) : null}
+
+            {section === 'voice-delivery' ? (
+              <div className="min-w-0 space-y-5 sm:space-y-6">
+                <Reveal delay={TIMELINE.chartsRow1Start}>
+                  <RepDeepAnalytics
+                    userId={user?.id}
+                    enabled={analyticsEnabled}
+                    dateRange={dateRange}
+                    view="coach"
                   />
                 </Reveal>
               </div>
-            </header>
+            ) : null}
 
+            {section === 'training-calls' ? (
             <div className="min-w-0 space-y-5 sm:space-y-6">
                 {sessionsFailed ? (
                   <div className={cn(HATCH_WARN_ALERT_BANNER_CLASS, 'rounded-lg px-4 py-3 text-sn-sm leading-snug')} role="alert">
@@ -736,10 +796,6 @@ function HatchLearnAnalyticsPageContent() {
                       </Reveal>
                     )}
 
-                    <Reveal delay={TIMELINE.chartsRow1Start}>
-                    <RepDeepAnalytics userId={user?.id} enabled={analyticsEnabled} dateRange={dateRange} view="coach" />
-                    </Reveal>
-
                     <section aria-label="Call performance trends">
                       <Reveal delay={TIMELINE.chartsRow2Start}>
                         <SectionHeading title="Call performance" />
@@ -765,6 +821,9 @@ function HatchLearnAnalyticsPageContent() {
                     />
                     </Reveal>
             </div>
+            ) : null}
+
+            {section === 'training-calls' ? (
 
             <Dialog open={insightModal != null} onOpenChange={(open) => { if (!open) setInsightModal(null); }}>
               <DialogContent
@@ -984,9 +1043,9 @@ function HatchLearnAnalyticsPageContent() {
                 </div>
               </DialogContent>
             </Dialog>
+            ) : null}
 
           </div>
-          )}
         </HatchLearnDashboardShell>
     </AnalyticsMotionProvider>
   );

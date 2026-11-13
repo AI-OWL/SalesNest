@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useId, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useMemo, useState, type CSSProperties } from 'react';
+import Link from 'next/link';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
 import { WorkspacePageHeader } from '@/components/workspace/WorkspacePageHeader';
 import { useAuthStore } from '@/store/authStore';
 import { useGamificationStore } from '@/store/gamificationStore';
 import { displayNameFromAuth } from '@/lib/utils/display';
+import { greetingWithName } from '@/lib/timeGreeting';
 import { cn } from '@/lib/utils';
 import { RepOverviewBody } from '@/features/home/RepOverviewBody';
 import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
@@ -685,7 +687,6 @@ export function ModuleArt({ artId, status }: { artId: ArtId; status: ExtendedSta
 export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | 'hatch' } = {}) {
   const { user, profile, session, initialized: authInitialized } = useAuthStore();
   useRepHomeEnrollmentsSync();
-  const [timeGreeting, setTimeGreeting] = useState('Welcome');
   const [dateRange] = useState<AnalyticsDateRange>({ mode: 'preset', days: 7 });
 
   const { initialize: initGam, initialized: gamInitialized } = useGamificationStore();
@@ -693,19 +694,24 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
     if (authInitialized && user && session && !gamInitialized) void initGam();
   }, [authInitialized, user, session, gamInitialized, initGam]);
 
-  const firstName = displayNameFromAuth(user, profile).split(' ')[0] || '';
-
-  useEffect(() => {
-    const h = new Date().getHours();
-    setTimeGreeting(h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 17 ? 'Good afternoon' : h >= 17 && h < 21 ? 'Good evening' : 'Welcome');
-  }, []);
+  const firstName = displayNameFromAuth(user, profile).split(' ')[0] || 'there';
+  const greeting = useMemo(() => greetingWithName(firstName), [firstName]);
 
   const header = (
     <WorkspacePageHeader
-      greeting={timeGreeting}
-      displayFirstName={firstName || 'there'}
+      roleLabel="Rep"
+      greeting={greeting}
+      displayFirstName={firstName}
       company=""
-      subtitle="Build confidence for your next conversation."
+      subtitle="Start with practice signals, then check your monthly goal."
+      actions={
+        <Link
+          href="/training#training-hub-practice"
+          className="inline-flex h-9 items-center justify-center rounded-lg bg-[color:var(--blue)] px-3.5 text-sn-sm font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
+        >
+          Start practice
+        </Link>
+      }
     />
   );
 

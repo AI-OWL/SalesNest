@@ -123,10 +123,12 @@ class QuizAnswer(BaseModel):
 
 class InlineQuizSubmitRequest(BaseModel):
     answers: list[QuizAnswer]
+    idempotency_key: Optional[str] = None
 
 
 class AssessmentQuizSubmitRequest(BaseModel):
     answers: list[QuizAnswer]
+    idempotency_key: Optional[str] = None
 
 
 class ModulePracticeCompleteRequest(BaseModel):
@@ -477,7 +479,7 @@ class ArenaProgressResponse(BaseModel):
 class CapstoneEligibilityResponse(BaseModel):
     eligible: bool
     reason: Optional[str] = None
-    passing_score: int = 72
+    passing_score: int = 80
     total_modules: int = 0
     modules_completed_before_final: int = 0
     last_module_title: Optional[str] = None
@@ -486,14 +488,14 @@ class CapstoneEligibilityResponse(BaseModel):
 
 class CapstoneVoiceSessionResponse(BaseModel):
     session_id: str
-    passing_score: int = 72
+    passing_score: int = 80
     message: str = "Session created — connect voice on the training page."
 
 
 class ModuleAssessmentVoiceSessionResponse(BaseModel):
     session_id: str
     module_title: str
-    passing_score: int = 65
+    passing_score: int = 80
 
 
 class ModuleAssessmentStatusResponse(BaseModel):

@@ -47,6 +47,7 @@ export type PeopleKpi = {
   delta?: number | null;
   deltaSuffix?: string;
   invertDelta?: boolean;
+  loading?: boolean;
   onClick?: () => void;
   selected?: boolean;
   /** @deprecated Caption styling matches workspace admin StatCard. */
@@ -59,13 +60,17 @@ export function PeopleKpiRow({
   metrics,
   /** @deprecated Layout matches workspace admin KpiGrid. */
   singleRow: _singleRow,
+  loading = false,
 }: {
   metrics: PeopleKpi[];
   singleRow?: boolean;
+  /** When true, every metric renders the statistic-card skeleton. */
+  loading?: boolean;
 }) {
   return (
     <div className="shrink-0 min-w-0">
       <WorkspaceKpiMetricStrip
+        variant="card"
         metrics={metrics.map((m) => ({
           title: m.title,
           value: m.value,
@@ -77,6 +82,7 @@ export function PeopleKpiRow({
           invertDelta: m.invertDelta,
           active: m.selected,
           onClick: m.onClick,
+          loading: loading || m.loading,
         }))}
       />
     </div>

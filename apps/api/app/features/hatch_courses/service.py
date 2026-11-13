@@ -408,6 +408,9 @@ class HatchCourseService:
 
             # Module readiness requires every planned lesson to have content.
             from app.features.hatch_courses.content_completion import module_has_complete_content
+            from app.features.hatch_learning.scoring import feasibility_error, question_count
+            from app.llm_guardrails.grounding import grounding_error
+            from app.llm_guardrails.transcript_guard import raw_transcript_error
 
             for module in course.modules:
                 if not module_has_complete_content(db, module):
@@ -420,6 +423,16 @@ class HatchCourseService:
                         f"Module '{module.title}' is still in draft. "
                         "Mark all modules ready before publishing the course."
                     )
+                if module.has_assessment_quiz:
+                    problem = feasibility_error(question_count(module.assessment_quiz_config))
+                    if problem:
+                        raise ValueError(f"Module '{module.title}': {problem}")
+                for block in module.content_blocks or []:
+                    blocked = grounding_error(block) or raw_transcript_error(
+                        getattr(block, "content", None)
+                    )
+                    if blocked:
+                        raise ValueError(f"Module '{module.title}': {blocked}")
 
             # Archive existing published courses
             existing_published = (

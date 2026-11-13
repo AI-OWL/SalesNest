@@ -1,0 +1,38 @@
+---
+description: SalesNest UI patterns, interaction rules, and anti-patterns
+globs: ["frontend/src/**/*.{tsx,jsx}"]
+alwaysApply: false
+---
+# SalesNest UI patterns
+
+## Before writing UI
+1. Grep for an existing primitive (`WorkspaceKpiStatisticCard`, `OnboardingChecklistCard`, `OpsCard`, `ActivityTimeline`, `EmptyState`, `PageHeader`, shadcn in `components/ui/`).
+2. Extend props (`trend`, `progress`, `explain`, `density`) — do not fork a one-off card.
+3. Read tokens + motion rules; match sibling spacing.
+
+## Interaction
+- Every `onClick` / selectable row needs a visible hover (`hover:bg-[color:var(--s3)]/50`, border shift, or subtle scale). Non-interactive rows must not get the same hover.
+- Explanations people need at a glance stay visible (short caption). `(i)` tooltips are supplemental only.
+- Focus: `focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40` (or `--t3`/40 on quiet controls).
+
+## Cards & density
+- Shell: `rounded-[14px] border border-[color:var(--line2)] bg-[color:var(--s1)|var(--s2)]` + light shadow
+- Prefer a small color dot (`size-1.5 rounded-full`) for category — not thick `border-l-[3px]` + tinted backgrounds
+- Dense dashboards: `p-5`, row `py-3`; tighten one step before stuffing new content into “empty” cards
+
+## Data honesty
+- No fake sparklines/trends without history. Single % → progress fill OK; label clearly.
+- Empty states teach + CTA (`EmptyState` patterns). Loading skeletons must match final geometry (same card width in carousels).
+
+## Horizontal priority carousels
+Reference: `WorkspaceCoachingAlertsPanel.tsx`
+- Sort worst/most urgent first
+- `w-[280px] shrink-0 snap-start` in `flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth` (hide scrollbar; keep native scroll)
+- Edge chevrons only when `canScrollLeft/Right`; icon shells from existing severity tokens (`REP_KPI_ICON_SHELL`)
+- Severity pill only on top tiers; stagger spring entrances as in motion rules
+
+## Semantic color mapping
+Amber = attention · Red = blocking/failure · Green = success · Blue = brand/info · Violet = people/social. When classifying loose type strings, check broad/dangerous substrings before narrow ones (`stalled` before generic `rep_`).
+
+## Perf
+Do not hoist an IntersectionObserver-lazy panel above the fold without an explicit perf trade-off. Prefer lazy fetch + light fallback.

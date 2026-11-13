@@ -554,6 +554,20 @@ def notification_mark_read(notification_id: str, current_user=Depends(get_curren
         if flock_mark_read(db, uid, notification_id):
             db.commit()
             return {"ok": True}
+        # Custom Teams / app_notifications rows use UUID ids.
+        try:
+            from uuid import UUID as _UUID
+
+            from app.features.teams import notifications as team_notif
+
+            if team_notif.mark_read(db, uid, _UUID(str(notification_id))):
+                db.commit()
+                nf.invalidate_notification_feed_cache(uid)
+                return {"ok": True}
+        except (ValueError, TypeError):
+            pass
+        except Exception:
+            pass
         profile = _notification_profile(db, uid)
         od = profile.onboarding_data if isinstance(profile.onboarding_data, dict) else {}
         inbox = od.get(nf.INBOX_KEY) if isinstance(od.get(nf.INBOX_KEY), dict) else {}
@@ -598,6 +612,12 @@ def notifications_read_all(current_user=Depends(get_current_user)):
             for n in raw
             if n.get("id") and not str(n["id"]).startswith(FLOCK_ID_PREFIX)
         ]
+        try:
+            from app.features.teams import notifications as team_notif
+
+            team_notif.mark_all_read(db, uid)
+        except Exception:
+            pass
         flock_mark_all_read(db, uid)
         od = profile.onboarding_data if isinstance(profile.onboarding_data, dict) else {}
         inbox = od.get(nf.INBOX_KEY) if isinstance(od.get(nf.INBOX_KEY), dict) else {}

@@ -11,7 +11,7 @@ COMMON MISTAKES to watch for:
 CALL TRANSCRIPT (duration {{ duration_seconds }}s):
 {{ transcript_text }}
 
-Grading scale: 90-100 exceptional, 75-89 passed, 60-74 close, below 60 needs work. Pass threshold is {{ pass_threshold }}.
+Grading scale: 90-100 exceptional, {{ pass_threshold }} and above passed, below {{ pass_threshold }} does not pass. Pass threshold is {{ pass_threshold }}.
 
 Return JSON with:
 - score: number 0-100

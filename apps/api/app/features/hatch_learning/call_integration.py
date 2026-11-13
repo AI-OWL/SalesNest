@@ -12,6 +12,7 @@ from typing import Optional
 from uuid import UUID
 
 from app.database import get_db_session
+from app.features.hatch_learning.scoring import server_passed
 from app.models.company_dna import CompanyDna
 from app.models.hatch_config import HatchConfig
 from app.models.personas import Persona
@@ -261,7 +262,7 @@ class HatchCallIntegration:
             return HatchSessionResult(
                 session_id=str(session_id),
                 score=score,
-                passed=score >= 70,
+                passed=server_passed(float(score) if score is not None else 0),
                 duration_seconds=session.duration_seconds or 0,
                 objectives_met=metadata.get("objectives_met", {}),
             )

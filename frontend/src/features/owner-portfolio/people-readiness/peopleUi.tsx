@@ -60,6 +60,7 @@ export function PeopleKpiTiles({ tiles }: { tiles: PeopleKpiTile[] }) {
   return (
     <div className="shrink-0 min-w-0">
       <WorkspaceKpiMetricStrip
+        variant="card"
         metrics={tiles.map((t) => ({
           title: t.label,
           value: t.value,

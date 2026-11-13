@@ -128,7 +128,7 @@ function buildItems(router: ReturnType<typeof useRouter>, role: UserRole): Palet
       nav('Home', LayoutDashboard, '/home', 'Your dashboard'),
       nav('Training', GraduationCap, '/home/programs', 'Programs & courses'),
       nav('Training Hub', Phone, '/training', 'Practice & scenarios'),
-      nav('Course Progress', BarChart2, '/hatch/learn/analytics', 'Your progress'),
+      nav('Analytics', BarChart2, '/hatch/learn/analytics', 'Your progress'),
       nav('Leaderboard', Trophy, '/hatch/learn/leaderboard', 'Team rankings'),
       nav('Flock', MessageSquare, '/flock', 'Team chat'),
       nav('Practice desk', DoorOpen, '/open-house', 'Live practice floor'),

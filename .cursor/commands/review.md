@@ -1,0 +1,1 @@
+Review the current git diff as a staff engineer. Pick backend-engineer or frontend-engineer for the stack, plus security-engineer if auth/data is touched. Output Blocker / Should fix / Nit / Praise with file:line, why it matters, suggested fix, and a merge verdict.

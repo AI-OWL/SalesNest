@@ -11,7 +11,7 @@ export function trainingPracticeHistoryPaths(variant: TrainingPracticeHistoryVar
       feedbackHref: (sessionId: string) =>
         `/training/${encodeURIComponent(sessionId)}/results?return_to=${encodeURIComponent(listHref)}`,
       practiceHref: '/training',
-      analyticsHref: '/analytics?section=voice',
+      analyticsHref: '/analytics?section=training-calls',
     };
   }
   return {
@@ -20,6 +20,6 @@ export function trainingPracticeHistoryPaths(variant: TrainingPracticeHistoryVar
       `/hatch/learn/training/${encodeURIComponent(sessionId)}/transcript`,
     feedbackHref: (sessionId: string) => `/hatch/learn/history/${encodeURIComponent(sessionId)}`,
     practiceHref: '/training',
-    analyticsHref: repAnalyticsHref('voice'),
+    analyticsHref: repAnalyticsHref('training-calls'),
   };
 }

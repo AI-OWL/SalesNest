@@ -68,7 +68,7 @@ function firstAction(insight: AdminSectionInsight | null, fallback: string): str
 }
 
 export function readingForSection(input: {
-  section: 'team' | 'courses' | 'voice' | 'crm' | 'onboarding';
+  section: 'team' | 'courses' | 'voice' | 'training-calls' | 'voice-delivery' | 'crm' | 'onboarding';
   dateRange: AnalyticsDateRange;
   insight: AdminSectionInsight | null;
   voice: VoiceLiveAnalyticsPayload | null;
@@ -77,7 +77,7 @@ export function readingForSection(input: {
   const summary = input.insight?.summary?.trim();
   const headline = input.insight?.headline?.trim();
 
-  if (input.section === 'voice') {
+  if (input.section === 'voice' || input.section === 'training-calls' || input.section === 'voice-delivery') {
     const voicePayload = input.voice;
     const s = voicePayload?.summary;
     if (!voicePayload || !s) {

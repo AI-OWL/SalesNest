@@ -1,21 +1,18 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { AlertTriangle, Clock, Loader2, Search, Trash2, UserPlus, Users, Shield } from 'lucide-react'
+import { AlertTriangle, Clock, Loader2, Mail, Search, Trash2, UserPlus, Users, Shield } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { firstNameFromLabel } from '@/lib/utils/display'
 import { useAuthStore } from '@/store/authStore'
 import { useInvitationsStore } from '@/store/invitationsStore'
 import { getTeamMembers, removeMember, updateMemberRole, type TeamMember } from '@/features/settings/api'
 import { useToast, Toast } from '@/app/(shell)/settings/settings-sections'
-import { RepProfileDrawer } from '@/app/(shell)/(workspace)/analytics/skills/teamSkillsAnalyticsPanels'
 import { HatchCourseEnrollModal } from '@/components/library/HatchCourseEnrollModal'
 import { fetchHatchCoursesForLibrary } from '@/lib/library/hatchCoursesForLibrary'
 import { useRepFlags } from '@/hooks/useRepFlags'
-import { useRepSkillDetail } from '@/hooks/useRepSkillDetail'
-import { DEFAULT_ANALYTICS_DATE_RANGE } from '@/lib/analytics/analyticsDateRange'
 import type { SkillRadarRepSeries } from '@/features/hatch-admin/types/commandCenterTypes'
 import {
   canManageMember,
@@ -25,9 +22,8 @@ import {
 } from '@/features/team/teamMemberUtils'
 import { TeamMemberRowActions } from '@/features/team/TeamMemberRowActions'
 import { TeamMemberCrudDialogs } from '@/features/team/TeamMemberCrudDialogs'
-import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1'
-import { InsightSidePanel } from '@/components/analytics/InsightSidePanel'
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens'
+import { TeamRosterSummaryStrip } from '@/features/team/TeamRosterSummaryStrip'
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome'
 import { USE_MOCK_TEAM_TAB } from '@/features/team/teamTabMock'
 import { TeamPageEmptyPanel } from '@/features/team/TeamPageEmptyPanel'
@@ -51,7 +47,6 @@ import {
 } from '@/features/team/useTeamRepMetrics'
 import {
   getRepStatus,
-  managerActionForStatus,
   REP_STATUS_LABELS,
   type RepStatus,
 } from '@/features/team/getRepStatus'
@@ -83,8 +78,23 @@ import {
 const TEAM_LEADERS_PAGE_SIZE = 3
 const TEAM_REPS_PAGE_SIZE = 8
 
-/** Roster subset driven by summary KPI cards / attention CTA. Default = all members. */
-type RosterFilter = 'all' | 'reps' | 'pending' | 'leaders' | 'attention'
+/** Roster subset. Default is sales reps. Attention is a filter inside that tab. */
+type RosterFilter = 'reps' | 'pending' | 'leaders' | 'attention'
+
+type RosterSubTab = 'reps' | 'leaders' | 'pending'
+
+const ROSTER_SUB_TABS: { id: RosterSubTab; label: string; icon: typeof Users }[] = [
+  { id: 'reps', label: 'Sales reps', icon: Users },
+  { id: 'leaders', label: 'Managers & admins', icon: Shield },
+  { id: 'pending', label: 'Invitations', icon: Mail },
+]
+
+function countNoun(count: number, singular: string, plural: string): string {
+  return count === 1 ? singular : plural
+}
+
+const clickableRosterRowClass =
+  'cursor-pointer transition-colors hover:bg-[color:var(--s3)]/50 focus-visible:bg-[color:var(--s3)]/50 focus-visible:outline-none'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -106,47 +116,6 @@ function formatJoined(iso?: string): string {
   if (!iso) return '0'
   try { return new Date(iso).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) }
   catch { return '0' }
-}
-
-function pluralizeCount(count: number, singular: string, plural: string): string {
-  return `${count} ${count === 1 ? singular : plural}`
-}
-
-/** Supporting line under "Total members" — role breakdown of unique people. */
-function formatMemberRoleBreakdown(members: TeamMember[]): string {
-  // count: roles among unique members (not seats / enrollments)
-  let repCount = 0
-  let managerCount = 0
-  let adminCount = 0
-  let ownerCount = 0
-  let otherCount = 0
-
-  for (const member of members) {
-    const role = member.role.toLowerCase()
-    if (isRepRole(member.role)) repCount += 1
-    else if (role === 'manager') managerCount += 1
-    else if (role === 'admin') adminCount += 1
-    else if (role === 'owner') ownerCount += 1
-    else otherCount += 1
-  }
-
-  const parts: string[] = []
-  if (repCount > 0) parts.push(pluralizeCount(repCount, 'rep', 'reps'))
-  if (managerCount > 0) parts.push(pluralizeCount(managerCount, 'manager', 'managers'))
-  if (adminCount > 0) parts.push(pluralizeCount(adminCount, 'admin', 'admins'))
-  if (ownerCount > 0) parts.push(pluralizeCount(ownerCount, 'owner', 'owners'))
-  if (otherCount > 0) parts.push(pluralizeCount(otherCount, 'other member', 'other members'))
-
-  if (parts.length === 0) return 'No members yet'
-  if (parts.length === 1) return `Includes ${parts[0]}`
-  if (parts.length === 2) return `Includes ${parts[0]} and ${parts[1]}`
-  return `Includes ${parts.slice(0, -1).join(', ')}, and ${parts[parts.length - 1]}`
-}
-
-function pendingInvitationsSupportCopy(count: number): string {
-  if (count === 0) return 'No invitations awaiting acceptance'
-  if (count === 1) return '1 invitation awaiting acceptance'
-  return `${count} invitations awaiting acceptance`
 }
 
 function hatchEnrollmentSupportCopy(count: number): string {
@@ -385,12 +354,11 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
   const searchParams = useSearchParams()
   const { role: actorRole } = useAuthStore()
   const { toast, show: showToast }   = useToast()
-  const { flaggedRepIds, flagRep }   = useRepFlags()
+  const { flaggedRepIds } = useRepFlags()
 
   const [members, setMembers]         = useState<TeamMember[]>([])
   const [loading, setLoading]         = useState(true)
   const [rosterReady, setRosterReady] = useState(false)
-  const [profileRep, setProfileRep]   = useState<SkillRadarRepSeries | null>(null)
   const [assignTarget, setAssignTarget] = useState<{ rep: SkillRadarRepSeries; initialCourseId?: string } | null>(null)
   const [libraryCourseOptions, setLibraryCourseOptions] = useState<{ id: string; title: string }[]>([])
   const [roleTarget, setRoleTarget] = useState<TeamMember | null>(null)
@@ -398,10 +366,7 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
   const [pendingRole, setPendingRole] = useState<'rep' | 'admin'>('rep')
   const [saving, setSaving] = useState(false)
   const [revokingInviteId, setRevokingInviteId] = useState<string | null>(null)
-  // Default/reset: show full roster (unique members, all roles)
-  const [rosterFilter, setRosterFilter] = useState<RosterFilter>('all')
-  const [kpiTitle, setKpiTitle] = useState<string | null>(null)
-  const rosterSectionRef = useRef<HTMLDivElement | null>(null)
+  const [rosterFilter, setRosterFilter] = useState<RosterFilter>('reps')
   // Sales-rep table controls — client-side (roster is not server-paginated)
   const [repSearch, setRepSearch] = useState('')
   const [repStatusFilter, setRepStatusFilter] = useState<RepTableStatusFilter>('all')
@@ -470,9 +435,6 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
     [invitations],
   )
 
-  const profileUserId = profileRep?.user_id ?? null
-  const { sessions, deltas, trend, courseRecs } = useRepSkillDetail(profileUserId, DEFAULT_ANALYTICS_DATE_RANGE)
-
   useEffect(() => {
     let cancelled = false
     void (async () => {
@@ -491,12 +453,6 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
     setAssignTarget({ rep: memberToSkillRep(member), initialCourseId })
   }, [libraryCourseOptions, showToast])
 
-  const handleFlagMember = useCallback(async (member: TeamMember) => {
-    if (flaggedRepIds.has(member.id)) { showToast('Already flagged for coaching follow-up.', 'success'); return }
-    const result = await flagRep(member.id)
-    showToast(result.ok ? `${member.full_name} flagged for coaching.` : (result.error ?? 'Could not flag rep.'), result.ok ? 'success' : 'error')
-  }, [flagRep, flaggedRepIds, showToast])
-
   const isAdmin = actorRole === 'admin'
 
   const openRoleDialog = useCallback((member: TeamMember) => {
@@ -504,14 +460,9 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
     setPendingRole(memberRoleMatches(member.role, 'admin') ? 'admin' : 'rep')
   }, [])
 
-  /**
-   * Opens the in-page rep profile surface (RepProfileDrawer).
-   * FLAG: there is no dedicated individual profile *route* on Team today —
-   * name, row, and "View profile" all share this same drawer callback.
-   */
   const openMemberProfile = useCallback((member: TeamMember) => {
-    setProfileRep(memberToSkillRep(member))
-  }, [])
+    router.push(`/team/members/${encodeURIComponent(member.id)}`)
+  }, [router])
 
   const handleRoleSave = useCallback(async () => {
     if (!roleTarget) return
@@ -567,17 +518,6 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
     [actorRole, openRoleDialog],
   )
 
-  const applyRosterFilter = useCallback((next: RosterFilter, options?: { force?: boolean }) => {
-    setRosterFilter((prev) => {
-      if (!options?.force && next !== 'all' && prev === next) return 'all'
-      return next
-    })
-    // Scroll roster into view after filter change (cards sit above the tables)
-    requestAnimationFrame(() => {
-      rosterSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    })
-  }, [])
-
   // ── Derived lists ─────────────────────────────────────────────────────────
 
   // count: unique members with sales-rep role (role classification, not enrollments)
@@ -610,11 +550,11 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
   // instead of treating a solo-admin org as an empty team.
   const hasTeam = members.length > 0
 
-  const showLeadersTable = rosterFilter === 'all' || rosterFilter === 'leaders'
-  const showRepsTable =
-    rosterFilter === 'all' || rosterFilter === 'reps' || rosterFilter === 'attention'
-  const showPendingPanel = rosterFilter === 'all' || rosterFilter === 'pending'
-  const pendingFilterActive = rosterFilter === 'pending'
+  const activeRosterTab: RosterSubTab =
+    rosterFilter === 'leaders' ? 'leaders' : rosterFilter === 'pending' ? 'pending' : 'reps'
+  const showLeadersTable = activeRosterTab === 'leaders'
+  const showRepsTable = activeRosterTab === 'reps'
+  const showPendingPanel = activeRosterTab === 'pending'
 
   // When filtering to attention, show only affected reps (people), not the full roster
   const attentionOrAllReps =
@@ -656,44 +596,6 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
     repsTableResetKey,
   )
 
-  const profileMember = useMemo(
-    () => (profileUserId ? members.find((m) => m.id === profileUserId) ?? null : null),
-    [members, profileUserId],
-  )
-  const profileMetrics = profileUserId ? repMetrics[profileUserId] : undefined
-  const profileStatus = profileMember
-    ? getRepStatus({
-        sessionCount: profileMetrics?.sessionCount ?? null,
-        averageScore: profileMetrics?.averageScore ?? profileMetrics?.skillScore ?? null,
-        lastActiveAt: profileMetrics?.lastActiveAt ?? null,
-        enrolledAt: profileMetrics?.enrolledAt ?? null,
-        joinedAt: profileMember.joined_at,
-        enrollmentStatus: profileMetrics?.enrollmentStatus ?? null,
-      }).status
-    : undefined
-  const profileTraining = profileStatus
-    ? (() => {
-        const progress = resolveTrainingProgressDisplay({
-          status: profileStatus,
-          progressPercent: profileMetrics?.progressPercent ?? null,
-          completedModules: profileMetrics?.completedModules ?? null,
-          totalModules: profileMetrics?.totalModules ?? null,
-        })
-        const courseTitle = profileMetrics?.courseId
-          ? libraryCourseOptions.find((c) => c.id === profileMetrics.courseId)?.title ?? null
-          : null
-        return {
-          percent: progress.percent,
-          label: progress.label,
-          completedModules: profileMetrics?.completedModules ?? null,
-          totalModules: profileMetrics?.totalModules ?? null,
-          courseTitle,
-          enrollmentStatus: profileMetrics?.enrollmentStatus ?? null,
-          graduatedAt: profileMetrics?.graduatedAt ?? null,
-        }
-      })()
-    : null
-
   // ── Early returns ─────────────────────────────────────────────────────────
 
   if (pageLoading) {
@@ -706,37 +608,23 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
     )
   }
 
-  if (!hasTeam) {
-    const pendingOnly = pendingInvites.length > 0
-
+  if (!hasTeam && pendingInvites.length === 0) {
     return (
-      <div className="mx-auto w-full min-w-0 max-w-none space-y-5 px-4 pb-10 pt-4 sm:px-7">
+      <div id="team-roster" className="mx-auto w-full min-w-0 max-w-none space-y-5 px-4 pb-10 pt-4 sm:px-7">
         <TeamPageEmptyPanel
-          icon={pendingOnly ? Clock : Users}
-          title={pendingOnly ? 'Waiting for teammates to join' : 'No teammates yet'}
-          description={
-            pendingOnly
-              ? `You have ${pendingInvites.length} pending invite${pendingInvites.length !== 1 ? 's' : ''}. Members will show up here once they accept their invite.`
-              : "Invite reps and managers to join your workspace. When they accept, you'll see their practice activity, leaderboard standings, and coaching insights here."
-          }
+          icon={Users}
+          title="No teammates yet"
+          description="Invite reps and managers to join your workspace. When they accept, you'll see their practice activity, leaderboard standings, and coaching insights here."
           action={
             <Link
               href="/team/invite"
               className="inline-flex items-center gap-2 rounded-[10px] bg-[color:var(--blue)] px-5 py-2.5 text-sn-sm font-semibold text-white hover:brightness-110 active:scale-[0.98]"
             >
-              <UserPlus className="size-4" /> {pendingOnly ? 'Manage invites' : 'Invite team'}
+              <UserPlus className="size-4" /> Invite team
             </Link>
           }
         />
-        {pendingOnly ? (
-          <PendingInvitationsPanel
-            invites={pendingInvites}
-            isAdmin={isAdmin}
-            revokingInviteId={revokingInviteId}
-            onRevoke={(inviteId, email) => void handleRevokeInvite(inviteId, email)}
-            maxRows={20}
-          />
-        ) : null}
+        <Toast toast={toast} />
       </div>
     )
   }
@@ -746,110 +634,36 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
   return (
     <div className="mx-auto w-full min-w-0 max-w-none space-y-6 px-4 pb-10 pt-2 sm:px-7">
 
-      {/* Mock banner */}
-      {USE_MOCK_TEAM_TAB && (
-        <div className="flex items-center gap-3 rounded-lg border border-[color:color-mix(in_oklab,var(--blue)_25%,transparent)] bg-[color:color-mix(in_oklab,var(--blue)_6%,transparent)] px-4 py-2.5 text-sn-xs text-[color:var(--t2)]">
-          <span className="size-1.5 shrink-0 rounded-full bg-[color:var(--blue)]" />
-          <span>
-            <span className="font-semibold text-[color:var(--blue)]">Preview data</span>
-            {' — '}Set <code className="rounded bg-[color:var(--s3)] px-1 py-0.5 text-sn-xs text-[color:var(--t1)]">USE_MOCK_TEAM_TAB = false</code> for live data.
-          </span>
-        </div>
-      )}
-
-      {/* KPIs — clickable roster filters; values use the definitions above */}
-      <section aria-label="Team overview metrics" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <WorkspaceKpiStatisticCard
-          title="Total members"
-          // count: unique members (people in the workspace)
-          valueDisplay={String(members.length)}
-          priorDisplay={formatMemberRoleBreakdown(members)}
-          headerIcon={Users}
-          headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky}
-          selected={kpiTitle === 'Total members'}
-          onClick={() => {
-            applyRosterFilter('all')
-            setKpiTitle('Total members')
-          }}
-          ariaLabel="Show all members"
-        />
-        <WorkspaceKpiStatisticCard
-          title="Sales reps"
-          // count: unique members with sales-rep role
-          valueDisplay={String(reps.length)}
-          priorDisplay="Members assigned the sales rep role"
-          headerIcon={UserPlus}
-          headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.violet}
-          selected={rosterFilter === 'reps' || kpiTitle === 'Sales reps'}
-          onClick={() => {
-            applyRosterFilter('reps')
-            setKpiTitle('Sales reps')
-          }}
-          ariaLabel="Filter roster to sales reps"
-        />
-        <WorkspaceKpiStatisticCard
-          title="Pending invitations"
-          // count: pending invitation records (not members)
-          valueDisplay={String(pendingInvites.length)}
-          priorDisplay={pendingInvitationsSupportCopy(pendingInvites.length)}
-          headerIcon={Clock}
-          headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.orange}
-          selected={rosterFilter === 'pending' || kpiTitle === 'Pending invitations'}
-          onClick={() => {
-            applyRosterFilter('pending')
-            setKpiTitle('Pending invitations')
-          }}
-          ariaLabel="Filter to pending invitations"
-        />
-        <WorkspaceKpiStatisticCard
-          title="Managers and admins"
-          // count: unique members with team-management roles
-          valueDisplay={String(leaders.length)}
-          priorDisplay="Members with team-management access"
-          headerIcon={Shield}
-          headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky}
-          selected={rosterFilter === 'leaders' || kpiTitle === 'Managers and admins'}
-          onClick={() => {
-            applyRosterFilter('leaders')
-            setKpiTitle('Managers and admins')
-          }}
-          ariaLabel="Filter roster to managers and admins"
-        />
-      </section>
-      <InsightSidePanel
-        open={kpiTitle != null}
-        onClose={() => setKpiTitle(null)}
-        title={kpiTitle ?? ''}
-        value={
-          kpiTitle === 'Sales reps'
-            ? String(reps.length)
-            : kpiTitle === 'Pending invitations'
-              ? String(pendingInvites.length)
-              : kpiTitle === 'Managers and admins'
-                ? String(leaders.length)
-                : String(members.length)
-        }
-        summary={
-          kpiTitle === 'Sales reps'
-            ? 'Sales reps are members assigned the rep role. Their practice is what fills the leaderboard and training progress.'
-            : kpiTitle === 'Pending invitations'
-              ? 'These invitations are sent and not accepted yet. They are not members until they join.'
-              : kpiTitle === 'Managers and admins'
-                ? 'Managers and admins can review the team, assign training, and see progress. This count is people, not invitations.'
-                : 'Everyone who has joined this workspace. Reps, managers, and admins are all included.'
-        }
-        facts={[
-          { label: 'Members', detail: String(members.length) },
-          { label: 'Sales reps', detail: String(reps.length) },
-          { label: 'Managers and admins', detail: String(leaders.length) },
-          { label: 'Pending invitations', detail: String(pendingInvites.length) },
+      <TeamRosterSummaryStrip
+        ariaLabel="Team overview"
+        activeId={activeRosterTab}
+        onSelect={(id) => setRosterFilter(id as RosterSubTab)}
+        cells={[
+          {
+            id: 'reps',
+            value: reps.length,
+            label: countNoun(reps.length, 'sales rep', 'sales reps'),
+            icon: Users,
+            iconShellClassName: WORKSPACE_KPI_ICON_SHELL.violet,
+            motionDelayMs: 70,
+          },
+          {
+            id: 'leaders',
+            value: leaders.length,
+            label: countNoun(leaders.length, 'manager & admin', 'managers & admins'),
+            icon: Shield,
+            iconShellClassName: WORKSPACE_KPI_ICON_SHELL.sky,
+            motionDelayMs: 145,
+          },
+          {
+            id: 'pending',
+            value: pendingInvites.length,
+            label: countNoun(pendingInvites.length, 'pending invitation', 'pending invitations'),
+            icon: Clock,
+            iconShellClassName: WORKSPACE_KPI_ICON_SHELL.orange,
+            motionDelayMs: 220,
+          },
         ]}
-        learnTitle="What to do"
-        learn={
-          kpiTitle === 'Pending invitations'
-            ? ['Resend or revoke an invitation from the list so the roster only includes people who can practice.']
-            : ['Open a person in the roster to see their role, then point reps at the next scenario.']
-        }
       />
 
       {/* count: enrollments from /api/hatch/admin/progress — not unique people */}
@@ -857,30 +671,6 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
         <p className="text-sn-xs text-[color:var(--t3)]">
           {hatchEnrollmentSupportCopy(hatchEnrollmentCount)}
         </p>
-      ) : null}
-
-      {rosterFilter !== 'all' ? (
-        <div className="flex flex-wrap items-center gap-2 text-sn-xs text-[color:var(--t2)]">
-          <span>
-            Showing{' '}
-            <span className="font-semibold text-[color:var(--t1)]">
-              {rosterFilter === 'reps'
-                ? 'sales reps'
-                : rosterFilter === 'leaders'
-                  ? 'managers and admins'
-                  : rosterFilter === 'attention'
-                    ? 'reps that need attention'
-                    : 'pending invitations'}
-            </span>
-          </span>
-          <button
-            type="button"
-            onClick={() => applyRosterFilter('all')}
-            className="rounded-md border border-[color:var(--line2)] px-2 py-1 text-sn-xs font-semibold text-[color:var(--blue)] transition-colors hover:bg-[color:var(--s3)]"
-          >
-            Show all members
-          </button>
-        </div>
       ) : null}
 
       {/* Attention banner — specific low-skill vs inactivity breakdown; no "schedule coaching" */}
@@ -897,28 +687,63 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
                 attentionBreakdown.lowSkillCount,
                 attentionBreakdown.inactiveCount,
               )}{' '}
-              <button
-                type="button"
-                onClick={() => applyRosterFilter('attention', { force: true })}
-                className="font-semibold text-[color:var(--blue)] underline-offset-2 hover:underline"
-              >
-                Review reps
-              </button>
+              {rosterFilter === 'attention' ? (
+                <button
+                  type="button"
+                  onClick={() => setRosterFilter('reps')}
+                  className="font-semibold text-[color:var(--blue)] underline-offset-2 hover:underline"
+                >
+                  Show all sales reps
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setRosterFilter('attention')}
+                  className="font-semibold text-[color:var(--blue)] underline-offset-2 hover:underline"
+                >
+                  Review reps
+                </button>
+              )}
             </p>
           </div>
         </div>
       ) : null}
 
-      <div ref={rosterSectionRef} className="space-y-6">
-        {/* Pending invites — invitation records, not members */}
+      <section id="team-roster" className="scroll-mt-4 space-y-4">
+        <div role="tablist" aria-label="Roster" className="flex flex-wrap items-center gap-1">
+          {ROSTER_SUB_TABS.map((tab) => {
+            const selected = activeRosterTab === tab.id
+            const Icon = tab.icon
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                onClick={() => setRosterFilter(tab.id)}
+                className={cn(
+                  'inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-sn-sm font-semibold transition-colors',
+                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40',
+                  selected
+                    ? 'bg-[color:var(--blue)] text-white'
+                    : 'text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
+                )}
+              >
+                <Icon className="size-4 shrink-0" aria-hidden />
+                {tab.label}
+              </button>
+            )
+          })}
+        </div>
+
         {showPendingPanel ? (
           <PendingInvitationsPanel
             invites={pendingInvites}
             isAdmin={isAdmin}
             revokingInviteId={revokingInviteId}
             onRevoke={(inviteId, email) => void handleRevokeInvite(inviteId, email)}
-            forceShow={pendingFilterActive}
-            maxRows={pendingFilterActive ? 20 : 5}
+            forceShow
+            maxRows={20}
           />
         ) : null}
 
@@ -953,7 +778,20 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
               return (
                 <tr
                   key={member.id}
-                  className={teamTableDataRowClass({ emphasis: member.is_current_user })}
+                  className={cn(
+                    teamTableDataRowClass({ emphasis: member.is_current_user }),
+                    clickableRosterRowClass,
+                  )}
+                  onClick={() => openMemberProfile(member)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault()
+                      openMemberProfile(member)
+                    }
+                  }}
+                  tabIndex={0}
+                  role="link"
+                  aria-label={`Open profile for ${member.full_name}`}
                 >
                   <TeamTableCell compact>
                     <div className="flex items-center gap-2.5">
@@ -987,13 +825,15 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
                     {formatJoined(member.joined_at)}
                   </TeamTableCell>
                   <TeamTableCell compact className="text-right">
-                    <TeamMemberRowActions
-                      member={member}
-                      actorRole={actorRole}
-                      viewLabel="View member"
-                      onViewProfile={() => openMemberProfile(member)}
-                      {...memberCrudProps(member)}
-                    />
+                    <div onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
+                      <TeamMemberRowActions
+                        member={member}
+                        actorRole={actorRole}
+                        viewLabel="View member"
+                        onViewProfile={() => openMemberProfile(member)}
+                        {...memberCrudProps(member)}
+                      />
+                    </div>
                   </TeamTableCell>
                 </tr>
               )
@@ -1189,11 +1029,7 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
               return (
                 <tr
                   key={member.id}
-                  className={cn(
-                    teamTableDataRowClass(),
-                    'cursor-pointer',
-                  )}
-                  // Same profile surface as name click and "View profile"
+                  className={cn(teamTableDataRowClass(), clickableRosterRowClass)}
                   onClick={() => openMemberProfile(member)}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter' || event.key === ' ') {
@@ -1274,16 +1110,18 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
                     />
                   </TeamTableCell>
                   <TeamTableCell className="text-right">
-                    <TeamMemberRowActions
-                      member={member}
-                      actorRole={actorRole}
-                      isFlagged={flaggedRepIds.has(member.id)}
-                      needsCoaching={needsCoach}
-                      onViewProfile={() => openMemberProfile(member)}
-                      onViewRankings={onViewRankings ? () => onViewRankings(member.id) : undefined}
-                      onAssignTraining={() => openAssignForMember(member)}
-                      {...memberCrudProps(member)}
-                    />
+                    <div onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
+                      <TeamMemberRowActions
+                        member={member}
+                        actorRole={actorRole}
+                        isFlagged={flaggedRepIds.has(member.id)}
+                        needsCoaching={needsCoach}
+                        onViewProfile={() => openMemberProfile(member)}
+                        onViewRankings={onViewRankings ? () => onViewRankings(member.id) : undefined}
+                        onAssignTraining={() => openAssignForMember(member)}
+                        {...memberCrudProps(member)}
+                      />
+                    </div>
                   </TeamTableCell>
                 </tr>
               )
@@ -1299,34 +1137,7 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
               : 'No sales reps on this team yet.'}
           </p>
         ) : null}
-      </div>
-
-      {/* Modals & drawers — shared profile surface (no dedicated /team/[id] route) */}
-      <RepProfileDrawer
-        rep={profileRep}
-        sessions={sessions}
-        deltas={deltas}
-        trend={trend}
-        courseRecs={courseRecs}
-        status={profileStatus}
-        managerAction={profileStatus ? managerActionForStatus(profileStatus) : undefined}
-        trainingProgress={profileTraining}
-        onClose={() => setProfileRep(null)}
-        onAssignCourse={(rep, courseId) => {
-          const member = members.find((m) => m.id === rep.user_id)
-          if (member) openAssignForMember(member, courseId)
-          else if (libraryCourseOptions.length === 0) {
-            showToast('Create a Hatch course in the Library before assigning.', 'error')
-          } else {
-            setAssignTarget({ rep, initialCourseId: courseId })
-          }
-        }}
-        onFlagRep={(rep) => {
-          const member = members.find((m) => m.id === rep.user_id)
-          if (member) void handleFlagMember(member)
-        }}
-        isFlagged={Boolean(profileUserId && flaggedRepIds.has(profileUserId))}
-      />
+      </section>
 
       {assignTarget && libraryCourseOptions.length > 0 && (
         <HatchCourseEnrollModal

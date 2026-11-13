@@ -1,0 +1,43 @@
+---
+description: SalesNest animation and framer-motion conventions
+globs: ["frontend/**/*.{tsx,ts,css}"]
+alwaysApply: false
+---
+# SalesNest motion
+
+Prefer `framer-motion` (`motion`, `AnimatePresence`, `useReducedMotion`) already used across workspace/KPI UI. Match siblings — do not invent a new easing per component.
+
+## Cards pop in on first paint (yes — when data is ready)
+KPI / dashboard tiles **do** entrance-animate when they mount with real content (not while skeleton is showing).
+```ts
+{ type: 'spring', stiffness: 420, damping: 28, mass: 0.85, delay: idx * 0.05 }
+// initial → { opacity: 0, y: 14, scale: 0.985 }
+```
+Reference: `statistics-card-1.tsx`, `RepOverviewBody`, `WorkspaceCoachingAlertsPanel`.
+- Stagger siblings (`idx * 0.05`); keep total cascade under ~400ms.
+- Animate **after** data replaces skeleton — never spring a shimmer block.
+- Soft remounts / filter tweaks: prefer short opacity fade over a full pop every time.
+- `prefers-reduced-motion`: skip to final pose (`initial={false}` / `duration: 0`).
+
+## Number / KPI count-up (yes)
+Primary metrics should count up on intro (and when the value meaningfully changes), not slam to the final digit.
+- Reuse existing helpers — do not invent a fourth counter:
+  - Workspace KPI: `useCountUpDisplay` in `statistics-card-1.tsx` (~700ms, ease-out cubic)
+  - Analytics cards: `@/components/analytics/ui/CountUp` (+ `MOTION.countOffset` stagger)
+  - Bands / misc: `stats-band` `CountUp`, `stats-06` `useCountUp`, or `react-countup` where already used
+- Always respect reduced motion → jump to final value.
+- Use `tabular-nums`. Non-numeric placeholders (`—`, `None`) stay static.
+- Chart draw-in (`pathLength` / bar height) uses ease `[0.22, 1, 0.36, 1]` and the same reduce-motion gate.
+
+## Other transitions
+**Fade / slide / panel:** `{ duration: 0.28 /* 0.22–0.42 */, ease: [0.22, 1, 0.36, 1] }`
+Overlays ~`0.18`. List stagger `index * 0.035`. CSS micro: `transition-colors` + `--ease` (150ms). Shimmer: `.sn-skeleton-shimmer`.
+
+## Layout motion
+`AnimatePresence mode="popLayout"` + `layout` for dismissible rows/carousels.
+
+## What not to do
+- New easing/spring constants per file
+- Popping every card on every client navigation when content did not change
+- Count-up on tiny secondary labels / table cells (KPI heroes only)
+- Decorative perpetual motion that competes with data

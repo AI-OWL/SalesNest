@@ -401,48 +401,37 @@ export function RepCourseProgressPage() {
         id: 'total' as const,
         name: 'Assigned',
         value: String(summary.assigned),
-        change:
-          summary.assigned === 1 ? '1 assigned program' : `${summary.assigned} assigned programs`,
         Icon: Layers,
         iconShell: REP_KPI_ICON_SHELL.sky,
         progress: assigned > 0 ? 100 : 0,
+        tone: 'neutral' as const,
       },
       {
         id: 'completed' as const,
         name: 'Completed',
         value: String(summary.completed),
-        change:
-          summary.completed === 0
-            ? 'None finished yet'
-            : summary.completed === 1
-              ? '1 program done'
-              : `${summary.completed} programs done`,
         Icon: CheckCircle2,
-        iconShell: REP_KPI_ICON_SHELL.blue,
+        iconShell: REP_KPI_ICON_SHELL.emerald,
         progress: pct(summary.completed),
+        tone: 'up' as const,
       },
       {
         id: 'inProgress' as const,
         name: 'In progress',
         value: String(summary.inProgress),
-        change:
-          summary.inProgress === 0
-            ? 'Start your next module'
-            : summary.inProgress === 1
-              ? '1 active program'
-              : `${summary.inProgress} active programs`,
         Icon: RefreshCw,
         iconShell: REP_KPI_ICON_SHELL.violet,
         progress: pct(summary.inProgress),
+        tone: 'neutral' as const,
       },
       {
         id: 'modules' as const,
         name: 'Overdue',
         value: String(summary.overdue),
-        change: summary.overdue === 0 ? 'All on track' : `${summary.overdue} past due date`,
         Icon: AlertCircle,
-        iconShell: REP_KPI_ICON_SHELL.orange,
+        iconShell: REP_KPI_ICON_SHELL.red,
         progress: onTrack,
+        tone: (summary.overdue > 0 ? 'down' : 'neutral') as 'down' | 'neutral',
       },
     ];
   }, [summary]);
@@ -552,8 +541,8 @@ export function RepCourseProgressPage() {
                       key={item.name}
                       title={item.name}
                       valueDisplay={String(item.value)}
-                      priorDisplay={item.change}
                       progress={item.progress}
+                      tone={item.tone}
                       density="compact"
                       headerIcon={item.Icon}
                       headerIconShellClassName={item.iconShell}
@@ -708,7 +697,14 @@ export function RepCourseProgressPage() {
                                           </p>
                                           <div className="mt-2 h-1.5 w-full max-w-[8rem] overflow-hidden rounded-full bg-[color:var(--s4)]">
                                             <div
-                                              className="h-full rounded-full bg-[color:var(--blue)]"
+                                              className={cn(
+                                                'h-full rounded-full',
+                                                row.pct < 40
+                                                  ? 'bg-[color:var(--r)]'
+                                                  : row.pct < 80
+                                                    ? 'bg-[color:var(--a)]'
+                                                    : 'bg-[color:var(--g)]',
+                                              )}
                                               style={{ width: `${Math.min(100, row.pct)}%` }}
                                             />
                                           </div>
@@ -970,11 +966,15 @@ export function RepCourseProgressPage() {
                       COURSE_PROGRESS_SECONDARY_PANEL,
                       'justify-between border-[color:color-mix(in_oklab,var(--blue)_18%,transparent)] bg-[color:color-mix(in_oklab,var(--blue)_6%,transparent)] p-5 sm:p-6',
                     )}
+                    aria-label="My Progress"
                   >
-                    <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
-                      Course completion tracks finished steps. Your practice scores show how your
-                      skills are developing.
-                    </p>
+                    <div className="min-w-0 space-y-2">
+                      <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">My Progress</h2>
+                      <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
+                        Course completion tracks finished steps. Your practice scores show how your
+                        skills are developing.
+                      </p>
+                    </div>
                     <Link
                       href="/hatch/learn/analytics/progress"
                       className="inline-flex items-center gap-1 text-sn-sm font-semibold text-[color:var(--blue)] hover:underline"

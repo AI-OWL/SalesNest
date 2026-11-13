@@ -181,6 +181,14 @@ def pick_module_activity(module_title: str, description: str = "") -> str:
     return "activity_so_what"
 
 
+def normalize_course_difficulty(difficulty: str) -> str:
+    """Wizard difficulty → outline depth multiplier. Unknown values stay standard."""
+    key = (difficulty or "standard").strip().lower()
+    if key in ("foundational", "standard", "advanced"):
+        return key
+    return "standard"
+
+
 def normalize_library_format_pref(format_pref: str) -> str:
     """Wizard ``format`` / ``Generate as`` values → block-flow mode."""
     raw = (format_pref or "mixed").strip().lower()

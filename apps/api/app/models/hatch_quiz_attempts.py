@@ -5,7 +5,7 @@ HatchQuizAttempt Model - Maps to hatch_quiz_attempts table
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, String
+from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Integer, String
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import relationship
 
@@ -27,6 +27,15 @@ class HatchQuizAttempt(Base):
     answers = Column(JSONB, nullable=False, default=list)
     score = Column(Float, nullable=True)
     passed = Column(Boolean, nullable=True)
+    attempt_no = Column(Integer, nullable=True)
+    status = Column(String(32), nullable=True)
+    threshold_snapshot = Column(Float, nullable=True)
+    content_version = Column(Integer, nullable=True)
+    idempotency_key = Column(String(128), nullable=True)
+    per_objective = Column(JSONB, nullable=False, default=dict)
+    diagnosis = Column(String(32), nullable=True)
+    carried_over = Column(JSONB, nullable=False, default=list)
+    relearn_completed_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
     updated_at = Column(
         DateTime(timezone=True),
@@ -37,3 +46,8 @@ class HatchQuizAttempt(Base):
 
     # Relationships
     module_progress = relationship("HatchModuleProgress", back_populates="quiz_attempts")
+    items = relationship(
+        "HatchQuizAttemptItem",
+        back_populates="attempt",
+        cascade="all, delete-orphan",
+    )

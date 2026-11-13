@@ -13,11 +13,13 @@ from app.lib.hatch_human_copy import (
     display_hatch_json,
     display_hatch_title,
 )
+from app.llm_guardrails.transcript_guard import raw_transcript_error
 from app.models.hatch_call_attempts import HatchCallAttempt
 from app.models.hatch_enrollments import HatchEnrollment
 from app.models.hatch_module_content_blocks import HatchModuleContentBlock
 from app.models.hatch_module_progress import HatchModuleProgress
 from app.models.hatch_modules import HatchModule
+from app.models.hatch_quiz_attempt_items import HatchQuizAttemptItem
 from app.models.hatch_quiz_attempts import HatchQuizAttempt
 from app.models.profiles import Profile
 
@@ -41,11 +43,18 @@ from .schemas import (
     ProgressOverviewResponse,
     QuizResultResponse,
 )
+from .scoring import (
+    MIN_PASS_PERCENT,
+    effective_threshold,
+    grade_quiz_payload,
+    grade_score,
+    in_learner_rotation,
+)
 
 logger = logging.getLogger(__name__)
 
-MODULE_ASSESSMENT_PASSING_SCORE = 65
-MODULE_PRACTICE_PASSING_SCORE = 70
+MODULE_ASSESSMENT_PASSING_SCORE = MIN_PASS_PERCENT
+MODULE_PRACTICE_PASSING_SCORE = MIN_PASS_PERCENT
 
 
 class HatchLearningService:
@@ -99,17 +108,17 @@ class HatchLearningService:
             avg = round(sum(scores) / len(scores), 1)
             mp["mcq_avg_score"] = avg
             progress.assessment_quiz_score = avg
-            progress.assessment_quiz_passed = avg >= 70.0
+            progress.assessment_quiz_passed = avg >= MIN_PASS_PERCENT
         self._recompute_module_score_snapshot(mp)
         progress.module_practice = mp
 
     def record_quiz_session_score(
         self, progress, score: float, block_id: Optional[UUID] = None
     ) -> None:
+        """Analytics-only snapshot. Does not set assessment_quiz_passed (client-trusted)."""
         clamped = max(0.0, min(100.0, float(score)))
-        self._record_mcq_score(progress, clamped, block_id=block_id, score_type="lesson")
+        # Keep a display score for Course Analytics; pass/fail comes from graded submits.
         progress.assessment_quiz_score = clamped
-        progress.assessment_quiz_passed = clamped >= 70.0
         mp = self._ensure_module_practice_dict(progress)
         if block_id is not None:
             finished = {str(x) for x in (mp.get("quiz_blocks_finished") or []) if x}
@@ -160,7 +169,7 @@ class HatchLearningService:
                 except (TypeError, ValueError):
                     pass
             break
-        return found, passing
+        return found, max(MODULE_ASSESSMENT_PASSING_SCORE, passing)
 
     def _practice_meets_minimum(self, progress) -> bool:
         mp = getattr(progress, "module_practice", None)
@@ -384,8 +393,26 @@ class HatchLearningService:
             )
 
             blocks = []
-            for block in sorted(module.content_blocks, key=lambda b: b.order_index):
+            module_needs_review = getattr(module, "status", None) == "needs_review"
+            for block in sorted(
+                module.content_blocks,
+                key=lambda b: (
+                    b.sort_order if getattr(b, "sort_order", None) is not None else b.order_index
+                ),
+            ):
+                if module_needs_review and (block.block_type or "") in {
+                    "quiz",
+                    "inline_quiz",
+                    "knowledge_check",
+                    "checkpoint_mcq",
+                    "module_assessment",
+                }:
+                    continue
+                if not in_learner_rotation(getattr(block, "status", None), block.block_type):
+                    continue
                 content = block.content
+                if raw_transcript_error(content):
+                    continue
                 if block.block_type == "module_assessment" and isinstance(content, dict):
                     from hatch.module_assessment.scope_guard import ensure_trainee_facing_brief
 
@@ -418,6 +445,9 @@ class HatchLearningService:
             if not isinstance(mp_prog, dict):
                 mp_prog = {}
 
+            assessment_config = module.assessment_quiz_config
+            if module_needs_review and isinstance(assessment_config, dict):
+                assessment_config = {**assessment_config, "questions": []}
             return ModuleDetailResponse(
                 id=module.id,
                 title=display_hatch_title(module.title),
@@ -425,11 +455,11 @@ class HatchLearningService:
                 order_index=module.order_index,
                 is_required=module.is_required,
                 has_milestone_call=module.has_milestone_call,
-                has_assessment_quiz=module.has_assessment_quiz,
+                has_assessment_quiz=bool(module.has_assessment_quiz) and not module_needs_review,
                 block_flow=getattr(module, "block_flow", None),
                 archetype=getattr(module, "archetype", None),
                 milestone_call_config=display_hatch_json(module.milestone_call_config),
-                assessment_quiz_config=display_hatch_json(module.assessment_quiz_config),
+                assessment_quiz_config=display_hatch_json(assessment_config),
                 content_blocks=blocks,
                 progress_status=progress.status if progress else "not_started",
                 blocks_completed=completed_block_ids,
@@ -539,8 +569,78 @@ class HatchLearningService:
 
     # --- Inline Quiz ---
 
+    def _quiz_replay(self, db, progress_id, idempotency_key: Optional[str]):
+        if not idempotency_key:
+            return None
+        return (
+            db.query(HatchQuizAttempt)
+            .filter(
+                HatchQuizAttempt.module_progress_id == progress_id,
+                HatchQuizAttempt.idempotency_key == idempotency_key,
+            )
+            .first()
+        )
+
+    def _store_quiz_attempt(
+        self,
+        db,
+        data,
+        progress,
+        module,
+        grade,
+        answers,
+        *,
+        quiz_type: str,
+        block_id,
+        idempotency_key: Optional[str],
+    ):
+        prior = (
+            db.query(HatchQuizAttempt)
+            .filter(
+                HatchQuizAttempt.module_progress_id == progress.id,
+                HatchQuizAttempt.quiz_type == quiz_type,
+            )
+            .count()
+        )
+        dumped = [a.model_dump() if hasattr(a, "model_dump") else a for a in answers]
+        attempt = data.create_quiz_attempt(
+            module_progress_id=progress.id,
+            quiz_type=quiz_type,
+            block_id=block_id,
+            answers=dumped,
+            score=grade.score_percent,
+            passed=grade.passed,
+            attempt_no=prior + 1,
+            status="passed" if grade.passed else "failed",
+            threshold_snapshot=grade.threshold,
+            content_version=int(getattr(module, "version", None) or 1),
+            idempotency_key=idempotency_key,
+            per_objective=grade.per_objective,
+            diagnosis=grade.diagnosis,
+        )
+        for item in grade.items:
+            db.add(
+                HatchQuizAttemptItem(
+                    attempt_id=attempt.id,
+                    objective_key=item.objective_key,
+                    variant_id=item.variant_id,
+                    answer={"value": item.answer},
+                    correct=item.correct,
+                    critical=item.critical,
+                    confidence=item.confidence,
+                    source_version=item.source_version,
+                )
+            )
+        return attempt
+
     def submit_inline_quiz(
-        self, user_id: str, module_id: UUID, block_id: UUID, answers: list
+        self,
+        user_id: str,
+        module_id: UUID,
+        block_id: UUID,
+        answers: list,
+        idempotency_key: Optional[str] = None,
+        client_passed: Optional[bool] = None,
     ) -> Optional[QuizResultResponse]:
         with get_db_session() as db:
             data = HatchLearningData(db)
@@ -554,22 +654,40 @@ class HatchLearningService:
             block = data.get_content_block_by_id(block_id)
             if not block or block.block_type != "inline_quiz":
                 return None
+            if not in_learner_rotation(getattr(block, "status", None), block.block_type):
+                return None
+            if raw_transcript_error(block.content):
+                return None
 
             progress = data.get_module_progress(enrollment.id, module_id)
             if not progress:
                 progress = data.create_module_progress(enrollment.id, module_id)
 
-            # Grade the quiz
-            score, correct, total = self._grade_quiz(block.content, answers)
-            passed = score >= 70.0
+            replay = self._quiz_replay(db, progress.id, idempotency_key)
+            grade = grade_quiz_payload(block.content, answers, client_passed=client_passed)
+            if replay is not None:
+                return QuizResultResponse(
+                    score=replay.score or 0,
+                    passed=bool(replay.passed),
+                    total_questions=grade.total,
+                    correct_answers=grade.correct,
+                )
 
-            data.create_quiz_attempt(
-                module_progress_id=progress.id,
+            score = grade.score_percent
+            passed = grade.passed
+            correct = grade.correct
+            total = grade.total
+
+            self._store_quiz_attempt(
+                db,
+                data,
+                progress,
+                module,
+                grade,
+                answers,
                 quiz_type="inline",
                 block_id=block_id,
-                answers=[a.model_dump() if hasattr(a, "model_dump") else a for a in answers],
-                score=score,
-                passed=passed,
+                idempotency_key=idempotency_key,
             )
 
             # Persist inline quiz/activity scoring on module progress for history surfaces.
@@ -594,7 +712,7 @@ class HatchLearningService:
             if not module.has_assessment_quiz:
                 progress.assessment_quiz_attempts += 1
                 progress.assessment_quiz_score = inline_avg
-                progress.assessment_quiz_passed = inline_avg >= 70.0
+                progress.assessment_quiz_passed = inline_avg >= MIN_PASS_PERCENT
 
             # Mark block as completed if passed
             if passed:
@@ -616,7 +734,12 @@ class HatchLearningService:
     # --- Assessment Quiz ---
 
     def submit_assessment_quiz(
-        self, user_id: str, module_id: UUID, answers: list
+        self,
+        user_id: str,
+        module_id: UUID,
+        answers: list,
+        idempotency_key: Optional[str] = None,
+        client_passed: Optional[bool] = None,
     ) -> Optional[QuizResultResponse]:
         with get_db_session() as db:
             data = HatchLearningData(db)
@@ -627,27 +750,49 @@ class HatchLearningService:
             if not enrollment:
                 return None
 
+            if getattr(module, "status", None) == "needs_review":
+                return None
+
             progress = data.get_module_progress(enrollment.id, module_id)
             if not progress:
                 progress = data.create_module_progress(enrollment.id, module_id)
 
-            # Grade using assessment_quiz_config
-            score, correct, total = self._grade_quiz(module.assessment_quiz_config, answers)
-            threshold_decimal = (module.assessment_quiz_config or {}).get("pass_threshold", 0.7)
-            passed = score >= (threshold_decimal * 100)
+            replay = self._quiz_replay(db, progress.id, idempotency_key)
+            stored = (module.assessment_quiz_config or {}).get("pass_threshold", MIN_PASS_PERCENT)
+            grade = grade_quiz_payload(
+                module.assessment_quiz_config,
+                answers,
+                threshold=stored,
+                client_passed=client_passed,
+            )
+            if replay is not None:
+                return QuizResultResponse(
+                    score=replay.score or 0,
+                    passed=bool(replay.passed),
+                    total_questions=grade.total,
+                    correct_answers=grade.correct,
+                )
+
+            score = grade.score_percent
+            passed = grade.passed
+            correct = grade.correct
+            total = grade.total
 
             progress.assessment_quiz_attempts += 1
             progress.assessment_quiz_score = score
             progress.assessment_quiz_passed = passed
             self._record_mcq_score(progress, float(score), block_id=None, score_type="assessment")
 
-            data.create_quiz_attempt(
-                module_progress_id=progress.id,
+            self._store_quiz_attempt(
+                db,
+                data,
+                progress,
+                module,
+                grade,
+                answers,
                 quiz_type="assessment",
                 block_id=None,
-                answers=[a.model_dump() if hasattr(a, "model_dump") else a for a in answers],
-                score=score,
-                passed=passed,
+                idempotency_key=idempotency_key,
             )
 
             db.flush()
@@ -810,39 +955,48 @@ class HatchLearningService:
             if not progress:
                 return None
 
-            # Get the latest call attempt to check for training session
-            final_score = score
+            # Prefer server-scored training session; ignore client score when linked.
+            final_score = None
             final_objectives_met = objectives_met
             final_duration = duration_seconds
-
+            score_trusted = False
+            latest = None
             if progress.call_attempts:
                 latest = sorted(progress.call_attempts, key=lambda a: a.created_at)[-1]
-
-                # If we have a training session, fetch the result from it
-                if latest.training_session_id and final_score is None:
+                if latest.training_session_id:
                     call_integration = HatchCallIntegration()
                     session_result = call_integration.get_session_result(latest.training_session_id)
                     final_score = session_result.score
-                    final_objectives_met = session_result.objectives_met
-                    final_duration = session_result.duration_seconds
+                    if session_result.objectives_met is not None:
+                        final_objectives_met = session_result.objectives_met
+                    if session_result.duration_seconds is not None:
+                        final_duration = session_result.duration_seconds
+                    score_trusted = True
+                elif score is not None:
+                    # Legacy path with no linked session: display only, do not pass.
+                    final_score = score
 
-            threshold_decimal = (
-                (module.milestone_call_config or {}).get("pass_threshold", 0.7) if module else 0.7
+            threshold = effective_threshold(
+                (module.milestone_call_config or {}).get("pass_threshold") if module else None
             )
-            passed = (final_score or 0) >= (threshold_decimal * 100)
+            graded = grade_score(final_score or 0, threshold=threshold)
+            passed = bool(score_trusted and graded.passed)
             progress.milestone_call_attempts += 1
             progress.milestone_call_score = final_score
             progress.milestone_call_passed = passed
-            if final_score is not None:
+            if score_trusted and final_score is not None:
                 self._record_voice_score(progress, float(final_score), source="milestone_call")
 
-            # Update the latest call attempt
-            if progress.call_attempts:
-                latest = sorted(progress.call_attempts, key=lambda a: a.created_at)[-1]
+            if latest is not None:
                 latest.score = final_score
                 latest.passed = passed
                 latest.objectives_met = final_objectives_met
                 latest.duration_seconds = final_duration
+                latest.attempt_no = progress.milestone_call_attempts
+                latest.status = "passed" if passed else "failed"
+                latest.threshold_snapshot = threshold
+                latest.content_version = int(getattr(module, "version", None) or 1)
+                latest.diagnosis = graded.diagnosis
 
             db.flush()
 
@@ -938,10 +1092,10 @@ class HatchLearningService:
             if not progress:
                 return None
 
-            # Get the latest inline call attempt for this block
-            final_score = score
+            final_score = None
             final_objectives_met = objectives_met
             final_duration = duration_seconds
+            score_trusted = False
 
             matching_attempts = [
                 a
@@ -949,28 +1103,34 @@ class HatchLearningService:
                 if a.call_type == "inline" and str(a.block_id) == str(block_id)
             ]
 
+            latest = None
             if matching_attempts:
                 latest = sorted(matching_attempts, key=lambda a: a.created_at)[-1]
-
-                # If we have a training session, fetch the result from it
-                if latest.training_session_id and final_score is None:
+                if latest.training_session_id:
                     call_integration = HatchCallIntegration()
                     session_result = call_integration.get_session_result(latest.training_session_id)
                     final_score = session_result.score
-                    final_objectives_met = session_result.objectives_met
-                    final_duration = session_result.duration_seconds
+                    if session_result.objectives_met is not None:
+                        final_objectives_met = session_result.objectives_met
+                    if session_result.duration_seconds is not None:
+                        final_duration = session_result.duration_seconds
+                    score_trusted = True
+                elif score is not None:
+                    final_score = score
 
-            passed = (final_score or 0) >= 70.0
+            graded = grade_score(final_score or 0)
+            passed = bool(score_trusted and graded.passed)
 
-            # Update latest inline call attempt for this block
-            if matching_attempts:
-                latest = sorted(matching_attempts, key=lambda a: a.created_at)[-1]
+            if latest is not None:
                 latest.score = final_score
                 latest.passed = passed
                 latest.objectives_met = final_objectives_met
                 latest.duration_seconds = final_duration
+                latest.status = "passed" if passed else "failed"
+                latest.threshold_snapshot = graded.threshold
+                latest.content_version = int(getattr(module, "version", None) or 1)
+                latest.diagnosis = graded.diagnosis
 
-            # Mark block as completed if passed
             if passed:
                 completed = list(progress.content_blocks_completed or [])
                 bid_str = str(block_id)
@@ -991,8 +1151,9 @@ class HatchLearningService:
     # --- Module Completion ---
 
     def complete_module_practice(
-        self, user_id: str, module_id: UUID, score: float, passed: bool
+        self, user_id: str, module_id: UUID, score: float, passed: bool = False
     ) -> Optional[ModulePracticeCompleteResponse]:
+        del passed  # client pass/fail is ignored
         with get_db_session() as db:
             data = HatchLearningData(db)
             module = data.get_module_by_id(module_id)
@@ -1004,16 +1165,34 @@ class HatchLearningService:
             progress = data.get_module_progress(enrollment.id, module_id)
             if not progress:
                 return None
+            # Prefer linked training-session score over client-supplied score.
+            trusted_score: Optional[float] = None
+            practice_attempts = [
+                a for a in (progress.call_attempts or []) if a.call_type == "module_practice"
+            ]
+            if practice_attempts:
+                latest = sorted(practice_attempts, key=lambda a: a.created_at)[-1]
+                if latest.training_session_id:
+                    session_result = HatchCallIntegration().get_session_result(
+                        latest.training_session_id
+                    )
+                    if session_result.score is not None:
+                        trusted_score = float(session_result.score)
+            effective_score = trusted_score if trusted_score is not None else float(score)
             mp = self._ensure_module_practice_dict(progress)
             attempts = int(mp.get("attempts") or 0) + 1
+            graded = grade_score(effective_score)
+            # Only mark passed when score came from a linked training session.
+            practice_passed = bool(trusted_score is not None and graded.passed)
             mp["attempts"] = attempts
-            mp["last_score"] = float(score)
-            mp["passed"] = bool(passed)
+            mp["last_score"] = effective_score
+            mp["passed"] = practice_passed
             progress.module_practice = mp
-            self._record_voice_score(progress, float(score), source="end_module_voice")
+            if trusted_score is not None:
+                self._record_voice_score(progress, effective_score, source="end_module_voice")
             db.flush()
             return ModulePracticeCompleteResponse(
-                passed=bool(passed), attempts=attempts, last_score=float(score)
+                passed=practice_passed, attempts=attempts, last_score=effective_score
             )
 
     def _module_assessment_best_score(self, db, user_id: str, module_id: UUID) -> Optional[int]:
@@ -1089,7 +1268,7 @@ class HatchLearningService:
         return row is not None
 
     def _module_assessment_passed(
-        self, db, user_id: str, module_id: UUID, passing: int = 65
+        self, db, user_id: str, module_id: UUID, passing: int = MIN_PASS_PERCENT
     ) -> bool:
         best = self._module_assessment_best_score(db, user_id, module_id)
         return best is not None and best >= passing
@@ -1224,7 +1403,7 @@ class HatchLearningService:
                                     pass
                         perf = performance_from_assessment(
                             best_score=best,
-                            passing_score=65,
+                            passing_score=passing,
                             mentor_summary=(
                                 "Certification call completed. See Hatch monitoring for transcript."
                             ),

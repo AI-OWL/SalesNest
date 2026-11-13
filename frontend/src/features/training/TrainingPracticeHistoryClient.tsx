@@ -20,16 +20,23 @@ import {
   X,
   GraduationCap,
   Play,
+  Users,
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { authFetch } from '@/lib/api/authFetch';
 import { isPracticeHistoryRow } from '@/features/training/fetchTrainingSessionsList';
 import { CallAnalysisHistory } from '@/features/training/CallAnalysisHistory';
-import { TRAINING_FOCUS_PILL_ACTIVE, TRAINING_FOCUS_PILL_IDLE } from '@/features/training/trainingHubUi';
+import {
+  PracticeHistoryTabBar,
+  parsePracticeHistoryTab,
+  type PracticeHistoryTabId,
+} from '@/features/training/PracticeHistoryTabBar';
 import {
   trainingPracticeHistoryPaths,
   type TrainingPracticeHistoryVariant,
 } from '@/features/training/trainingPracticeHistoryConfig';
+import { fetchPickerReps, type PickerRep } from '@/features/teams/api';
 import { cn } from '@/lib/utils';
 import {
   Dialog,
@@ -57,10 +64,6 @@ import {
 /** Subtle row / section rules — `--line` (5% white) reads grey, not bright. */
 const LINE = 'border-[color:var(--line)]';
 
-/** Admin: Transcript + Coaching. Rep: Coaching only. */
-const HISTORY_GRID_COLS_ADMIN = '36px minmax(0,1fr) 100px 148px 96px minmax(340px,max-content)';
-const HISTORY_GRID_COLS_REP = '36px minmax(0,1fr) 100px 148px 96px minmax(212px,max-content)';
-
 type SessionRecord = {
   id: string;
   title: string;
@@ -75,6 +78,22 @@ type SessionRecord = {
   feedbackSnippet: string;
   hasRecording: boolean;
 };
+
+type SelectedRep = {
+  userId: string;
+  name: string;
+};
+
+function repDisplayName(r: PickerRep): string {
+  return r.full_name?.trim() || r.email || 'Rep';
+}
+
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '?';
+  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
+  return `${parts[0]![0] ?? ''}${parts[1]![0] ?? ''}`.toUpperCase();
+}
 
 type SortKey = 'date' | 'score' | 'duration' | 'title';
 type SortDir = 'asc' | 'desc';
@@ -191,16 +210,19 @@ export function TrainingPracticeHistoryClient({
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const reduceMotion = useReducedMotion();
   const paths = useMemo(() => trainingPracticeHistoryPaths(variant), [variant]);
   const isAdmin = variant === 'admin';
-  const historyGridCols = isAdmin ? HISTORY_GRID_COLS_ADMIN : HISTORY_GRID_COLS_REP;
-  const [historyTab, setHistoryTab] = useState<'practice' | 'calls'>(
-    searchParams.get('tab') === 'calls' ? 'calls' : 'practice',
+  const [historyTab, setHistoryTab] = useState<PracticeHistoryTabId>(() =>
+    parsePracticeHistoryTab(searchParams.get('tab'), { allowTeam: isAdmin }),
   );
+  const [selectedRep, setSelectedRep] = useState<SelectedRep | null>(null);
+  const [repSearch, setRepSearch] = useState('');
 
   useEffect(() => {
-    setHistoryTab(searchParams.get('tab') === 'calls' ? 'calls' : 'practice');
-  }, [searchParams]);
+    setHistoryTab(parsePracticeHistoryTab(searchParams.get('tab'), { allowTeam: isAdmin }));
+  }, [searchParams, isAdmin]);
+
   const [sessions, setSessions] = useState<SessionRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState<string | null>(null);
@@ -213,14 +235,42 @@ export function TrainingPracticeHistoryClient({
   const [sortDir, setSortDir] = useState<SortDir>('desc');
   const [replaySession, setReplaySession] = useState<SessionRecord | null>(null);
   const pageSize = 10;
-  const rowMinH = 56;
-  const tableBodyMinPx = pageSize * rowMinH;
+
+  const sessionOwnerId =
+    historyTab === 'team' && selectedRep ? selectedRep.userId : null;
+  const loadSessions = historyTab === 'practice' || (historyTab === 'team' && Boolean(selectedRep));
+
+  const repsQuery = useQuery({
+    queryKey: ['practice-history-reps', repSearch],
+    queryFn: async () => {
+      const res = await fetchPickerReps({
+        search: repSearch.trim() || undefined,
+        page: 1,
+        page_size: 20,
+      });
+      if (res.error) throw new Error(res.error || 'Failed to load reps');
+      return res.data?.items ?? [];
+    },
+    enabled: isAdmin && historyTab === 'team',
+    placeholderData: keepPreviousData,
+    staleTime: 15_000,
+  });
 
   useEffect(() => {
+    if (!loadSessions) {
+      setSessions([]);
+      setLoading(false);
+      setPageError(null);
+      return;
+    }
+    let cancelled = false;
     (async () => {
       setLoading(true);
       setPageError(null);
-      const res = await authFetch<unknown>('/api/training/sessions?limit=100');
+      const qs = new URLSearchParams({ limit: '100' });
+      if (sessionOwnerId) qs.set('user_id', sessionOwnerId);
+      const res = await authFetch<unknown>(`/api/training/sessions?${qs.toString()}`);
+      if (cancelled) return;
       if (res.error || !res.data) {
         setPageError(res.error || 'Failed to load sessions');
         setSessions([]);
@@ -236,14 +286,32 @@ export function TrainingPracticeHistoryClient({
         .filter(isPracticeHistoryRow)
         .filter((row) => {
           const meta = row.metadata;
-          return !(meta && typeof meta === 'object' && (meta as Record<string, unknown>).mode === 'uploaded_call');
+          return !(
+            meta &&
+            typeof meta === 'object' &&
+            (meta as Record<string, unknown>).mode === 'uploaded_call'
+          );
         })
         .map((row, idx) => toSessionRecord(row, idx, paths))
         .filter((row): row is SessionRecord => Boolean(row));
       setSessions(mapped);
       setLoading(false);
     })();
-  }, [paths, variant]);
+    return () => {
+      cancelled = true;
+    };
+  }, [paths, loadSessions, sessionOwnerId]);
+
+  function setTab(next: PracticeHistoryTabId) {
+    setHistoryTab(next);
+    setCurrentPage(1);
+    setPageError(null);
+    const url =
+      next === 'practice'
+        ? paths.listHref
+        : `${paths.listHref}?tab=${encodeURIComponent(next)}`;
+    router.replace(url, { scroll: false });
+  }
 
   const scored = sessions.filter((s) => s.score != null);
   const avgScore = scored.length
@@ -251,6 +319,7 @@ export function TrainingPracticeHistoryClient({
     : null;
   const bestScore = scored.length ? Math.max(...scored.map((s) => s.score || 0)) : null;
 
+  const teamScope = historyTab === 'team' && selectedRep;
   const historyKpi = useMemo(
     () =>
       isAdmin
@@ -258,14 +327,18 @@ export function TrainingPracticeHistoryClient({
             {
               name: 'Total sessions',
               value: String(sessions.length),
-              change: sessions.length === 0 ? 'None yet' : 'Your practice runs',
+              change: sessions.length === 0
+                ? 'None yet'
+                : teamScope
+                  ? `${selectedRep!.name}'s practice`
+                  : 'Your practice runs',
               deltaClass: 'text-[color:var(--t2)]',
               Icon: Layers,
               iconShell: REP_KPI_ICON_SHELL.sky,
             },
             {
               name: 'Average score',
-              value: avgScore == null ? '0' : String(avgScore),
+              value: avgScore == null ? '—' : String(avgScore),
               change:
                 avgScore == null
                   ? 'Unscored runs'
@@ -273,7 +346,7 @@ export function TrainingPracticeHistoryClient({
                     ? 'Strong trend'
                     : avgScore >= 60
                       ? 'Solid'
-                      : 'Keep practicing',
+                      : 'Needs coaching',
               deltaClass:
                 avgScore == null
                   ? 'text-[color:var(--t2)]'
@@ -281,14 +354,14 @@ export function TrainingPracticeHistoryClient({
                     ? 'text-[color:var(--g)]'
                     : avgScore >= 60
                       ? 'text-[color:var(--blue)]'
-                      : 'text-amber-700 dark:text-amber-300/90',
+                      : 'text-[color:var(--a)]',
               Icon: BarChart2,
               iconShell: REP_KPI_ICON_SHELL.violet,
             },
             {
-              name: 'Personal best',
-              value: bestScore == null ? '0' : String(bestScore),
-              change: bestScore == null ? 'Set a scored run' : 'Top result so far',
+              name: teamScope ? 'Best score' : 'Personal best',
+              value: bestScore == null ? '—' : String(bestScore),
+              change: bestScore == null ? 'No scored run yet' : 'Top result so far',
               deltaClass: bestScore != null ? 'text-[color:var(--g)]' : 'text-[color:var(--t2)]',
               Icon: Trophy,
               iconShell: REP_KPI_ICON_SHELL.orange,
@@ -340,7 +413,7 @@ export function TrainingPracticeHistoryClient({
               cta: 'Leaderboard',
             },
           ],
-    [sessions.length, avgScore, bestScore, isAdmin],
+    [sessions.length, avgScore, bestScore, isAdmin, teamScope, selectedRep],
   );
 
   const [openKpi, setOpenKpi] = useState<PracticeHistoryKpiName | null>(null);
@@ -394,7 +467,18 @@ export function TrainingPracticeHistoryClient({
 
   useEffect(() => { setCurrentPage(1); }, [query, scoreBand, dateRange, feedbackOnly]);
 
-  if (loading)
+  const pageTitle =
+    historyTab === 'calls'
+      ? 'Call analysis'
+      : historyTab === 'team'
+        ? 'Team practice'
+        : 'Practice history';
+
+  const showSessionPanel =
+    historyTab === 'practice' || (historyTab === 'team' && Boolean(selectedRep));
+  const showFullSkeleton = loading && historyTab === 'practice';
+
+  if (showFullSkeleton)
     return (
       <HatchLearnDashboardShell>
         <HatchLearnHistorySkeleton />
@@ -403,7 +487,7 @@ export function TrainingPracticeHistoryClient({
 
   return (
     <HatchLearnDashboardShell>
-      <div className="sn-dashboard-readable w-full space-y-8">
+      <div className="sn-dashboard-readable w-full space-y-6">
         {pageError && (
           <div className={HATCH_ERROR_ALERT_BANNER_CLASS} role="alert">
             {pageError}
@@ -412,9 +496,17 @@ export function TrainingPracticeHistoryClient({
 
         <RepPageHeader
           roleLabel="Practice"
-          pageTitle={historyTab === 'calls' ? 'Call analysis' : 'Practice history'}
+          pageTitle={pageTitle}
           belowSubtitle={
-            isAdmin ? undefined : (
+            isAdmin ? (
+              <p className="max-w-xl text-sn-sm text-[color:var(--t2)]">
+                {historyTab === 'team'
+                  ? 'Search a rep to review transcripts, coaching, and call replays.'
+                  : historyTab === 'calls'
+                    ? 'Uploaded call reviews and coaching notes.'
+                    : 'Your Training Hub practice sessions, scores, and coaching.'}
+              </p>
+            ) : (
               <>
                 <Link
                   href="/home#rep-course-map"
@@ -448,45 +540,137 @@ export function TrainingPracticeHistoryClient({
             )
           }
           actions={
-            historyTab === 'practice' ? (
+            showSessionPanel && !loading ? (
               <span className="inline-flex items-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-sn-xs font-semibold text-[color:var(--t2)]">
-                {sessions.length} session{sessions.length !== 1 ? 's' : ''} saved
+                {sessions.length} session{sessions.length !== 1 ? 's' : ''}
               </span>
             ) : undefined
           }
         />
 
-        <div className="flex gap-2" role="tablist" aria-label="History">
-          {([
-            ['practice', 'Practice'],
-            ['calls', 'Call analysis'],
-          ] as const).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={historyTab === id}
-              onClick={() => {
-                setHistoryTab(id);
-                router.replace(id === 'calls' ? `${paths.listHref}?tab=calls` : paths.listHref);
-              }}
-              className={cn(
-                'h-8 rounded-full px-3 text-sn-sm font-semibold',
-                historyTab === id ? TRAINING_FOCUS_PILL_ACTIVE : TRAINING_FOCUS_PILL_IDLE,
-              )}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <PracticeHistoryTabBar
+          active={historyTab}
+          onChange={setTab}
+          showTeamTab={isAdmin}
+        />
 
         {historyTab === 'calls' ? (
           <CallAnalysisHistory returnTo={`${paths.listHref}?tab=calls`} />
         ) : null}
 
-        {historyTab === 'practice' && sessions.length > 0 ? (
+        {historyTab === 'team' && isAdmin ? (
+          <motion.section
+            initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            className="rounded-[14px] border border-[color:var(--line2)] bg-[color:var(--s1)] p-4 sm:p-5"
+            aria-label="Choose a rep"
+          >
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">Choose a rep</h2>
+                <p className="mt-0.5 text-sn-sm text-[color:var(--t2)]">
+                  Review their practice calls, transcripts, and coaching.
+                </p>
+              </div>
+              {selectedRep ? (
+                <button
+                  type="button"
+                  onClick={() => setSelectedRep(null)}
+                  className="text-sn-sm font-semibold text-[color:var(--blue)] hover:underline"
+                >
+                  Clear selection
+                </button>
+              ) : null}
+            </div>
+
+            {selectedRep ? (
+              <div className="mt-4 flex items-center gap-3 rounded-[12px] border border-[color:color-mix(in_oklab,var(--blue)_28%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s1))] px-3.5 py-3">
+                <span className="flex size-10 items-center justify-center rounded-full bg-[color:var(--s1)] text-sn-sm font-bold text-[color:var(--t1)]">
+                  {initials(selectedRep.name)}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-sn-sm font-semibold text-[color:var(--t1)]">
+                    {selectedRep.name}
+                  </p>
+                  <p className="text-sn-xs text-[color:var(--t2)]">Showing this rep’s practice history</p>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="relative mt-4">
+                  <Search
+                    className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t3)]"
+                    aria-hidden
+                  />
+                  <input
+                    value={repSearch}
+                    onChange={(e) => setRepSearch(e.target.value)}
+                    placeholder="Search reps by name or email"
+                    className="h-10 w-full rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 pr-3 text-sn-sm text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)] focus-visible:border-[color:var(--blue)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/25"
+                  />
+                </div>
+                <div className="mt-3 max-h-64 overflow-y-auto overscroll-contain rounded-[12px] border border-[color:var(--line2)]">
+                  {repsQuery.isLoading ? (
+                    <div className="space-y-2 p-3" aria-busy>
+                      <div className="h-12 sn-sk rounded-lg" />
+                      <div className="h-12 sn-sk rounded-lg" />
+                    </div>
+                  ) : (repsQuery.data ?? []).length === 0 ? (
+                    <div className="flex flex-col items-center px-4 py-10 text-center">
+                      <Users className="mb-2 size-5 text-[color:var(--t3)]" aria-hidden />
+                      <p className="text-sn-sm font-semibold text-[color:var(--t1)]">No reps found</p>
+                      <p className="mt-1 max-w-sm text-sn-xs text-[color:var(--t2)]">
+                        Invite teammates first, then search here to review their practice.
+                      </p>
+                      <Link
+                        href="/team/invite"
+                        className="mt-3 text-sn-sm font-semibold text-[color:var(--blue)] hover:underline"
+                      >
+                        Invite members
+                      </Link>
+                    </div>
+                  ) : (
+                    <ul className="divide-y divide-[color:var(--line2)]">
+                      {(repsQuery.data ?? []).map((r) => {
+                        const name = repDisplayName(r);
+                        return (
+                          <li key={r.user_id}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedRep({ userId: r.user_id, name });
+                                setCurrentPage(1);
+                              }}
+                              className="flex w-full items-center gap-3 px-3.5 py-3 text-left transition-colors hover:bg-[color:var(--s3)]/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--blue)]/35"
+                            >
+                              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[color:var(--s3)] text-[11px] font-bold text-[color:var(--t1)]">
+                                {initials(name)}
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate text-sn-sm font-semibold text-[color:var(--t1)]">
+                                  {name}
+                                </span>
+                                <span className="block truncate text-sn-xs text-[color:var(--t3)]">
+                                  {r.email || r.role}
+                                </span>
+                              </span>
+                              <ChevronRight className="size-4 shrink-0 text-[color:var(--t3)]" aria-hidden />
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
+              </>
+            )}
+          </motion.section>
+        ) : null}
+
+        {showSessionPanel && !loading && sessions.length > 0 ? (
         <section aria-label="Summary metrics">
-          <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-3 sm:gap-5">
+          <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-3 sm:gap-4">
             {historyKpi.map((item, i) => (
               <WorkspaceKpiStatisticCard
                 key={item.name}
@@ -509,17 +693,26 @@ export function TrainingPracticeHistoryClient({
         </section>
         ) : null}
 
-        {/* ── EMPTY STATE ── */}
-        {historyTab === 'practice' && sessions.length === 0 && !pageError ? (
+        {historyTab === 'team' && !selectedRep ? null : loading && historyTab === 'team' ? (
+          <div className="space-y-3 rounded-[14px] border border-[color:var(--line2)] bg-[color:var(--s1)] p-5" aria-busy>
+            <div className="h-8 w-40 sn-sk rounded-lg" />
+            <div className="h-14 sn-sk rounded-xl" />
+            <div className="h-14 sn-sk rounded-xl" />
+          </div>
+        ) : showSessionPanel && sessions.length === 0 && !pageError ? (
           <div className={cn(HATCH_LEARN_LIST_PANEL_CLASS, '!border-[color:var(--line2)]', 'px-8 py-20 text-center')}>
             <div className={cn('mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl border bg-[color:var(--s3)]', LINE)}>
               <Headphones className="h-5 w-5 text-[color:var(--t2)]" />
             </div>
-            <h2 className="sn-empty-title text-[color:var(--t1)]">No practice history yet</h2>
+            <h2 className="sn-empty-title text-[color:var(--t1)]">
+              {teamScope ? 'No practice for this rep yet' : 'No practice history yet'}
+            </h2>
             <p className="mx-auto mt-2 max-w-sm text-sn-sm leading-relaxed text-[color:var(--t2)]">
-              {isAdmin
-                ? 'Complete a Training Hub practice call to see scores and coaching here.'
-                : 'Complete a voice exercise or start a practice call to see your sessions here.'}
+              {teamScope
+                ? 'When they complete Training Hub practice, their sessions will show up here for review.'
+                : isAdmin
+                  ? 'Complete a Training Hub practice call to see scores and coaching here.'
+                  : 'Complete a voice exercise or start a practice call to see your sessions here.'}
             </p>
             <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
               {!isAdmin ? (
@@ -533,22 +726,29 @@ export function TrainingPracticeHistoryClient({
                   Go to modules
                 </Link>
               ) : null}
-              <Link
-                href={paths.practiceHref}
-                className="inline-flex items-center rounded-lg bg-[color:var(--blue)] px-4 py-2 text-sn-sm font-medium text-white transition-colors hover:bg-[color:var(--blue-h)]"
-              >
-                {isAdmin ? 'Open Training Hub' : 'Start a practice call'}
-              </Link>
+              {!teamScope ? (
+                <Link
+                  href={paths.practiceHref}
+                  className="inline-flex items-center rounded-lg bg-[color:var(--blue)] px-4 py-2 text-sn-sm font-medium text-white transition-colors hover:bg-[color:var(--blue-h)]"
+                >
+                  {isAdmin ? 'Open Training Hub' : 'Start a practice call'}
+                </Link>
+              ) : null}
             </div>
           </div>
-        ) : historyTab === 'practice' && sessions.length > 0 ? (
+        ) : showSessionPanel && sessions.length > 0 ? (
           <div className={cn(HATCH_LEARN_LIST_PANEL_CLASS, '!border-[color:var(--line2)]', 'overflow-hidden')}>
 
             {/* ── TOOLBAR ── */}
-            <div className="border-b border-[color:var(--line2)] bg-[color:var(--s2)]/40 px-5 py-4 sm:px-6">
-              <div className="mb-6 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+            <div className="border-b border-[color:var(--line2)] bg-[color:var(--s2)]/40 px-4 py-4 sm:px-5">
+              <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
                 <div className="min-w-0">
-                  <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">All sessions</h2>
+                  <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">
+                    {teamScope ? `${selectedRep!.name}'s sessions` : 'All sessions'}
+                  </h2>
+                  <p className="mt-0.5 text-sn-xs text-[color:var(--t3)]">
+                    Open transcript, replay, or coaching for any row
+                  </p>
                 </div>
               </div>
               <div className={cn('flex flex-col gap-3 sm:flex-row sm:items-center', 'sm:gap-4')}>
@@ -633,38 +833,9 @@ export function TrainingPracticeHistoryClient({
               </div>
             </div>
 
-            {/* ── TABLE ── (6 cols; actions min 248px so Coaching isn’t clipped) */}
             <div className="w-full overflow-x-auto">
-              {/* Head */}
-              <div
-                className="grid min-w-[720px] items-center gap-0 border-b border-[color:var(--line2)] bg-[color:var(--s2)]/40"
-                style={{ gridTemplateColumns: historyGridCols }}
-              >
-                {/* # header — empty, just padding */}
-                <div className="px-4 py-2.5" />
-                <div className="px-3 py-2.5">
-                  <SortBtn col="title" current={sortKey} dir={sortDir} onSort={handleSort}>Session</SortBtn>
-                </div>
-                <div className="px-3 py-2.5">
-                  <SortBtn col="date" current={sortKey} dir={sortDir} onSort={handleSort}>Date</SortBtn>
-                </div>
-                <div className="px-3 py-2.5">
-                  <SortBtn col="score" current={sortKey} dir={sortDir} onSort={handleSort}>Score</SortBtn>
-                </div>
-                <div className="px-3 py-2.5">
-                  <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">Duration</p>
-                </div>
-                <div className="px-4 py-2.5">
-                  <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">Actions</p>
-                </div>
-              </div>
-
-              {/* Body */}
               {filtered.length === 0 ? (
-                <div
-                  className="flex flex-col items-center justify-center px-6 text-center"
-                  style={{ minHeight: tableBodyMinPx }}
-                >
+                <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
                   <div className={cn('mb-3 flex h-10 w-10 items-center justify-center rounded-lg border bg-[color:var(--s3)]', LINE)}>
                     <Search className="h-4 w-4 text-[color:var(--t2)]" />
                   </div>
@@ -685,138 +856,135 @@ export function TrainingPracticeHistoryClient({
                 </div>
               ) : (
                 <AnimatePresence mode="wait">
-                  <motion.div
+                  <motion.table
                     key={`${safePage}-${sortKey}-${sortDir}`}
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.1 }}
-                    className="flex flex-col [&>*:last-child]:border-b-0"
-                    style={{ minHeight: tableBodyMinPx }}
+                    initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reduceMotion ? undefined : { opacity: 0 }}
+                    transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                    className="w-full min-w-[44rem] border-collapse text-left"
                   >
-                    {visible.map((session, rowIdx) => {
-                      const globalRowNum = (safePage - 1) * pageSize + rowIdx + 1;
-                      return (
-                        <div
+                    <thead>
+                      <tr className="border-b border-[color:var(--line2)] bg-[color:var(--s2)]/50 text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
+                        <th className="px-4 py-2.5 sm:px-5">
+                          <SortBtn col="title" current={sortKey} dir={sortDir} onSort={handleSort}>
+                            Session
+                          </SortBtn>
+                        </th>
+                        <th className="px-3 py-2.5">
+                          <SortBtn col="date" current={sortKey} dir={sortDir} onSort={handleSort}>
+                            Date
+                          </SortBtn>
+                        </th>
+                        <th className="px-3 py-2.5">
+                          <SortBtn col="score" current={sortKey} dir={sortDir} onSort={handleSort}>
+                            Score
+                          </SortBtn>
+                        </th>
+                        <th className="px-3 py-2.5">Duration</th>
+                        <th className="px-4 py-2.5 text-right sm:px-5">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {visible.map((session, rowIdx) => (
+                        <motion.tr
                           key={session.id}
-                          className={cn(
-                            'group grid min-w-[720px] items-center gap-0 border-b transition-colors hover:bg-[color:var(--s2)]/45',
-                            LINE,
-                          )}
-                          style={{ gridTemplateColumns: historyGridCols, minHeight: rowMinH }}
+                          initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{
+                            duration: 0.24,
+                            delay: reduceMotion ? 0 : Math.min(rowIdx, 8) * 0.03,
+                            ease: [0.22, 1, 0.36, 1],
+                          }}
+                          className="border-b border-[color:var(--line2)] last:border-0 transition-colors hover:bg-[color:var(--s3)]/40"
                         >
-                          {/* Row number */}
-                          <div className="flex items-center justify-center px-1">
-                            <span className="text-sn-xs tabular-nums text-[color:var(--t2)]/50">
-                              {globalRowNum}
-                            </span>
-                          </div>
-
-                          {/* Session name + snippet */}
-                          <div className="min-w-0 px-3 py-3">
-                            <div className="flex items-center gap-2">
-                              <p className="truncate text-sn-sm font-medium text-[color:var(--t1)]">
+                          <td className="max-w-[18rem] px-4 py-3.5 sm:px-5">
+                            <div className="flex min-w-0 items-center gap-2">
+                              <p className="truncate text-sn-sm font-semibold text-[color:var(--t1)]">
                                 {session.title}
                               </p>
                               {session.hasRecording ? (
                                 <Headphones
-                                  className="h-3.5 w-3.5 shrink-0 text-[color:var(--blue)]"
+                                  className="size-3.5 shrink-0 text-[color:var(--blue)]"
                                   aria-label="Call recording saved"
                                 />
                               ) : null}
-                              {!session.feedbackReady && (
-                                <span className={cn('shrink-0 rounded border bg-[color:var(--s3)] px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-wide text-[color:var(--t2)]', LINE)}>
+                              {!session.feedbackReady ? (
+                                <span className="shrink-0 rounded-md bg-[color:var(--s3)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">
                                   {session.processing ? 'Processing' : 'Unscored'}
                                 </span>
-                              )}
+                              ) : null}
                             </div>
-                            {session.feedbackSnippet && (
+                            {session.feedbackSnippet ? (
                               <p className="mt-0.5 truncate text-sn-xs text-[color:var(--t2)]">
                                 {session.feedbackSnippet}
                               </p>
-                            )}
-                          </div>
-
-                          {/* Date */}
-                          <div className="px-3">
-                            <p className="whitespace-nowrap text-sn-sm tabular-nums text-[color:var(--t2)]">
-                              {session.dateLabel}
-                            </p>
-                          </div>
-
-                          {/* Score badge */}
-                          <div className="px-3">
-                            <span className={cn(
-                              'inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-full border py-1 pl-2.5 pr-2.5',
-                              scoreBadgeClass(session.score),
-                            )}>
+                            ) : null}
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-3.5 text-sn-sm tabular-nums text-[color:var(--t2)]">
+                            {session.dateLabel}
+                          </td>
+                          <td className="px-3 py-3.5">
+                            <span
+                              className={cn(
+                                'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1',
+                                scoreBadgeClass(session.score),
+                              )}
+                            >
                               <span className="text-sn-sm font-bold tabular-nums leading-none">
-                                {session.score ?? '0'}
+                                {session.score ?? '—'}
                               </span>
                               <span className="h-3 w-px bg-current opacity-25" aria-hidden />
                               <span className="text-[11px] font-medium leading-none">
                                 {scoreBadgeLabel(session.score, session.processing)}
                               </span>
                             </span>
-                          </div>
-
-                          {/* Duration */}
-                          <div className="px-3">
-                            <div className="flex items-center gap-1.5 text-sn-sm tabular-nums text-[color:var(--t2)]">
-                              <Clock className="h-3 w-3 shrink-0 opacity-50" />
-                              <span className="whitespace-nowrap">{session.durationLabel}</span>
-                            </div>
-                          </div>
-
-                          {/* Actions — wide column + nowrap so Coaching never clips */}
-                          <div className="flex min-w-0 items-center justify-end gap-2 px-3 py-3 sm:px-4">
-                            {isAdmin ? (
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-3.5 text-sn-sm tabular-nums text-[color:var(--t2)]">
+                            <span className="inline-flex items-center gap-1.5">
+                              <Clock className="size-3 opacity-50" aria-hidden />
+                              {session.durationLabel}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3.5 sm:px-5">
+                            <div className="flex flex-wrap items-center justify-end gap-1.5">
+                              {(isAdmin || teamScope) ? (
+                                <Link
+                                  href={session.transcriptHref}
+                                  className={cn(
+                                    'inline-flex h-8 items-center gap-1.5 rounded-[10px] border bg-[color:var(--s1)] px-2.5 text-sn-xs font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]',
+                                    LINE,
+                                  )}
+                                >
+                                  <FileText className="size-3.5 text-[color:var(--t2)]" aria-hidden />
+                                  Transcript
+                                </Link>
+                              ) : null}
+                              {session.hasRecording ? (
+                                <button
+                                  type="button"
+                                  onClick={() => setReplaySession(session)}
+                                  className={cn(
+                                    'inline-flex h-8 items-center gap-1.5 rounded-[10px] border bg-[color:var(--s1)] px-2.5 text-sn-xs font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]',
+                                    LINE,
+                                  )}
+                                >
+                                  <Play className="size-3 text-[color:var(--blue)]" fill="currentColor" aria-hidden />
+                                  Replay
+                                </button>
+                              ) : null}
                               <Link
-                                href={session.transcriptHref}
-                                className={cn(
-                                  'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border bg-[color:var(--s2)] px-2.5 text-sn-xs font-medium text-[color:var(--t1)] transition-colors hover:border-[color:var(--bb)] whitespace-nowrap sm:px-3',
-                                  LINE,
-                                )}
+                                href={session.feedbackHref}
+                                className="inline-flex h-8 items-center rounded-[10px] bg-[color:var(--blue)] px-2.5 text-sn-xs font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
                               >
-                                <FileText className="h-3.5 w-3.5 shrink-0 text-[color:var(--t2)]" />
-                                Transcript
+                                Coaching
                               </Link>
-                            ) : null}
-                            {session.hasRecording ? (
-                              <button
-                                type="button"
-                                onClick={() => setReplaySession(session)}
-                                className={cn(
-                                  'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border bg-[color:var(--s2)] px-2.5 text-sn-xs font-medium text-[color:var(--t1)] transition-colors hover:border-[color:var(--bb)] whitespace-nowrap sm:px-3',
-                                  LINE,
-                                )}
-                              >
-                                <Play className="h-3 w-3 shrink-0 text-[color:var(--blue)]" fill="currentColor" />
-                                Replay
-                              </button>
-                            ) : null}
-                            <Link
-                              href={session.feedbackHref}
-                              className="inline-flex h-8 shrink-0 items-center justify-center rounded-lg bg-[color:var(--blue)] px-2.5 text-sn-xs font-medium text-white transition-colors hover:bg-[color:var(--blue-h)] whitespace-nowrap sm:px-3"
-                            >
-                              {isAdmin ? 'Analysis' : 'Coaching'}
-                            </Link>
-                          </div>
-                        </div>
-                      );
-                    })}
-
-                    {/* Padding rows */}
-                    {visible.length < pageSize &&
-                      Array.from({ length: pageSize - visible.length }, (_, i) => (
-                        <div
-                          key={`pad-${i}`}
-                          className={cn('min-w-[720px] border-b', LINE)}
-                          style={{ minHeight: rowMinH }}
-                          aria-hidden
-                        />
+                            </div>
+                          </td>
+                        </motion.tr>
                       ))}
-                  </motion.div>
+                    </tbody>
+                  </motion.table>
                 </AnimatePresence>
               )}
             </div>

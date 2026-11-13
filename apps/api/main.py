@@ -88,6 +88,7 @@ from app.features.scoring import routes as scoring_routes
 from app.features.settings import routes as settings_routes
 from app.features.support_agent import routes as support_agent_routes
 from app.features.team import calls_routes as team_calls_routes
+from app.features.teams import routes as teams_routes
 from app.features.training import routes as training_routes
 from app.features.user import routes as user_routes
 from app.features.webhooks import router as webhooks_router
@@ -177,6 +178,13 @@ async def start_work_board_jobs() -> None:
     from app.features.work_board.scheduler import start_work_board_scheduler
 
     start_work_board_scheduler()
+
+
+@app.on_event("startup")
+async def start_teams_jobs() -> None:
+    from app.features.teams.scheduler import start_teams_reminder_scheduler
+
+    start_teams_reminder_scheduler()
 
 
 def _error_cors_headers(request: Request) -> dict[str, str]:
@@ -341,6 +349,8 @@ app.include_router(
 )
 app.include_router(hatch_admin_routes.router, prefix="/api/hatch/admin", tags=["Hatch Admin"])
 app.include_router(work_board_routes.router, prefix="/api/work-board", tags=["Work Board"])
+app.include_router(teams_routes.router, prefix="/api/teams", tags=["Teams"])
+app.include_router(teams_routes.internal_router, prefix="/api", tags=["Teams Jobs"])
 app.include_router(rep_goals_routes.router, prefix="/api/rep-goals", tags=["Rep Goals"])
 app.include_router(
     company_intelligence_router,

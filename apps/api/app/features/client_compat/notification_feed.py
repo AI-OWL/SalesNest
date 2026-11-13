@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.features.auth.role_model import is_admin_role, normalize_role
 from app.features.invitations import service as invitation_service
+from app.features.teams.constants import TEAM_NOTIF_TYPES
 from app.models import (
     Achievement,
     Lead,
@@ -144,7 +145,8 @@ def notification_visible_for_role(ntype: str, role: Optional[str]) -> bool:
     """Role-based inbox visibility — gamification is rep-only."""
     t = str(ntype or "").lower()
     canonical = normalize_role(role)
-    if t in DEAL_FEED_SHARED_NOTIFICATION_TYPES:
+    # Members (reps) and staff both receive Custom Teams inbox rows.
+    if t in DEAL_FEED_SHARED_NOTIFICATION_TYPES or t in TEAM_NOTIF_TYPES:
         return True
     if t in ("drop.flagged_needs_review", "company_info.field_flagged"):
         return bool(is_admin_role(role) or canonical == "admin")
@@ -432,7 +434,15 @@ def tab_matches_filter(tab: str, ntype: str) -> bool:
     if t == "streak":
         return ntype in ("streak", "streak_risk", "streak_milestone")
     if t == "team":
-        return ntype in ("team", "invite_accepted", "invite_received", "invite_expired")
+        return ntype in (
+            {
+                "team",
+                "invite_accepted",
+                "invite_received",
+                "invite_expired",
+            }
+            | TEAM_NOTIF_TYPES
+        )
     if t == "system":
         return ntype in (
             "system",
@@ -463,6 +473,19 @@ def build_notifications(
 
     items: List[Dict[str, Any]] = []
     pushed_seen: Set[str] = set()
+
+    # Custom Teams / transactional app notifications (real rows, not synthetic).
+    try:
+        from app.features.teams import notifications as team_notif
+
+        app_rows = team_notif.list_for_user(db, uid, limit=100)
+        for item in team_notif.to_inbox_dicts(app_rows):
+            nid = str(item.get("id") or "")
+            if not nid or nid in dismissed:
+                continue
+            items.append(item)
+    except Exception:
+        logging.getLogger(__name__).debug("app_notifications merge skipped", exc_info=True)
 
     # Inject "pushed" notifications (e.g. module assignments) stored directly on the profile inbox.
     if profile:

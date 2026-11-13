@@ -1,13 +1,19 @@
 'use client';
 
-import { Plug, Trophy, Users } from 'lucide-react';
+import { Plug, Trophy, Users, UsersRound } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export type TeamManagerTabId = 'team' | 'rankings' | 'connections';
+export type TeamManagerTabId = 'team' | 'rankings' | 'teams' | 'connections';
 
-const TABS: { id: TeamManagerTabId; label: string; icon: typeof Users; adminOnly?: boolean }[] = [
+const TABS: {
+  id: TeamManagerTabId;
+  label: string;
+  icon: typeof Users;
+  adminOnly?: boolean;
+}[] = [
   { id: 'team', label: 'Members', icon: Users },
   { id: 'rankings', label: 'Team Performance', icon: Trophy },
+  { id: 'teams', label: 'Teams', icon: UsersRound },
   { id: 'connections', label: 'Connected accounts', icon: Plug, adminOnly: true },
 ];
 
@@ -16,6 +22,8 @@ type TeamManagerTabBarProps = {
   onChange: (tab: TeamManagerTabId) => void;
   /** When false, the Connections tab is hidden (non-admin managers). */
   showConnectionsTab?: boolean;
+  /** When false, Members/Rankings are hidden (rep-only Teams view). */
+  showOrgTabs?: boolean;
 };
 
 function tabPillClass(selected: boolean) {
@@ -32,8 +40,15 @@ export function TeamManagerTabBar({
   active,
   onChange,
   showConnectionsTab = false,
+  showOrgTabs = true,
 }: TeamManagerTabBarProps) {
-  const visibleTabs = TABS.filter((tab) => !tab.adminOnly || showConnectionsTab);
+  const visibleTabs = TABS.filter((tab) => {
+    if (tab.adminOnly && !showConnectionsTab) return false;
+    if (!showOrgTabs && (tab.id === 'team' || tab.id === 'rankings' || tab.id === 'connections')) {
+      return false;
+    }
+    return true;
+  });
 
   return (
     <div
@@ -64,6 +79,7 @@ export function TeamManagerTabBar({
 
 export function parseTeamManagerTab(tab: string | null): TeamManagerTabId {
   if (tab === 'rankings') return 'rankings';
+  if (tab === 'teams') return 'teams';
   if (tab === 'connections' || tab === 'manage') return 'connections';
   return 'team';
 }

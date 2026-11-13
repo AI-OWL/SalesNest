@@ -91,13 +91,25 @@ export function useLandingSectionSnap(enabled: boolean) {
       accumulated = 0
     }
 
+    const settleNearest = () => {
+      const list = sections()
+      if (list.length === 0) return
+      list[nearestIndex(list)]?.scrollIntoView({
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+        block: 'start',
+      })
+    }
+
     const step = (direction: 1 | -1) => {
       if (locked || prefersReducedMotion()) return
       locked = true
       accumulated = 0
       if (!storyAbsorbs(direction)) go(direction)
       window.clearTimeout(unlockTimer)
-      unlockTimer = window.setTimeout(release, 680)
+      unlockTimer = window.setTimeout(() => {
+        settleNearest()
+        release()
+      }, 720)
     }
 
     const onWheel = (event: WheelEvent) => {

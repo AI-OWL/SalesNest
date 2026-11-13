@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import Column, DateTime, ForeignKey, Integer, String
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import relationship
 
@@ -28,6 +28,19 @@ class HatchModuleContentBlock(Base):
     order_index = Column(Integer, nullable=False, default=0)
     title = Column(String(255), nullable=True)
     content = Column(JSONB, nullable=True)
+    provenance = Column(String(32), nullable=True)
+    critical = Column(Boolean, nullable=False, default=False)
+    status = Column(String(20), nullable=True)
+    estimated_seconds = Column(Integer, nullable=True)
+    objective_key = Column(String(128), nullable=True)
+    source_ids = Column(JSONB, nullable=False, default=list)
+    source_versions = Column(JSONB, nullable=False, default=dict)
+    variants = Column(JSONB, nullable=False, default=list)
+    harness_results = Column(JSONB, nullable=False, default=dict)
+    lesson_key = Column(String(128), nullable=True)
+    lesson_title = Column(String(255), nullable=True)
+    sort_order = Column(Integer, nullable=True)
+    required = Column(Boolean, nullable=False, default=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
     updated_at = Column(
         DateTime(timezone=True),

@@ -35,7 +35,13 @@ class HatchModule(Base):
     block_flow = Column(JSONB, nullable=True)  # list of strings (screen types)
     archetype = Column(String(32), nullable=True)  # 'arena' = Module 4 adaptive loop; null = static
     module_metadata = Column(JSONB, nullable=False, default=dict)
-    status = Column(String(20), nullable=False, default="draft")  # draft, ready
+    objectives = Column(JSONB, nullable=False, default=list)
+    certification_gate = Column(JSONB, nullable=False, default=dict)
+    estimated_minutes = Column(Integer, nullable=True)
+    version = Column(Integer, nullable=False, default=1)
+    status = Column(
+        String(20), nullable=False, default="draft"
+    )  # draft, ready, in_review, needs_review
     created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
     updated_at = Column(
         DateTime(timezone=True),

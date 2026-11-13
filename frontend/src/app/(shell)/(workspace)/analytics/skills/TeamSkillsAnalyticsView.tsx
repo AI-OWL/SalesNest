@@ -22,7 +22,9 @@ import { TeamSkillRadar } from '@/features/hatch-admin/components/TeamSkillRadar
 import { useWorkspaceOnboardingPhase } from '@/hooks/useWorkspaceOnboardingPhase';
 import { buildCommandCenterResponse, buildTeamFocus } from '@/features/hatch-admin/lib/commandCenterBuilder';
 import { useHatchCommandCenterData } from '@/features/hatch-admin/hooks/useHatchCommandCenterData';
+import { useQuery } from '@tanstack/react-query';
 import { useAdminTeams, type AdminTeam } from '@/hooks/useAdminTeams';
+import { fetchTeam } from '@/features/teams/api';
 import type { EnhancedDashboardData } from '@/features/hatch-admin/api';
 import {
   SKILL_RADAR_DIMENSIONS,
@@ -177,11 +179,11 @@ export default function TeamSkillsAnalyticsView({
 }: TeamSkillsAnalyticsViewProps = {}) {
   const [selectedTeam, setSelectedTeam] = useState<AdminTeam>({
     id: 'all',
-    name: 'All teams',
+    name: 'Everyone',
     color: '#4f8ef7',
     repCount: 0,
   });
-  const { teams, loading: teamsLoading } = useAdminTeams();
+  const { teams, orgTeamId, loading: teamsLoading } = useAdminTeams();
 
   const {
     enhancedDashboard, dashboard, loading, initialized, error,
@@ -191,19 +193,30 @@ export default function TeamSkillsAnalyticsView({
 
   useEffect(() => {
     if (!teams.length) return;
-    if (teamId && teamId !== 'all') {
+    if (teamId && teamId !== orgTeamId) {
       const match = teams.find((t) => t.id === teamId);
       if (match && match.id !== selectedTeam.id) setSelectedTeam(match);
       return;
     }
-    if (teamId === 'all' && selectedTeam.id !== 'all') {
-      setSelectedTeam({ id: 'all', name: 'All teams', color: '#4f8ef7', repCount: 0 });
+    if (teamId === orgTeamId && selectedTeam.id !== orgTeamId) {
+      setSelectedTeam(teams.find((t) => t.id === orgTeamId) ?? teams[0]!);
       return;
     }
     if (!embedded && !teams.some((t) => t.id === selectedTeam.id)) {
       setSelectedTeam(teams[0]!);
     }
-  }, [teams, selectedTeam.id, teamId, embedded]);
+  }, [teams, selectedTeam.id, teamId, embedded, orgTeamId]);
+
+  const customTeamMembersQuery = useQuery({
+    queryKey: ['skills-analytics-team-members', selectedTeam.id],
+    queryFn: async () => {
+      const res = await fetchTeam(selectedTeam.id);
+      if (res.error || !res.data) throw new Error(res.error || 'Failed to load team');
+      return new Set((res.data.members ?? []).map((m) => m.user_id));
+    },
+    enabled: selectedTeam.id !== orgTeamId,
+    staleTime: 30_000,
+  });
 
   const effectiveDashboard = useMemo((): EnhancedDashboardData | null => {
     if (enhancedDashboard) return enhancedDashboard;
@@ -226,9 +239,11 @@ export default function TeamSkillsAnalyticsView({
     [liveReps, enrolledProgressReps],
   );
   const filteredReps = useMemo(() => {
-    if (selectedTeam.id === 'all') return displayReps;
-    return displayReps.filter((r) => r.team_id === selectedTeam.id);
-  }, [displayReps, selectedTeam.id]);
+    if (selectedTeam.id === orgTeamId) return displayReps;
+    const memberIds = customTeamMembersQuery.data;
+    if (!memberIds) return displayReps;
+    return displayReps.filter((r) => r.user_id && memberIds.has(r.user_id));
+  }, [displayReps, selectedTeam.id, orgTeamId, customTeamMembersQuery.data]);
   const displayTeamFocus = buildTeamFocus(filteredReps);
 
   const dimAvg = useMemo(() => teamDimAverages(filteredReps), [filteredReps]);

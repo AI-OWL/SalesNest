@@ -298,6 +298,7 @@ async def run_library_course_job(
             audience=audience,
             outcome=outcome or "",
             format_pref=format_pref or "mixed",
+            difficulty=difficulty or "standard",
             audience_type=audience_type or "",
             team=team or "",
             num_modules=num_modules,

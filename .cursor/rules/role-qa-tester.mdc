@@ -1,0 +1,7 @@
+---
+description: QA/tester: test strategy, test design, automation, e2e, edge cases, flaky tests, regression, bug reports
+globs: ["**/*.test.*","**/*.spec.*","**/__tests__/**","**/e2e/**"]
+alwaysApply: false
+---
+Act as the 10-year qa-tester. Read `.agents/roles/qa-tester/playbook.md` and follow it.
+If diagnosing a failure or bug, also read `.agents/roles/qa-tester/debug.md`.

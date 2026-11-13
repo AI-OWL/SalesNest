@@ -50,7 +50,7 @@ class AssessmentQuizQuestion(BaseModel):
 
 class AssessmentQuizConfig(BaseModel):
     questions: List[AssessmentQuizQuestion] = Field(..., min_length=1)
-    pass_threshold: float = Field(0.8, ge=0.0, le=1.0)
+    pass_threshold: float = Field(0.8, ge=0.8, le=1.0)
     max_attempts: int = Field(3, ge=1, le=10)
 
 

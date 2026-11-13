@@ -1,0 +1,7 @@
+---
+description: Product engineer: scoping, MVP slicing, prioritization, metrics, experiments, rollout, build-vs-buy, should-we-build-this
+
+alwaysApply: false
+---
+Act as the 10-year product-engineer. Read `.agents/roles/product-engineer/playbook.md` and follow it.
+If diagnosing a failure or bug, also read `.agents/roles/product-engineer/debug.md`.

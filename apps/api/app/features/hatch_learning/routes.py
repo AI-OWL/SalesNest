@@ -23,6 +23,7 @@ from app.features.auth.routes import get_token
 from app.features.hatch_ai.llm import openai_chat_json
 from app.features.hatch_courses.ai_content_generator import MODULE_PURPOSES
 from app.features.hatch_courses.context_builder import build_company_context
+from app.features.hatch_learning.scoring import MIN_PASS_PERCENT
 from app.features.training.dto import TrainingSessionCreate
 from app.features.training.engine import TrainingEngine
 from app.models.hatch_courses import HatchCourse
@@ -397,7 +398,13 @@ def submit_inline_quiz(
 ):
     """Submit answers for an inline quiz block."""
     service = HatchLearningService()
-    result = service.submit_inline_quiz(str(user.id), module_id, block_id, payload.answers)
+    result = service.submit_inline_quiz(
+        str(user.id),
+        module_id,
+        block_id,
+        payload.answers,
+        idempotency_key=payload.idempotency_key,
+    )
     if not result:
         raise HTTPException(status_code=404, detail="Quiz block not found or no enrollment")
     return result
@@ -417,7 +424,9 @@ def submit_assessment_quiz(
 ):
     """Submit answers for the module assessment quiz."""
     service = HatchLearningService()
-    result = service.submit_assessment_quiz(str(user.id), module_id, payload.answers)
+    result = service.submit_assessment_quiz(
+        str(user.id), module_id, payload.answers, idempotency_key=payload.idempotency_key
+    )
     if not result:
         raise HTTPException(status_code=404, detail="Assessment not found or no enrollment")
     return result
@@ -717,24 +726,15 @@ def _fallback_rep_home_coaching(payload: RepHomeCoachingRequest) -> RepHomeCoach
     diff_label = difficulty.title()
 
     if total_sessions < 3:
-        reason = (
-            f"You're just getting started. A {diff_label} {disc_label} buyer will build "
-            "your confidence without overwhelming you."
-        )
+        reason = f"Start with a {diff_label.lower()} {disc_label} buyer to build confidence on {weak_module}."
     elif avg < 45:
-        reason = (
-            f"Your score on {weak_module} needs work. "
-            f"A {disc_label} buyer will expose the same gaps in a low-pressure way."
-        )
+        reason = f"Your {weak_module} score needs work — practice it with a {disc_label} buyer."
     elif avg < 75:
-        reason = (
-            f"You're making progress on {weak_module}. "
-            f"A {disc_label} buyer at {diff_label.lower()} difficulty will push your technique without overwhelming you."
-        )
+        reason = f"Push {weak_module} with a {disc_label} buyer at {diff_label.lower()} difficulty."
     else:
         reason = (
-            f"Strong scores overall — time to stress-test {weak_module} "
-            f"against a demanding {disc_label} buyer at {diff_label.lower()} difficulty."
+            f"Stress-test {weak_module} against a demanding {disc_label} buyer "
+            f"at {diff_label.lower()} difficulty."
         )
 
     return RepHomeCoachingResponse(
@@ -826,7 +826,7 @@ The JSON must have exactly these keys:
   "weak_module": "the module name the rep most needs to work on",
   "disc_type": "driver | influencer | steady | conscientious",
   "difficulty": "beginner | intermediate | advanced",
-  "reason": "2-3 sentences to YOU (the rep): why this module, DISC, and difficulty fit what their scores show — second person only",
+  "reason": "ONE short sentence (max ~20 words) to YOU: why practice this now — second person only; no multi-sentence explanations",
   "scenario_title": "short, vivid title for the practice (can be third person for the scenario name)",
   "buyer_snapshot": "2-3 sentences to YOU: what this buyer will feel like on the call and what to watch for",
   "coaching_summary": "3-5 sentences to YOU: concrete coaching on their weak area — speak as their coach",
@@ -870,7 +870,7 @@ Tone: direct, encouraging, specific — like a manager in a 1:1, not a generic A
         "2. If no completed modules exist, use weak_module='Getting Started', disc_type='steady', difficulty='beginner'\n"
         "3. Choose disc_type based on what skill gap that module represents\n"
         "4. Set difficulty from the overall avg score and session count\n"
-        "5. Write a reason that references the actual score numbers\n"
+        "5. Write reason as ONE short sentence that references the actual score or gap\n"
         "6. Make do_this_next and success_checks specific to the weak_module, not generic\n"
         "7. Use second person (you/your) in reason, buyer_snapshot, coaching_summary, list items, and success_checks\n\n"
         "Return only the JSON object."
@@ -1083,7 +1083,7 @@ async def capstone_start_voice_session(
     )
 
 
-MODULE_ASSESSMENT_PASSING_SCORE = 65
+MODULE_ASSESSMENT_PASSING_SCORE = MIN_PASS_PERCENT
 
 
 def _module_assessment_digest(module) -> str:
@@ -1166,6 +1166,7 @@ async def hatch_module_assessment_voice_session(
             passing = int(payload.get("passingScore") or MODULE_ASSESSMENT_PASSING_SCORE)
         except (TypeError, ValueError):
             passing = MODULE_ASSESSMENT_PASSING_SCORE
+        passing = max(MODULE_ASSESSMENT_PASSING_SCORE, passing)
 
         prospect_nm = str(payload.get("prospectName") or "").strip() or "Prospect"
         prospect_rl = sanitize_prospect_role(str(payload.get("prospectRole") or ""))

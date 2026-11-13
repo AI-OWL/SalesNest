@@ -1,0 +1,50 @@
+---
+description: SalesNest frontend folders, state, data fetching, and component layering
+globs: ["frontend/src/**/*.{tsx,ts}"]
+alwaysApply: false
+---
+# SalesNest frontend architecture
+
+## Folder roles
+| Path | Use for |
+|---|---|
+| `app/` | Next.js App Router routes, layouts, loading |
+| `components/ui/` | Primitives (button, dialog, chart shells) |
+| `components/workspace/` | Workspace/dashboard composed UI |
+| `features/<domain>/` | Domain screens & logic (home, analytics, work-board, …) |
+| `hooks/`, `lib/`, `providers/`, `store/`, `types/` | Shared utilities and app wiring |
+| `styles/` | Tokens (`tokens.css`), typography, v3 helpers |
+
+Layering: **tokens → ui primitives → patterns/workspace → features → routes**. Do not put business fetch logic inside dumb primitives.
+
+## State ownership
+- Server state: TanStack Query (cache keys, invalidation, optimistic + rollback)
+- URL state: filters, tabs, pagination, date ranges
+- Form state: react-hook-form + zod resolvers
+- Local UI: component state; global store only when many distant consumers need it
+- Derive values — do not mirror server data into React state
+
+## Data & async UI (feel fast)
+Always design **loading / empty / error / success** (and offline/double-submit where relevant).
+
+**Perceived speed**
+1. Paint token-matched skeletons (`.sn-skeleton-shimmer` / `.sn-sk`) shaped like final cards — never a blank white gap.
+2. When data arrives, swap skeleton → real content, then run card spring + number count-up (see `30-motion.mdc`).
+3. Keep previous data visible while refetching: `placeholderData: (prev) => prev` (TanStack Query v5).
+4. Parallelize independent queries; do not waterfall related KPI fetches in series.
+5. Sensible cache: workspace/home often `staleTime: 30_000–60_000` (+ matching `gcTime` where siblings set it). Match nearest feature constants (`REP_HOME_STALE_MS`, etc.).
+6. Prefetch likely next routes/links (`prefetch` on Next links / `queryClient.prefetchQuery`) for resume strips and primary CTAs.
+7. Below-fold heavy panels (CRM/voice/billing): keep `IntersectionObserver` lazy-load — do not force them above the fold for layout cosmetics.
+
+Abort/race-safe fetches; normalize errors for toasts/inline alerts. Spinners only when a skeleton cannot match geometry.
+
+## Components
+- Composition over mega-props; reuse Radix/shadcn wrappers already in `components/ui`
+- `cn()` / `tailwind-merge` for class merging; CVA when variants already exist on the primitive
+- Client components only when needed (`"use client"`); keep server-friendly leaves when possible
+- Icons: Lucide or Phosphor already in tree — stay consistent within a screen
+
+## Quality bar
+- `cd frontend && npx tsc --noEmit -p .` after edit batches
+- Keyboard + focus rings; labels on inputs; no unsanitized `dangerouslySetInnerHTML`
+- Bundle-conscious: do not eagerly import heavy CRM/voice/billing panels for layout-only moves

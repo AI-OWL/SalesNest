@@ -9,6 +9,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from fastapi.responses import JSONResponse
+from starlette.concurrency import run_in_threadpool
 
 from app.core.config import settings
 from app.features.auth import AuthContext, require_admin, require_org
@@ -117,8 +118,11 @@ async def suggestions(auth: AuthContext = Depends(require_admin())):
     _ensure_enabled()
     from app.core.database import get_db_session
 
-    with get_db_session() as db:
-        groups = suggestions_mod.build_deterministic_groups(db, auth.org_id)
+    def _build_groups():
+        with get_db_session() as db:
+            return suggestions_mod.build_deterministic_groups(db, auth.org_id)
+
+    groups = await run_in_threadpool(_build_groups)
     labels = await teams_ai.label_suggestion_groups(groups)
     return SuggestionsResponse(groups=suggestions_mod.apply_labels(groups, labels))
 

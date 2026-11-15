@@ -302,12 +302,10 @@ export function WorkspaceToolsIntegrationsSection({
     disconnecting,
     getToken,
     syncNow,
-    fetchConnections,
     startOAuth,
     oauthReturnTo,
     repView,
     isOnboarding,
-    user?.id,
   ])
 
   if (loading && !providersLoaded && !connectionsLoaded) {

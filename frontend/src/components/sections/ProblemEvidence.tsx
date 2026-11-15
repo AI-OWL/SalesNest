@@ -50,7 +50,7 @@ export function ProblemEvidence() {
             </p>
           </header>
 
-          <div className="reveal reveal-delay-3 flex min-h-0 flex-1 flex-col justify-center">
+          <div className="reveal reveal-delay-3 flex w-full min-h-0 shrink-0 flex-col items-center justify-center">
             <Features />
           </div>
         </div>

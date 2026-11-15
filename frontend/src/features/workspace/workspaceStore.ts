@@ -20,6 +20,54 @@ import { isSafeInternalReturnPath } from '@/lib/crmOAuthReturnTo'
 let connectionsFetchGen = 0
 const oauthCallbackInflight = new Map<string, Promise<void>>()
 
+const WORKSPACE_CONNECTIONS_SNAPSHOT_KEY = 'sn_workspace_connections_snapshot'
+
+function readConnectionsSnapshot(): WorkspaceConnection[] {
+  if (typeof sessionStorage === 'undefined') return []
+  try {
+    const raw = sessionStorage.getItem(WORKSPACE_CONNECTIONS_SNAPSHOT_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw) as WorkspaceConnection[]
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+function saveConnectionsSnapshot(connections: WorkspaceConnection[]) {
+  if (typeof sessionStorage === 'undefined') return
+  try {
+    const live = connections.filter((c) => c.status === 'connected' || c.status === 'error')
+    if (live.length === 0) {
+      sessionStorage.removeItem(WORKSPACE_CONNECTIONS_SNAPSHOT_KEY)
+      return
+    }
+    sessionStorage.setItem(WORKSPACE_CONNECTIONS_SNAPSHOT_KEY, JSON.stringify(live))
+  } catch {
+    /* ignore quota */
+  }
+}
+
+/** Upsert-only — never drop prior connected rows on partial/refetch races (OAuth return). */
+function mergeWorkspaceConnections(
+  prev: WorkspaceConnection[],
+  incoming: WorkspaceConnection[],
+): WorkspaceConnection[] {
+  const base = prev.length > 0 ? prev : readConnectionsSnapshot()
+  if (incoming.length === 0) {
+    return base
+  }
+  const byProvider = new Map(base.map((c) => [c.provider, c]))
+  for (const row of incoming) {
+    if (row.status === 'disconnected') {
+      byProvider.delete(row.provider)
+      continue
+    }
+    byProvider.set(row.provider, row)
+  }
+  return [...byProvider.values()]
+}
+
 type WorkspaceFetchOptions = { force?: boolean }
 
 interface WorkspaceState {
@@ -31,6 +79,7 @@ interface WorkspaceState {
   /** Tracks which user loaded connections — prevents org/admin cache leaking to reps. */
   connectionsOwnerId: string | null
   connecting: WorkspaceProviderId | null
+  syncing: WorkspaceProviderId | null
   error: string | null
   reset: () => void
   fetchProviders: (token: string, options?: WorkspaceFetchOptions & { repView?: boolean }) => Promise<void>
@@ -58,6 +107,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   connectionsLoaded: false,
   connectionsOwnerId: null,
   connecting: null,
+  syncing: null,
   error: null,
 
   reset: () =>
@@ -69,6 +119,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       connectionsLoaded: false,
       connectionsOwnerId: null,
       connecting: null,
+      syncing: null,
       error: null,
     }),
 
@@ -96,18 +147,29 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     const ownerChanged = ownerId && state.connectionsOwnerId && state.connectionsOwnerId !== ownerId
     if (!force && !ownerChanged && state.connectionsLoaded) return
 
+    if (state.connections.length === 0) {
+      const snap = readConnectionsSnapshot()
+      if (snap.length > 0) {
+        set({ connections: snap })
+      }
+    }
+
     const gen = ++connectionsFetchGen
     const firstLoad = !state.connectionsLoaded || ownerChanged
     if (firstLoad && !state.loading) set({ loading: true, error: null })
     try {
       const res = await getWorkspaceConnections({ token })
       if (gen !== connectionsFetchGen) return
-      set({
-        connections: res.connections,
-        connectionsLoaded: true,
-        connectionsOwnerId: ownerId ?? get().connectionsOwnerId,
-        loading: false,
-        error: null,
+      set((s) => {
+        const connections = mergeWorkspaceConnections(s.connections, res.connections)
+        saveConnectionsSnapshot(connections)
+        return {
+          connections,
+          connectionsLoaded: true,
+          connectionsOwnerId: ownerId ?? s.connectionsOwnerId,
+          loading: false,
+          error: null,
+        }
       })
     } catch (e) {
       if (gen !== connectionsFetchGen) return
@@ -124,13 +186,18 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     if (ownerChanged) {
       get().reset()
     }
+    const forceConnections = options.force ?? !get().connectionsLoaded
     await Promise.all([
-      get().fetchProviders(token, { force: true, repView }),
-      get().fetchConnections(token, { force: true, ownerId }),
+      get().fetchProviders(token, { force: options.force ?? false, repView }),
+      get().fetchConnections(token, {
+        force: forceConnections || Boolean(options.force),
+        ownerId,
+      }),
     ])
   },
 
   startOAuth: async (provider, token, returnTo) => {
+    saveConnectionsSnapshot(get().connections)
     set({ connecting: provider, error: null })
     try {
       const { url, state } = await getWorkspaceOAuthUrl(provider, { token })
@@ -154,10 +221,22 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       return
     }
 
+    const mergeConnection = (connection: WorkspaceConnection) => {
+      set((s) => {
+        const connections = [
+          ...s.connections.filter((c) => c.provider !== connection.provider),
+          connection,
+        ]
+        saveConnectionsSnapshot(connections)
+        return { connections, connectionsLoaded: true }
+      })
+    }
+
     const run = (async () => {
       set({ connecting: provider, error: null })
       try {
-        await completeWorkspaceOAuth(provider, code, state, { token })
+        const connection = await completeWorkspaceOAuth(provider, code, state, { token })
+        mergeConnection(connection)
       } catch (e) {
         await get().fetchConnections(token, { force: true })
         const saved = get().connections.some(
@@ -195,6 +274,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   },
 
   syncNow: async (provider, token) => {
+    set({ syncing: provider, error: null })
+    try {
     await triggerWorkspaceSync(provider, { token })
     let outcome: WorkspaceSyncOutcome = {
       status: 'timeout',
@@ -243,10 +324,18 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     }
 
     return outcome
+    } finally {
+      set({ syncing: null })
+    }
   },
 
   disconnect: async (provider, token) => {
     await disconnectWorkspace(provider, { token })
+    set((s) => {
+      const connections = s.connections.filter((c) => c.provider !== provider)
+      saveConnectionsSnapshot(connections)
+      return { connections }
+    })
     await get().fetchConnections(token, { force: true })
   },
 

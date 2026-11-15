@@ -41,6 +41,43 @@ export function isWorkspaceOAuthProvider(provider: string): provider is Workspac
   return WORKSPACE_OAUTH_PROVIDER_IDS.has(provider as WorkspaceProviderId)
 }
 
+/** OAuth completed via /api/workspace (workspace tools cards), including org CRM connectors. */
+export function isWorkspaceOAuthCallbackProvider(provider: string): provider is WorkspaceProviderId {
+  if (WORKSPACE_OAUTH_PROVIDER_IDS.has(provider as WorkspaceProviderId)) return true
+  return provider === 'hubspot' || provider === 'salesforce'
+}
+
+/** Full workspace tools catalog (matches API WORKSPACE_PROVIDERS). */
+export const WORKSPACE_SETTINGS_PROVIDER_IDS: WorkspaceProviderId[] = [
+  'google_drive',
+  'google_gmail',
+  'google_calendar',
+  'google_chat',
+  'slack',
+  'outlook',
+  'microsoft_teams',
+  'hubspot',
+  'salesforce',
+  'followupboss',
+]
+
+const REP_WORKSPACE_TOOL_IDS = new Set<WorkspaceProviderId>([
+  'google_drive',
+  'google_gmail',
+  'google_calendar',
+  'google_chat',
+  'slack',
+  'outlook',
+  'microsoft_teams',
+])
+
+export function workspaceSettingsCatalog(repView: boolean): WorkspaceProviderId[] {
+  if (repView) {
+    return WORKSPACE_SETTINGS_PROVIDER_IDS.filter((id) => REP_WORKSPACE_TOOL_IDS.has(id))
+  }
+  return [...WORKSPACE_SETTINGS_PROVIDER_IDS]
+}
+
 export interface WorkspaceProviderInfo {
   id: WorkspaceProviderId
   name: string

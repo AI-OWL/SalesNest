@@ -25,9 +25,7 @@ import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
 import { AlertCircle, CheckCircle2, Eye, EyeOff } from 'lucide-react'
 import { WorkspaceToolsIntegrationsSection } from '@/components/integrations/WorkspaceToolsIntegrationsSection'
 import { useWorkspaceStore } from '@/features/workspace/workspaceStore'
-import {
-  isWorkspaceOAuthProvider,
-} from '@/features/workspace/api'
+import { isWorkspaceOAuthCallbackProvider, isWorkspaceOAuthProvider } from '@/features/workspace/api'
 
 const CRM_OAUTH_PROVIDERS = new Set<CRMProvider>(['hubspot', 'salesforce', 'followupboss'])
 
@@ -155,7 +153,7 @@ export default function IntegrationsPage() {
     const provider = searchParams.get('provider')
     const code = searchParams.get('code')
     const state = searchParams.get('state')
-    if (!provider || !code || !state || !isWorkspaceOAuthProvider(provider)) return
+    if (!provider || !code || !state || !isWorkspaceOAuthCallbackProvider(provider)) return
     if (workspaceCallbackClaimed.has(code)) return
     workspaceCallbackClaimed.add(code)
 
@@ -185,7 +183,14 @@ export default function IntegrationsPage() {
         router.replace(cleanPath)
       }
     })()
-  }, [searchParams, completeWorkspaceOAuth, getToken, showToast, router])
+  }, [
+    searchParams,
+    completeWorkspaceOAuth,
+    getToken,
+    showToast,
+    router,
+    isSalesRep,
+  ])
 
   useEffect(() => {
     let busy = false

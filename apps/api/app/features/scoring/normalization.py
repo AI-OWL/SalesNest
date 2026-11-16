@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Mapping, Optional
+from typing import Any, Mapping, Optional, Union
 
 
 def normalize_score(raw_value: float, min_possible: float, max_possible: float) -> float:
@@ -76,3 +76,89 @@ def sanitize_audio_scores(scores: Optional[Mapping[str, Any]]) -> dict[str, floa
         if k in scores and scores.get(k) is not None:
             out[k] = coerce_dimension_to_0_100(scores[k])
     return out
+
+
+def _coerce_overcome_flag(value: Any) -> bool:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return bool(value)
+    if isinstance(value, str):
+        return value.strip().lower() in {"1", "true", "yes", "y", "handled", "overcome", "won"}
+    return False
+
+
+def normalize_objections(raw: Optional[Union[Mapping[str, Any], list]]) -> dict[str, Any]:
+    """
+    Normalize objection analysis so UI % handled matches detail rows.
+
+    LLMs often set overcome=true on details but leave total_overcome at 0.
+    Always recompute totals from details when details exist.
+    """
+    if raw is None:
+        return {"total_raised": 0, "total_overcome": 0, "details": []}
+
+    if isinstance(raw, list):
+        details_in = raw
+        base: dict[str, Any] = {}
+    elif isinstance(raw, Mapping):
+        base = dict(raw)
+        details_in = raw.get("details") or []
+    else:
+        return {"total_raised": 0, "total_overcome": 0, "details": []}
+
+    details: list[dict[str, Any]] = []
+    if isinstance(details_in, list):
+        for item in details_in:
+            if not isinstance(item, Mapping):
+                continue
+            row = dict(item)
+            if "overcome" not in row and "handled" in row:
+                row["overcome"] = _coerce_overcome_flag(row.get("handled"))
+            else:
+                row["overcome"] = _coerce_overcome_flag(row.get("overcome"))
+            details.append(row)
+
+    if details:
+        total_raised = len(details)
+        total_overcome = sum(1 for d in details if d.get("overcome"))
+    else:
+        try:
+            total_raised = max(0, int(base.get("total_raised") or 0))
+        except (TypeError, ValueError):
+            total_raised = 0
+        try:
+            total_overcome = max(0, int(base.get("total_overcome") or 0))
+        except (TypeError, ValueError):
+            total_overcome = 0
+        total_overcome = min(total_overcome, total_raised)
+
+    return {
+        **base,
+        "total_raised": total_raised,
+        "total_overcome": total_overcome,
+        "details": details,
+    }
+
+
+def objection_handling_from_details(
+    objections: Mapping[str, Any] | None,
+    *,
+    fallback: float = 50.0,
+) -> Optional[float]:
+    """
+    When the model scores objection_handling at ~0 but marked overcomes in details,
+    derive a fairer dimension score from the overcome ratio.
+    """
+    if not objections:
+        return None
+    details = objections.get("details") if isinstance(objections, Mapping) else None
+    if not isinstance(details, list) or not details:
+        return None
+    raised = len(details)
+    if raised <= 0:
+        return None
+    overcome = sum(1 for d in details if isinstance(d, Mapping) and d.get("overcome"))
+    # Floor at 35 when any objection was engaged; scale up with overcome ratio.
+    ratio = overcome / raised
+    return coerce_dimension_to_0_100(35.0 + (ratio * 65.0)) if raised else fallback

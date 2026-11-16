@@ -69,6 +69,8 @@ async def mint_livekit_token(
         raise HTTPException(status_code=503, detail=str(e)) from e
 
     meta = prep.get("session_metadata") or {}
+    from app.voice.ambient_setting import resolve_ambient_setting
+
     return LiveKitTokenResponse(
         session_id=sid,
         room_name=room_name_for_session(sid),
@@ -77,6 +79,8 @@ async def mint_livekit_token(
         persona_name=prep.get("persona_display_name"),
         call_direction=meta.get("call_direction"),
         training_case=meta.get("training_case"),
+        scenario_title=meta.get("scenario_title") or meta.get("title"),
+        ambient_setting=resolve_ambient_setting(meta),
         defer_greeting=defer_greeting,
     )
 

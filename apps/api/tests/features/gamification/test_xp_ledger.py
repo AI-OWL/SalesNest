@@ -1,4 +1,8 @@
-from app.features.gamification.xp_ledger import resolve_xp_total, xp_from_overall_score
+from app.features.gamification.xp_ledger import (
+    resolve_xp_total,
+    xp_from_objections_overcome,
+    xp_from_overall_score,
+)
 
 
 def test_xp_from_overall_score_matches_award_curve():
@@ -6,6 +10,14 @@ def test_xp_from_overall_score_matches_award_curve():
     assert xp_from_overall_score(0) == 0
     assert xp_from_overall_score(200) == 150
     assert xp_from_overall_score(None) == 0
+
+
+def test_xp_from_objections_overcome_rewards_progression():
+    assert xp_from_objections_overcome(0) == 0
+    assert xp_from_objections_overcome(1) == 15
+    assert xp_from_objections_overcome(2) == 30
+    assert xp_from_objections_overcome(5) == 45  # capped
+    assert xp_from_objections_overcome(None) == 0
 
 
 def test_resolve_xp_never_drops_a_known_total():

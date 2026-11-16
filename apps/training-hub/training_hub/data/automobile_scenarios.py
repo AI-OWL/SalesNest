@@ -220,7 +220,7 @@ AUTOMOBILE_SCENARIOS: list[PredefinedScenario] = [
         win_conditions=["Sandra agrees to revisit numbers or manager review"],
         fail_conditions=["She leaves for another dealer mid-conversation"],
         emotional_profile=_ep(),
-        voice_directives=_vd(),
+        voice_directives=_vd_female(),
         objections=_objs(
             "KBB says it's worth more",
             "Other dealers offered more on my trade",
@@ -296,7 +296,7 @@ AUTOMOBILE_SCENARIOS: list[PredefinedScenario] = [
         win_conditions=["Chooses renewal path with your store"],
         fail_conditions=["Shops competitor only"],
         emotional_profile=_ep(),
-        voice_directives=_vd(),
+        voice_directives=_vd_female(),
         objections=_objs(
             "The residual seems high",
             "Toyota offered me a better deal",

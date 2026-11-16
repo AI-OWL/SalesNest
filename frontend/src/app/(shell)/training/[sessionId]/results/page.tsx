@@ -130,7 +130,7 @@ const SCORE_META: { key: keyof SessionScores; label: string; color: string }[] =
   { key: 'tonality',          label: 'Tonality',            color: '#3B82F6' },
   { key: 'pacing',            label: 'Pacing',                color: '#0D9488' },
   { key: 'objection_handling',label: 'Objection handling',  color: '#E53935' },
-  { key: 'talk_listen_ratio', label: 'Talk listen balance', color: '#22C55E' },
+  { key: 'talk_listen_ratio', label: 'Talk / listen balance', color: '#22C55E' },
   { key: 'overall',           label: 'Overall score',       color: '#F59E0B' },
 ];
 
@@ -220,16 +220,16 @@ function buildDebriefNarrative(
   tier: { label: string; color: string },
   strongest: { label: string; value: number },
   stretch: { label: string; value: number },
-  strengths: string[],
-  improvements: string[],
+  _strengths: string[],
+  _improvements: string[],
   objections: ObjectionAnalysis | undefined,
   customerName: string,
   userTurns: number,
   aiTurns: number,
 ): string[] {
   const lines: string[] = [];
-  const friendlyStrengths = humanizeDisplayList(strengths);
-  const friendlyImprovements = humanizeDisplayList(improvements);
+  // Strengths / improvements stay in the "What landed" / "Level up next" grids only —
+  // embedding them here duplicated the same feedback on one screen.
 
   lines.push(
     `You scored **${overall}/100** (${tier.label}). Your best move today was **${strongest.label}** (${strongest.value}). Next time, give **${stretch.label}** (${stretch.value}) a little extra love.`,
@@ -247,12 +247,6 @@ function buildDebriefNarrative(
     lines.push(
       `You spoke **${userTurns}** times. ${customerName} spoke **${aiTurns}** times. Open **What happened** below for coaching, then the full transcript.`,
     );
-  }
-  if (friendlyStrengths.length) {
-    lines.push(`What landed: ${friendlyStrengths.slice(0, 4).join(' · ')}`);
-  }
-  if (friendlyImprovements.length) {
-    lines.push(`Try this next: ${friendlyImprovements.slice(0, 4).join(' · ')}`);
   }
   return lines;
 }
@@ -815,8 +809,12 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
         ]);
 
         if (scoresRes.data?.status === 'ready' && scoresRes.data.scores) {
-          setScoreData(scoresRes.data.scores);
-          if (scoresRes.data.scores.metrics?.source === 'report_card' && !scoreTriggeredRef.current) {
+          const preview = scoresRes.data.scores.metrics?.source === 'report_card';
+          // Never paint the debrief from a report-card preview — that short snapshot
+          // then flips to the full LLM narrative and feels like copy "changing back."
+          if (!preview) {
+            setScoreData(scoresRes.data.scores);
+          } else if (!scoreTriggeredRef.current) {
             scoreTriggeredRef.current = true;
             void triggerScoring();
           }
@@ -863,14 +861,16 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
           `/api/scoring/sessions/${sessionId}/scores`
         );
         if (scoresRes.data?.status === 'ready' && scoresRes.data.scores) {
-          setScoreData(scoresRes.data.scores);
-          setScoringError(null);
-          setIsGenerating(false);
-          if (scoresRes.data.scores.metrics?.source !== 'report_card') {
+          const preview = scoresRes.data.scores.metrics?.source === 'report_card';
+          if (!preview) {
+            setScoreData(scoresRes.data.scores);
+            setScoringError(null);
+            setIsGenerating(false);
             cancelled = true;
             if (intervalId) window.clearInterval(intervalId);
             return;
           }
+          // Preview only — keep the loading banner; do not swap debrief copy yet.
         }
 
         // Re-POST on a backoff schedule so an early race with transcript flush recovers.

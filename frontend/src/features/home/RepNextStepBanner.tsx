@@ -110,16 +110,11 @@ export function RepNextStepBanner({ className }: { className?: string }) {
     !enrolledQuery.isPending &&
     (!enrollmentId || !progressQuery.isPending);
 
+  // Stable key — do NOT include dataUpdatedAt. Refetching on every progress/session
+  // tick swapped short `reason` ↔ long `coaching_summary` and felt like the copy was
+  // flipping between a sentence and a paragraph.
   const briefQuery = useQuery({
-    queryKey: [
-      'rep-home',
-      'coaching-brief',
-      user?.id,
-      enrollmentId,
-      progressQuery.dataUpdatedAt,
-      sessionsQuery.dataUpdatedAt,
-      gamQuery.dataUpdatedAt,
-    ],
+    queryKey: ['rep-home', 'coaching-brief', user?.id, enrollmentId],
     queryFn: async ({ signal }) => {
       const progress = progressQuery.data;
       const sessions = sessionsQuery.data ?? [];
@@ -144,10 +139,11 @@ export function RepNextStepBanner({ className }: { className?: string }) {
 
   const brief = briefQuery.data ?? null;
   const headline = brief ? practiceHeadline(brief) : 'Start a practice session';
+  // Banner body uses ONLY the one-sentence `reason`. Full `coaching_summary` belongs
+  // elsewhere — falling back to it made the UI jump from a sentence to a paragraph.
   const support = oneSentence(
     brief
       ? brief.reason?.trim() ||
-        brief.coaching_summary?.trim() ||
         'Practice the skill that will help your next conversation.'
       : 'Complete a roleplay to unlock a personalized next step.',
   );

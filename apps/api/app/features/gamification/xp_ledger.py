@@ -27,6 +27,17 @@ def xp_from_overall_score(overall: object) -> int:
     return min(150, max(0, int(round(score * 0.75))))
 
 
+def xp_from_objections_overcome(overcome: object, *, per: int = 15, cap: int = 45) -> int:
+    """Bonus XP when the rep progresses past buyer objections (reward forward motion)."""
+    try:
+        n = int(overcome or 0)
+    except (TypeError, ValueError):
+        n = 0
+    if n <= 0:
+        return 0
+    return min(cap, max(0, n * per))
+
+
 def resolve_xp_total(
     *,
     ledger: int = 0,

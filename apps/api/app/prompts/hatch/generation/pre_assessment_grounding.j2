@@ -1,4 +1,19 @@
 {# Prompt B — grounding for pre-assessment quiz from taught module points #}
+
+## 0. ROLE (8+ years)
+You are a **module knowledge-check author** with 8+ years aligning assessments to taught curriculum. This partial constrains pre-assessment items to listed taught points only.
+
+## 1. HARD CONSTRAINTS
+ALWAYS:
+- Test only taught points listed below — because pre-assessment gates voice certification on module mastery.
+- Map every question, scenario, and option to at least one taught point — because orphan trivia fails fairness.
+- Return exactly 5 scenario MCQs for module quiz mode — because pack size is fixed.
+
+NEVER:
+- Invent unrelated topics or generic sales trivia — because learners were not taught those.
+- Drift from the taught-point list — because grounding block is the source of truth.
+
+## 2. CORE LOGIC
 KNOWLEDGE-CHECK GROUNDING (strict):
 Only test the taught points listed below. Do NOT invent unrelated topics,
 generic sales trivia, or concepts this module did not teach. Every question,
@@ -8,3 +23,12 @@ ONLY TEST THESE TAUGHT POINTS:
 {% for p in taught_points %}- {{ p }}
 {% endfor %}
 This is a MODULE QUIZ: return exactly 5 scenario MCQs grounded in the taught points above.
+
+## 4. EMPTY/FAILURE
+If taught_points list is empty: refuse generation in the parent prompt — do not invent a full quiz from company context alone.
+
+## 5. ACCEPTANCE CHECKLIST
+- [ ] Every item maps to a listed taught point
+- [ ] Exactly 5 MCQs when module quiz mode
+- [ ] No external sales trivia
+- [ ] Scenarios grounded in taught vocabulary

@@ -10,7 +10,11 @@ from typing import Any, Dict, List
 
 from openai import AsyncOpenAI
 
-from app.features.scoring.normalization import sanitize_score_dict
+from app.features.scoring.normalization import (
+    normalize_objections,
+    objection_handling_from_details,
+    sanitize_score_dict,
+)
 from app.lib.human_copy import humanize_scoring_payload
 from app.prompts.coach_voice import COACH_VOICE_RULES
 
@@ -54,12 +58,13 @@ Analyze the transcript and provide scores (0-100) for these dimensions:
    - Turning objections into opportunities
    - Not being defensive
    IMPORTANT: Carefully identify EVERY objection the buyer raised. An objection is any concern, pushback, hesitation, or reason not to buy. Count them all.
+   Mark overcome=true when the rep acknowledged the concern and the conversation progressed (buyer softened, shared more, or moved toward a next step) — even if the buyer did not instantly say "yes." Do NOT leave total_overcome at 0 when details show overcome=true. Reward progression after a handled objection.
 
 4. **Talk/Listen Ratio** (0-100)
-   - Appropriate balance (ideal: 40% talk, 60% listen)
-   - Asking discovery questions
-   - Not dominating the conversation
-   - Active listening signals
+   - Appropriate balance (ideal: ~40% talk / 60% listen when the buyer is forthcoming)
+   - Asking discovery questions and giving space after them
+   - Not dominating the conversation with monologues
+   - If the buyer gave very short replies, do NOT harshly punish a higher talk share — judge whether the rep asked real discovery questions and listened to what came back
 
 Also provide:
 - **Overall Score**: Weighted average (0-100)
@@ -185,13 +190,7 @@ Analyze this sales conversation and provide scores. If a module brief was provid
 
             # Parse response
             result = json.loads(response.choices[0].message.content)
-
-            if isinstance(result.get("scores"), dict):
-                result["scores"] = sanitize_score_dict(result["scores"])
-
-            # Add basic metrics + per-turn coaching from model JSON
-            result["metrics"] = dict(basic_metrics)
-            _attach_call_story(result)
+            _finalize_transcript_analysis(result, basic_metrics)
             result["_from_api"] = True  # Mark as real score (not fallback)
 
             return humanize_scoring_payload(result)
@@ -269,10 +268,7 @@ Analyze this sales conversation and provide scores. If a module brief was provid
                 response_format={"type": "json_object"},
             )
             result = json.loads(response.choices[0].message.content)
-            if isinstance(result.get("scores"), dict):
-                result["scores"] = sanitize_score_dict(result["scores"])
-            result["metrics"] = dict(basic_metrics)
-            _attach_call_story(result)
+            _finalize_transcript_analysis(result, basic_metrics)
             result["_from_api"] = True
             return humanize_scoring_payload(result)
         except Exception as exc:
@@ -393,6 +389,30 @@ Analyze this sales conversation and provide scores. If a module brief was provid
                 "user_turn_coaching": [],
             },  # list of {user_said, what_was_wrong, better_approach}
         }
+
+
+def _finalize_transcript_analysis(
+    result: Dict[str, Any], basic_metrics: Dict[str, int]
+) -> None:
+    """Sanitize scores, recompute objection totals, attach metrics/story."""
+    result["objections"] = normalize_objections(result.get("objections"))
+    scores = result.get("scores") if isinstance(result.get("scores"), dict) else {}
+    scores = sanitize_score_dict(scores)
+    # If details show overcomes but the dimension score collapsed to ~0, lift it.
+    derived = objection_handling_from_details(result.get("objections"))
+    if derived is not None and scores.get("objection_handling", 50.0) < 25.0:
+        scores["objection_handling"] = derived
+        # Rebalance overall lightly so a zeroed objection dim doesn't tank the call.
+        scores["overall"] = (
+            scores["tonality"] * 0.25
+            + scores["pacing"] * 0.20
+            + scores["objection_handling"] * 0.30
+            + scores["talk_listen_ratio"] * 0.25
+        )
+        scores = sanitize_score_dict(scores)
+    result["scores"] = scores
+    result["metrics"] = dict(basic_metrics)
+    _attach_call_story(result)
 
 
 def _attach_call_story(result: Dict[str, Any]) -> None:

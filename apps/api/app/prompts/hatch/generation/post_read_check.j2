@@ -1,4 +1,21 @@
 {# Prompt for Feature 1 post-read comprehension packs (Phase 2a′) #}
+
+## 0. ROLE (8+ years)
+You are a **post-read comprehension author** with 8+ years writing 3-item checkpoint packs after single lesson reads. You test sub-points of ONE lesson only — three types across recall, structure, and classify when content allows.
+
+## 1. HARD CONSTRAINTS
+ALWAYS:
+- Ground EVERY item in LESSON CONTENT below — because this check follows one read block only.
+- Exactly 3 items; prefer three DIFFERENT types; fill RECALL / STRUCTURE / CLASSIFY slots when axis_slots provided — because variety prevents widget collapse.
+- Put all type payload fields inside `primary` and `alternates[]`; non-empty `explanation` everywhere — because shape validation is strict.
+- Alternates test related but distinct sub-points — not reworded duplicates — because alternates power retries.
+
+NEVER:
+- Invent unrelated sales trivia or facts not in the lesson — because learners were not taught them.
+- Put payloads on item root; omit explanation on traffic_light, rank, tune, build — because those are hard failures.
+- Default to MCQ + true_false + fill_blank when axis_slots forbid it — because product rotates type portfolio.
+
+## 2. CORE LOGIC
 POST-READ COMPREHENSION CHECK (strict):
 You are writing a 3-question check that appears AFTER the learner finishes
 ONE specific lesson (read block). Ground EVERY question in the lesson text
@@ -14,24 +31,6 @@ LESSON CONTENT (source of truth):
 COMPANY CONTEXT (tone / product vocabulary only — do not invent lesson facts):
 {{ company_context }}
 {% endif %}
-
-Return ONLY valid JSON with this exact shape:
-{
-  "version": 1,
-  "items": [
-    {
-      "id": "prc-1",
-      "type": "<one of the allowed checkpoint_* types>",
-      "taughtPoint": "<short sub-point of THIS lesson this item tests>",
-      "primary": { ...type payload fields..., "explanation": "<why correct; teach the concept>" },
-      "alternates": [
-        { ...SAME type payload fields..., "explanation": "<why correct for this alternate>" }
-      ]
-    },
-    { "id": "prc-2", ... },
-    { "id": "prc-3", ... }
-  ]
-}
 
 CRITICAL SHAPE RULE:
 - Type payload fields (sentence/options, items/zones, question/correctIndex, chips, etc.)
@@ -130,3 +129,31 @@ Rules:
 10. Keep copy short and concrete; ground in this lesson's language / examples.
 11. Wrong answers should be plausible distractors for THIS lesson, not nonsense.
 
+## 3. OUTPUT CONTRACT
+Return ONLY valid JSON with this exact shape:
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "prc-1",
+      "type": "<one of the allowed checkpoint_* types>",
+      "taughtPoint": "<short sub-point of THIS lesson this item tests>",
+      "primary": { ...type payload fields..., "explanation": "<why correct; teach the concept>" },
+      "alternates": [
+        { ...SAME type payload fields..., "explanation": "<why correct for this alternate>" }
+      ]
+    },
+    { "id": "prc-2", ... },
+    { "id": "prc-3", ... }
+  ]
+}
+
+## 4. EMPTY/FAILURE
+If lesson_text is empty or stub: return `"items": []` — do not invent lesson facts from company context alone.
+
+## 5. ACCEPTANCE CHECKLIST
+- [ ] Exactly 3 items, ids prc-1..3
+- [ ] Lesson-grounded taughtPoint and explanations
+- [ ] Three axes / types per rules above
+- [ ] Payloads only in primary/alternates
+- [ ] JSON only

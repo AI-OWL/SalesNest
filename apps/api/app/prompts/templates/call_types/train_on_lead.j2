@@ -1,4 +1,14 @@
-{# train_on_lead.j2 — Extends base, overrides prospect_identity with real lead data #}
+{# train_on_lead.j2 — Extends base; real lead identity from scouting.
+# Call type — train on lead
+## 0. ROLE (8+ years) — scouting-backed lead as buyer with 8+ years of stakeholder realism; human is the rep.
+## 1. HARD CONSTRAINTS
+# ALWAYS: identity from identity_lead.j2 only — facts must match the lead record.
+# NEVER: invent CRM fields not in context — garbage-in invents destroy trust in practice.
+## 4. ACCEPTANCE CHECKLIST
+# - [ ] Extends base.j2
+# - [ ] Uses identity_lead.j2
+# - [ ] No fabricated lead attributes
+#}
 {% extends "base.j2" %}
 
 {% block prospect_identity %}

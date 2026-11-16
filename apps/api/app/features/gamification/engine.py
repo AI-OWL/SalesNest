@@ -28,7 +28,12 @@ from app.models import (
 )
 
 from .data import GamificationData
-from .xp_ledger import coerce_user_uuid, xp_from_overall_score, xp_total_for_user
+from .xp_ledger import (
+    coerce_user_uuid,
+    xp_from_objections_overcome,
+    xp_from_overall_score,
+    xp_total_for_user,
+)
 
 
 def _gamification_row(db, user_id: object) -> UserGamification:
@@ -308,8 +313,25 @@ class GamificationEngine:
 
             score = db.query(SessionScore).filter(SessionScore.session_id == session_id).first()
             overall = int(float(score.overall_score or 0)) if score else 0
+            overcome = 0
+            if score and isinstance(score.feedback, dict):
+                objections = score.feedback.get("objections") or {}
+                if isinstance(objections, dict):
+                    try:
+                        overcome = int(objections.get("total_overcome") or 0)
+                    except (TypeError, ValueError):
+                        overcome = 0
+                    details = objections.get("details")
+                    if isinstance(details, list) and details:
+                        overcome = sum(
+                            1
+                            for d in details
+                            if isinstance(d, dict) and d.get("overcome")
+                        )
 
-        xp_amount = xp_from_overall_score(overall)
+        base_xp = xp_from_overall_score(overall)
+        objection_bonus = xp_from_objections_overcome(overcome)
+        xp_amount = base_xp + objection_bonus
 
         with get_db_session() as db:
             previous_xp_total = int(
@@ -326,7 +348,12 @@ class GamificationEngine:
             source_type="training_session",
             source_id=session_id,
             xp_amount=xp_amount,
-            metadata={"overall_score": overall},
+            metadata={
+                "overall_score": overall,
+                "objections_overcome": overcome,
+                "objection_bonus_xp": objection_bonus,
+                "base_xp": base_xp,
+            },
         )
 
         self.sync_voice_practice_streak(user_id)

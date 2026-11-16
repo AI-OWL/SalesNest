@@ -12,6 +12,7 @@ from livekit.agents.inference import TurnDetector
 from livekit.agents.voice.events import ConversationItemAddedEvent
 from livekit.plugins import deepgram, openai, silero
 
+from salesnest_agent.tts_sanitize import strip_stage_directions
 from salesnest_agent.voice_pool import assign_voice
 
 logger = logging.getLogger("salesnest-voice")
@@ -136,6 +137,9 @@ def attach_transcript_collector(
         text = (getattr(ev.item, "text_content", None) or "").strip()
         if role not in ("user", "assistant") or not text:
             return
+        # Keep transcripts readable — never store stage directions as spoken words.
+        if role == "assistant":
+            text = strip_stage_directions(text) or text
         ended = time.time()
         started = speaking_since.get(str(role)) or ended
         speaking_since[str(role)] = None

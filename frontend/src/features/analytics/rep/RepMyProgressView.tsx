@@ -28,6 +28,7 @@ import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChr
 import { RepPageHeader } from '@/components/layout/RepPageHeader';
 import { RepMyProgressPageSkeleton } from '@/components/layout/rep-route-skeletons';
 import { RepPerformanceDateRangeControl } from '@/features/analytics/rep/RepPerformanceDateRangeControl';
+import { RepVoiceDeliveryPractice } from '@/features/analytics/rep/RepVoiceDeliveryPractice';
 import { repAnalyticsQueryKey, repAnalyticsUrl } from '@/features/analytics/rep/repAnalyticsFetch';
 import { REP_ANALYTICS_PRIMARY_BTN_CLASS } from '@/features/analytics/rep/repAnalyticsUi';
 import type { CallProfileData, VoiceSessionMetric } from '@/features/analytics/rep/RepVoiceAnalytics';
@@ -35,7 +36,7 @@ import { resolveImprovePracticeHref } from '@/features/home/resolveImprovePracti
 import type { CallRecordingReplayPayload } from '@/features/training/hooks/useCallRecordingReplay';
 import { authFetch, getAuthToken } from '@/lib/api/authFetch';
 import {
-  DEFAULT_ANALYTICS_DATE_RANGE,
+  ALL_TIME_ANALYTICS_RANGE,
   type AnalyticsDateRange,
 } from '@/lib/analytics/analyticsDateRange';
 import { useAuthStore } from '@/store/authStore';
@@ -410,7 +411,7 @@ export function RepMyProgressView() {
   const reduceMotion = useReducedMotion();
   const userId = useAuthStore((s) => s.user?.id);
   const getToken = useAuthStore((s) => s.getToken);
-  const [dateRange, setDateRange] = useState<AnalyticsDateRange>(DEFAULT_ANALYTICS_DATE_RANGE);
+  const [dateRange, setDateRange] = useState<AnalyticsDateRange>(ALL_TIME_ANALYTICS_RANGE);
   const [selectedKey, setSelectedKey] = useState<ProgressSkillKey | null>(null);
   const [relatedPracticePage, setRelatedPracticePage] = useState(0);
 
@@ -1001,6 +1002,14 @@ export function RepMyProgressView() {
         <p className="mt-2 text-right text-sn-xs text-[color:var(--t3)]">
           Practice results only · scores from your completed roleplays
         </p>
+      </section>
+
+      <section aria-label="Voice skill focus">
+        <RepVoiceDeliveryPractice
+          profile={profileQuery.data}
+          loading={profileQuery.isPending}
+          skillsOnly
+        />
       </section>
     </div>
   );

@@ -247,6 +247,12 @@ export const REP_KPI_ICON_SHELL = {
   red: cn('ring-1 ring-inset bg-red-500/10 ring-red-500/25', 'text-red-600 dark:text-red-300'),
 } as const;
 
+/** Practice history & Hatch analytics summary KPI row (default card density). */
+export const REP_HATCH_SUMMARY_KPI_GRID_3 =
+  'grid grid-cols-1 items-stretch gap-3 sm:grid-cols-3 sm:gap-4';
+export const REP_HATCH_SUMMARY_KPI_GRID_4 =
+  'grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4';
+
 /**
  * Hatch owner command center — KPI tiles.
  * Light: soft paper gradient; **dark: `--s3`** slab (same as workspace metric cards).

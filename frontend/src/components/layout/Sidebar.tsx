@@ -323,13 +323,11 @@ function AnalyticsSectionWatcher({ onChange }: { onChange: (section: string) => 
   const section = pathname?.startsWith('/hatch/learn/analytics')
     ? rawSection === 'courses'
       ? 'courses'
-      : rawSection === 'voice-delivery'
-        ? 'voice-delivery'
-        : rawSection === 'voice' || rawSection === 'training-calls' || !rawSection
-          ? 'training-calls'
-          : (rawSection ?? 'training-calls')
-    : rawSection === 'voice'
-      ? 'voice-delivery'
+      : rawSection === 'voice' || rawSection === 'voice-delivery' || rawSection === 'training-calls' || !rawSection
+        ? 'training-calls'
+        : (rawSection ?? 'training-calls')
+    : rawSection === 'voice' || rawSection === 'voice-delivery'
+      ? 'training-calls'
       : (rawSection ?? 'training-calls');
   useEffect(() => onChange(section), [section, onChange]);
   return null;

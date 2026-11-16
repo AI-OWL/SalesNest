@@ -1,6 +1,9 @@
 import { ANALYTICS_CARD, ANALYTICS_CARD_HOVER } from '@/components/analytics/ui/motion';
 import { cn } from '@/lib/utils';
 
+/** Vertical rhythm for content below the shared analytics tab bar (matches Practice history). */
+export const REP_ANALYTICS_TAB_PANEL_CLASS = 'min-w-0 space-y-6';
+
 /** KPI metric tiles — same shell as workspace analytics overview KPIs. */
 export const REP_ANALYTICS_KPI_TILE_CLASS = cn(
   ANALYTICS_CARD,

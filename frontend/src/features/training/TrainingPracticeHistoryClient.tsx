@@ -58,6 +58,7 @@ import {
 import {
   HATCH_ERROR_ALERT_BANNER_CLASS,
   HATCH_LEARN_LIST_PANEL_CLASS,
+  REP_HATCH_SUMMARY_KPI_GRID_3,
   REP_KPI_ICON_SHELL,
 } from '@/components/hatch/hatchUiTokens';
 
@@ -670,7 +671,7 @@ export function TrainingPracticeHistoryClient({
 
         {showSessionPanel && !loading && sessions.length > 0 ? (
         <section aria-label="Summary metrics">
-          <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-3 sm:gap-4">
+          <div className={REP_HATCH_SUMMARY_KPI_GRID_3}>
             {historyKpi.map((item, i) => (
               <WorkspaceKpiStatisticCard
                 key={item.name}

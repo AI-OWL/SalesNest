@@ -19,7 +19,8 @@ import { RepPageHeader } from '@/components/layout/RepPageHeader';
 import { RepProgramsPageSkeleton } from '@/components/layout/rep-route-skeletons';
 import { ENTERPRISE_SURFACE_PANEL } from '@/components/layout/enterprisePageChrome';
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
-import { REP_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
+import { REP_HATCH_SUMMARY_KPI_GRID_4, REP_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
+import { REP_ANALYTICS_TAB_PANEL_CLASS } from '@/features/analytics/rep/repAnalyticsUi';
 import {
   Select,
   SelectContent,
@@ -243,7 +244,12 @@ function buildPracticeRows(items: WorkBoardItem[]): ProgressRow[] {
     });
 }
 
-export function RepCourseProgressPage() {
+type RepCourseProgressPageProps = {
+  /** When true, omit duplicate page header — parent owns title/tabs (Hatch analytics). */
+  embedded?: boolean;
+};
+
+export function RepCourseProgressPage({ embedded = false }: RepCourseProgressPageProps) {
   const { user, initialized: authInitialized } = useAuthStore();
   useRepHomeEnrollmentsSync();
 
@@ -401,37 +407,33 @@ export function RepCourseProgressPage() {
         id: 'total' as const,
         name: 'Assigned',
         value: String(summary.assigned),
+        change: assigned > 0 ? 'Active enrollments' : 'Nothing assigned yet',
         Icon: Layers,
         iconShell: REP_KPI_ICON_SHELL.sky,
-        progress: assigned > 0 ? 100 : 0,
-        tone: 'neutral' as const,
       },
       {
         id: 'completed' as const,
         name: 'Completed',
         value: String(summary.completed),
+        change: assigned > 0 ? `${pct(summary.completed)}% of assigned` : 'No assignments yet',
         Icon: CheckCircle2,
         iconShell: REP_KPI_ICON_SHELL.emerald,
-        progress: pct(summary.completed),
-        tone: 'up' as const,
       },
       {
         id: 'inProgress' as const,
         name: 'In progress',
         value: String(summary.inProgress),
+        change: assigned > 0 ? `${pct(summary.inProgress)}% still open` : 'No assignments yet',
         Icon: RefreshCw,
         iconShell: REP_KPI_ICON_SHELL.violet,
-        progress: pct(summary.inProgress),
-        tone: 'neutral' as const,
       },
       {
         id: 'modules' as const,
         name: 'Overdue',
         value: String(summary.overdue),
+        change: summary.overdue > 0 ? 'Needs attention' : `${onTrack}% on track`,
         Icon: AlertCircle,
         iconShell: REP_KPI_ICON_SHELL.red,
-        progress: onTrack,
-        tone: (summary.overdue > 0 ? 'down' : 'neutral') as 'down' | 'neutral',
       },
     ];
   }, [summary]);
@@ -493,31 +495,35 @@ export function RepCourseProgressPage() {
 
   const focusDue = focusWb?.due_date ?? null;
 
+  const stackClass = 'sn-dashboard-readable w-full space-y-8 pb-24';
+
   return (
-    <div className="sn-dashboard-readable w-full space-y-8 pb-24">
+    <div className={embedded ? 'min-w-0' : stackClass}>
       {pending ? (
         <div aria-busy aria-label="Loading course progress">
           <RepProgramsPageSkeleton />
         </div>
       ) : (
-        <div className="page-enter space-y-8">
-          <RepPageHeader
-            roleLabel="Analytics"
-            pageTitle="Course Progress"
-            subtitle="See what you've completed and what to finish next."
-            actions={
-              <Link
-                href={REP_HOME_PROGRAMS_PATH}
-                className={cn(
-                  REP_HOME_PRIMARY_BTN,
-                  'h-9 border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 text-[color:var(--t1)] shadow-none hover:bg-[color:var(--s3)]',
-                )}
-              >
-                <BookOpen className="size-3.5 text-[color:var(--blue)]" aria-hidden />
-                Browse courses
-              </Link>
-            }
-          />
+        <div className={cn(embedded ? REP_ANALYTICS_TAB_PANEL_CLASS : 'page-enter space-y-8')}>
+          {embedded ? null : (
+            <RepPageHeader
+              roleLabel="Analytics"
+              pageTitle="Course Progress"
+              subtitle="See what you've completed and what to finish next."
+              actions={
+                <Link
+                  href={REP_HOME_PROGRAMS_PATH}
+                  className={cn(
+                    REP_HOME_PRIMARY_BTN,
+                    'h-9 border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 text-[color:var(--t1)] shadow-none hover:bg-[color:var(--s3)]',
+                  )}
+                >
+                  <BookOpen className="size-3.5 text-[color:var(--blue)]" aria-hidden />
+                  Browse courses
+                </Link>
+              }
+            />
+          )}
 
           {coursesQuery.isError ? (
             <section className={cn(ENTERPRISE_SURFACE_PANEL, 'px-6 py-10 text-center')} role="alert">
@@ -535,15 +541,13 @@ export function RepCourseProgressPage() {
           ) : (
             <>
               <section aria-label="Course progress summary">
-                <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+                <div className={REP_HATCH_SUMMARY_KPI_GRID_4}>
                   {courseKpis.map((item, i) => (
                     <WorkspaceKpiStatisticCard
                       key={item.name}
                       title={item.name}
                       valueDisplay={String(item.value)}
-                      progress={item.progress}
-                      tone={item.tone}
-                      density="compact"
+                      priorDisplay={item.change}
                       headerIcon={item.Icon}
                       headerIconShellClassName={item.iconShell}
                       onClick={() =>
@@ -904,11 +908,12 @@ export function RepCourseProgressPage() {
                             return (
                               <li key={mod.id} className="flex items-center gap-2.5">
                                 {done ? (
-                                  <Check
-                                    className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
-                                    strokeWidth={2.5}
-                                    aria-hidden
-                                  />
+                                  <span
+                                    className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[color:var(--g)] text-white"
+                                    aria-label="Completed"
+                                  >
+                                    <Check className="size-3.5" strokeWidth={3} aria-hidden />
+                                  </span>
                                 ) : active ? (
                                   <Circle
                                     className="size-4 shrink-0 text-[color:var(--blue)]"

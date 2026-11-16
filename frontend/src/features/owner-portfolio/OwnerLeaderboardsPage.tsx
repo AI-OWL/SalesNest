@@ -31,7 +31,7 @@ import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { OWNER_EMPTY } from '@/features/owner-portfolio/ownerKpiDisplay';
 import { cn } from '@/lib/utils';
 import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
-import { OwnerPageLoading } from '@/features/owner-portfolio/OwnerPageLoading';
+import { OwnerPageLoadingShell } from '@/features/owner-portfolio/OwnerPageLoading';
 import { BranchesLeaderboardTab } from './leaderboards/BranchesLeaderboardTab';
 import {
   LeaderboardReportDrawer,
@@ -190,7 +190,16 @@ export function OwnerLeaderboardsPage({ embedded = false }: OwnerLeaderboardsPag
     );
   }
 
-  if (!model) return <OwnerPageLoading />;
+  if (!model) {
+    return (
+      <OwnerPageLoadingShell
+        embedded={embedded}
+        eyebrow="Executive Suite"
+        title="Leaderboards"
+        subtitle="Loading rankings…"
+      />
+    );
+  }
 
   const totals = computeLeaderboardsKpiTotals(model);
   const openKpi = (kind: LeaderboardsKpiKind) => kpi.toggle(kind);

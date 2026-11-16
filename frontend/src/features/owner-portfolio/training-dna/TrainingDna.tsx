@@ -26,7 +26,7 @@ import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
 import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
-import { OwnerPageLoading } from '@/features/owner-portfolio/OwnerPageLoading';
+import { OwnerPageLoadingShell } from '@/features/owner-portfolio/OwnerPageLoading';
 import { formatPct, TRAINING_DNA_KPI_EMPTY } from './shared';
 import { DnaManagerTab } from './dna/DnaManagerTab';
 import { ModuleLibraryTab } from './modules/ModuleLibraryTab';
@@ -131,7 +131,17 @@ export function TrainingDna({
     setDiff(res.data);
   };
 
-  if ((training.isPending || training.isFetching) && !training.data) return <OwnerPageLoading />;
+  if ((training.isPending || training.isFetching) && !training.data) {
+    return (
+      <OwnerPageLoadingShell
+        embedded={embedded}
+        eyebrow="Training"
+        title="Training & Company Information"
+        subtitle="Loading DNA and adoption…"
+        kpiCount={3}
+      />
+    );
+  }
 
   if (training.error) {
     return (
@@ -148,7 +158,17 @@ export function TrainingDna({
     );
   }
 
-  if (!training.data) return <OwnerPageLoading />;
+  if (!training.data) {
+    return (
+      <OwnerPageLoadingShell
+        embedded={embedded}
+        eyebrow="Training"
+        title="Training & Company Information"
+        subtitle="Loading DNA and adoption…"
+        kpiCount={3}
+      />
+    );
+  }
 
   const data = training.data;
   const totals = computeTrainingDnaKpiTotals(data);

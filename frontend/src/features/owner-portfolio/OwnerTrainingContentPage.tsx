@@ -19,12 +19,13 @@ import {
   OWNER_TRAINING_AREAS,
   type OwnerTrainingArea,
 } from '@/lib/owner/ownerTrainingUrlState';
+import { OwnerPanelLoading } from '@/features/owner-portfolio/OwnerPageLoading';
 import { cn } from '@/lib/utils';
 
 const CompanyDnaPageClient = dynamic(
   () =>
     import('@/components/company-dna/CompanyDnaPageClient').then((m) => m.CompanyDnaPageClient),
-  { loading: () => <OwnerTrainingPanelLoading label="Company information" /> },
+  { loading: () => <OwnerPanelLoading label="Company information" /> },
 );
 
 const AREA_SUBTITLES: Record<OwnerTrainingArea, string> = {
@@ -38,14 +39,6 @@ const AREA_ICONS = {
   courses: BookOpen,
   portfolio: Target,
 } as const;
-
-function OwnerTrainingPanelLoading({ label }: { label: string }) {
-  return (
-    <p className="py-12 text-center text-sn-sm text-[color:var(--t2)]" role="status">
-      Loading {label}…
-    </p>
-  );
-}
 
 function OwnerTrainingAreaPanel({
   areaId,

@@ -25,7 +25,7 @@ import { OWNER_KPI_ZERO_PCT } from '@/features/owner-portfolio/ownerKpiDisplay';
 import { cn } from '@/lib/utils';
 import { AlertTriangle, Layers, ShieldCheck, Users } from 'lucide-react';
 import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
-import { OwnerPageLoading } from '@/features/owner-portfolio/OwnerPageLoading';
+import { OwnerPageLoadingShell } from '@/features/owner-portfolio/OwnerPageLoading';
 import { ViewMotion } from '@/components/analytics/analyticsUi';
 import {
   computePeopleReadinessKpiTotals,
@@ -110,7 +110,16 @@ export function OwnerPeopleReadinessPage({ embedded = false }: OwnerPeopleReadin
     );
   }
 
-  if (!model) return <OwnerPageLoading />;
+  if (!model) {
+    return (
+      <OwnerPageLoadingShell
+        embedded={embedded}
+        eyebrow="Executive Suite"
+        title="People Readiness"
+        subtitle="Loading roster health…"
+      />
+    );
+  }
 
   const branchName = model.activeBranch?.name ?? null;
   const totals = computePeopleReadinessKpiTotals(model);

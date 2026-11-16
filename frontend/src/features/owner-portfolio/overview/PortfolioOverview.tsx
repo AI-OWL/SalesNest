@@ -7,6 +7,7 @@ import {
   fetchPortfolioOverview,
   type PortfolioOverview as OverviewData,
 } from '@/features/owner-portfolio/api';
+import { OwnerPageLoadingShell } from '@/features/owner-portfolio/OwnerPageLoading';
 import { OwnerPageHeader, OwnerPageStack } from '@/features/owner-portfolio/OwnerPageHeader';
 import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
@@ -82,39 +83,12 @@ export function PortfolioOverview() {
 
   if ((overview.isPending || overview.isFetching) && !data) {
     return (
-      <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
-        <OwnerPageHeader
-          eyebrow="Executive Suite"
-          title="Portfolio Health"
-          subtitle="Loading health snapshot…"
-        />
-        <PeopleKpiRow
-          loading
-          metrics={[
-            {
-              title: 'On fire',
-              value: '—',
-              caption: 'Health under 50',
-              icon: Flame,
-              iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
-            },
-            {
-              title: 'On watch',
-              value: '—',
-              caption: 'Yellow band',
-              icon: Eye,
-              iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
-            },
-            {
-              title: 'Open risks',
-              value: '—',
-              caption: 'Needs action',
-              icon: AlertTriangle,
-              iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
-            },
-          ]}
-        />
-      </div>
+      <OwnerPageLoadingShell
+        eyebrow="Executive Suite"
+        title="Portfolio Health"
+        subtitle="Loading health snapshot…"
+        kpiCount={3}
+      />
     );
   }
 

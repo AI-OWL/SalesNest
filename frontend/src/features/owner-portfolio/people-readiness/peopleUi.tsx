@@ -3,6 +3,7 @@
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
+import { enrichOwnerKpiChart } from '@/features/owner-portfolio/ownerKpiSparkline';
 import { WorkspaceKpiMetricStrip } from '@/components/analytics/ui/workspaceMetricStrip';
 import { cn } from '@/lib/utils';
 
@@ -61,15 +62,21 @@ export function PeopleKpiTiles({ tiles }: { tiles: PeopleKpiTile[] }) {
     <div className="shrink-0 min-w-0">
       <WorkspaceKpiMetricStrip
         variant="card"
-        metrics={tiles.map((t) => ({
-          title: t.label,
-          value: t.value,
-          caption: t.sub,
-          icon: t.icon,
-          iconShell: KPI_SHELL_BY_TONE[t.tone ?? 'neutral'],
-          active: t.selected,
-          onClick: t.onClick,
-        }))}
+        cardDensity="compact"
+        metrics={tiles.map((t) => {
+          const chart = enrichOwnerKpiChart({ value: t.value });
+          return {
+            title: t.label,
+            value: t.value,
+            caption: t.sub,
+            icon: t.icon,
+            iconShell: KPI_SHELL_BY_TONE[t.tone ?? 'neutral'],
+            trend: chart.trend,
+            progress: chart.progress,
+            active: t.selected,
+            onClick: t.onClick,
+          };
+        })}
       />
     </div>
   );

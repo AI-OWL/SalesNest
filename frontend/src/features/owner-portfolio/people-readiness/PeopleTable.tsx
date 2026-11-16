@@ -20,6 +20,8 @@ import {
   teamTableDataRowClass,
 } from '@/features/team/TeamTablePanel';
 import { CardHeading } from '@/components/analytics/analyticsUi';
+import type { MetricExplain } from '@/components/ui/metric-detail-panel';
+import { enrichOwnerKpiChart } from '@/features/owner-portfolio/ownerKpiSparkline';
 import { cn } from '@/lib/utils';
 
 export const PEOPLE_TABLE_PAGE_SIZE = 8;
@@ -50,6 +52,10 @@ export type PeopleKpi = {
   loading?: boolean;
   onClick?: () => void;
   selected?: boolean;
+  trend?: number[];
+  progress?: number;
+  info?: string;
+  explain?: MetricExplain;
   /** @deprecated Caption styling matches workspace admin StatCard. */
   priorMuted?: boolean;
   /** @deprecated StatCard uses title for tooltips. */
@@ -71,19 +77,33 @@ export function PeopleKpiRow({
     <div className="shrink-0 min-w-0">
       <WorkspaceKpiMetricStrip
         variant="card"
-        metrics={metrics.map((m) => ({
-          title: m.title,
-          value: m.value,
-          caption: m.caption,
-          icon: m.icon,
-          iconShell: m.iconShell,
-          delta: m.delta,
-          deltaSuffix: m.deltaSuffix,
-          invertDelta: m.invertDelta,
-          active: m.selected,
-          onClick: m.onClick,
-          loading: loading || m.loading,
-        }))}
+        cardDensity="compact"
+        metrics={metrics.map((m) => {
+          const chart = enrichOwnerKpiChart({
+            value: m.value,
+            delta: m.delta,
+            invertDelta: m.invertDelta,
+            trend: m.trend,
+            progress: m.progress,
+          });
+          return {
+            title: m.title,
+            value: m.value,
+            caption: m.caption,
+            icon: m.icon,
+            iconShell: m.iconShell,
+            delta: m.delta,
+            deltaSuffix: m.deltaSuffix,
+            invertDelta: m.invertDelta,
+            trend: chart.trend,
+            progress: chart.progress,
+            info: m.info,
+            explain: m.explain,
+            active: m.selected,
+            onClick: m.onClick,
+            loading: loading || m.loading,
+          };
+        })}
       />
     </div>
   );

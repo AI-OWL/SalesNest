@@ -11,6 +11,7 @@ import { useAuthStore } from '@/store/authStore'
 import { useGamificationStore } from '@/store/gamificationStore'
 import { DataTablePagination } from '@/components/ui/data-table-pagination'
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1'
+import { enrichOwnerKpiChart } from '@/features/owner-portfolio/ownerKpiSparkline'
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens'
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome'
 import {
@@ -32,6 +33,18 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog'
 import { OwnerSideDrawer } from '@/features/owner-portfolio/overview/OwnerSideDrawer'
+import { OWNER_TABLE_SHELL_CLASS } from '@/features/owner-portfolio/people-readiness/PeopleTable'
+import {
+  TeamTableCell,
+  TeamTableDataRow,
+  TeamTableHeadCell,
+  TeamTableHeadRow,
+} from '@/features/team/TeamTablePanel'
+import {
+  Table,
+  TableBody,
+  TableHeader,
+} from '@/components/ui/animated-table'
 import { InsightPanelBody, InsightSidePanel, keepPositive } from '@/components/analytics/InsightSidePanel'
 import {
   buildGamificationRankInsightPayload,
@@ -136,6 +149,31 @@ function rangePillClass(active: boolean) {
     active
       ? 'bg-[color:var(--blue)] text-white shadow-[0_1px_2px_rgba(0,0,0,0.14)]'
       : 'text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
+  )
+}
+
+function LeaderboardRangeTabs({
+  uiRange,
+  setUiRange,
+}: {
+  uiRange: RangeKey
+  setUiRange: (k: RangeKey) => void
+}) {
+  return (
+    <div className={RANGE_PILL_GROUP} role="tablist" aria-label="Leaderboard time range">
+      {(['all', 'week', 'month', 'year'] as const).map((k) => (
+        <button
+          key={k}
+          type="button"
+          role="tab"
+          aria-selected={uiRange === k}
+          onClick={() => setUiRange(k)}
+          className={rangePillClass(uiRange === k)}
+        >
+          {RANGE_PILL_LABELS[k]}
+        </button>
+      ))}
+    </div>
   )
 }
 
@@ -630,7 +668,7 @@ export function RankingsTabContent({
     return () => { cancelled = true }
   }, [insightOpen, insightRow, isOwner, currentUserId, data, caps])
 
-  const colCount = isOwner ? 8 : 7
+  const colCount = isOwner && !embedded ? 8 : 7
 
   // ── Render ────────────────────────────────────────────────────────────────
 
@@ -645,133 +683,184 @@ export function RankingsTabContent({
 
       {/* ── Sales Podium: stats + top 3 ── */}
       <section aria-label="Sales Podium" className="space-y-4">
-        {split ? null : (
+        {split || embedded ? null : (
           <h2 className="text-sn-base font-semibold tracking-[-0.01em] text-[color:var(--t1)]">Sales Podium</h2>
         )}
 
       {isOwner && !embedded && (loading ? (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {[1, 2, 3, 4].map((i) => <div key={i} className="h-[88px] rounded-[12px] sn-skeleton" />)}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="min-h-[104px] rounded-[12px] sn-skeleton" />
+          ))}
         </div>
       ) : teamPulse ? (
         <section
           aria-label="Team ranking key metrics"
           className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4"
         >
-          <WorkspaceKpiStatisticCard
-            title="Reps on board"
-            valueDisplay={String(teamPulse.count)}
-            deltaDisplay=""
-            tone="neutral"
-            comparisonLead="in your org"
-            priorDisplay="Active on the board"
-            headerIcon={Users}
-            headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky}
-            selected={kpiTitle === 'Reps on board'}
-            onClick={() => setKpiTitle('Reps on board')}
-          />
-          <WorkspaceKpiStatisticCard
-            title="Team avg score"
-            valueDisplay={teamPulse.avgTeam != null ? String(teamPulse.avgTeam) : '0'}
-            deltaDisplay=""
-            tone="neutral"
-            comparisonLead={RANGE_LABELS[uiRange].toLowerCase()}
-            priorDisplay="Session quality"
-            headerIcon={Gauge}
-            headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.violet}
-            selected={kpiTitle === 'Team avg score'}
-            onClick={() => setKpiTitle('Team avg score')}
-          />
-          <WorkspaceKpiStatisticCard
-            title="Team XP"
-            valueDisplay={teamPulse.totalXp.toLocaleString()}
-            deltaDisplay=""
-            tone="neutral"
-            comparisonLead={RANGE_LABELS[uiRange].toLowerCase()}
-            priorDisplay={uiRange === 'all' ? 'Lifetime points' : `Earned ${RANGE_LABELS[uiRange].toLowerCase()}`}
-            headerIcon={Zap}
-            headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.orange}
-            selected={kpiTitle === 'Team XP'}
-            onClick={() => setKpiTitle('Team XP')}
-          />
-          <WorkspaceKpiStatisticCard
-            title="Top rep"
-            valueDisplay={teamPulse.topName}
-            deltaDisplay=""
-            tone="neutral"
-            comparisonLead="by XP rank"
-            priorDisplay="Current leader"
-            headerIcon={Trophy}
-            headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky}
-            selected={kpiTitle === 'Top rep'}
-            onClick={() => setKpiTitle('Top rep')}
-          />
+          {(() => {
+            const repsChart = enrichOwnerKpiChart({ value: String(teamPulse.count) });
+            const avgDisplay = teamPulse.avgTeam != null ? String(teamPulse.avgTeam) : '0';
+            const avgChart =
+              teamPulse.avgTeam != null && teamPulse.avgTeam > 0
+                ? { progress: teamPulse.avgTeam }
+                : enrichOwnerKpiChart({ value: avgDisplay });
+            const xpChart = enrichOwnerKpiChart({ value: teamPulse.totalXp.toLocaleString() });
+            const topChart = enrichOwnerKpiChart({ value: teamPulse.topName });
+            return (
+              <>
+                <WorkspaceKpiStatisticCard
+                  density="compact"
+                  title="Reps on board"
+                  valueDisplay={String(teamPulse.count)}
+                  tone="neutral"
+                  priorDisplay="Active on the board"
+                  trend={repsChart.trend}
+                  progress={repsChart.progress}
+                  headerIcon={Users}
+                  headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky}
+                  selected={kpiTitle === 'Reps on board'}
+                  onClick={() => setKpiTitle('Reps on board')}
+                  motionDelayMs={70}
+                />
+                <WorkspaceKpiStatisticCard
+                  density="compact"
+                  title="Team avg score"
+                  valueDisplay={avgDisplay}
+                  tone="neutral"
+                  priorDisplay="Session quality"
+                  trend={avgChart.trend}
+                  progress={avgChart.progress}
+                  headerIcon={Gauge}
+                  headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.violet}
+                  selected={kpiTitle === 'Team avg score'}
+                  onClick={() => setKpiTitle('Team avg score')}
+                  motionDelayMs={145}
+                />
+                <WorkspaceKpiStatisticCard
+                  density="compact"
+                  title="Team XP"
+                  valueDisplay={teamPulse.totalXp.toLocaleString()}
+                  tone="neutral"
+                  priorDisplay={uiRange === 'all' ? 'Lifetime points' : `Earned ${RANGE_LABELS[uiRange].toLowerCase()}`}
+                  trend={xpChart.trend}
+                  progress={xpChart.progress}
+                  headerIcon={Zap}
+                  headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.orange}
+                  selected={kpiTitle === 'Team XP'}
+                  onClick={() => setKpiTitle('Team XP')}
+                  motionDelayMs={220}
+                />
+                <WorkspaceKpiStatisticCard
+                  density="compact"
+                  title="Top rep"
+                  valueDisplay={teamPulse.topName}
+                  tone="neutral"
+                  priorDisplay="Current leader"
+                  trend={topChart.trend}
+                  progress={topChart.progress}
+                  headerIcon={Trophy}
+                  headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky}
+                  selected={kpiTitle === 'Top rep'}
+                  onClick={() => setKpiTitle('Top rep')}
+                  motionDelayMs={295}
+                />
+              </>
+            );
+          })()}
         </section>
       ) : null)}
 
       {!isOwner && (loading ? (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
-          {[1, 2, 3, 4].map((i) => <div key={i} className="h-[88px] rounded-[12px] sn-skeleton" />)}
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="min-h-[104px] rounded-[12px] sn-skeleton" />
+          ))}
         </div>
       ) : (myEntry || summary) ? (
         <section
           aria-label="Your ranking key metrics"
           className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4"
         >
-          <WorkspaceKpiStatisticCard
-            title="Your rank"
-            valueDisplay={`#${myEntry?.rank ?? summary?.rank ?? '0'}`}
-            deltaDisplay=""
-            tone="neutral"
-            comparisonLead="on the board"
-            priorDisplay="Current position"
-            headerIcon={Trophy}
-            headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky}
-            selected={kpiTitle === 'Your rank'}
-            onClick={() => setKpiTitle('Your rank')}
-          />
-          <WorkspaceKpiStatisticCard
-            title="Lifetime XP"
-            valueDisplay={(myEntry?.score ?? summary?.xp_total ?? 0).toLocaleString()}
-            deltaDisplay=""
-            tone="neutral"
-            comparisonLead="total earned"
-            priorDisplay="All-time points"
-            headerIcon={Zap}
-            headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.violet}
-            selected={kpiTitle === 'Lifetime XP'}
-            onClick={() => setKpiTitle('Lifetime XP')}
-          />
-          <WorkspaceKpiStatisticCard
-            title="Avg score"
-            valueDisplay={
+          {(() => {
+            const rankVal = myEntry?.rank ?? summary?.rank ?? 0;
+            const rankChart = enrichOwnerKpiChart({ value: String(rankVal) });
+            const xpVal = (myEntry?.score ?? summary?.xp_total ?? 0).toLocaleString();
+            const xpChart = enrichOwnerKpiChart({ value: xpVal });
+            const avgVal =
               myEntry && myEntry.avgScore >= 0
                 ? String(myEntry.avgScore)
                 : summary?.average_score != null
                   ? String(summary.average_score)
-                  : '0'
-            }
-            deltaDisplay=""
-            tone="neutral"
-            comparisonLead="session quality"
-            priorDisplay="Practice average"
-            headerIcon={Gauge}
-            headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.orange}
-            selected={kpiTitle === 'Avg score'}
-            onClick={() => setKpiTitle('Avg score')}
-          />
-          <WorkspaceKpiStatisticCard
-            title="Streak"
-            valueDisplay={`${myEntry?.streak ?? summary?.streak_current ?? 0}`}
-            deltaDisplay=""
-            tone="neutral"
-            comparisonLead="days"
-            priorDisplay="Daily practice"
-            headerIcon={Flame}
-            headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky}
-            selected={kpiTitle === 'Streak'}
-            onClick={() => setKpiTitle('Streak')}
-          />
+                  : '0';
+            const avgNum = Number.parseFloat(avgVal);
+            const avgChart =
+              Number.isFinite(avgNum) && avgNum > 0
+                ? { progress: avgNum }
+                : enrichOwnerKpiChart({ value: avgVal });
+            const streakVal = `${myEntry?.streak ?? summary?.streak_current ?? 0}`;
+            const streakChart = enrichOwnerKpiChart({ value: streakVal });
+            return (
+              <>
+                <WorkspaceKpiStatisticCard
+                  density="compact"
+                  title="Your rank"
+                  valueDisplay={`#${rankVal}`}
+                  tone="neutral"
+                  priorDisplay="Current position"
+                  trend={rankChart.trend}
+                  progress={rankChart.progress}
+                  headerIcon={Trophy}
+                  headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky}
+                  selected={kpiTitle === 'Your rank'}
+                  onClick={() => setKpiTitle('Your rank')}
+                  motionDelayMs={70}
+                />
+                <WorkspaceKpiStatisticCard
+                  density="compact"
+                  title="Lifetime XP"
+                  valueDisplay={xpVal}
+                  tone="neutral"
+                  priorDisplay="All-time points"
+                  trend={xpChart.trend}
+                  progress={xpChart.progress}
+                  headerIcon={Zap}
+                  headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.violet}
+                  selected={kpiTitle === 'Lifetime XP'}
+                  onClick={() => setKpiTitle('Lifetime XP')}
+                  motionDelayMs={145}
+                />
+                <WorkspaceKpiStatisticCard
+                  density="compact"
+                  title="Avg score"
+                  valueDisplay={avgVal}
+                  tone="neutral"
+                  priorDisplay="Practice average"
+                  trend={avgChart.trend}
+                  progress={avgChart.progress}
+                  headerIcon={Gauge}
+                  headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.orange}
+                  selected={kpiTitle === 'Avg score'}
+                  onClick={() => setKpiTitle('Avg score')}
+                  motionDelayMs={220}
+                />
+                <WorkspaceKpiStatisticCard
+                  density="compact"
+                  title="Streak"
+                  valueDisplay={streakVal}
+                  tone="neutral"
+                  priorDisplay="Daily practice"
+                  trend={streakChart.trend}
+                  progress={streakChart.progress}
+                  headerIcon={Flame}
+                  headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky}
+                  selected={kpiTitle === 'Streak'}
+                  onClick={() => setKpiTitle('Streak')}
+                  motionDelayMs={295}
+                />
+              </>
+            );
+          })()}
         </section>
       ) : null)}
 
@@ -804,58 +893,76 @@ export function RankingsTabContent({
       </section>
 
       {/* ── Rankings table ── */}
-      <div className={cn(!split && HATCH_LEARN_LIST_PANEL_CLASS, 'space-y-0 overflow-hidden p-0')} aria-label="Team rankings">
-        <div className={cn(!split && 'bg-[color:var(--s2)]')}>
-          <div className={cn('flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-8', split ? 'pb-4' : 'px-5 py-4 sm:px-6 sm:py-5')}>
-            <div className="min-w-0 flex-1">
-              <p className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]">
-                Practice leaderboard
-              </p>
-              <h2 className="mt-1 text-sn-md font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-sn-md">
-                {isOwner ? 'Full team board' : 'Everyone on the board'}
-              </h2>
+      <div
+        className={cn(
+          embedded ? 'space-y-4' : cn(!split && HATCH_LEARN_LIST_PANEL_CLASS, 'space-y-0 overflow-hidden p-0'),
+        )}
+        aria-label="Team rankings"
+      >
+        <div className={cn(!split && !embedded && 'bg-[color:var(--s2)]')}>
+          {embedded ? (
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+              <div className="relative w-full shrink-0 sm:w-[min(100%,16rem)]">
+                <label htmlFor="rankings-search" className="sr-only">
+                  Search reps
+                </label>
+                <Search
+                  className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[color:var(--t3)]"
+                  aria-hidden
+                />
+                <input
+                  id="rankings-search"
+                  type="search"
+                  placeholder="Search reps…"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="h-11 w-full rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] pl-10 pr-3 text-sn-sm text-[color:var(--t1)] placeholder:text-[color:var(--t3)] outline-none focus:border-[color:var(--blue)]/50"
+                />
+              </div>
+              <div className="w-full shrink-0 overflow-x-auto sm:w-auto">
+                <LeaderboardRangeTabs uiRange={uiRange} setUiRange={setUiRange} />
+              </div>
             </div>
-            <div className="relative w-full shrink-0 lg:w-[min(100%,300px)]">
-              <label htmlFor="rankings-search" className="sr-only">
-                Search reps
-              </label>
-              <Search
-                className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t3)]"
-                aria-hidden
-              />
-              <input
-                id="rankings-search"
-                type="search"
-                placeholder="Search reps…"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className={cn(
-                  'h-10 w-full rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)]',
-                  'pl-9 pr-3 text-sn-sm text-[color:var(--t1)] placeholder:text-[color:var(--t3)]',
-                  'outline-none transition-[border-color,box-shadow,background-color] duration-150',
-                  'hover:border-[color:var(--line)]',
-                  'focus-visible:border-[color:var(--bb)] focus-visible:bg-[color:var(--s2)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/20',
-                )}
-              />
+          ) : (
+            <div className={cn('flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-8', split ? 'pb-4' : 'px-5 py-4 sm:px-6 sm:py-5')}>
+              <div className="min-w-0 flex-1">
+                <p className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]">
+                  Practice leaderboard
+                </p>
+                <h2 className="mt-1 text-sn-md font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-sn-md">
+                  {isOwner ? 'Full team board' : 'Everyone on the board'}
+                </h2>
+              </div>
+              <div className="relative w-full shrink-0 lg:w-[min(100%,300px)]">
+                <label htmlFor="rankings-search" className="sr-only">
+                  Search reps
+                </label>
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t3)]"
+                  aria-hidden
+                />
+                <input
+                  id="rankings-search"
+                  type="search"
+                  placeholder="Search reps…"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className={cn(
+                    'h-10 w-full rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)]',
+                    'pl-9 pr-3 text-sn-sm text-[color:var(--t1)] placeholder:text-[color:var(--t3)]',
+                    'outline-none transition-[border-color,box-shadow,background-color] duration-150',
+                    'hover:border-[color:var(--line)]',
+                    'focus-visible:border-[color:var(--bb)] focus-visible:bg-[color:var(--s2)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/20',
+                  )}
+                />
+              </div>
             </div>
-          </div>
+          )}
 
+          {!embedded ? (
           <div className={cn('flex flex-col gap-3 pt-0 sm:flex-row sm:items-center sm:justify-between', split ? 'pb-1' : 'px-5 pb-4 sm:px-6 sm:pb-4')}>
             <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-              <div className={RANGE_PILL_GROUP} role="tablist" aria-label="Leaderboard time range">
-                {(['all', 'week', 'month', 'year'] as const).map((k) => (
-                  <button
-                    key={k}
-                    type="button"
-                    role="tab"
-                    aria-selected={uiRange === k}
-                    onClick={() => setUiRange(k)}
-                    className={rangePillClass(uiRange === k)}
-                  >
-                    {RANGE_PILL_LABELS[k]}
-                  </button>
-                ))}
-              </div>
+              <LeaderboardRangeTabs uiRange={uiRange} setUiRange={setUiRange} />
             </div>
 
             {isOwner ? (
@@ -891,11 +998,111 @@ export function RankingsTabContent({
               </div>
             ) : null}
           </div>
+          ) : null}
         </div>
         {split ? null : (<>
-        <div className="overflow-x-auto">
+        <div className={cn(embedded ? OWNER_TABLE_SHELL_CLASS : 'overflow-x-auto')}>
           {embedded && loading ? null : loading ? (
             <TableSkeleton />
+          ) : embedded ? (
+            <Table className="min-w-[760px] text-left" containerClassName="overflow-visible">
+              <TableHeader>
+                <TeamTableHeadRow>
+                  <TeamTableHeadCell>Rank</TeamTableHeadCell>
+                  <TeamTableHeadCell>Rep</TeamTableHeadCell>
+                  <TeamTableHeadCell className="text-right">Sessions</TeamTableHeadCell>
+                  <TeamTableHeadCell className="text-right">Avg</TeamTableHeadCell>
+                  <TeamTableHeadCell className="text-right">XP</TeamTableHeadCell>
+                  <TeamTableHeadCell className="text-right">Streak</TeamTableHeadCell>
+                  <TeamTableHeadCell className="text-right">Change</TeamTableHeadCell>
+                </TeamTableHeadRow>
+              </TableHeader>
+              <TableBody>
+                {pageRows.map((row, i) => {
+                  const isMe = row.user_id === currentUserId && !isOwner
+                  const rowIndex = (page - 1) * PER_PAGE + i
+                  return (
+                    <TeamTableDataRow
+                      key={row.user_id || i}
+                      index={rowIndex}
+                      className="cursor-pointer"
+                      onClick={() => openInsight(row)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault()
+                          openInsight(row)
+                        }
+                      }}
+                      tabIndex={0}
+                      role="button"
+                    >
+                      <TeamTableCell className="align-middle">
+                        <span className="inline-flex min-w-[2rem] items-center justify-center rounded-md border border-[color:var(--line2)] bg-[color:var(--s1)] px-2 py-0.5 text-sn-xs font-bold tabular-nums text-[color:var(--t1)]">
+                          #{row.rank}
+                        </span>
+                      </TeamTableCell>
+                      <TeamTableCell>
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[color:var(--blue)] text-[10px] font-bold text-white">
+                            {mkInitials(row.name)}
+                          </div>
+                          <span
+                            className={cn(
+                              'truncate font-medium text-[color:var(--t1)]',
+                              isMe && 'text-[color:var(--blue)]',
+                            )}
+                          >
+                            {row.name}
+                          </span>
+                        </div>
+                      </TeamTableCell>
+                      <TeamTableCell className="text-right tabular-nums text-[color:var(--t2)]">
+                        {row.sessions}
+                      </TeamTableCell>
+                      <TeamTableCell className="text-right tabular-nums">
+                        <span
+                          className={cn(
+                            'font-medium',
+                            row.avgScore >= 0 ? scoreHueClass(row.avgScore) : 'text-[color:var(--t3)]',
+                          )}
+                        >
+                          {row.avgScore >= 0 ? `${row.avgScore}%` : '0'}
+                        </span>
+                      </TeamTableCell>
+                      <TeamTableCell className="text-right font-semibold tabular-nums text-[color:var(--t1)]">
+                        {row.score.toLocaleString()}
+                      </TeamTableCell>
+                      <TeamTableCell className="text-right tabular-nums text-[color:var(--t2)]">
+                        {row.streak}d
+                      </TeamTableCell>
+                      <TeamTableCell className="text-right align-middle">
+                        <div onClick={(e: MouseEvent) => e.stopPropagation()}>
+                          <ChangeIndicator change={row.change} />
+                        </div>
+                      </TeamTableCell>
+                    </TeamTableDataRow>
+                  )
+                })}
+                {filtered.length === 0 && !loading ? (
+                  <tr>
+                    <td colSpan={colCount}>
+                      <div className="px-5 py-10">
+                        <TeamPageEmptyPanel
+                          icon={search ? Users : Trophy}
+                          title={search ? 'No matches' : 'No reps on the board'}
+                          description={
+                            search
+                              ? `No teammate names match "${search}". Try another search or clear the filter.`
+                              : 'Invite sales reps and have them complete practice sessions to populate the leaderboard.'
+                          }
+                          className="border-0 bg-transparent shadow-none"
+                        />
+                      </div>
+                    </td>
+                  </tr>
+                ) : null}
+              </TableBody>
+            </Table>
           ) : (
             <table className={cn('sn-table-05 ', 'sn-data-table w-full min-w-[760px] border-collapse text-left text-sn-sm', TABLE_BODY_TEXT_CLASS)}>
               <thead className={HATCH_LEARN_TABLE_THEAD_STICKY_CLASS}>
@@ -1007,7 +1214,7 @@ export function RankingsTabContent({
             totalItems={filtered.length}
             itemsPerPage={PER_PAGE}
             onPageChange={setPage}
-            className="px-1"
+            className={cn(embedded ? 'border-t border-[color:var(--line2)] px-4 py-3' : 'px-1')}
           />
         )}
         </>)}

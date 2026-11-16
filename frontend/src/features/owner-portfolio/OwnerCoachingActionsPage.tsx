@@ -22,7 +22,7 @@ import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
 import { ClipboardList, Lightbulb, UserCog } from 'lucide-react';
 import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
-import { OwnerPageLoading } from '@/features/owner-portfolio/OwnerPageLoading';
+import { OwnerPageLoadingShell } from '@/features/owner-portfolio/OwnerPageLoading';
 import { ViewMotion } from '@/components/analytics/analyticsUi';
 import {
   computeCoachingActionsKpiTotals,
@@ -116,7 +116,16 @@ export function OwnerCoachingActionsPage({ embedded = false }: OwnerCoachingActi
     );
   }
 
-  if (!model) return <OwnerPageLoading />;
+  if (!model) {
+    return (
+      <OwnerPageLoadingShell
+        embedded={embedded}
+        eyebrow="Executive Suite"
+        title="Coaching actions"
+        subtitle="Loading manager follow-through…"
+      />
+    );
+  }
 
   const totals = computeCoachingActionsKpiTotals(model, scope);
   const openKpi = (kind: CoachingActionsKpiKind) => kpi.toggle(kind);

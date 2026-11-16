@@ -723,48 +723,6 @@ export function OwnerManagersPage() {
       <OwnerPageHeader
         eyebrow="Operations"
         title="Team & Managers"
-        subtitle="See what store admins are running this week, hire into the rooftop, and watch the sales rep leaderboard."
-        meta={
-          !loading && managersQuery.isSuccess ? (
-            <>
-              <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-                {kpiTotals.managerCount}
-              </span>{' '}
-              manager{kpiTotals.managerCount !== 1 ? 's' : ''}
-              {activeBranch?.name ? (
-                <>
-                  {' '}
-                  at{' '}
-                  <span className="font-semibold text-[color:var(--t1)]">{activeBranch.name}</span>
-                </>
-              ) : null}
-              {scopedPendingInvites > 0 ? (
-                <>
-                  {' '}
-                  ·{' '}
-                  <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-                    {scopedPendingInvites}
-                  </span>{' '}
-                  pending invite{scopedPendingInvites !== 1 ? 's' : ''}
-                </>
-              ) : null}
-              {kpiTotals.storeCount > 0 ? (
-                <>
-                  {' '}
-                  ·{' '}
-                  <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-                    {kpiTotals.storesCovered}
-                  </span>{' '}
-                  of{' '}
-                  <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-                    {kpiTotals.storeCount}
-                  </span>{' '}
-                  stores covered
-                </>
-              ) : null}
-            </>
-          ) : null
-        }
         action={
           <button
             type="button"
@@ -782,6 +740,7 @@ export function OwnerManagersPage() {
           tabBarClassName="border-0"
           kpis={
             <PeopleKpiRow
+              loading={loading}
               singleRow
               metrics={[
                 {

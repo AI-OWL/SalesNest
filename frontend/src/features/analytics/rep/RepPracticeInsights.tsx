@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { ChevronRight, ListOrdered, Phone, Play, TrendingUp, Users } from 'lucide-react';
+import { ChevronRight, Headphones, ListOrdered, Phone, Play, TrendingUp } from 'lucide-react';
+import { trainingPracticeHistoryPaths } from '@/features/training/trainingPracticeHistoryConfig';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { SkillTrend } from '@/components/analytics/WeeklyIntelligencePanel';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
@@ -10,8 +11,9 @@ import { cn } from '@/lib/utils';
 import { RepAnalyticsCardHeader, RepAnalyticsEmptyState, scoreTextTone } from './RepAnalyticsCards';
 import { plainSkillLabel } from './repAnalyticsCopy';
 import { REP_ANALYTICS_CARD_PAD, REP_ANALYTICS_CARD_SURFACE, REP_ANALYTICS_PRIMARY_BTN_CLASS } from './repAnalyticsUi';
+import { RepBuyerStylesPanel, type BuyerStylePersona } from './RepBuyerStylesPanel';
 
-type PersonaItem = { name: string; score: number; label: string; disc?: string };
+type PersonaItem = BuyerStylePersona;
 
 function sessionTimeMs(row: Record<string, unknown>): number | null {
   for (const key of ['completed_at', 'started_at', 'created_at'] as const) {
@@ -46,11 +48,6 @@ function sessionTitle(row: Record<string, unknown>): string {
   });
 }
 
-function personaBarColor(score: number): string {
-  if (score < 65) return 'var(--a)';
-  return 'var(--blue)';
-}
-
 export function RepPracticeInsights({
   sessions,
   personas,
@@ -72,7 +69,12 @@ export function RepPracticeInsights({
     .sort((a, b) => (a.score ?? 0) - (b.score ?? 0) || (b.time ?? 0) - (a.time ?? 0))
     .slice(0, 4);
 
-  const styles = [...(personas ?? [])].sort((a, b) => b.score - a.score).slice(0, 5);
+  const historyPaths = trainingPracticeHistoryPaths('rep');
+  const historyPreview = [...sessions]
+    .map((row) => ({ row, time: sessionTimeMs(row), score: sessionScore(row) }))
+    .filter((item) => item.time != null)
+    .sort((a, b) => (b.time ?? 0) - (a.time ?? 0))
+    .slice(0, 3);
 
   return (
     <section aria-label="Practice insights" className="grid grid-cols-1 gap-4 xl:grid-cols-2">
@@ -127,79 +129,139 @@ export function RepPracticeInsights({
       </div>
       ) : null}
 
-      <div className={cn(REP_ANALYTICS_CARD_SURFACE, REP_ANALYTICS_CARD_PAD)}>
-        <RepAnalyticsCardHeader
-          icon={Users}
-          iconShell={WORKSPACE_KPI_ICON_SHELL.violet}
-          title="Buyer styles"
-          info="How you score with each DISC buyer you have practiced."
-        />
-        {styles.length > 0 ? (
-          <ul className="space-y-3.5">
-            {styles.map((persona) => (
-              <li key={persona.disc ?? persona.name} className="space-y-1.5">
-                <div className="flex items-baseline justify-between gap-2">
-                  <p className="min-w-0 truncate text-sn-sm font-medium text-[color:var(--t1)]">{persona.name}</p>
-                  <span className="shrink-0 text-sn-xs font-semibold tabular-nums text-[color:var(--t2)]">
-                    {persona.label} · {persona.score}
-                  </span>
-                </div>
-                <div className="h-2 overflow-hidden rounded-full bg-[color:var(--s4)]">
-                  <div
-                    className="h-full rounded-full"
-                    style={{ width: `${Math.min(100, Math.max(0, persona.score))}%`, background: personaBarColor(persona.score) }}
-                  />
-                </div>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <RepAnalyticsEmptyState message="Try more buyer styles" hint="Then you can compare them." />
-        )}
-      </div>
+      <RepBuyerStylesPanel
+        personas={personas}
+        className={showRecentCalls ? undefined : 'xl:col-span-2'}
+      />
 
-      <div className={cn(REP_ANALYTICS_CARD_SURFACE, REP_ANALYTICS_CARD_PAD)}>
-        <RepAnalyticsCardHeader
-          icon={ListOrdered}
-          iconShell={WORKSPACE_KPI_ICON_SHELL.amber}
-          title="Calls to review"
-          info="Your lowest scored practice in this range. Open one and try that scenario again."
-        />
-        {toReview.length > 0 ? (
-          <ul>
-            {toReview.map((item, index) => {
-              const id = String(item.row.id ?? item.row.session_id ?? '');
-              const when =
-                item.time != null
-                  ? new Date(item.time).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
-                  : null;
-              return (
-                <li key={id || String(index)} className="border-t border-[color:var(--line2)] first:border-t-0">
-                  <Link
-                    href={id ? `/hatch/learn/history/${encodeURIComponent(id)}` : '/hatch/learn/history'}
-                    className="flex items-start justify-between gap-3 py-3 transition-colors hover:bg-[color:var(--s3)]/50 first:pt-1"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-sn-sm font-medium text-[color:var(--t1)]">{sessionTitle(item.row)}</p>
-                      <p className="mt-0.5 text-sn-xs text-[color:var(--t3)]">{when ?? 'Saved call'}</p>
-                    </div>
-                    <span className={cn('shrink-0 pt-0.5 text-sn-sm font-semibold tabular-nums', scoreTextTone(item.score ?? 0))}>
-                      {item.score}
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <div className="mt-3 space-y-3">
-            <RepAnalyticsEmptyState message="No scored calls yet" hint="Practice once and your lowest scores will land here." />
-            <Link href="/training" className={REP_ANALYTICS_PRIMARY_BTN_CLASS}>
-              <Play className="size-3.5" aria-hidden />
-              Practice
-            </Link>
-          </div>
-        )}
+      <div className="grid grid-cols-1 gap-4 xl:col-span-2 xl:grid-cols-2">
+        <div className={cn(REP_ANALYTICS_CARD_SURFACE, REP_ANALYTICS_CARD_PAD, 'min-w-0')}>
+          <RepAnalyticsCardHeader
+            icon={ListOrdered}
+            iconShell={WORKSPACE_KPI_ICON_SHELL.amber}
+            title="Calls to review"
+            info="Your lowest scored practice in this range. Open one and try that scenario again."
+          />
+          {toReview.length > 0 ? (
+            <ul>
+              {toReview.map((item, index) => {
+                const id = String(item.row.id ?? item.row.session_id ?? '');
+                const when =
+                  item.time != null
+                    ? new Date(item.time).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+                    : null;
+                return (
+                  <li key={id || String(index)} className="border-t border-[color:var(--line2)] first:border-t-0">
+                    <Link
+                      href={id ? `${historyPaths.listHref}/${encodeURIComponent(id)}` : historyPaths.listHref}
+                      className="flex items-start justify-between gap-3 py-3 transition-colors hover:bg-[color:var(--s3)]/50 first:pt-1"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sn-sm font-medium text-[color:var(--t1)]">{sessionTitle(item.row)}</p>
+                        <p className="mt-0.5 text-sn-xs text-[color:var(--t3)]">{when ?? 'Saved call'}</p>
+                      </div>
+                      <span
+                        className={cn(
+                          'shrink-0 pt-0.5 text-sn-sm font-semibold tabular-nums',
+                          scoreTextTone(item.score ?? 0),
+                        )}
+                      >
+                        {item.score}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <div className="mt-3 space-y-3">
+              <RepAnalyticsEmptyState
+                message="No scored calls yet"
+                hint="Practice once and your lowest scores will land here."
+              />
+              <Link href="/training" className={REP_ANALYTICS_PRIMARY_BTN_CLASS}>
+                <Play className="size-3.5" aria-hidden />
+                Practice
+              </Link>
+            </div>
+          )}
+        </div>
+
+        <div className={cn(REP_ANALYTICS_CARD_SURFACE, REP_ANALYTICS_CARD_PAD, 'min-w-0')}>
+          <RepAnalyticsCardHeader
+            icon={Headphones}
+            iconShell={WORKSPACE_KPI_ICON_SHELL.sky}
+            title="Practice history"
+            info="Sessions in this date range. Open the full list for transcripts, scores, and coaching."
+          />
+          <p className="mt-1 text-sn-xs text-[color:var(--t2)]">
+            {sessions.length > 0 ? (
+              <>
+                <span className="font-semibold tabular-nums text-[color:var(--t1)]">{sessions.length}</span>
+                {` session${sessions.length === 1 ? '' : 's'} in range`}
+                {scored.length > 0 ? (
+                  <>
+                    {' · '}
+                    <span className="font-semibold tabular-nums text-[color:var(--t1)]">{scored.length}</span>
+                    {` scored`}
+                  </>
+                ) : null}
+              </>
+            ) : (
+              'No practice in this range yet.'
+            )}
+          </p>
+          {historyPreview.length > 0 ? (
+            <ul className="mt-3 space-y-2.5">
+              {historyPreview.map((item, index) => {
+                const id = String(item.row.id ?? item.row.session_id ?? '');
+                const when =
+                  item.time != null
+                    ? new Date(item.time).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+                    : 'Saved';
+                return (
+                  <li key={id || String(index)}>
+                    <Link
+                      href={id ? `${historyPaths.listHref}/${encodeURIComponent(id)}` : historyPaths.listHref}
+                      className="flex items-center justify-between gap-3 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]/50 px-3 py-2.5 transition-colors hover:border-[color:var(--bb)] hover:bg-[color:var(--s3)]/50"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sn-sm font-medium text-[color:var(--t1)]">{sessionTitle(item.row)}</p>
+                        <p className="mt-0.5 text-sn-xs text-[color:var(--t3)]">{when}</p>
+                      </div>
+                      {item.score != null ? (
+                        <span
+                          className={cn(
+                            'shrink-0 text-sn-sm font-semibold tabular-nums',
+                            scoreTextTone(item.score),
+                          )}
+                        >
+                          {item.score}
+                        </span>
+                      ) : (
+                        <span className="shrink-0 text-sn-xs font-medium text-[color:var(--t3)]">Open</span>
+                      )}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <div className="mt-3">
+              <RepAnalyticsEmptyState
+                message="No sessions yet"
+                hint="Complete a practice call to build your history."
+              />
+            </div>
+          )}
+          <Link
+            href={historyPaths.listHref}
+            className="mt-4 inline-flex items-center gap-1 text-sn-xs font-semibold text-[color:var(--blue)] hover:text-[color:var(--blue-h)]"
+          >
+            Open practice history
+            <ChevronRight className="size-3.5" aria-hidden />
+          </Link>
+        </div>
       </div>
     </section>
   );

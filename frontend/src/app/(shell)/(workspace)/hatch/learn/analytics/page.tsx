@@ -30,6 +30,7 @@ import { A_CARD_TITLE } from '@/components/analytics/analyticsUi';
 import { specificRecommendation } from '@/lib/wording/kpiMath';
 import { wording } from '@/lib/wording/wording';
 import { RepPracticeInsights } from '@/features/analytics/rep/RepPracticeInsights';
+import { BuyerStylesScoreList, type BuyerStylePersona } from '@/features/analytics/rep/RepBuyerStylesPanel';
 import {
   REP_ANALYTICS_DELTA_PILL_CLASS,
   REP_ANALYTICS_PRIMARY_BTN_CLASS,
@@ -89,32 +90,7 @@ type GoldenPatternItem = { title: string; body: string; badge: string };
 // ─── Persona Compatibility ────────────────────────────────────────────────────
 
 function PersonaMatrix({ personas }: { personas: PersonaCompatibilityItem[] }) {
-  const pillClass = (score: number) =>
-    score >= 75
-      ? 'text-emerald-700 border-emerald-500/25 bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-400/25 dark:bg-emerald-400/8'
-      : score >= 65
-      ? 'text-emerald-700 border-emerald-500/25 bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-400/25 dark:bg-emerald-400/8'
-      : score >= 55
-        ? 'text-amber-800 border-amber-500/25 bg-amber-500/10 dark:text-amber-400 dark:border-amber-400/25 dark:bg-amber-400/8'
-        : 'text-amber-800 border-amber-500/30 bg-amber-500/10 dark:text-amber-300 dark:border-amber-400/25 dark:bg-amber-400/8';
-  const barColor = (score: number) =>
-    score < 65 ? 'var(--a)' : 'var(--blue)';
-  return (
-    <div className="space-y-3">
-      {personas.map((p) => (
-        <div key={p.disc ?? p.name} className="flex items-center gap-3">
-          <span className="min-w-0 shrink-0 text-sn-xs leading-snug text-[color:var(--t2)] sm:w-[172px]">{p.name}</span>
-          <div className="relative h-2 flex-1 overflow-hidden rounded-full bg-[color:var(--s4)] dark:bg-[color:var(--s3)]">
-            <div className="absolute left-0 top-0 h-full rounded-full transition-all" style={{ width: `${p.score}%`, background: barColor(p.score), opacity: 0.85 }} />
-          </div>
-          <span className="w-8 shrink-0 text-right text-sn-xs font-bold text-[color:var(--t1)]">{p.score}</span>
-          <span className={cn('shrink-0 rounded-full border px-2 py-0.5 text-sn-xs font-bold', pillClass(p.score))}>
-            {p.label}
-          </span>
-        </div>
-      ))}
-    </div>
-  );
+  return <BuyerStylesScoreList personas={personas as BuyerStylePersona[]} />;
 }
 
 // ─── Friction Cloud ───────────────────────────────────────────────────────────

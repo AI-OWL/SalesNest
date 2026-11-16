@@ -228,7 +228,7 @@ export function CreateCourseComposerField({
           disabled={disabled || extracting}
           className={cn(
             'flex shrink-0 items-center justify-center rounded-full text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-40',
-            compact ? 'mb-0.5 size-9' : 'size-10',
+            compact ? 'size-9' : 'size-10',
           )}
           aria-label="Add file or options"
         >
@@ -267,19 +267,37 @@ export function CreateCourseComposerField({
     </div>
   )
 
-  const renderInlineComposer = () => (
-    <div
-      className={cn(
-        shellClass,
-        stacked ? 'flex flex-col gap-1 px-3 pb-2 pt-2.5' : 'flex items-end gap-0.5 px-2 py-1.5',
-      )}
-    >
-      <div className={cn('relative min-w-0 flex-1', !stacked && 'flex items-end gap-0.5')}>
-        {!stacked && allowAttach ? plusButton(true) : null}
-        {!stacked && !allowAttach ? <span className="size-9 shrink-0" aria-hidden /> : null}
+  const renderInlineComposer = () => {
+    if (!stacked) {
+      return (
+        <div className={cn(shellClass, 'flex min-h-12 items-center gap-0.5 pl-1.5 pr-3')}>
+          {allowAttach ? plusButton(true) : <span className="size-9 shrink-0" aria-hidden />}
+          <textarea
+            ref={inlineRef}
+            id={id}
+            value={value}
+            disabled={disabled}
+            onFocus={() => setFocused(true)}
+            onBlur={() => window.setTimeout(() => setFocused(false), 120)}
+            onChange={(e) => textChange(e.target.value)}
+            onKeyDown={onInlineKeyDown}
+            placeholder={placeholder}
+            maxLength={maxLength}
+            rows={1}
+            spellCheck
+            className={cn(
+              textareaClass,
+              'min-h-6 max-h-6 min-w-0 flex-1 resize-none py-0 leading-6',
+            )}
+          />
+        </div>
+      )
+    }
 
+    return (
+      <div className={cn(shellClass, 'flex flex-col gap-1 px-3 pb-2 pt-2.5')}>
         <div className="relative min-w-0 flex-1">
-          {stacked && showExpand ? (
+          {showExpand ? (
             <button
               type="button"
               tabIndex={-1}
@@ -295,15 +313,10 @@ export function CreateCourseComposerField({
           ) : null}
 
           <div
-            ref={stacked ? scrollWrapRef : undefined}
-            onScroll={stacked ? updateScrollFade : undefined}
-            className={cn(
-              'relative min-w-0',
-              stacked &&
-                'sn-scrollbar-visible max-h-[var(--composer-max-h)] overflow-y-auto overscroll-contain',
-              !stacked && 'flex-1',
-            )}
-            style={stacked ? { ['--composer-max-h' as string]: `${maxInlineH}px` } : undefined}
+            ref={scrollWrapRef}
+            onScroll={updateScrollFade}
+            className="sn-scrollbar-visible relative min-w-0 max-h-[var(--composer-max-h)] overflow-y-auto overscroll-contain"
+            style={{ ['--composer-max-h' as string]: `${maxInlineH}px` }}
           >
             <textarea
               ref={inlineRef}
@@ -320,12 +333,11 @@ export function CreateCourseComposerField({
               spellCheck
               className={cn(
                 textareaClass,
-                stacked
-                  ? cn('block min-h-[44px] w-full py-1.5 pl-0.5', showExpand && 'pr-9')
-                  : 'min-h-[40px] w-full py-2 pl-1 pr-2',
+                'block min-h-[44px] w-full py-1.5 pl-0.5',
+                showExpand && 'pr-9',
               )}
             />
-            {stacked && showExpand && showScrollFade ? (
+            {showExpand && showScrollFade ? (
               <div
                 aria-hidden
                 className="pointer-events-none absolute bottom-0 left-0 right-0 h-10 bg-gradient-to-t from-[color:var(--s3)] to-transparent"
@@ -333,11 +345,11 @@ export function CreateCourseComposerField({
             ) : null}
           </div>
         </div>
-      </div>
 
-      {stacked ? composerFooter : null}
-    </div>
-  )
+        {composerFooter}
+      </div>
+    )
+  }
 
   return (
     <>

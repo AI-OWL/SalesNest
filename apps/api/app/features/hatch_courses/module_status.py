@@ -2,10 +2,14 @@
 
 from typing import Literal
 
-HatchModuleStatus = Literal["draft", "ready"]
+HatchModuleStatus = Literal["draft", "ready", "in_review", "needs_review"]
 
 
 def normalize_hatch_module_status(status: object) -> HatchModuleStatus:
-    """Map persisted legacy values into the draft/ready editorial vocabulary."""
+    """Map persisted values. needs_review and in_review stay themselves."""
     value = str(status or "").strip().lower()
-    return "ready" if value in {"ready", "published"} else "draft"
+    if value in {"ready", "published"}:
+        return "ready"
+    if value in {"in_review", "needs_review"}:
+        return value  # type: ignore[return-value]
+    return "draft"

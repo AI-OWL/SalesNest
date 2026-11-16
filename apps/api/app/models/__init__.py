@@ -5,6 +5,7 @@ Database Models - SQLAlchemy models mapping to Supabase tables
 from app.database import Base
 
 from .analytics import BlockEngagement, LearningEvent, LearningSession, QuizAnswerAnalysis
+from .analytics_rollups import AnalyticsRepDaily, AnalyticsVoiceSession
 from .audit_logs import AuditLog
 from .billing import (
     BillingAccount,
@@ -63,6 +64,7 @@ from .hatch_module_snapshots import HatchModuleSnapshot
 from .hatch_modules import HatchModule
 from .hatch_placement_attempts import HatchPlacementAttempt
 from .hatch_placement_config import HatchPlacementConfig
+from .hatch_quiz_attempt_items import HatchQuizAttemptItem
 from .hatch_quiz_attempts import HatchQuizAttempt
 from .hatch_time_events import HatchTimeEvent
 from .landing_voice_leads import LandingVoiceLead
@@ -114,6 +116,15 @@ from .subscriptions import Subscription
 from .support_agent import SupportConversation, SupportMessage, SupportTicket
 from .team_invitations import TeamInvitation
 from .team_invite_links import TeamInviteLink
+from .teams import (
+    AppNotification,
+    IdempotencyKey,
+    Team,
+    TeamAssignment,
+    TeamAssignmentCompletion,
+    TeamEvent,
+    TeamMember,
+)
 from .training_sessions import TrainingSession
 from .work_board import WorkBoardDigestLog, WorkBoardItem
 from .workspace import (
@@ -205,6 +216,7 @@ __all__ = [
     "HatchEnrollment",
     "HatchModuleProgress",
     "HatchQuizAttempt",
+    "HatchQuizAttemptItem",
     "HatchTimeEvent",
     "HatchCallAttempt",
     "HatchPlacementConfig",
@@ -212,6 +224,13 @@ __all__ = [
     "QuizAnswerAnalysis",
     "TeamInvitation",
     "TeamInviteLink",
+    "Team",
+    "TeamMember",
+    "TeamAssignment",
+    "TeamAssignmentCompletion",
+    "TeamEvent",
+    "AppNotification",
+    "IdempotencyKey",
     "RbacRolePermission",
     "CredLedgerEntry",
     "CredRule",

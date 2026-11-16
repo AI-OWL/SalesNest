@@ -28,6 +28,7 @@ import {
 } from '../shared';
 import { StoreCustomizationsPanel, VersionHistoryPanel } from './DnaItemCard';
 import { DnaSectionDrawer } from './DnaSectionDrawer';
+import { BriefingFiltersBar } from '@/features/owner-portfolio/briefing/BriefingTabShell';
 
 const CATEGORIES = ['product', 'persona', 'objection', 'competitive'] as const;
 
@@ -38,6 +39,7 @@ export function DnaManagerTab({
   onRestore,
   onDiff,
   diff,
+  onOpenDnaEditor,
 }: {
   summary: DnaSummary;
   items: DnaContentItem[];
@@ -45,6 +47,7 @@ export function DnaManagerTab({
   onRestore: (itemId: string, versionId: string) => void;
   onDiff: (itemId: string, fromId: string, toId: string) => void;
   diff: DnaDiff | null;
+  onOpenDnaEditor?: () => void;
 }) {
   const [category, setCategory] = useState<(typeof CATEGORIES)[number] | 'all'>('all');
   const [staleOnly, setStaleOnly] = useState(false);
@@ -70,73 +73,75 @@ export function DnaManagerTab({
   const noSections = items.length === 0;
 
   return (
-    <div className="space-y-5 sm:space-y-6">
+    <div className="space-y-4">
       {noSections ? (
         <PeopleEmptyState
           icon={Dna}
           title="No Company Information for this scope"
           detail="Finish Company Information on a branch, or switch branches in the header. Data comes from each rooftop's live DNA record."
           action={
-            <Link
-              href="/companydna"
-              className="text-sn-sm font-semibold text-[color:var(--blue)] hover:underline"
-            >
-              Open Company Information editor
-            </Link>
+            onOpenDnaEditor ? (
+              <button
+                type="button"
+                onClick={onOpenDnaEditor}
+                className="text-sn-sm font-semibold text-[color:var(--blue)] hover:underline"
+              >
+                Open Company Information editor
+              </button>
+            ) : (
+              <Link
+                href="/companydna"
+                className="text-sn-sm font-semibold text-[color:var(--blue)] hover:underline"
+              >
+                Open Company Information editor
+              </Link>
+            )
           }
         />
       ) : null}
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <p className="max-w-2xl text-sn-sm leading-relaxed text-[color:var(--t2)]">
-          {noSections
-            ? '0 sections in this portfolio scope'
-            : `${summary.total_count} sections · ${summary.tracked_count === 0 ? '0' : summary.freshness_pct}% current`}
-          {!noSections && flagged > 0 ? ` · ${flagged} need attention` : ''}
-          {!noSections && summary.gap_count > 0 ? ` · ${summary.gap_count} gaps` : ''}
-        </p>
-
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-1" role="tablist" aria-label="DNA categories">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={category === 'all'}
-            onClick={() => setCategory('all')}
-            className={cn(
-              'relative pb-1 text-sn-sm font-semibold transition-colors',
-              category === 'all'
-                ? 'text-[color:var(--t1)]'
-                : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
-            )}
+      {!noSections ? (
+        <BriefingFiltersBar>
+          <div
+            className="inline-flex flex-wrap items-center gap-1 rounded-full bg-[color:var(--s2)] p-0.5 ring-1 ring-[color:var(--line2)]"
+            role="tablist"
+            aria-label="DNA categories"
           >
-            All
-            {category === 'all' ? (
-              <span className="absolute inset-x-0 -bottom-px h-[2px] rounded-full bg-[color:var(--blue)]" />
-            ) : null}
-          </button>
-          {CATEGORIES.map((c) => {
-            const active = category === c;
-            return (
-              <button
-                key={c}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setCategory(c)}
-                className={cn(
-                  'relative pb-1 text-sn-sm font-semibold transition-colors',
-                  active
-                    ? 'text-[color:var(--t1)]'
-                    : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
-                )}
-              >
-                {CATEGORY_LABELS[c]}
-                {active ? (
-                  <span className="absolute inset-x-0 -bottom-px h-[2px] rounded-full bg-[color:var(--blue)]" />
-                ) : null}
-              </button>
-            );
-          })}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={category === 'all'}
+              onClick={() => setCategory('all')}
+              className={cn(
+                'rounded-full px-3 py-1.5 text-sn-sm font-semibold transition-colors',
+                category === 'all'
+                  ? 'bg-[color:var(--s1)] text-[color:var(--t1)] shadow-sm'
+                  : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+              )}
+            >
+              All
+            </button>
+            {CATEGORIES.map((c) => {
+              const active = category === c;
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setCategory(c)}
+                  className={cn(
+                    'rounded-full px-3 py-1.5 text-sn-sm font-semibold transition-colors',
+                    active
+                      ? 'bg-[color:var(--s1)] text-[color:var(--t1)] shadow-sm'
+                      : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+                  )}
+                >
+                  {CATEGORY_LABELS[c]}
+                </button>
+              );
+            })}
+          </div>
           {flagged > 0 ? (
             <button
               type="button"
@@ -145,7 +150,7 @@ export function DnaManagerTab({
                 if (!staleOnly) setCategory('all');
               }}
               className={cn(
-                'ml-auto text-sn-sm font-semibold transition-colors',
+                'text-sn-sm font-semibold transition-colors sm:ml-auto',
                 staleOnly
                   ? 'text-[color:var(--a)] underline'
                   : 'text-[color:var(--t2)] hover:text-[color:var(--a)]',
@@ -153,9 +158,13 @@ export function DnaManagerTab({
             >
               {staleOnly ? 'Showing flagged' : 'Flagged only'}
             </button>
-          ) : null}
-        </div>
-      </div>
+          ) : (
+            <p className="text-sn-xs text-[color:var(--t3)] sm:ml-auto">
+              {filtered.length} of {items.length} sections
+            </p>
+          )}
+        </BriefingFiltersBar>
+      ) : null}
 
       {!noSections ? (
       <PeoplePagedTableShell
@@ -301,6 +310,7 @@ export function DnaManagerTab({
         onOpenStores={() => {
           if (selectedItem) setCustomsItem(selectedItem);
         }}
+        onOpenDnaEditor={onOpenDnaEditor}
       />
 
       {versionsItem ? (

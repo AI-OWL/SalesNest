@@ -114,12 +114,15 @@ function InsightFactRow({ fact, index }: { fact: InsightFact; index: number }) {
   return (
     <div
       key={key}
-      className="flex items-center justify-between gap-3 rounded-[10px] border border-transparent px-3 py-2"
+      className={cn(
+        'flex items-start justify-between gap-3 rounded-[12px] border border-[color:var(--line2)]',
+        'bg-[color:var(--s1)]/80 px-3.5 py-3',
+      )}
     >
-      <dt className="min-w-0 text-sn-sm text-[color:var(--t2)]">
+      <dt className="min-w-0 text-sn-sm font-medium text-[color:var(--t1)]">
         {fact.label}
         {secondary ? (
-          <span className="mt-0.5 block line-clamp-2 text-sn-xs font-normal leading-relaxed text-[color:var(--t3)]">
+          <span className="mt-1 block line-clamp-2 text-sn-xs font-normal leading-relaxed text-[color:var(--t2)]">
             {secondary}
           </span>
         ) : null}
@@ -157,7 +160,7 @@ export function InsightBreakdownList({
       </h3>
       <dl
         className={cn(
-          'mt-2.5 space-y-2 overflow-y-auto overscroll-contain pr-0.5',
+          'mt-3 space-y-2.5 overflow-y-auto overscroll-contain pr-0.5',
           dense ? 'max-h-[min(28rem,55vh)]' : 'max-h-[min(22rem,50vh)]',
         )}
       >
@@ -199,13 +202,13 @@ export function InsightPanelBody({
       {hasHero ? (
         <section
           className={cn(
-            'rounded-[14px] border border-[color:var(--line2)] p-4',
-            'bg-gradient-to-b from-[color:var(--s2)]/55 to-[color:var(--s1)]/30',
+            'rounded-[12px] border border-[color:var(--line2)] p-4 sm:p-5',
+            'bg-[color:var(--s1)] shadow-[0_1px_2px_rgba(15,23,42,0.06)]',
           )}
         >
           {value?.trim() ? (
             <p
-              className="text-[clamp(2rem,4vw,2.75rem)] font-semibold tabular-nums leading-none tracking-[-0.04em] text-[color:var(--blue)]"
+              className="text-[clamp(2rem,4vw,2.75rem)] font-semibold tabular-nums leading-none tracking-[-0.04em] text-[color:var(--t1)]"
             >
               {value}
             </p>
@@ -236,8 +239,8 @@ export function InsightPanelBody({
       {extra}
 
       {steps.length > 0 ? (
-        <section className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)]/35 px-4 py-3.5">
-          <h3 className="text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
+        <section className="rounded-[12px] border border-[color:color-mix(in_oklab,var(--blue)_18%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s1))] px-4 py-3.5">
+          <h3 className="text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--blue)]">
             {learnTitle}
           </h3>
           <ol className="mt-2.5 space-y-2.5">

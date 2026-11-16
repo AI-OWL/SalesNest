@@ -22,10 +22,12 @@ export function BlockPreview({
   previewInteractive = false,
   onLessonContentGenerated,
   onRegisterTutorNav,
+  moduleTitle = null,
 }: {
   block: Block;
   moduleId?: string;
   courseId?: string | null;
+  moduleTitle?: string | null;
   preview?: boolean;
   previewInteractive?: boolean;
   onLessonContentGenerated?: () => void | Promise<void>;
@@ -43,6 +45,7 @@ export function BlockPreview({
         variant="admin"
         moduleId={moduleId}
         courseId={courseId}
+        moduleTitle={moduleTitle}
         onLessonContentGenerated={onLessonContentGenerated}
         onRegisterTutorNav={onRegisterTutorNav}
         preview={preview}

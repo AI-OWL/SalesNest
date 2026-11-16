@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuthStore } from '@/store/authStore'
+import { isStaffRole } from '@/lib/auth/roles'
 import {
   loadTeamMembers,
   teamMembersQueryKey,
@@ -125,7 +126,8 @@ export function LibraryCoursesSection({
   libraryCourseView = 'catalog',
 }: LibraryCoursesSectionProps) {
   const role = useAuthStore((s) => s.role)
-  const isAdmin = role === 'admin'
+  /** Owners and admins share the same course grid (ProjectCard + manage actions). Reps stay browse-only. */
+  const canManageLibrary = isStaffRole(role)
   const queryClient = useQueryClient()
   const { toast, show: showToast } = useToast()
   const searchParams = useSearchParams()
@@ -134,7 +136,7 @@ export function LibraryCoursesSection({
   useQuery({
     queryKey: teamMembersQueryKey,
     queryFn: loadTeamMembers,
-    enabled: isAdmin,
+    enabled: canManageLibrary,
     staleTime: teamMembersStaleMs,
   })
 
@@ -574,16 +576,18 @@ export function LibraryCoursesSection({
                     moduleCount={modCount}
                     moduleOutline={moduleOutline}
                     outlineIsPlanned={plannedOutline}
-                    variant={isAdmin ? 'admin' : 'rep'}
+                    variant={canManageLibrary ? 'admin' : 'rep'}
                     hasDuplicateTitle={duplicateCourseIds.has(c.id)}
-                    onRequestAssign={isAdmin ? () => setEnrollCourse(c) : undefined}
-                    onRequestDelete={isAdmin ? () => setCourseToDelete(c) : undefined}
+                    onRequestAssign={canManageLibrary ? () => setEnrollCourse(c) : undefined}
+                    onRequestDelete={canManageLibrary ? () => setCourseToDelete(c) : undefined}
                     onRequestRestore={
-                      isAdmin && c.status === 'archived' ? () => void restoreCourse(c) : undefined
+                      canManageLibrary && c.status === 'archived'
+                        ? () => void restoreCourse(c)
+                        : undefined
                     }
                     restoring={restoringCourseId === c.id}
-                    selected={isAdmin ? selectedIds.has(c.id) : false}
-                    onToggleSelect={isAdmin ? () => toggleCourseSelect(c.id) : undefined}
+                    selected={canManageLibrary ? selectedIds.has(c.id) : false}
+                    onToggleSelect={canManageLibrary ? () => toggleCourseSelect(c.id) : undefined}
                     selectionDisabled={!isLibraryCourseDeletable(c)}
                     selectionDisabledReason="Live courses must be unpublished before deleting"
                   />

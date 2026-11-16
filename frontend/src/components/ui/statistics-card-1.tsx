@@ -95,13 +95,27 @@ export type WorkspaceKpiStatisticCardProps = {
   accent?: AnalyticsAccent;
   /** When set (and no onClick), clicking opens a side panel that explains the number. */
   explain?: MetricExplain;
-  /** Values over time, oldest first — draws a small trend line. */
+  /** Values over time, oldest first — draws an animated line chart. */
   trend?: number[];
-  /** 0–100 — draws a small animated fill bar instead of a trend line (for point-in-time metrics with no history). */
+  /**
+   * Discrete series for an animated vertical bar chart (honest composition / samples).
+   * Preferred over `progress` for overview tiles.
+   */
+  bars?: number[];
+  /** Soften the last bar (e.g. remainder / not-meeting). */
+  barsMuteLast?: boolean;
+  /**
+   * 0–100 fill for a thin horizontal meter under the caption.
+   * Prefer this over `bars` for overview tiles — quieter and easier to scan.
+   */
   progress?: number;
   loading?: boolean;
   /** Tighter tile for dense KPI rows (e.g. five cards in one line). */
   density?: 'default' | 'compact';
+  /** Taller overview tile with a full-width chart band under the metric. */
+  size?: 'default' | 'tall';
+  /** Drop tile border, radius, and shadow so several cards read as one strip. */
+  embedded?: boolean;
 };
 
 function DeltaPill({
@@ -204,65 +218,149 @@ function useCountUpDisplay(display: string, durationMs = 700): string {
   return `${match[1]}${body}${match[3]}`;
 }
 
-function Sparkline({
+const CHART_EASE = [0.22, 1, 0.36, 1] as const;
+
+function strokeForTone(tone: WorkspaceKpiStatisticTone): string {
+  if (tone === 'up') return 'stroke-[color:var(--g)]';
+  if (tone === 'down') return 'stroke-[color:var(--r)]';
+  return 'stroke-[color:var(--blue)]';
+}
+
+function fillForTone(tone: WorkspaceKpiStatisticTone): string {
+  if (tone === 'up') return 'bg-[color:var(--g)]';
+  if (tone === 'down') return 'bg-[color:var(--r)]';
+  return 'bg-[color:var(--blue)]';
+}
+
+/** Full-width line chart — draws in on mount (honest series only). */
+function KpiLineChart({
   values,
   tone,
   delayMs = 0,
   reduceMotion = false,
+  tall = false,
 }: {
   values: number[];
   tone: WorkspaceKpiStatisticTone;
   delayMs?: number;
   reduceMotion?: boolean;
+  tall?: boolean;
 }) {
   const pts = values.filter((v) => Number.isFinite(v));
   if (pts.length < 2) return null;
   const min = Math.min(...pts);
   const max = Math.max(...pts);
   const span = max - min || 1;
-  const w = 96;
-  const h = 28;
+  const w = 240;
+  const h = tall ? 56 : 36;
   const d = pts
-    .map((v, i) => `${i === 0 ? 'M' : 'L'}${((i / (pts.length - 1)) * w).toFixed(1)},${(h - 2 - ((v - min) / span) * (h - 4)).toFixed(1)}`)
+    .map((v, i) => {
+      const x = (i / (pts.length - 1)) * w;
+      const y = h - 3 - ((v - min) / span) * (h - 6);
+      return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
+    })
     .join(' ');
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="h-7 w-24 shrink-0 overflow-visible" aria-hidden>
+    <svg
+      viewBox={`0 0 ${w} ${h}`}
+      className={cn('w-full overflow-visible', tall ? 'h-14' : 'h-9')}
+      preserveAspectRatio="none"
+      aria-hidden
+    >
       <motion.path
         d={d}
         fill="none"
-        strokeWidth={2}
+        strokeWidth={tall ? 2.25 : 2}
         strokeLinecap="round"
         strokeLinejoin="round"
-        className={cn(
-          tone === 'up' && 'stroke-[color:var(--g)]',
-          tone === 'down' && 'stroke-[color:var(--r)]',
-          tone === 'neutral' && 'stroke-[color:var(--blue)]',
-        )}
+        vectorEffect="non-scaling-stroke"
+        className={strokeForTone(tone)}
         initial={reduceMotion ? false : { pathLength: 0, opacity: 0 }}
         animate={{ pathLength: 1, opacity: 1 }}
-        transition={{ duration: 0.85, delay: delayMs / 1000 + 0.18, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: 0.95, delay: delayMs / 1000 + 0.12, ease: CHART_EASE }}
       />
     </svg>
   );
 }
 
-function ProgressBar({
-  pct,
+/** Animated vertical bars — heights run up from zero on load. */
+function KpiBarChart({
+  values,
+  tone,
+  delayMs = 0,
+  reduceMotion = false,
+  tall = false,
+  muteLast = false,
+}: {
+  values: number[];
+  tone: WorkspaceKpiStatisticTone;
+  delayMs?: number;
+  reduceMotion?: boolean;
+  tall?: boolean;
+  /** Soften the last bar (e.g. remainder vs achieved). */
+  muteLast?: boolean;
+}) {
+  const pts = values.filter((v) => Number.isFinite(v) && v >= 0);
+  if (!pts.length) return null;
+  const max = Math.max(...pts, 1);
+  return (
+    <div
+      className={cn('flex w-full items-end gap-1.5', tall ? 'h-14' : 'h-9')}
+      aria-hidden
+    >
+      {pts.map((v, i) => {
+        const muted = muteLast && i === pts.length - 1;
+        const pct = Math.max(6, (v / max) * 100);
+        return (
+          <motion.div
+            key={`${i}-${v}`}
+            className={cn(
+              'min-w-0 flex-1 rounded-t-md',
+              muted
+                ? 'bg-[color:color-mix(in_oklab,var(--blue)_18%,var(--s4))]'
+                : fillForTone(tone),
+            )}
+            initial={reduceMotion ? { height: `${pct}%` } : { height: 0 }}
+            animate={{ height: `${pct}%` }}
+            transition={{
+              duration: 0.85,
+              delay: reduceMotion ? 0 : delayMs / 1000 + 0.1 + i * 0.06,
+              ease: CHART_EASE,
+            }}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+/** Quiet 0–100 meter — preferred for overview KPIs. */
+function KpiMeter({
+  value,
+  tone,
   delayMs = 0,
   reduceMotion = false,
 }: {
-  pct: number;
+  value: number;
+  tone: WorkspaceKpiStatisticTone;
   delayMs?: number;
   reduceMotion?: boolean;
 }) {
-  const clamped = Math.min(100, Math.max(0, pct));
+  const pct = Math.min(100, Math.max(0, value));
   return (
-    <div className="h-1.5 w-24 shrink-0 overflow-hidden rounded-full bg-[color:var(--s4)]" aria-hidden>
+    <div
+      className="h-1.5 w-full overflow-hidden rounded-full bg-[color:var(--s4)]"
+      aria-hidden
+    >
       <motion.div
-        className="h-full rounded-full bg-[color:var(--blue)]"
-        initial={reduceMotion ? { width: `${clamped}%` } : { width: 0 }}
-        animate={{ width: `${clamped}%` }}
-        transition={{ duration: 0.85, delay: delayMs / 1000 + 0.18, ease: [0.22, 1, 0.36, 1] }}
+        className={cn('h-full rounded-full', fillForTone(tone))}
+        initial={reduceMotion ? { width: `${pct}%` } : { width: 0 }}
+        animate={{ width: `${pct}%` }}
+        transition={{
+          duration: 0.7,
+          delay: reduceMotion ? 0 : delayMs / 1000 + 0.08,
+          ease: CHART_EASE,
+        }}
       />
     </div>
   );
@@ -285,15 +383,20 @@ export function WorkspaceKpiStatisticCard({
   selected = false,
   ariaLabel,
   priorMuted: _priorMuted,
-  valueClassName: _valueClassName,
+  valueClassName,
   accent: _accent = 'blue',
   explain,
   trend,
+  bars,
+  barsMuteLast = false,
   progress,
   loading = false,
   density = 'default',
+  size = 'default',
+  embedded = false,
 }: WorkspaceKpiStatisticCardProps) {
   const compact = density === 'compact';
+  const tall = size === 'tall' && !compact;
   const [detailOpen, setDetailOpen] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
   const metricValue = uiMetricPlaceholder(valueDisplay);
@@ -301,6 +404,18 @@ export function WorkspaceKpiStatisticCard({
   const showDelta = Boolean(deltaDisplay?.trim()) && !/^[-–—]$/.test(deltaDisplay!.trim());
   const handleClick = onClick ?? (explain ? () => setDetailOpen(true) : undefined);
   const interactive = typeof handleClick === 'function' && !loading;
+
+  const lineValues = (trend ?? []).filter((v) => Number.isFinite(v));
+  const showLine = lineValues.length >= 2;
+  const barValues = bars?.filter((v) => Number.isFinite(v) && v >= 0);
+  const showBars = !showLine && Boolean(barValues?.length);
+  const meterValue =
+    !showLine && !showBars && progress != null && Number.isFinite(progress)
+      ? Math.min(100, Math.max(0, progress))
+      : null;
+  const showMeter = meterValue != null;
+  const muteLastBar = barsMuteLast;
+  const showChart = showLine || showBars || showMeter;
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
@@ -319,6 +434,23 @@ export function WorkspaceKpiStatisticCard({
     }
   };
 
+  const minH = compact
+    ? showChart
+      ? 'min-h-[116px]'
+      : 'min-h-[92px]'
+    : tall
+      ? 'min-h-[200px]'
+      : showChart
+        ? 'min-h-[148px]'
+        : 'min-h-[132px]';
+  const pad = compact
+    ? showChart
+      ? 'min-h-[116px] gap-1.5 p-3'
+      : 'min-h-[92px] gap-1 p-3'
+    : tall
+      ? 'min-h-[200px] gap-3 p-4 sm:p-5'
+      : 'min-h-[132px] gap-2 p-4';
+
   if (loading) {
     return (
       <motion.div
@@ -327,22 +459,23 @@ export function WorkspaceKpiStatisticCard({
         transition={{
           duration: 0.28,
           delay: reduceMotion ? 0 : motionDelayMs / 1000,
-          ease: [0.22, 1, 0.36, 1],
+          ease: CHART_EASE,
         }}
         className={cn(
-          'flex flex-col justify-between gap-3 p-5',
-          compact ? 'min-h-[112px] gap-2 p-3.5' : 'min-h-[156px]',
-          KPI_TILE_SURFACE,
+          'flex flex-col justify-between',
+          pad,
+          embedded ? 'bg-transparent' : KPI_TILE_SURFACE,
           className,
         )}
         aria-busy="true"
       >
         <div className="flex items-start justify-between">
           <span className="h-3.5 w-28 animate-pulse rounded bg-[color:var(--s4)]" />
-          <span className="size-9 animate-pulse rounded-xl bg-[color:var(--s4)]" />
+          <span className={cn('animate-pulse rounded-xl bg-[color:var(--s4)]', tall ? 'size-10' : 'size-9')} />
         </div>
-        <span className="h-9 w-20 animate-pulse rounded-lg bg-[color:var(--s4)]" />
-        <span className="h-3 w-24 animate-pulse rounded bg-[color:var(--s4)]" />
+        <span className={cn('animate-pulse rounded-lg bg-[color:var(--s4)]', tall ? 'h-10 w-24' : 'h-9 w-20')} />
+        <span className="h-3 w-28 animate-pulse rounded bg-[color:var(--s4)]" />
+        {tall ? <span className="mt-1 h-14 w-full animate-pulse rounded-lg bg-[color:var(--s4)]" /> : null}
       </motion.div>
     );
   }
@@ -368,22 +501,18 @@ export function WorkspaceKpiStatisticCard({
       onKeyDown={interactive ? handleKeyDown : undefined}
       className={cn(
         'isolate flex h-full min-w-0 flex-col overflow-hidden [hyphens:none]',
-        compact ? 'min-h-[112px]' : 'min-h-[156px]',
-        KPI_TILE_SURFACE,
-        'hover:border-[color:rgba(16,24,40,0.16)] hover:shadow-[0_4px_14px_rgba(16,24,40,0.08)]',
-        'dark:hover:border-[color:rgba(255,255,255,0.18)] dark:hover:shadow-[0_4px_18px_rgba(0,0,0,0.35)]',
+        minH,
+        embedded ? 'bg-transparent' : KPI_TILE_SURFACE,
+        !embedded && 'hover:border-[color:rgba(16,24,40,0.16)] hover:shadow-[0_4px_14px_rgba(16,24,40,0.08)]',
+        !embedded &&
+          'dark:hover:border-[color:rgba(255,255,255,0.18)] dark:hover:shadow-[0_4px_18px_rgba(0,0,0,0.35)]',
         '[contain:layout]',
         interactive && 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35 focus-visible:ring-offset-1 focus-visible:ring-offset-[color:var(--bg)]',
         selected && 'border-[color:var(--t3)] shadow-[0_4px_18px_rgba(0,0,0,0.12)] dark:border-[color:var(--t3)] dark:shadow-[0_4px_18px_rgba(0,0,0,0.28)]',
         className,
       )}
     >
-      <div
-        className={cn(
-          'flex h-full min-w-0 flex-col justify-between',
-          compact ? 'min-h-[112px] gap-2 p-3.5' : 'min-h-[156px] gap-3 p-5',
-        )}
-      >
+      <div className={cn('flex h-full min-w-0 flex-col justify-between', pad)}>
         <div className={cn('flex items-start justify-between', compact ? 'gap-2' : 'gap-3')}>
           <h3
             className={cn(
@@ -398,35 +527,31 @@ export function WorkspaceKpiStatisticCard({
           <div
             className={cn(
               'flex shrink-0 items-center justify-center rounded-xl ring-1 ring-inset',
-              compact ? 'size-8' : 'size-9',
+              compact ? 'size-8' : tall ? 'size-10' : 'size-9',
               headerIconShellClassName,
             )}
             aria-hidden
           >
-            <HeaderIcon className={compact ? 'size-4' : 'size-[18px]'} strokeWidth={2} />
+            <HeaderIcon className={compact ? 'size-4' : tall ? 'size-5' : 'size-[18px]'} strokeWidth={2} />
           </div>
         </div>
 
-        <div className="flex min-w-0 items-end justify-between gap-2">
-          <div className="flex min-w-0 flex-wrap items-baseline gap-2">
-            <span
-              className={cn(
-                'min-w-0 max-w-full overflow-x-hidden overflow-y-visible text-ellipsis whitespace-nowrap py-0.5 font-semibold leading-[1.35] tracking-normal',
-                'text-[color:var(--t1)] [font-variant-numeric:tabular-nums] [hyphens:none]',
-                compact
-                  ? 'text-[clamp(1.35rem,2.2vw,1.75rem)]'
-                  : 'text-[clamp(1.875rem,3.6vw,2.35rem)]',
-              )}
-            >
-              {animatedValue}
-            </span>
-            {showDelta ? <DeltaPill tone={tone} deltaDisplay={deltaDisplay!} /> : null}
-          </div>
-          {trend?.length ? (
-            <Sparkline values={trend} tone={tone} delayMs={motionDelayMs} reduceMotion={reduceMotion} />
-          ) : progress != null ? (
-            <ProgressBar pct={progress} delayMs={motionDelayMs} reduceMotion={reduceMotion} />
-          ) : null}
+        <div className="flex min-w-0 flex-wrap items-baseline gap-2">
+          <span
+            className={cn(
+              'min-w-0 max-w-full overflow-x-hidden overflow-y-visible text-ellipsis whitespace-nowrap py-0.5 font-semibold leading-[1.2] tracking-[-0.02em]',
+              'text-[color:var(--t1)] [font-variant-numeric:tabular-nums] [hyphens:none]',
+              compact
+                ? 'text-[clamp(1.35rem,2.2vw,1.65rem)]'
+                : tall
+                  ? 'text-[clamp(1.85rem,3.4vw,2.35rem)]'
+                  : 'text-[clamp(1.65rem,3vw,2rem)]',
+              valueClassName,
+            )}
+          >
+            {animatedValue}
+          </span>
+          {showDelta ? <DeltaPill tone={tone} deltaDisplay={deltaDisplay!} /> : null}
         </div>
 
         {priorDisplay ? (
@@ -438,6 +563,36 @@ export function WorkspaceKpiStatisticCard({
           >
             {priorDisplay}
           </p>
+        ) : null}
+
+        {showChart ? (
+          <div className={cn('mt-auto w-full pt-1.5', tall && 'pt-2')}>
+            {showLine ? (
+              <KpiLineChart
+                values={lineValues}
+                tone={tone}
+                delayMs={motionDelayMs}
+                reduceMotion={reduceMotion}
+                tall={tall}
+              />
+            ) : showBars ? (
+              <KpiBarChart
+                values={barValues!}
+                tone={tone}
+                delayMs={motionDelayMs}
+                reduceMotion={reduceMotion}
+                tall={tall}
+                muteLast={muteLastBar}
+              />
+            ) : (
+              <KpiMeter
+                value={meterValue!}
+                tone={tone}
+                delayMs={motionDelayMs}
+                reduceMotion={reduceMotion}
+              />
+            )}
+          </div>
         ) : null}
       </div>
     </motion.article>

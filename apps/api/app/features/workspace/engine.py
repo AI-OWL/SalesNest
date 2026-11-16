@@ -107,17 +107,13 @@ class WorkspaceEngine:
         self._connector_env = ConnectorEnv.from_settings()
 
     async def list_providers(self, rep_view: bool = False) -> WorkspaceProvidersResponse:
-        available = []
-        for p in WORKSPACE_PROVIDERS:
-            if rep_view and p.id in CRM_PROVIDERS:
-                continue
-            conn = get_connector(p.id, env=self._connector_env)
-            if conn and getattr(conn, "is_configured", lambda: True)():
-                available.append(p)
+        # Always return the full catalog in Settings / Integrations — do not hide tools
+        # when only some OAuth env vars are set (partial "available" lists confused users).
         if rep_view:
-            fallback = [p for p in WORKSPACE_PROVIDERS if p.id not in CRM_PROVIDERS]
-            return WorkspaceProvidersResponse(providers=available or fallback)
-        return WorkspaceProvidersResponse(providers=available or WORKSPACE_PROVIDERS)
+            catalog = [p for p in WORKSPACE_PROVIDERS if p.id not in CRM_PROVIDERS]
+        else:
+            catalog = list(WORKSPACE_PROVIDERS)
+        return WorkspaceProvidersResponse(providers=catalog)
 
     def _use_user_connections(self, role: Optional[str], provider_id: str) -> bool:
         from app.features.auth.role_model import normalize_role

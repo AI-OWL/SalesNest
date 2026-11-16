@@ -1,24 +1,26 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import Link from 'next/link';
-import { useQueries, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQueries, useQueryClient } from '@tanstack/react-query';
+import { useReducedMotion } from 'framer-motion';
 import {
   Bar,
   BarChart,
   CartesianGrid,
+  LabelList,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
-import { ArrowRight, DollarSign, Info, PiggyBank, Target, TrendingUp } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowRight, Info, Target } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
+import { Skeleton } from '@/components/analytics/ui/Skeleton';
+import { CountUp } from '@/components/analytics/ui/CountUp';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
-import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
-import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
+import { ScrollPop } from '@/components/ui/scroll-pop';
 import { analyticsRangeBounds, type AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
 import {
   fetchTeamMonthlyGoals,
@@ -26,7 +28,6 @@ import {
 } from '@/features/home/adminTeamGoalsApi';
 import { AdminManageTargetsDrawer } from '@/components/workspace/AdminManageTargetsDrawer';
 import { useAuthStore } from '@/store/authStore';
-import { ADMIN_EMPTY } from '@/components/analytics/adminPage/adminAnalyticsShared';
 
 const TABLE_PREVIEW = 4;
 
@@ -100,30 +101,57 @@ function achievedPct(sales: number, target: number): number | null {
 }
 
 function AchievedPill({ pct, reported }: { pct: number | null; reported: boolean }) {
-  if (!reported) {
-    return (
-      <span className="inline-flex rounded-md bg-[color:var(--s3)] px-2 py-0.5 text-sn-xs font-semibold tabular-nums text-[color:var(--t3)]">
-        {ADMIN_EMPTY}
-      </span>
-    );
-  }
-  if (pct == null) {
-    return (
-      <span className="inline-flex rounded-md bg-[color:var(--s3)] px-2 py-0.5 text-sn-xs font-semibold text-[color:var(--t3)]">
-        {ADMIN_EMPTY}
-      </span>
-    );
+  if (!reported || pct == null) {
+    return <span className="text-sn-sm tabular-nums text-[color:var(--t3)]">—</span>;
   }
   const tone =
     pct >= 100
-      ? 'bg-[color:var(--gt)] text-[color:var(--g)] ring-[color:var(--gb)]'
+      ? 'bg-[color:var(--gt)] text-[color:var(--g)]'
       : pct >= 85
-        ? 'bg-[color:color-mix(in_oklab,var(--g)_12%,var(--s1))] text-[color:var(--g)] ring-[color:color-mix(in_oklab,var(--g)_25%,transparent)]'
-        : 'bg-[color:color-mix(in_oklab,var(--r)_12%,var(--s1))] text-[color:var(--r)] ring-[color:color-mix(in_oklab,var(--r)_25%,transparent)]';
+        ? 'bg-[color:color-mix(in_oklab,var(--g)_14%,var(--s1))] text-[color:var(--g)]'
+        : 'bg-[color:color-mix(in_oklab,var(--r)_12%,var(--s1))] text-[color:var(--r)]';
   return (
-    <span className={cn('inline-flex rounded-md px-2 py-0.5 text-sn-xs font-semibold tabular-nums ring-1 ring-inset', tone)}>
+    <span className={cn('inline-flex rounded-lg px-2 py-0.5 text-sn-xs font-semibold tabular-nums', tone)}>
       {pct}%
     </span>
+  );
+}
+
+function SalesKpiCell({
+  label,
+  value,
+  caption,
+  pill,
+}: {
+  label?: string;
+  value: string;
+  caption?: string;
+  pill?: 'good' | 'warn' | 'bad';
+}) {
+  const pillClass =
+    pill === 'warn'
+      ? 'bg-[color:var(--at)] text-[color:var(--a)]'
+      : pill === 'bad'
+        ? 'bg-[color:color-mix(in_oklab,var(--r)_12%,var(--s1))] text-[color:var(--r)]'
+        : 'bg-[color:var(--gt)] text-[color:var(--g)]';
+  return (
+    <div className="flex min-h-[108px] flex-col justify-center gap-1.5 px-5 py-4">
+      {label ? (
+        <p className="text-sn-sm font-medium text-[color:var(--t2)]">{label}</p>
+      ) : (
+        <span className="sr-only">Remaining to target</span>
+      )}
+      {pill ? (
+        <span className={cn('inline-flex w-fit rounded-lg px-2.5 py-1 text-[1.15rem] font-semibold tabular-nums', pillClass)}>
+          <CountUp value={value} />
+        </span>
+      ) : (
+        <p className="text-[clamp(1.45rem,2.2vw,1.85rem)] font-semibold tabular-nums tracking-[-0.03em] text-[color:var(--t1)]">
+          {value === '—' ? value : <CountUp value={value} />}
+        </p>
+      )}
+      {caption ? <p className="text-sn-xs text-[color:var(--t3)]">{caption}</p> : null}
+    </div>
   );
 }
 
@@ -139,7 +167,6 @@ export function AdminTeamSalesTab({ dateRange, repIds }: AdminTeamSalesTabProps)
   const [showAllReps, setShowAllReps] = useState(false);
 
   const focus = useMemo(() => monthFromRangeEnd(dateRange), [dateRange]);
-  const compare = useMemo(() => shiftMonth(focus.year, focus.month, -1), [focus]);
   const trendMonths = useMemo(
     () => [
       shiftMonth(focus.year, focus.month, -2),
@@ -159,81 +186,20 @@ export function AdminTeamSalesTab({ dateRange, repIds }: AdminTeamSalesTabProps)
       },
       enabled: Boolean(userId),
       staleTime: 30_000,
+      placeholderData: keepPreviousData,
     })),
   });
 
   const loading = monthQueries.some((q) => q.isPending && !q.data);
   const current = monthQueries[2]?.data;
-  const salesPct = useMemo(() => {
-    if (!current || current.targetTotal <= 0) return 0;
-    return Math.min(100, Math.round((current.salesTotal / current.targetTotal) * 100));
+  const teamAchievedPct = useMemo(() => {
+    if (!current || current.targetTotal <= 0) return null;
+    return Math.round((current.salesTotal / current.targetTotal) * 100);
   }, [current]);
+  const barPct = teamAchievedPct == null ? 0 : Math.min(100, Math.max(0, teamAchievedPct));
 
   const remaining = current ? Math.max(0, current.targetTotal - current.salesTotal) : 0;
   const missingReps = current ? current.repsTotal - current.repsReported : 0;
-  const priorMonth = monthQueries[1]?.data;
-
-  const kpiCards = useMemo((): {
-    title: string;
-    valueDisplay: string;
-    priorDisplay: string;
-    progress?: number;
-    Icon: LucideIcon;
-    iconShell: string;
-    deltaDisplay?: string;
-    tone?: 'up' | 'down' | 'neutral';
-  }[] => {
-    const priorSales = priorMonth?.salesTotal;
-    const salesDelta =
-      priorSales != null && current != null ? Math.round(current.salesTotal - priorSales) : null;
-  const priorPct =
-      priorMonth && priorMonth.targetTotal > 0
-        ? Math.round((priorMonth.salesTotal / priorMonth.targetTotal) * 100)
-        : null;
-
-    return [
-      {
-        title: 'Reported revenue',
-        valueDisplay: money(current?.salesTotal ?? 0),
-        priorDisplay: monthLong(focus.year, focus.month),
-        deltaDisplay:
-          salesDelta != null && salesDelta !== 0
-            ? `${salesDelta > 0 ? '+' : ''}${money(salesDelta)} vs prior month`
-            : undefined,
-        tone:
-          salesDelta == null || salesDelta === 0
-            ? 'neutral'
-            : salesDelta > 0
-              ? 'up'
-              : 'down',
-        Icon: DollarSign,
-        iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
-      },
-      {
-        title: 'Team target',
-        valueDisplay: money(current?.targetTotal ?? 0),
-        priorDisplay: `${current?.repsTotal ?? 0} rep targets`,
-        Icon: Target,
-        iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
-      },
-      {
-        title: 'Target achieved',
-        valueDisplay: `${salesPct}%`,
-        priorDisplay:
-          priorPct != null ? `${priorPct}% prior month` : 'Share of monthly target',
-        progress: salesPct,
-        Icon: TrendingUp,
-        iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
-      },
-      {
-        title: 'Remaining to target',
-        valueDisplay: money(remaining),
-        priorDisplay: 'Until team hits target',
-        Icon: PiggyBank,
-        iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
-      },
-    ];
-  }, [current, focus, priorMonth, remaining, salesPct]);
 
   const lastUpdated = useMemo(() => {
     if (!current) return null;
@@ -258,7 +224,7 @@ export function AdminTeamSalesTab({ dateRange, repIds }: AdminTeamSalesTabProps)
         target: data?.targetTotal ?? 0,
         reportedLabel: moneyShort(data?.salesTotal ?? 0),
         targetLabel: moneyShort(data?.targetTotal ?? 0),
-        coverage: data ? `${data.repsReported}/${data.repsTotal}` : ADMIN_EMPTY,
+        coverage: data ? `${data.repsReported}/${data.repsTotal}` : '—',
       };
     });
   }, [trendMonths, monthQueries]);
@@ -277,8 +243,28 @@ export function AdminTeamSalesTab({ dateRange, repIds }: AdminTeamSalesTabProps)
 
   const coverageLine = chartData.map((c) => `${c.label.split(' ')[0]} ${c.coverage}`).join(' · ');
 
+  const refreshing = monthQueries.some((q) => q.isFetching && Boolean(q.data));
+  const reduceMotion = useReducedMotion() ?? false;
+
   if (loading && !current) {
-    return <RouteMorphLoading label="Loading sales results" variant="embedded" />;
+    return (
+      <div className="space-y-5">
+        <RouteMorphLoading label="Loading sales results" variant="embedded" />
+        <Skeleton className="h-14 w-full rounded-[14px]" />
+        <div className={cn(ENTERPRISE_SURFACE_STATIC, 'grid grid-cols-2 overflow-hidden xl:grid-cols-4')}>
+          {Array.from({ length: 4 }, (_, i) => (
+            <div key={i} className="space-y-3 p-4">
+              <Skeleton className="h-3 w-24" />
+              <Skeleton className="h-8 w-28" />
+            </div>
+          ))}
+        </div>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Skeleton className="h-44 w-full rounded-[14px]" />
+          <Skeleton className="h-44 w-full rounded-[14px]" />
+        </div>
+      </div>
+    );
   }
 
   if (current && current.repsTotal === 0) {
@@ -298,69 +284,85 @@ export function AdminTeamSalesTab({ dateRange, repIds }: AdminTeamSalesTabProps)
   };
 
   return (
-    <div className="space-y-6">
+    <div className={cn('space-y-4 transition-opacity duration-200', refreshing && 'opacity-[0.88]')}>
       <div
-        className={cn(
-          'flex flex-col gap-3 rounded-[14px] border border-[color:color-mix(in_oklab,var(--blue)_18%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s1))] px-4 py-3 sm:flex-row sm:items-center sm:justify-between',
-        )}
+        className="flex flex-col gap-3 rounded-[14px] border border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s1))] px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
       >
         <p className="inline-flex items-start gap-2 text-sn-sm text-[color:var(--t1)]">
           <Info className="mt-0.5 size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
-          Analytics is for aggregate patterns, not daily action queue.
+          Analytics is for aggregate patterns, not a daily action queue.
         </p>
         <button
           type="button"
           onClick={() => setTargetsOpen(true)}
-          className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 text-sn-xs font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]"
+          className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 text-sn-xs font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40"
         >
           Manage targets
         </button>
       </div>
 
-      <p className="text-sn-xs text-[color:var(--t2)]">
-        Rep-entered revenue · {current?.repsReported ?? 0} of {current?.repsTotal ?? 0} reps reported
-        {lastUpdated ? ` · Updated ${lastUpdated}` : ''}
-        <span className="text-[color:var(--t3)]"> · {monthLong(focus.year, focus.month)}</span>
+      <p className="inline-flex items-start gap-2 text-sn-xs text-[color:var(--t2)]">
+        <Info className="mt-0.5 size-3.5 shrink-0 text-[color:var(--t3)]" aria-hidden />
+        <span>
+          Rep-entered revenue · {current?.repsReported ?? 0} of {current?.repsTotal ?? 0} reps reported
+          {lastUpdated ? ` · Updated ${lastUpdated}` : ''}
+        </span>
       </p>
 
-      <section aria-label="Revenue summary">
-        <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
-          {kpiCards.map((card, i) => (
-            <WorkspaceKpiStatisticCard
-              key={card.title}
-              title={card.title}
-              valueDisplay={card.valueDisplay}
-              priorDisplay={card.priorDisplay}
-              progress={card.progress}
-              deltaDisplay={card.deltaDisplay}
-              tone={card.tone}
-              density="compact"
-              headerIcon={card.Icon}
-              headerIconShellClassName={card.iconShell}
-              motionDelayMs={70 + i * 75}
+      <section aria-label="Revenue summary" className={cn(ENTERPRISE_SURFACE_STATIC, 'overflow-hidden')}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="border-[color:var(--line2)]">
+            <SalesKpiCell label="Reported revenue" value={money(current?.salesTotal ?? 0)} />
+          </div>
+          <div className="border-t border-[color:var(--line2)] sm:border-l sm:border-t-0">
+            <SalesKpiCell label="Team target" value={money(current?.targetTotal ?? 0)} />
+          </div>
+          <div className="border-t border-[color:var(--line2)] sm:border-l-0 xl:border-l xl:border-t-0">
+            <SalesKpiCell
+              label="Target achieved"
+              value={teamAchievedPct == null ? '—' : `${teamAchievedPct}%`}
+              pill={
+                teamAchievedPct == null
+                  ? undefined
+                  : teamAchievedPct >= 80
+                    ? 'good'
+                    : teamAchievedPct >= 50
+                      ? 'warn'
+                      : 'bad'
+              }
             />
-          ))}
+          </div>
+          <div className="border-t border-[color:var(--line2)] sm:border-l xl:border-t-0">
+            <SalesKpiCell value={money(remaining)} caption="remaining to target" />
+          </div>
         </div>
       </section>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-6">
-        <section className={cn(ENTERPRISE_SURFACE_STATIC, 'p-4 sm:p-5')}>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <ScrollPop delayMs={0} className="h-full min-w-0">
+        <section className={cn(ENTERPRISE_SURFACE_STATIC, 'h-full p-5')}>
           <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">Revenue against target</h2>
-          <p className="mt-1 text-sn-xs text-[color:var(--t2)]">
-            vs {monthLabel(compare.year, compare.month)} team target
-          </p>
           <div className="mt-4">
             <div
-              className="h-4 w-full overflow-hidden rounded-full bg-[color:color-mix(in_oklab,var(--t3)_14%,transparent)]"
+              className="relative h-10 w-full overflow-hidden rounded-full bg-[color:color-mix(in_oklab,var(--t3)_14%,transparent)]"
               role="progressbar"
-              aria-valuenow={salesPct}
+              aria-valuenow={barPct}
               aria-valuemin={0}
               aria-valuemax={100}
+              aria-label="Revenue against target"
             >
               <div
-                className="h-full rounded-full bg-[color:var(--blue)] transition-[width] duration-700"
-                style={{ width: `${salesPct}%` }}
+                className="h-full rounded-full bg-[color:var(--blue)] transition-[width] duration-700 motion-reduce:transition-none"
+                style={{ width: `${barPct}%` }}
               />
+              <span
+                className={cn(
+                  'pointer-events-none absolute inset-0 flex items-center justify-center text-sn-sm font-semibold tabular-nums',
+                  barPct >= 50 ? 'text-white' : 'text-[color:var(--t1)]',
+                )}
+              >
+                {teamAchievedPct == null ? '—' : `${teamAchievedPct}%`}
+              </span>
             </div>
             <div className="mt-2 flex justify-between text-sn-xs tabular-nums text-[color:var(--t2)]">
               <span>{money(current?.salesTotal ?? 0)} reported</span>
@@ -371,8 +373,15 @@ export function AdminTeamSalesTab({ dateRange, repIds }: AdminTeamSalesTabProps)
             Includes all {current?.repsTotal ?? 0} rep targets; revenue reported by {current?.repsReported ?? 0} reps.
           </p>
         </section>
+        </ScrollPop>
 
-        <section className={cn(ENTERPRISE_SURFACE_STATIC, 'p-4 sm:p-5')}>
+        <ScrollPop delayMs={70} className="h-full min-w-0">
+        <section
+          className={cn(
+            'h-full rounded-[14px] border border-[color:var(--line2)] p-5',
+            missingReps > 0 ? 'bg-[color:var(--at)]' : 'bg-[color:var(--gt)]',
+          )}
+        >
           <ReportingCompletenessCard
             reported={current?.repsReported ?? 0}
             total={current?.repsTotal ?? 0}
@@ -380,29 +389,31 @@ export function AdminTeamSalesTab({ dateRange, repIds }: AdminTeamSalesTabProps)
             monthName={monthLong(focus.year, focus.month).split(' ')[0] ?? 'this month'}
           />
         </section>
+        </ScrollPop>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3 lg:gap-6">
-        <section className={cn(ENTERPRISE_SURFACE_STATIC, 'p-4 sm:p-5 lg:col-span-2')}>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <ScrollPop delayMs={80} className="h-full min-w-0 lg:col-span-2">
+        <section className={cn(ENTERPRISE_SURFACE_STATIC, 'h-full p-5')}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">Monthly revenue trend</h2>
             <span className="flex flex-wrap gap-3 text-sn-xs text-[color:var(--t2)]">
               <span className="inline-flex items-center gap-1.5">
-                <span className="size-2 rounded-sm bg-[color:var(--blue)]" aria-hidden />
+                <span className="size-2.5 rounded-sm bg-[color:var(--blue)]" aria-hidden />
                 Reported revenue
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span
-                  className="size-2 rounded-sm bg-[color:color-mix(in_oklab,var(--t3)_62%,var(--s2))]"
+                  className="size-2.5 rounded-sm bg-[color:color-mix(in_oklab,var(--t3)_45%,var(--s3))]"
                   aria-hidden
                 />
                 Monthly target
               </span>
             </span>
           </div>
-          <div className="mt-4 h-[240px] w-full">
+          <div className="mt-4 h-[250px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} margin={{ top: 16, right: 8, left: 0, bottom: 0 }} barGap={-10} barCategoryGap="22%">
+              <BarChart data={chartData} margin={{ top: 22, right: 8, left: 0, bottom: 0 }} barGap={6} barCategoryGap="28%">
                 <CartesianGrid stroke="var(--line)" vertical={false} strokeDasharray="3 3" />
                 <XAxis dataKey="label" tick={{ fill: 'var(--t3)', fontSize: 11 }} axisLine={false} tickLine={false} />
                 <YAxis
@@ -420,33 +431,52 @@ export function AdminTeamSalesTab({ dateRange, repIds }: AdminTeamSalesTabProps)
                     borderRadius: 10,
                     fontSize: 12,
                   }}
-                  formatter={(v: number, name: string) => [money(v), name === 'reported' ? 'Reported' : 'Target']}
-                />
-                <Bar
-                  dataKey="target"
-                  fill="var(--t2)"
-                  fillOpacity={0.32}
-                  radius={[6, 6, 0, 0]}
-                  maxBarSize={40}
-                  name="Target"
+                  formatter={(v: number, name: string) => {
+                    const key = String(name ?? '').toLowerCase();
+                    const label = key.includes('report') ? 'Reported' : 'Target';
+                    return [money(v), label];
+                  }}
                 />
                 <Bar
                   dataKey="reported"
                   fill="var(--blue)"
                   radius={[6, 6, 0, 0]}
-                  maxBarSize={34}
+                  maxBarSize={36}
                   name="Reported"
-                  label={{ position: 'top', fontSize: 11, fill: 'var(--t2)', formatter: (v: number) => moneyShort(v) }}
-                />
+                  isAnimationActive={!reduceMotion}
+                >
+                  <LabelList
+                    dataKey="reportedLabel"
+                    position="top"
+                    offset={6}
+                    style={{ fill: 'var(--t1)', fontSize: 11, fontWeight: 600 }}
+                  />
+                </Bar>
+                <Bar
+                  dataKey="target"
+                  fill="color-mix(in oklab, var(--t3) 42%, var(--s3))"
+                  radius={[6, 6, 0, 0]}
+                  maxBarSize={36}
+                  name="Target"
+                  isAnimationActive={!reduceMotion}
+                >
+                  <LabelList
+                    dataKey="targetLabel"
+                    position="top"
+                    offset={6}
+                    style={{ fill: 'var(--t2)', fontSize: 11, fontWeight: 600 }}
+                  />
+                </Bar>
               </BarChart>
             </ResponsiveContainer>
           </div>
           <p className="mt-3 text-sn-xs text-[color:var(--t3)]">Reporting coverage: {coverageLine}</p>
         </section>
+        </ScrollPop>
 
-        <section className={cn(ENTERPRISE_SURFACE_STATIC, 'p-4 sm:p-5')}>
+        <ScrollPop delayMs={140} className="h-full min-w-0">
+        <section className={cn(ENTERPRISE_SURFACE_STATIC, 'h-full p-5')}>
           <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">Revenue by rep</h2>
-          <p className="mt-1 text-sn-xs text-[color:var(--t2)]">{monthLong(focus.year, focus.month)}</p>
           {repRows.length === 0 ? (
             <p className="mt-6 text-sn-sm text-[color:var(--t2)]">No sales reps in this team filter yet.</p>
           ) : (
@@ -454,9 +484,9 @@ export function AdminTeamSalesTab({ dateRange, repIds }: AdminTeamSalesTabProps)
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full min-w-[280px] text-sn-sm">
                   <thead>
-                    <tr className="border-b border-[color:var(--line)] text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+                    <tr className="border-b border-[color:var(--line)] text-sn-xs font-medium text-[color:var(--t3)]">
                       {['Rep', 'Revenue', 'Target', 'Achieved'].map((h) => (
-                        <th key={h} className="pb-2 pr-2 text-left font-semibold last:pr-0">
+                        <th key={h} className="pb-2 pr-2 text-left font-medium last:pr-0">
                           {h}
                         </th>
                       ))}
@@ -468,18 +498,18 @@ export function AdminTeamSalesTab({ dateRange, repIds }: AdminTeamSalesTabProps)
                       const pct = achievedPct(r.sales, r.target);
                       return (
                         <tr key={r.userId} className="border-b border-[color:var(--line)] last:border-0">
-                          <td className="max-w-[7rem] truncate py-2.5 pr-2 font-medium text-[color:var(--t1)]" title={name}>
+                          <td className="max-w-[9rem] truncate py-3 pr-2 font-medium text-[color:var(--t1)]" title={name}>
                             {name}
                           </td>
-                          <td className="py-2.5 pr-2 tabular-nums text-[color:var(--t1)]">
+                          <td className="py-3 pr-2 tabular-nums text-[color:var(--t1)]">
                             {r.exists ? money(r.sales) : (
-                              <span className="rounded-md bg-[color:var(--s3)] px-1.5 py-0.5 text-sn-xs text-[color:var(--t3)]">
+                              <span className="rounded-md bg-[color:var(--s3)] px-2 py-0.5 text-sn-xs text-[color:var(--t3)]">
                                 Not reported
                               </span>
                             )}
                           </td>
-                          <td className="py-2.5 pr-2 tabular-nums text-[color:var(--t2)]">{money(r.target)}</td>
-                          <td className="py-2.5">
+                          <td className="py-3 pr-2 tabular-nums text-[color:var(--t2)]">{money(r.target)}</td>
+                          <td className="py-3">
                             <AchievedPill pct={pct} reported={r.exists} />
                           </td>
                         </tr>
@@ -496,7 +526,7 @@ export function AdminTeamSalesTab({ dateRange, repIds }: AdminTeamSalesTabProps)
                   <button
                     type="button"
                     onClick={() => setShowAllReps((v) => !v)}
-                    className="inline-flex items-center gap-1 font-semibold text-[color:var(--blue)] hover:underline"
+                    className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold text-[color:var(--blue)] hover:bg-[color:var(--s3)]/60 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40"
                   >
                     {showAllReps ? 'Show fewer' : 'View all reps'}
                     <ArrowRight className="size-3.5" aria-hidden />
@@ -506,14 +536,21 @@ export function AdminTeamSalesTab({ dateRange, repIds }: AdminTeamSalesTabProps)
             </>
           )}
         </section>
+        </ScrollPop>
       </div>
 
-      <div className="flex flex-col gap-3 border-t border-[color:var(--line2)] pt-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="max-w-2xl text-sn-xs text-[color:var(--t2)]">
-          Revenue and targets match what reps enter on their dashboards. Missing entries show as not reported, not as
-          zero revenue.
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="inline-flex max-w-3xl items-start gap-2 text-sn-xs leading-relaxed text-[color:var(--t2)]">
+          <Info className="mt-0.5 size-3.5 shrink-0 text-[color:var(--t3)]" aria-hidden />
+          <span>
+            Revenue and targets match what reps enter on their dashboards. Missing entries show as not
+            reported, not as zero revenue.
+          </span>
         </p>
-        <Link href="/team" className="inline-flex items-center gap-1 text-sn-sm font-semibold text-[color:var(--blue)]">
+        <Link
+          href="/team"
+          className="inline-flex shrink-0 items-center gap-1 rounded-md text-sn-sm font-semibold text-[color:var(--blue)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40"
+        >
           Open My Team
           <ArrowRight className="size-3.5" aria-hidden />
         </Link>
@@ -547,16 +584,21 @@ function ReportingCompletenessCard({
   return (
     <div className="flex h-full flex-col">
       <span
-        className="mb-3 flex size-9 items-center justify-center rounded-lg bg-[color:color-mix(in_oklab,var(--a)_14%,var(--s1))] text-[color:var(--a)]"
+        className={cn(
+          'mb-3 flex size-10 items-center justify-center rounded-full',
+          complete
+            ? 'bg-[color:color-mix(in_oklab,var(--g)_18%,var(--s1))] text-[color:var(--g)]'
+            : 'bg-[color:color-mix(in_oklab,var(--a)_18%,var(--s1))] text-[color:var(--a)]',
+        )}
         aria-hidden
       >
-        <Target className="size-4" strokeWidth={2.25} />
+        <Target className="size-5" strokeWidth={2.25} />
       </span>
-      <p className="text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">Reporting completeness</p>
-      <p className="mt-2 text-[clamp(1.35rem,2.4vw,1.75rem)] font-semibold tabular-nums text-[color:var(--t1)]">
+      <p className="text-sn-sm font-semibold text-[color:var(--t1)]">Reporting completeness</p>
+      <p className="mt-2 text-[clamp(1.45rem,2.4vw,1.85rem)] font-semibold tabular-nums tracking-[-0.03em] text-[color:var(--t1)]">
         {reported} of {total} reps
       </p>
-      <p className="mt-2 text-sn-sm leading-snug text-[color:var(--t1)]">
+      <p className="mt-2 text-sn-sm leading-snug text-[color:var(--t2)]">
         {missing > 0
           ? `${missing} rep${missing === 1 ? ' has' : 's have'} not reported ${monthName} revenue.`
           : 'Every rep reported revenue this month.'}
@@ -566,7 +608,7 @@ function ReportingCompletenessCard({
           'mt-4 inline-flex w-fit rounded-lg px-3 py-1.5 text-sn-xs font-semibold',
           complete
             ? 'bg-[color:var(--gt)] text-[color:var(--g)]'
-            : 'bg-[color:var(--at)] text-[color:var(--a)]',
+            : 'bg-[color:color-mix(in_oklab,var(--a)_22%,var(--s1))] text-[color:var(--a)]',
         )}
       >
         {complete ? 'Fully reported' : 'Incomplete reporting'}

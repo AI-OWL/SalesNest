@@ -11,6 +11,7 @@ from typing import Generator, Optional
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, declarative_base, sessionmaker
+from sqlalchemy.pool import NullPool
 
 from app.core.config import settings
 from app.core.db_config_check import (
@@ -81,18 +82,34 @@ def database_configuration_hint() -> Optional[str]:
 
 # Create SQLAlchemy engine
 _statement_timeout_ms = max(1, int(settings.DB_STATEMENT_TIMEOUT_SECONDS)) * 1000
+_connect_args: dict = {
+    "options": f"-c statement_timeout={_statement_timeout_ms}",
+}
+
+_use_supabase_tx_pooler = "pooler.supabase.com" in (DATABASE_URL or "") and ":6543" in (
+    DATABASE_URL or ""
+)
+
 _engine_kwargs: dict = {
     "echo": False,
-    "pool_pre_ping": True,
-    "pool_recycle": 200,  # Return connections to pool before common idle/timeout limits
-    "pool_size": settings.DB_POOL_SIZE,
-    "max_overflow": settings.DB_MAX_OVERFLOW,
-    "pool_timeout": max(1, int(settings.DB_POOL_TIMEOUT)),
-    # Cap every statement so a single route cannot pin a pool slot for minutes.
-    "connect_args": {
-        "options": f"-c statement_timeout={_statement_timeout_ms}",
-    },
+    "connect_args": _connect_args,
 }
+
+# Transaction pooler (6543): avoid QueuePool on top of PgBouncer — prevents
+# "QueuePool limit reached" under bursty dev traffic (integrations OAuth + dashboards).
+if _use_supabase_tx_pooler:
+    _engine_kwargs["poolclass"] = NullPool
+    log.info("Database: NullPool + Supabase transaction pooler (port 6543)")
+else:
+    _engine_kwargs.update(
+        {
+            "pool_pre_ping": True,
+            "pool_recycle": 200,
+            "pool_size": settings.DB_POOL_SIZE,
+            "max_overflow": settings.DB_MAX_OVERFLOW,
+            "pool_timeout": max(1, int(settings.DB_POOL_TIMEOUT)),
+        }
+    )
 
 # Supabase session mode (pooler:5432) enforces a low per-project cap; many app connections fill it.
 if "pooler.supabase.com" in (DATABASE_URL or "") and ":5432" in (DATABASE_URL or ""):

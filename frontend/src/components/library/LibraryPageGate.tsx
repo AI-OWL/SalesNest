@@ -9,12 +9,25 @@ type LibraryPageGateProps = {
   initialModules: TrainingModule[];
   initialTracks: LearningTrack[];
   initialCourses: LibraryCourse[];
+  embedded?: boolean;
 };
 
-export function LibraryPageGate({ initialModules, initialTracks, initialCourses }: LibraryPageGateProps) {
+export function LibraryPageGate({
+  initialModules,
+  initialTracks,
+  initialCourses,
+  embedded = false,
+}: LibraryPageGateProps) {
   const role = useAuthStore((s) => s.role);
   if (role === 'salesrep') {
     return <SalesRepLibraryPage initialCourses={initialCourses} />;
   }
-  return <LibraryBody initialModules={initialModules} initialTracks={initialTracks} initialCourses={initialCourses} />;
+  return (
+    <LibraryBody
+      embedded={embedded}
+      initialModules={initialModules}
+      initialTracks={initialTracks}
+      initialCourses={initialCourses}
+    />
+  );
 }

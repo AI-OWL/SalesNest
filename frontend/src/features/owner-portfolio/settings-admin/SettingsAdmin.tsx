@@ -77,7 +77,9 @@ function SettingsAdminBody({
     show(message);
   };
 
-  if ((query.isPending || query.isFetching) && !query.data) return <OwnerPageLoading />;
+  if ((query.isPending || query.isFetching) && !query.data) {
+    return <OwnerPageLoading label="Loading settings" />;
+  }
 
   if (query.error) {
     return (
@@ -92,7 +94,7 @@ function SettingsAdminBody({
     );
   }
 
-  if (!query.data) return <OwnerPageLoading />;
+  if (!query.data) return <OwnerPageLoading label="Loading settings" />;
 
   const data = query.data;
 

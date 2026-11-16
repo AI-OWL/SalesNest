@@ -5,7 +5,7 @@ Profile Model - Maps to profiles table
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Index, String, text
+from sqlalchemy import Boolean, Column, Date, DateTime, ForeignKey, Index, String, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import relationship
 
@@ -29,6 +29,8 @@ class Profile(Base):
     hatch_required = Column(Boolean, nullable=False, default=False)
     # Flock @handle; a DB trigger assigns one on insert (migrations/flock_social_layer.sql).
     handle = Column(String, nullable=True, unique=True)
+    # Employment start for ramp analytics (analytics_v2_foundation migration).
+    hire_date = Column(Date, nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
     updated_at = Column(
         DateTime(timezone=True),

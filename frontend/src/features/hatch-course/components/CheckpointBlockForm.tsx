@@ -25,6 +25,9 @@ type CheckpointBlockFormProps = {
   content: Record<string, unknown>
   saving: boolean
   saved: boolean
+  /** Legacy quiz / inline_quiz blocks: keep feedback fields and quiz-shaped saves. */
+  legacyQuiz?: boolean
+  minimal?: boolean
   onSave: (content: Record<string, unknown>) => void | Promise<void>
   onDraftChange?: (content: Record<string, unknown>) => void
   onDirtyChange?: (dirty: boolean) => void
@@ -196,6 +199,7 @@ function ChoiceListEditor({
   correct,
   onChangeItems,
   onChangeCorrect,
+  minimal,
 }: {
   label: string
   hint?: string
@@ -203,54 +207,68 @@ function ChoiceListEditor({
   correct: string
   onChangeItems: (next: string[]) => void
   onChangeCorrect: (next: string) => void
+  minimal?: boolean
 }) {
+  const list = (
+    <div className={cn('flex flex-col', minimal ? 'gap-1.5' : 'space-y-2')}>
+      {items.map((item, idx) => (
+        <div
+          key={idx}
+          className={cn(
+            'flex items-center gap-2',
+            !minimal && 'rounded-lg bg-[color:var(--s2)] px-3 py-2',
+          )}
+        >
+          <input
+            type="radio"
+            name="checkpoint-correct"
+            className="h-4 w-4 shrink-0 accent-[color:var(--blue)]"
+            checked={correct === item && item.trim().length > 0}
+            onChange={() => onChangeCorrect(item)}
+          />
+          <input
+            className={cn(editorInputClass, 'min-w-0 flex-1', minimal && 'border-0 bg-transparent px-0 shadow-none ring-0')}
+            value={item}
+            onChange={(e) => {
+              const next = [...items]
+              const prev = next[idx]
+              next[idx] = e.target.value
+              onChangeItems(next)
+              if (correct === prev) onChangeCorrect(e.target.value)
+            }}
+            placeholder={`Option ${idx + 1}`}
+          />
+          {items.length > 2 ? (
+            <button
+              type="button"
+              className={editorGhostBtnClass}
+              onClick={() => {
+                const removed = items[idx]
+                const next = items.filter((_, i) => i !== idx)
+                onChangeItems(next)
+                if (correct === removed) onChangeCorrect(next.find((s) => s.trim()) || '')
+              }}
+              aria-label="Remove option"
+            >
+              <Trash2 className="size-3.5" />
+            </button>
+          ) : null}
+        </div>
+      ))}
+      {!minimal ? (
+        <p className="text-sn-xs text-[color:var(--t3)]">Select the correct option with the radio button.</p>
+      ) : null}
+      <button type="button" className={editorDashedAddBtnClass} onClick={() => onChangeItems([...items, ''])}>
+        <Plus className="mr-1 inline size-3.5" aria-hidden />
+        Add option
+      </button>
+    </div>
+  )
+
+  if (minimal) return list
   return (
     <EditorField label={label} hint={hint}>
-      <div className="space-y-2">
-        {items.map((item, idx) => (
-          <div key={idx} className="flex items-center gap-2 rounded-lg bg-[color:var(--s2)] px-3 py-2">
-            <input
-              type="radio"
-              name="checkpoint-correct"
-              className="h-4 w-4 accent-[color:var(--blue)]"
-              checked={correct === item && item.trim().length > 0}
-              onChange={() => onChangeCorrect(item)}
-            />
-            <input
-              className={cn(editorInputClass, 'flex-1')}
-              value={item}
-              onChange={(e) => {
-                const next = [...items]
-                const prev = next[idx]
-                next[idx] = e.target.value
-                onChangeItems(next)
-                if (correct === prev) onChangeCorrect(e.target.value)
-              }}
-              placeholder={`Option ${idx + 1}`}
-            />
-            {items.length > 2 ? (
-              <button
-                type="button"
-                className={editorGhostBtnClass}
-                onClick={() => {
-                  const removed = items[idx]
-                  const next = items.filter((_, i) => i !== idx)
-                  onChangeItems(next)
-                  if (correct === removed) onChangeCorrect(next.find((s) => s.trim()) || '')
-                }}
-                aria-label="Remove option"
-              >
-                <Trash2 className="size-3.5" />
-              </button>
-            ) : null}
-          </div>
-        ))}
-        <p className="text-sn-xs text-[color:var(--t3)]">Select the correct option with the radio button.</p>
-        <button type="button" className={editorDashedAddBtnClass} onClick={() => onChangeItems([...items, ''])}>
-          <Plus className="mr-1 inline size-3.5" aria-hidden />
-          Add option
-        </button>
-      </div>
+      {list}
     </EditorField>
   )
 }
@@ -261,6 +279,8 @@ export function CheckpointBlockForm({
   content,
   saving,
   saved,
+  legacyQuiz = false,
+  minimal = false,
   onSave,
   onDraftChange,
   onDirtyChange,
@@ -309,6 +329,10 @@ export function CheckpointBlockForm({
   )
   const [keywords, setKeywords] = useState(() => asStringList(flat.keywords, 0))
   const [maxLen, setMaxLen] = useState(() => String(flat.maxLen ?? 80))
+  const [feedbackRight, setFeedbackRight] = useState(() => asString(flat.feedbackRight))
+  const [feedbackWrong, setFeedbackWrong] = useState(() => asString(flat.feedbackWrong))
+
+  const hairline = minimal ? ({ showLabel: false, variant: 'line' as const } as const) : {}
 
   useEffect(() => {
     const next = unwrapCheckpointContent(blockType, content)
@@ -345,6 +369,8 @@ export function CheckpointBlockForm({
     setAcceptedAnswers(asStringList(next.acceptedAnswers, 2))
     setKeywords(asStringList(next.keywords, 0))
     setMaxLen(String(next.maxLen ?? 80))
+    setFeedbackRight(asString(next.feedbackRight))
+    setFeedbackWrong(asString(next.feedbackWrong))
   }, [blockId, blockType, content])
 
   const draft = useMemo(() => {
@@ -415,6 +441,12 @@ export function CheckpointBlockForm({
           question,
           options: options.map((s) => s.trim()).filter(Boolean),
           correct: correct.trim(),
+          ...(legacyQuiz
+            ? {
+                feedbackRight: feedbackRight.trim(),
+                feedbackWrong: feedbackWrong.trim(),
+              }
+            : {}),
         }
       case 'checkpoint_true_false':
         return {
@@ -441,6 +473,9 @@ export function CheckpointBlockForm({
     chips,
     content,
     correct,
+    feedbackRight,
+    feedbackWrong,
+    legacyQuiz,
     correctIndex,
     correctMax,
     correctMin,
@@ -483,26 +518,35 @@ export function CheckpointBlockForm({
   }, [draft, onDraftChange, onDirtyChange])
 
   return (
-    <div className="space-y-5">
+    <div
+      className={cn(
+        'flex min-h-full flex-1 w-full flex-col',
+        minimal ? 'gap-5' : 'space-y-5',
+      )}
+    >
       {type === 'checkpoint_fill_blank' ? (
         <>
           <HairlineField
             label="Sentence"
+            {...hairline}
             value={sentence}
             onChange={setSentence}
             placeholder="When a prospect says they already have a vendor, you should ___."
             multiline
             rows={3}
           />
-          <p className="-mt-3 text-sn-xs leading-relaxed text-[color:var(--t3)]">
-            Use a blank like “___” where the learner fills in the word.
-          </p>
+          {!minimal ? (
+            <p className="-mt-3 text-sn-xs leading-relaxed text-[color:var(--t3)]">
+              Use a blank like “___” where the learner fills in the word.
+            </p>
+          ) : null}
           <ChoiceListEditor
             label="Word options"
             items={options}
             correct={correct}
             onChangeItems={setOptions}
             onChangeCorrect={setCorrect}
+            minimal={minimal}
           />
         </>
       ) : null}
@@ -753,6 +797,7 @@ export function CheckpointBlockForm({
         <>
           <HairlineField
             label="Question"
+            {...hairline}
             value={question}
             onChange={setQuestion}
             placeholder="What should you do first when…?"
@@ -765,7 +810,30 @@ export function CheckpointBlockForm({
             correct={correct}
             onChangeItems={setOptions}
             onChangeCorrect={setCorrect}
+            minimal={minimal}
           />
+          {legacyQuiz ? (
+            <>
+              <HairlineField
+                label="Feedback (correct)"
+                {...hairline}
+                value={feedbackRight}
+                onChange={setFeedbackRight}
+                placeholder="Shown when correct"
+                multiline
+                rows={2}
+              />
+              <HairlineField
+                label="Feedback (wrong)"
+                {...hairline}
+                value={feedbackWrong}
+                onChange={setFeedbackWrong}
+                placeholder="Shown when wrong"
+                multiline
+                rows={2}
+              />
+            </>
+          ) : null}
         </>
       ) : null}
 
@@ -899,7 +967,7 @@ export function CheckpointBlockForm({
         </>
       ) : null}
 
-      <EditorSaveRow saving={saving} saved={saved} onSave={() => void onSave(draft)} />
+      <EditorSaveRow saving={saving} saved={saved} onSave={() => void onSave(draft)} minimal={minimal} />
     </div>
   )
 }

@@ -1,0 +1,77 @@
+"""Pydantic schemas for analytics v2 API."""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+from typing import Literal, Optional
+from uuid import UUID
+
+from pydantic import BaseModel, Field
+
+PrimaryTab = Literal["courses", "training-calls", "voice-delivery"]
+SecondarySection = Literal["team", "crm", "onboarding"]
+Granularity = Literal["day", "week", "month"]
+ScopeType = Literal["self", "rep", "team", "location", "portfolio"]
+
+
+class KpiOut(BaseModel):
+    key: str
+    label: str
+    value: Optional[float] = None
+    unit: Optional[str] = None
+    n: int = 0
+    delta_abs: Optional[float] = None
+    delta_pct: Optional[float] = None
+    higher_is_better: bool = True
+    status: Optional[str] = None
+    sample_label: Optional[str] = None
+
+
+class HighlightOut(BaseModel):
+    id: str
+    text: str
+    value: Optional[float] = None
+    filter_hint: dict[str, str] = Field(default_factory=dict)
+
+
+class AnalyticsMetaOut(BaseModel):
+    primary_tabs: list[PrimaryTab]
+    secondary_sections: list[SecondarySection]
+    default_tab: PrimaryTab
+    min_sample: int
+    timezone: str
+    suggested_granularity: Granularity
+    voice_healthy_ranges: dict[str, tuple[float, float]]
+    hatch_module_count: int
+    compare_enabled: bool = True
+
+
+class TabSummaryOut(BaseModel):
+    tab: PrimaryTab
+    as_of: datetime
+    timezone: str
+    range_start: date
+    range_end: date
+    granularity: Granularity
+    scope_type: ScopeType
+    kpis: list[KpiOut]
+    highlights: list[HighlightOut]
+    excluded_sessions: int = 0
+    excluded_reason_summary: Optional[str] = None
+    call_capture_gap_available: bool = False
+
+
+class RepRowOut(BaseModel):
+    user_id: UUID
+    name: str
+    hire_date: Optional[date] = None
+    metrics: dict[str, Optional[float]] = Field(default_factory=dict)
+    status: Optional[str] = None
+    sparkline: list[Optional[float]] = Field(default_factory=list)
+
+
+class RepTableOut(BaseModel):
+    rows: list[RepRowOut]
+    total: int
+    page: int
+    page_size: int

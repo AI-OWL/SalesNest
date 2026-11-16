@@ -28,7 +28,9 @@ logger = logging.getLogger(__name__)
 # Constants
 # ---------------------------------------------------------------------------
 
-PASS_THRESHOLD = 75
+from app.features.hatch_learning.scoring import MIN_PASS_PERCENT, server_passed
+
+PASS_THRESHOLD = MIN_PASS_PERCENT
 # No attempt cap — reps can retry until they pass.
 STAGE_DURATIONS = {
     "opening": 180,
@@ -507,7 +509,8 @@ Do NOT increase resistance, add extra objections, or target the rep's weak areas
                 ],
             )
             score_val = float(out.get("score", 50))
-            passed = bool(out.get("passed", score_val >= PASS_THRESHOLD))
+            # The model's `passed` boolean is ignored. Pass is score vs the floor.
+            passed = server_passed(score_val, threshold=PASS_THRESHOLD / 100)
             return StageScore(
                 stage=stage,
                 attempt=attempt,

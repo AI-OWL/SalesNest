@@ -9,11 +9,13 @@ from fastapi import APIRouter, Depends, Query
 from app.features.analytics.course_insights import build_course_insights, parse_insights_range
 from app.features.analytics.suite.routes import router as suite_router
 from app.features.analytics.weekly_intelligence import WeeklyIntelligenceService
+from app.features.analytics_v2.routes import router as analytics_v2_router
 from app.features.auth.routes import get_current_user
 from app.features.hatch_admin.analytics_range import resolve_analytics_window
 
 router = APIRouter()
 router.include_router(suite_router)
+router.include_router(analytics_v2_router)
 
 
 @router.get("/course-insights")

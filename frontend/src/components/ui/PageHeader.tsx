@@ -13,6 +13,8 @@ export interface PageHeaderProps {
   /** When set, runs instead of navigating to `backHref` (e.g. `router.back()`). */
   onBack?: () => void
   actions?: ReactNode
+  /** Sits on the title row, after the heading (for example a status pill). */
+  titleAside?: ReactNode
   /** Optional root class (e.g. border color overrides). */
   className?: string
   /** Looser gaps between overline, title, and description (e.g. Library hero). */
@@ -32,6 +34,7 @@ export function PageHeader({
   backLabel = 'Back',
   onBack,
   actions,
+  titleAside,
   className,
   relaxedTitleSpacing = false,
   layout = 'default',
@@ -105,17 +108,27 @@ export function PageHeader({
       >
         {overline}
       </span>
-      <h1
-        className={cn(
-          'sn-page-title text-[color:var(--t1)]',
-          layout === 'stacked'
-            ? 'leading-[1.15]'
-            : '',
-          relaxedTitleSpacing ? 'mb-4' : 'mb-2.5',
-        )}
-      >
-        {title}
-      </h1>
+      <div className="flex flex-wrap items-center gap-2">
+        <h1
+          className={cn(
+            'sn-page-title text-[color:var(--t1)]',
+            layout === 'stacked' && 'leading-[1.15]',
+          )}
+        >
+          {title}
+        </h1>
+        {titleAside}
+      </div>
+      {description ? (
+        <p
+          className={cn(
+            'max-w-2xl text-sn-sm leading-snug text-[color:var(--t2)]',
+            relaxedTitleSpacing ? 'mt-4' : 'mt-1.5',
+          )}
+        >
+          {description}
+        </p>
+      ) : null}
     </div>
   )
 

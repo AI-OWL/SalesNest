@@ -498,6 +498,14 @@ class HatchLearningData:
         answers: list,
         score: float,
         passed: bool,
+        *,
+        attempt_no: Optional[int] = None,
+        status: Optional[str] = None,
+        threshold_snapshot: Optional[float] = None,
+        content_version: Optional[int] = None,
+        idempotency_key: Optional[str] = None,
+        per_objective: Optional[dict] = None,
+        diagnosis: Optional[str] = None,
     ) -> HatchQuizAttempt:
         attempt = HatchQuizAttempt(
             module_progress_id=module_progress_id,
@@ -506,6 +514,13 @@ class HatchLearningData:
             answers=answers,
             score=score,
             passed=passed,
+            attempt_no=attempt_no,
+            status=status,
+            threshold_snapshot=threshold_snapshot,
+            content_version=content_version,
+            idempotency_key=idempotency_key,
+            per_objective=per_objective or {},
+            diagnosis=diagnosis,
         )
         self.db.add(attempt)
         self.db.flush()

@@ -1,0 +1,51 @@
+---
+description: SalesNest color theme, semantic tokens, typography, spacing, surfaces
+globs: ["frontend/**/*.{tsx,ts,css,scss}"]
+alwaysApply: false
+---
+# SalesNest design system
+
+Source of truth: `frontend/src/styles/tokens.css` (light `:root` + `html.dark`). Prefer short tokens below; `--sn-*` aliases exist for migration only.
+
+## Surfaces & text
+| Token | Role |
+|---|---|
+| `--bg` | Page canvas |
+| `--s1` / `--s2` | Card / primary surface |
+| `--s3` / `--s4` | Raised / muted fill, skeleton ends |
+| `--line` / `--line2` | Borders (hairlines; cards read via surface + light shadow) |
+| `--t1` / `--t2` / `--t3` | Primary / secondary / muted text |
+
+Usage: `bg-[color:var(--s1)]`, `text-[color:var(--t1)]`, `border-[color:var(--line2)]`.
+
+## Brand & semantic color
+| Token | Meaning | Use for |
+|---|---|---|
+| `--blue` / `--blue-h` / `--bt` / `--bb` | Brand / info | Primary CTAs, links, neutral informational |
+| `--g` / `--gt` / `--gb` | Success | On track, completed, growth |
+| `--a` / `--at` / `--ab` | Amber / warning | At-risk, idle, near limit, stalled |
+| `--r` / `--rt` | Red / danger | Hard failure, security, blocking only |
+| `--pu` / `--put` | Violet / people | Team, invites, mentions, milestones |
+
+Never use more than one accent inside a small tile unless it encodes a real category difference. Icon + color for a category must match every code path that emits that type.
+
+## Radius & spacing
+- Radius: `--r-sm` 6 · `--r-md` 8 · `--r-lg` 10 · `--r-xl` 14 (cards often `rounded-[14px]`)
+- Space: `--sp-xs`…`--sp-2xl` (4→24). Dense dashboard cards: `p-5` / row `py-3` (not loose `p-6`/`py-4` by default)
+- Micro transition: `--ease` = `150ms cubic-bezier(0.4, 0, 0.2, 1)`
+
+## Typography
+- Inner app: `.sn-inner-app` smoothing; utility sizes `text-sn-xs` / `text-sn-sm` / `text-sn-base`
+- Display serif (`--font-display` / Newsreader) is for marketing/hero moments — not dense workspace chrome
+- Numbers: `tabular-nums` for KPIs and tables
+
+## Theme rules
+- Support light + dark via tokens only — never hardcode hex or Tailwind palette colors that ignore `html.dark`
+- Mixes: `color-mix(in oklab, var(--blue) 12%, var(--s1))` for soft brand washes
+- Skeletons: `.sn-skeleton-shimmer` / `.sn-sk` (uses `--s3`/`--s4`, works in both themes)
+- v3 helpers (`--bg-0`, `--signal`, … in `sn-tokens-v3.css`) are secondary; new workspace UI should default to `--s*` / `--t*` / `--blue`
+
+## Anti-patterns
+- Thick colored left borders + tinted tile backgrounds as the default alert look
+- Decorative multi-color chips without semantic meaning
+- Fabricating sparklines/trends when there is no history — honest empty, caption, or single-value progress only

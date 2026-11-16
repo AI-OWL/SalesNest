@@ -5,8 +5,8 @@ HatchCourse Model - Maps to hatch_courses table
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, String, Text
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import relationship
 
 from . import Base
@@ -28,6 +28,13 @@ class HatchCourse(Base):
     library_audience = Column(String(32), nullable=True)
     status = Column(String(20), nullable=False, default="draft")  # draft, published, archived
     version = Column(String(20), nullable=False, default="1")
+    # Integer snapshot for attempts. `version` above stays the existing string label.
+    content_version = Column(Integer, nullable=False, default=1)
+    goal = Column(Text, nullable=True)
+    outcomes = Column(JSONB, nullable=False, default=list)
+    trigger = Column(Text, nullable=True)
+    difficulty = Column(String(32), nullable=True)
+    health_score = Column(Float, nullable=True)
     is_active = Column(Boolean, nullable=False, default=True)
     created_by = Column(
         UUID(as_uuid=True),

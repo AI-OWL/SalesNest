@@ -122,6 +122,7 @@ def resolve_conflict(
     if row["status"] == "resolved" and (row.get("resolved_value") or "").strip() == value:
         return conflict_item(row)
 
+    previous_value = row.get("resolved_value") if row["status"] == "resolved" else None
     conflict_store.mark_resolved(db, conflict_id, value=value, source=source, user_id=user_id)
     conflict_store.apply_resolution_to_map(db, row["session_id"], row["field_key"], value)
     record_human_value(
@@ -131,6 +132,8 @@ def resolve_conflict(
         value_source="conflict_resolution",
         sources=provenance,
         source_document_date=source_date,
+        previous_value=previous_value,
+        new_value=value,
     )
     logger.info(
         "company_info.conflict_resolved org=%s field=%s source=%s user=%s conflict=%s",

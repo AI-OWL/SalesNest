@@ -27,7 +27,6 @@ import { fetchLibraryCourseById, verifyLibraryCourseExists } from '@/lib/library
 import {
   ensureNewHireProgram,
   patchLibraryCourseTitle,
-  pollNewHireContentStatus,
 } from '@/lib/library/ensureNewHireProgram'
 import {
   courseCanOpenFromGeneration,
@@ -38,6 +37,7 @@ import {
   clearLibraryCourseJob,
   saveLibraryCourseJob,
 } from '@/lib/library/libraryCourseGenerationJob'
+import { CreateCourseComposerField } from '@/components/library/module-create/CreateCourseComposerField'
 import type { LibraryCourseJobStatusWire } from '@/types/companyDna'
 import {
   customScopeLabel,
@@ -66,7 +66,6 @@ import { ProgressLoadingState } from '@/components/ui/progress-loading-state'
 import { normalizeLibraryAudienceTag } from '@/lib/library/libraryAudienceLabels'
 import {
   libraryJobActiveStepIndex,
-  newHireActiveStepIndex,
   stepsForBuildMode,
   type CourseBuildChecklistMode,
 } from '@/lib/library/courseBuildChecklist'
@@ -696,7 +695,6 @@ function CourseGenerationComplete({
 
 const fieldBase =
   'w-full rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2.5 text-sn-sm text-[color:var(--t1)] outline-none transition-colors placeholder:text-[color:var(--t3)] focus:border-[color:var(--blue)]'
-const textareaBase = cn(fieldBase, 'min-h-[72px] resize-y')
 
 function FieldLabel({ children }: { children: React.ReactNode }) {
   return (
@@ -1192,115 +1190,6 @@ export function CourseCreationWizard({
       [field]: p[field].includes(v) ? p[field].filter((x) => x !== v) : [...p[field], v],
     }))
 
-  const generateStandardNewHireProgram = useCallback(async (titleOverride?: string) => {
-    setBuilding(true)
-    setBuildingTitle('Building your course…')
-    setError(null)
-    setCompletedCourseId(null)
-    setCompletedCourseResolved(false)
-    setCompletedModuleCount(0)
-    setCompletedModulesWithLessons(0)
-    setContentWarning(null)
-    setBuildChecklistMode('new_hire')
-    setBuildChecklistIndex(0)
-    setBuildPct(0)
-    setBuildLabel('Creating standard Sales Ramp…')
-
-    const wizardTitle = (titleOverride ?? state.courseName).trim()
-    const ensured = await ensureNewHireProgram({
-      displayTitle: wizardTitle.length >= 3 ? wizardTitle : undefined,
-      createNew: true,
-    })
-    if (!ensured.ok || !ensured.courseId) {
-      const friendly =
-        ensured.error ??
-        "Generation didn't complete. This is on our side, not your setup. Try again, and contact support if it keeps failing."
-      setBuilding(false)
-      setError(friendly)
-      setFatalGenerationError(friendly)
-      return
-    }
-
-    const courseId = ensured.courseId
-    if (wizardTitle.length >= 3) {
-      const renamed = await patchLibraryCourseTitle(courseId, wizardTitle)
-      if (!renamed.ok) {
-        console.warn('[CourseCreationWizard] failed to apply course title', renamed.error)
-      }
-    }
-    if (!ensured.contentQueued) {
-      setBuildLabel('Confirming your course…')
-      await applyVerifiedCourseCompletion({
-        courseId,
-        moduleCount: STANDARD_NEW_HIRE_MODULE_COUNT,
-        modulesWithLessons: STANDARD_NEW_HIRE_MODULE_COUNT,
-        dispatchComplete: true,
-      })
-      setBuilding(false)
-      return
-    }
-
-    for (let i = 0; i < 120; i++) {
-      const st = await pollNewHireContentStatus()
-      if (st.error) {
-        setBuilding(false)
-        setError(st.error)
-        setFatalGenerationError(st.error)
-        return
-      }
-      setBuildPct(st.percent)
-      setBuildChecklistIndex(newHireActiveStepIndex(st.percent, st.modulesTotal))
-      setBuildLabel(
-        st.modulesTotal > 0
-          ? `Generating lessons (${st.modulesDone}/${st.modulesTotal})…`
-          : 'Generating lesson content…',
-      )
-      if (st.status === 'complete') {
-        const total = st.modulesTotal || STANDARD_NEW_HIRE_MODULE_COUNT
-        const done = st.modulesDone
-        if (total > 0 && done === 0) {
-          setBuilding(false)
-          setError(
-            'Program outline was saved but lesson generation did not finish. Open the course from Library to retry, or contact support if this keeps failing.',
-          )
-          window.dispatchEvent(new CustomEvent('library-modules-changed'))
-          return
-        }
-        setBuildLabel('Confirming your course…')
-        await applyVerifiedCourseCompletion({
-          courseId,
-          moduleCount: total,
-          modulesWithLessons: done,
-          warning:
-            done > 0 && done < total
-              ? `Lesson content was only generated for ${done} of ${total} modules. Open the course to finish the rest.`
-              : null,
-          dispatchComplete: true,
-        })
-        setBuilding(false)
-        return
-      }
-      if (st.status === 'failed') {
-        setBuilding(false)
-        const msg = st.error ?? 'Lesson generation failed. Open the course to retry empty modules.'
-        setError(msg)
-        setFatalGenerationError(msg)
-        return
-      }
-      await new Promise((r) => setTimeout(r, 3000))
-    }
-
-    setBuildLabel('Confirming your course…')
-    await applyVerifiedCourseCompletion({
-      courseId,
-      moduleCount: STANDARD_NEW_HIRE_MODULE_COUNT,
-      modulesWithLessons: 0,
-      warning:
-        'Program scaffolding is ready; lesson generation is still running. Open the course to check progress.',
-    })
-    setBuilding(false)
-  }, [state.courseName, applyVerifiedCourseCompletion])
-
   const generate = useCallback(async () => {
     const resolvedCourseName =
       state.courseName.trim().length >= 3
@@ -1309,11 +1198,6 @@ export function CourseCreationWizard({
 
     if (resolvedCourseName !== state.courseName.trim()) {
       setState((p) => ({ ...p, courseName: resolvedCourseName }))
-    }
-
-    if (useStandardNewHireProgram) {
-      await generateStandardNewHireProgram(resolvedCourseName)
-      return
     }
 
     setBuilding(true)
@@ -1401,7 +1285,7 @@ export function CourseCreationWizard({
       setFatalGenerationError(friendly)
       setError(friendly)
     }
-  }, [state, dna?.company_name, useStandardNewHireProgram, generateStandardNewHireProgram])
+  }, [state, dna?.company_name])
 
   // Display labels for review
   const audienceLabel =
@@ -1528,24 +1412,23 @@ export function CourseCreationWizard({
         </div>
         <div>
           <FieldMeta label="Goal" />
-          <textarea
+          <CreateCourseComposerField
             value={state.courseGoal}
-            onChange={(e) => upd('courseGoal', e.target.value)}
+            onChange={(v) => upd('courseGoal', v)}
             placeholder="What should reps be able to do after this course?"
             maxLength={600}
-            rows={2}
-            className={textareaBase}
+            modalTitle="Course goal"
+            modalDescription="What reps should be able to do after finishing this course."
           />
         </div>
         <div>
           <FieldMeta label="Expected outcomes" />
-          <textarea
+          <CreateCourseComposerField
             value={state.expectations}
-            onChange={(e) => upd('expectations', e.target.value)}
+            onChange={(v) => upd('expectations', v)}
             placeholder="Specific outcomes, if you have them"
             maxLength={600}
-            rows={2}
-            className={textareaBase}
+            modalTitle="Expected outcomes"
           />
         </div>
         <div>
@@ -1647,10 +1530,12 @@ export function CourseCreationWizard({
             <div className="rounded-lg border border-[color:var(--line2)] px-4 py-3.5">
               <p className="text-sn-sm font-medium text-[color:var(--t1)]">Standard Sales Ramp</p>
               <p className="mt-1 text-sn-sm text-[color:var(--t2)]">
-                {STANDARD_NEW_HIRE_MODULE_COUNT} modules with guided practice and a voice check on each.
+                Defaults to {STANDARD_NEW_HIRE_MODULE_COUNT} modules · {state.lessonsPerModule} lessons ·{' '}
+                {state.durationPerLesson} min — generated from Company Information.
               </p>
               <p className="mt-1 text-sn-sm text-[color:var(--t3)]">
-                Company Information, role, ICP, product, objections, and methodology.
+                Difficulty, practice format, topics, and length on Review still shape the course.
+                Shorten or extend below if you need a different scope.
               </p>
             </div>
             {overFourHours && partTimeAudience ? (
@@ -1841,13 +1726,13 @@ export function CourseCreationWizard({
 
           <div>
             <FieldMeta label="Notes" />
-            <textarea
+            <CreateCourseComposerField
               value={state.extraNotes}
-              onChange={(e) => upd('extraNotes', e.target.value)}
+              onChange={(v) => upd('extraNotes', v)}
               placeholder="Must cover scenarios, tone, or edge cases"
               maxLength={2000}
-              rows={3}
-              className={textareaBase}
+              modalTitle="Course notes"
+              modalDescription="Scenarios, tone, edge cases, or anything the generator should respect."
             />
           </div>
 
@@ -1880,46 +1765,46 @@ export function CourseCreationWizard({
               </div>
               <div>
                 <FieldMeta label="Objections" />
-                <textarea
+                <CreateCourseComposerField
+                  size="compact"
                   value={state.ctxObjections}
-                  onChange={(e) => upd('ctxObjections', e.target.value)}
+                  onChange={(v) => upd('ctxObjections', v)}
                   placeholder="Objections or questions to include"
                   maxLength={600}
-                  rows={2}
-                  className={textareaBase}
+                  modalTitle="Objections"
                 />
               </div>
               <div>
                 <FieldMeta label="Phrases" />
-                <textarea
+                <CreateCourseComposerField
+                  size="compact"
                   value={state.ctxPhrases}
-                  onChange={(e) => upd('ctxPhrases', e.target.value)}
+                  onChange={(v) => upd('ctxPhrases', v)}
                   placeholder="Phrases to use or avoid"
                   maxLength={600}
-                  rows={2}
-                  className={textareaBase}
+                  modalTitle="Phrases"
                 />
               </div>
               <div>
                 <FieldMeta label="Strong response" />
-                <textarea
+                <CreateCourseComposerField
+                  size="compact"
                   value={state.successStrong}
-                  onChange={(e) => upd('successStrong', e.target.value)}
+                  onChange={(v) => upd('successStrong', v)}
                   placeholder="What a strong response sounds like"
                   maxLength={600}
-                  rows={2}
-                  className={textareaBase}
+                  modalTitle="Strong response"
                 />
               </div>
               <div>
                 <FieldMeta label="Weak response" />
-                <textarea
+                <CreateCourseComposerField
+                  size="compact"
                   value={state.successWeak}
-                  onChange={(e) => upd('successWeak', e.target.value)}
+                  onChange={(v) => upd('successWeak', v)}
                   placeholder="What a weak response sounds like"
                   maxLength={600}
-                  rows={2}
-                  className={textareaBase}
+                  modalTitle="Weak response"
                 />
               </div>
             </div>
@@ -1995,12 +1880,11 @@ export function CourseCreationWizard({
             editing={reviewEdit === 'goal'}
             onToggle={() => toggleReview('goal')}
           >
-            <textarea
+            <CreateCourseComposerField
               value={state.courseGoal}
-              onChange={(e) => upd('courseGoal', e.target.value)}
+              onChange={(v) => upd('courseGoal', v)}
               maxLength={600}
-              rows={3}
-              className={textareaBase}
+              modalTitle="Course goal"
             />
           </ReviewRow>
 
@@ -2010,12 +1894,11 @@ export function CourseCreationWizard({
             editing={reviewEdit === 'outcomes'}
             onToggle={() => toggleReview('outcomes')}
           >
-            <textarea
+            <CreateCourseComposerField
               value={state.expectations}
-              onChange={(e) => upd('expectations', e.target.value)}
+              onChange={(v) => upd('expectations', v)}
               maxLength={600}
-              rows={3}
-              className={textareaBase}
+              modalTitle="Expected outcomes"
             />
           </ReviewRow>
 
@@ -2138,12 +2021,11 @@ export function CourseCreationWizard({
             onToggle={() => toggleReview('notes')}
             isLast
           >
-            <textarea
+            <CreateCourseComposerField
               value={state.extraNotes}
-              onChange={(e) => upd('extraNotes', e.target.value)}
+              onChange={(v) => upd('extraNotes', v)}
               maxLength={2000}
-              rows={3}
-              className={textareaBase}
+              modalTitle="Course notes"
             />
           </ReviewRow>
         </div>
@@ -2233,19 +2115,43 @@ export function CourseCreationWizard({
             </div>
             <div>
               <FieldMeta label="Objections" />
-              <textarea value={state.ctxObjections} onChange={(e) => upd('ctxObjections', e.target.value)} maxLength={600} rows={2} className={textareaBase} />
+              <CreateCourseComposerField
+                size="compact"
+                value={state.ctxObjections}
+                onChange={(v) => upd('ctxObjections', v)}
+                maxLength={600}
+                modalTitle="Objections"
+              />
             </div>
             <div>
               <FieldMeta label="Phrases" />
-              <textarea value={state.ctxPhrases} onChange={(e) => upd('ctxPhrases', e.target.value)} maxLength={600} rows={2} className={textareaBase} />
+              <CreateCourseComposerField
+                size="compact"
+                value={state.ctxPhrases}
+                onChange={(v) => upd('ctxPhrases', v)}
+                maxLength={600}
+                modalTitle="Phrases"
+              />
             </div>
             <div>
               <FieldMeta label="Strong response" />
-              <textarea value={state.successStrong} onChange={(e) => upd('successStrong', e.target.value)} maxLength={600} rows={2} className={textareaBase} />
+              <CreateCourseComposerField
+                size="compact"
+                value={state.successStrong}
+                onChange={(v) => upd('successStrong', v)}
+                maxLength={600}
+                modalTitle="Strong response"
+              />
             </div>
             <div>
               <FieldMeta label="Weak response" />
-              <textarea value={state.successWeak} onChange={(e) => upd('successWeak', e.target.value)} maxLength={600} rows={2} className={textareaBase} />
+              <CreateCourseComposerField
+                size="compact"
+                value={state.successWeak}
+                onChange={(v) => upd('successWeak', v)}
+                maxLength={600}
+                modalTitle="Weak response"
+              />
             </div>
           </div>
         </details>

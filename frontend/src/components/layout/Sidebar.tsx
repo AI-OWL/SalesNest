@@ -32,6 +32,7 @@ import {
   MessageSquare,
   User,
   Headphones,
+  UsersRound,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -64,6 +65,8 @@ import {
 import { useAuthReadyForApi } from '@/lib/auth/useAuthReadyForApi';
 import type { UserRole } from '@/store/authStore';
 import { tourIdForNavItem } from '@/features/app-tour/tourSteps';
+import { ownerAnalyticsHref, isOwnerPortfolioAnalyticsPath } from '@/lib/analytics/ownerAnalyticsUrlState';
+import { ownerTrainingHref, isOwnerTrainingHubPath, isOwnerTrainingLegacyPath } from '@/lib/owner/ownerTrainingUrlState';
 import { prefetchRepHomeCourseData } from '@/features/home/repHomeQueries';
 import { getTrainingDashboard } from '@/features/training/api';
 import { trainingDashboardQueryKey, TRAINING_DASHBOARD_STALE_MS } from '@/features/training/dashboardQuery';
@@ -317,19 +320,24 @@ function SidebarNavLink({
 function AnalyticsSectionWatcher({ onChange }: { onChange: (section: string) => void }) {
   const pathname = usePathname();
   const rawSection = useSearchParams()?.get('section');
-  const section =
-    pathname?.startsWith('/hatch/learn/analytics')
-      ? rawSection === 'courses'
-        ? 'courses'
-        : 'voice'
-      : (rawSection ?? 'team');
+  const section = pathname?.startsWith('/hatch/learn/analytics')
+    ? rawSection === 'courses'
+      ? 'courses'
+      : rawSection === 'voice-delivery'
+        ? 'voice-delivery'
+        : rawSection === 'voice' || rawSection === 'training-calls' || !rawSection
+          ? 'training-calls'
+          : (rawSection ?? 'training-calls')
+    : rawSection === 'voice'
+      ? 'voice-delivery'
+      : (rawSection ?? 'training-calls');
   useEffect(() => onChange(section), [section, onChange]);
   return null;
 }
 
 export function Sidebar() {
   const pathname = usePathname();
-  const [analyticsSection, setAnalyticsSection] = useState('team');
+  const [analyticsSection, setAnalyticsSection] = useState('training-calls');
   const queryClient = useQueryClient();
   const { user, profile } = useAuthStore();
   const role = useAuthRole();
@@ -513,23 +521,14 @@ export function Sidebar() {
     if (href === '/owner/locations') {
       return pathname === '/owner/locations' || pathname.startsWith('/owner/locations/');
     }
-    if (href === '/owner/people') {
-      return pathname === '/owner/people' || pathname.startsWith('/owner/people/');
-    }
-    if (href === '/owner/benchmarking') {
-      return pathname === '/owner/benchmarking' || pathname.startsWith('/owner/benchmarking/');
-    }
-    if (href === '/owner/leaderboards') {
-      return pathname === '/owner/leaderboards' || pathname.startsWith('/owner/leaderboards/');
-    }
-    if (href === '/owner/coaching') {
-      return pathname === '/owner/coaching' || pathname.startsWith('/owner/coaching/');
+    if (href.startsWith('/owner/analytics')) {
+      return isOwnerPortfolioAnalyticsPath(pathname ?? '');
     }
     if (href === '/owner/briefing') {
       return pathname === '/owner/briefing' || pathname.startsWith('/owner/briefing/');
     }
-    if (href === '/owner/training-dna') {
-      return pathname === '/owner/training-dna' || pathname.startsWith('/owner/training-dna/');
+    if (href.startsWith('/owner/training')) {
+      return isOwnerTrainingHubPath(pathname ?? '') || isOwnerTrainingLegacyPath(pathname ?? '');
     }
     if (href === '/ops/overview') {
       return pathname === '/ops' || pathname === '/ops/overview';
@@ -539,9 +538,9 @@ export function Sidebar() {
     }
     if (href === '/dashboard') return pathname === '/dashboard' || pathname === '/workspace';
     if (href === '/workspace') return pathname === '/workspace';
-    if (href.startsWith('/analytics?section=')) {
-      const section = href.split('section=')[1]?.split('&')[0];
-      return pathname === '/analytics' && analyticsSection === section;
+    if (href.startsWith('/analytics?section=') || href.startsWith('/analytics?')) {
+      // Admin Analytics deep-links still highlight the Analytics nav item on any /analytics view.
+      return pathname === '/analytics' || pathname.startsWith('/analytics/');
     }
     if (href.startsWith('/hatch/learn/analytics?section=')) {
       const section = href.split('section=')[1]?.split('&')[0];
@@ -557,17 +556,18 @@ export function Sidebar() {
     if (href === '/hatch/learn/analytics') {
       return (
         pathname.startsWith('/hatch/learn/analytics') &&
-        !pathname.startsWith('/hatch/learn/analytics/progress') &&
-        analyticsSection === 'voice'
+        !pathname.startsWith('/hatch/learn/analytics/progress')
       );
     }
     if (href === '/analytics') return pathname === '/analytics' || pathname.startsWith('/analytics/');
     if (href === '/team/calls') return pathname.startsWith('/team/calls');
-    if (href === '/team')
+    if (href === '/teams') return pathname === '/teams' || pathname.startsWith('/teams/');
+    if (href === '/team' || href.startsWith('/team?'))
       return (
-        (pathname.startsWith('/team') && !pathname.startsWith('/team/calls')) ||
-        pathname.startsWith('/sessions') ||
-        pathname === '/leaderboard'
+        (pathname.startsWith('/team') &&
+          !pathname.startsWith('/team/calls') &&
+          !pathname.startsWith('/teams')) ||
+        pathname.startsWith('/sessions')
       );
     if (href === '/companydna') return pathname.startsWith('/companydna') || pathname.startsWith('/company-dna');
     if (href === '/training/history') {
@@ -703,7 +703,7 @@ export function Sidebar() {
           label: 'Your progress',
           items: [
             { label: 'My Progress', href: '/hatch/learn/analytics/progress', icon: TrendingUp },
-            { label: 'Course Progress', href: '/hatch/learn/analytics?section=courses', icon: BarChart3 },
+            { label: 'Analytics', href: '/hatch/learn/analytics', icon: BarChart3 },
           ],
         },
         {
@@ -721,63 +721,31 @@ export function Sidebar() {
           id: 'rep-team',
           label: 'Team',
           items: [
-            { label: 'Your Team', href: '/hatch/learn/leaderboard', icon: Trophy },
+            { label: 'Your teams', href: '/team?tab=teams', icon: UsersRound },
+            { label: 'Leaderboard', href: '/hatch/learn/leaderboard', icon: Trophy },
             { label: 'Flock', href: '/flock', icon: MessageSquare },
           ],
         },
       ];
     }
 
-    // ── Owner: grouped nav matching the image design ──────────────────────
+    // ── Owner: flat nav (analytics tabs live on /owner/analytics) ─────────
     if (isOwnerRole(role)) {
       return [
+        { label: 'Branches', href: '/owner/locations', icon: MapPin },
+        { label: 'Portfolio Health', href: '/owner', icon: LayoutDashboard },
         {
-          kind: 'group',
-          id: 'executive',
-          label: 'Executive Suite',
-          items: [
-            { label: 'Branches', href: '/owner/locations', icon: MapPin },
-            { label: 'Portfolio Health', href: '/owner', icon: LayoutDashboard },
-            {
-              label: 'Briefing',
-              href: '/owner/briefing',
-              icon: Inbox,
-              badge: briefingUnreadCount > 0 ? briefingUnreadCount : undefined,
-              badgeVariant: 'alert',
-            },
-            { label: 'Training & DNA', href: '/owner/training-dna', icon: BookOpen },
-          ],
+          label: 'Briefing',
+          href: '/owner/briefing',
+          icon: Inbox,
+          badge: briefingUnreadCount > 0 ? briefingUnreadCount : undefined,
+          badgeVariant: 'alert',
         },
-        {
-          kind: 'group',
-          id: 'analysis',
-          label: 'Analytics',
-          items: [
-            { label: 'People Readiness', href: '/owner/people', icon: ShieldCheck },
-            { label: 'Benchmarking', href: '/owner/benchmarking', icon: TrendingUp },
-            { label: 'Leaderboards', href: '/owner/leaderboards', icon: Trophy },
-            { label: 'Coaching & Actions', href: '/owner/coaching', icon: ClipboardList },
-            { label: 'Cost Analysis', href: '/owner/cost-analysis', icon: ReceiptText },
-          ],
-        },
-        // Operations
-        {
-          kind: 'group',
-          id: 'operations',
-          label: 'Operations',
-          items: [
-            { label: 'Billing', href: '/billing', icon: CreditCard },
-            { label: 'Team & Managers', href: '/owner/managers', icon: UserCog },
-            {
-              label: 'Content Library',
-              href: '/library',
-              icon: 'modulesLines' as const,
-              badge: libraryCourseCount > 0 ? libraryCourseCount : undefined,
-            },
-            { label: 'Company Information Editor', href: '/companydna', icon: Dna },
-            { label: 'Flock', href: '/flock', icon: MessageSquare },
-          ],
-        },
+        { label: 'Training & content', href: ownerTrainingHref('dna'), icon: BookOpen },
+        { label: 'Analytics', href: ownerAnalyticsHref('people'), icon: BarChart3 },
+        { label: 'Billing', href: '/billing', icon: CreditCard },
+        { label: 'Team & Managers', href: '/owner/managers', icon: UserCog },
+        { label: 'Flock', href: '/flock', icon: MessageSquare },
       ];
     }
 
@@ -788,20 +756,28 @@ export function Sidebar() {
     }
     items.push(
       { label: 'Overview', href: workspaceHref, icon: 'workspaceGrid' as const },
-      { label: 'Role play', href: '/training', icon: Phone },
-      { label: 'Practice history', href: '/training/history', icon: History },
       { label: 'Your Team', href: '/team', icon: Users },
-      { label: 'Analytics', href: '/analytics', icon: BarChart3 },
+      {
+        label: 'Company DNA',
+        href: '/companydna',
+        icon: Dna,
+        badge: workspaceDnaAttention ? 1 : undefined,
+        badgeVariant: workspaceDnaAttention ? ('alert' as const) : undefined,
+      },
+      { label: 'Analytics', href: '/analytics?section=team&teamTab=skills', icon: BarChart3 },
       {
         label: 'Courses',
         href: '/library',
         icon: BookOpen,
         badge: libraryCourseCount > 0 ? libraryCourseCount : undefined,
       },
+      { label: 'Role play', href: '/training', icon: Phone },
+      { label: 'Practice history', href: '/training/history', icon: History },
+      { label: 'Integrations', href: '/settings/integrations', icon: Plug },
       { label: 'Account', href: '/settings', icon: User },
     );
     return items;
-  }, [workspaceHref, role, libraryCourseCount, canCreateModules, briefingUnreadCount]);
+  }, [workspaceHref, role, libraryCourseCount, canCreateModules, briefingUnreadCount, workspaceDnaAttention]);
 
   const desktopWidth = effectiveCollapsed ? 72 : 240;
 

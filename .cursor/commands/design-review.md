@@ -1,0 +1,1 @@
+Use ux-designer, then frontend-engineer, on the selected UI. Cover all states, keyboard and screen reader, responsive, copy, dark patterns, performance risks. Findings as Blocker/Major/Minor with concrete fixes.

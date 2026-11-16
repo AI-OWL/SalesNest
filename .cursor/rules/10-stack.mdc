@@ -1,0 +1,30 @@
+---
+description: SalesNest stack, repo layout, and verify commands (always on)
+alwaysApply: true
+---
+# SalesNest stack
+
+AI sales training platform: voice practice, courses, CRM/workspace, gamification, analytics.
+
+## Monorepo
+- `frontend/` — Next.js 14 (App Router), React 18, TypeScript, Tailwind, framer-motion / motion
+- `apps/api/` — FastAPI (Python ≥3.11), SQLAlchemy sync, Pydantic v2, Postgres, Supabase auth
+- `infrastructure/`, `docs/`, `scripts/` — ops and tooling
+- Design tokens: `frontend/src/styles/tokens.css` (primary) + `sn-tokens-v3.css` (v3 canvas helpers)
+- Shared UI: `frontend/src/components/ui/`; workspace: `frontend/src/components/workspace/`
+- Feature UI: `frontend/src/features/`; API features: `apps/api/app/features/` (~55 modules)
+
+## Key libs (do not invent alternatives)
+Frontend: TanStack Query, react-hook-form + zod, Radix/shadcn, Recharts, Lucide/Phosphor, next-themes, LiveKit, Stripe.
+Backend: feature triad `routes.py` / `schemas.py` / `service.py`; auth via `Depends(require_org())`; sessions via `get_db_session()`; manual SQL migrations in `apps/api/migrations/` + `scripts/apply_*.py` (no Alembic); background jobs = in-process thread + Postgres advisory lock.
+
+## Commands
+- Dev: `make dev` (API `:8000`, FE `:3000`) or `npm run dev:frontend` / `make -C apps/api dev`
+- FE check: `cd frontend && npx tsc --noEmit -p .` and `npm run lint`
+- API test/lint: `make -C apps/api test` / `make -C apps/api lint`
+- Verify: `npm run verify` or `./scripts/verify.sh`
+
+## Agent defaults for this repo
+- Match nearest sibling feature; never introduce Celery, Alembic, AsyncSession, structlog APM, or a second design language without an explicit proposal.
+- Prefer CSS vars (`var(--t1)`, `var(--s1)`, `var(--blue)`) over hardcoded hex / `text-blue-600`.
+- After FE edits: typecheck. After API edits: follow existing feature conventions; dry-run migrations before `--apply`.

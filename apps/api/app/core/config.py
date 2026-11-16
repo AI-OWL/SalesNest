@@ -69,6 +69,12 @@ class Settings(BaseSettings):
     WORK_BOARD_DIGEST_DAYS: int = 7
     WORK_BOARD_SCHEDULER_ENABLED: bool = True
 
+    # Custom Teams (admin cohorts)
+    TEAMS_FEATURE_ENABLED: bool = True
+    TEAMS_REMINDER_SCHEDULER_ENABLED: bool = True
+    TEAMS_REMINDER_INTERVAL_SECONDS: int = 3600
+    TEAM_REMINDERS_JOB_SECRET: str = ""
+
     # AWS (optional: SQS for async DNA → Hatch module generation)
     AWS_REGION: str = "us-east-1"
     AWS_ACCESS_KEY_ID: str = ""

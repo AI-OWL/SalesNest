@@ -25,12 +25,7 @@ import { resolveRepHomeProgressEnrollmentId } from '@/features/home/repHomeQueri
 import { authFetch } from '@/lib/api/authFetch';
 import type { GamificationSummary } from '@/features/gamification/api';
 import { cn } from '@/lib/utils';
-import {
-  REP_OVERVIEW_BANNER_BODY,
-  REP_OVERVIEW_BANNER_EYEBROW,
-  REP_OVERVIEW_BANNER_TITLE,
-  REP_OVERVIEW_CAPTION,
-} from '@/features/home/repHomePageChrome';
+import { REP_OVERVIEW_CAPTION } from '@/features/home/repHomePageChrome';
 
 function toSnapshot(mod: {
   title: string;
@@ -149,11 +144,13 @@ export function RepNextStepBanner({ className }: { className?: string }) {
 
   const brief = briefQuery.data ?? null;
   const headline = brief ? practiceHeadline(brief) : 'Start a practice session';
-  const support = brief
-    ? brief.reason?.trim() ||
-      brief.coaching_summary?.trim() ||
-      'Practice the skill that will help your next conversation.'
-    : 'Complete a roleplay to unlock a personalized next step from your coaching brief.';
+  const support = oneSentence(
+    brief
+      ? brief.reason?.trim() ||
+        brief.coaching_summary?.trim() ||
+        'Practice the skill that will help your next conversation.'
+      : 'Complete a roleplay to unlock a personalized next step.',
+  );
 
   return (
     <motion.section
@@ -166,45 +163,30 @@ export function RepNextStepBanner({ className }: { className?: string }) {
           : { type: 'spring', stiffness: 420, damping: 28, mass: 0.85 }
       }
       className={cn(
-        'relative overflow-hidden rounded-[14px] border border-[color:color-mix(in_oklab,var(--blue)_24%,var(--line2))]',
-        'bg-[color:color-mix(in_oklab,var(--blue)_18%,var(--s2))]',
-        'shadow-[0_1px_2px_rgba(15,23,42,0.06),0_4px_16px_rgba(15,23,42,0.04)]',
-        'px-4 py-3 sm:px-5 sm:py-3.5',
+        'flex flex-col gap-3 rounded-[14px] border border-[color:color-mix(in_oklab,var(--blue)_28%,var(--line2))]',
+        'bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s1))] px-4 py-3.5',
+        'sm:flex-row sm:items-center sm:justify-between',
         className,
       )}
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-        <div className="flex min-w-0 flex-1 items-stretch gap-3 sm:gap-3.5">
-          <div
-            className="flex size-12 shrink-0 items-center justify-center rounded-[12px] bg-white shadow-[0_1px_4px_rgba(15,23,42,0.08)] dark:bg-[color:var(--s1)] sm:size-[3.25rem]"
-            aria-hidden
-          >
-            <Target className="size-6 text-[color:var(--blue)] sm:size-7" strokeWidth={2.25} />
-          </div>
-          <div className="hidden w-px shrink-0 bg-[color:color-mix(in_oklab,var(--blue)_32%,var(--line2))] sm:block" aria-hidden />
-          <div className="min-w-0 flex-1">
-            <p className={REP_OVERVIEW_BANNER_EYEBROW}>Your next step</p>
-            <h2 className={cn('mt-0.5', REP_OVERVIEW_BANNER_TITLE)}>{headline}</h2>
-            <p className={cn('mt-1 max-w-2xl', REP_OVERVIEW_BANNER_BODY)}>{support}</p>
-            {inputsReady && briefQuery.isPending && !brief ? (
-              <p className={cn('mt-1', REP_OVERVIEW_CAPTION)}>Personalizing your next step…</p>
-            ) : null}
-          </div>
-        </div>
-
-        <div className="flex shrink-0 sm:pl-2">
-          <Link
-            href="/training#training-hub-practice"
-            className={cn(
-              'inline-flex w-full items-center justify-center rounded-xl bg-[color:var(--blue)] px-5 py-2 sm:w-auto',
-              'text-sn-sm font-bold text-white transition-colors hover:bg-[color:var(--blue-h)]',
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40',
-            )}
-          >
-            Start practice
-          </Link>
+      <div className="flex min-w-0 items-start gap-3">
+        <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-[color:color-mix(in_oklab,var(--blue)_16%,var(--s1))] text-[color:var(--blue)]">
+          <Target className="size-4" aria-hidden />
+        </span>
+        <div className="min-w-0">
+          <p className="text-sn-sm font-semibold text-[color:var(--t1)]">{headline}</p>
+          <p className="mt-0.5 text-sn-xs leading-snug text-[color:var(--t2)]">{support}</p>
+          {inputsReady && briefQuery.isPending && !brief ? (
+            <p className={cn('mt-1', REP_OVERVIEW_CAPTION)}>Personalizing your next step…</p>
+          ) : null}
         </div>
       </div>
+      <Link
+        href="/training#training-hub-practice"
+        className="inline-flex shrink-0 items-center justify-center rounded-[10px] bg-[color:var(--blue)] px-3.5 py-2 text-sn-sm font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
+      >
+        Start practice
+      </Link>
     </motion.section>
   );
 }
@@ -215,4 +197,13 @@ function practiceHeadline(brief: RepHomeCoachingBriefResponse): string {
   const weak = brief.weak_module?.trim();
   if (weak) return `Practice ${weak}`;
   return 'Practice your next conversation';
+}
+
+/** Banner body: one sentence only — title + CTA already carry the rest. */
+function oneSentence(text: string): string {
+  const cleaned = text.replace(/\s+/g, ' ').trim();
+  if (!cleaned) return 'Practice the skill that will help your next conversation.';
+  const match = cleaned.match(/^(.+?[.!?])(?:\s|$)/);
+  const first = (match?.[1] ?? cleaned).trim();
+  return first.length > 140 ? `${first.slice(0, 137).trimEnd()}…` : first;
 }

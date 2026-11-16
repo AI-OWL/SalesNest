@@ -17,6 +17,7 @@ from app.features.company_dna.schemas import LibraryCourseGenResponse
 from app.features.hatch_courses.course_pedagogy import (
     build_module_block_flow_for_format,
     lesson_titles_from_module,
+    normalize_course_difficulty,
     pedagogy_module_metadata,
     pick_module_activity,
 )
@@ -183,6 +184,7 @@ def persist_outline_to_hatch(
     la = (library_audience or "").strip()[:32] or None
     brief = (creation_brief or "").strip()
     user_title = (user_course_title or "").strip()
+    depth = normalize_course_difficulty(difficulty)
 
     if course_id is None:
         title = _resolve_persist_course_title(
@@ -198,6 +200,14 @@ def persist_outline_to_hatch(
             library_audience=la,
         )
         course_id = UUID(str(course["id"]))
+        with get_db_session() as db:
+            created = (
+                db.query(HatchCourse)
+                .filter(HatchCourse.id == course_id, HatchCourse.organization_id == organization_id)
+                .first()
+            )
+            if created:
+                created.difficulty = depth
     else:
         with get_db_session() as db:
             row = (
@@ -215,6 +225,7 @@ def persist_outline_to_hatch(
             )
             row.title = title
             row.description = cd[:8000] if cd else row.description
+            row.difficulty = depth
             if la:
                 row.library_audience = la
             for existing in list(row.modules or []):
@@ -236,7 +247,7 @@ def persist_outline_to_hatch(
         meta = pedagogy_module_metadata(
             creation_brief=brief,
             lesson_topics=titles,
-            difficulty=difficulty,
+            difficulty=depth,
             expectations=expectations,
             format_pref=format_pref,
         )

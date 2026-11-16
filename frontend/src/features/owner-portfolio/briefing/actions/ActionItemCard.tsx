@@ -117,7 +117,7 @@ export function ActionItemCard({
   return (
     <article
       className={cn(
-        'group relative border-b border-[color:var(--line2)] px-4 py-3.5 last:border-b-0 transition-colors sm:px-5',
+        'group relative border-b border-[color:var(--line2)] px-4 py-4 last:border-b-0 transition-colors sm:px-5',
         selected
           ? 'bg-[color:color-mix(in_oklab,var(--blue)_6%,transparent)]'
           : 'hover:bg-[color:var(--s2)]/40',
@@ -209,10 +209,10 @@ export function ActionItemCard({
             </div>
           </div>
 
-          <h3 className="mt-1 text-sn-base font-semibold leading-snug tracking-[-0.01em] text-[color:var(--t1)]">
+          <h3 className="mt-1.5 text-sn-sm font-semibold leading-snug text-[color:var(--t1)]">
             {ownerPanelFriendlyText(item.headline)}
           </h3>
-          <p className="mt-0.5 line-clamp-2 max-w-3xl text-sn-sm leading-snug text-[color:var(--t1)]/75">
+          <p className="mt-1 line-clamp-2 max-w-3xl text-sn-sm leading-snug text-[color:var(--t2)]">
             {ownerPanelFriendlyText(item.reason_line)}
           </p>
 

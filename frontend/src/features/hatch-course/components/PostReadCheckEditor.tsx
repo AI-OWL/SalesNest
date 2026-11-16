@@ -103,12 +103,14 @@ export function PostReadCheckEditor({
   saving,
   saved,
   onSave,
+  hideSaveRow = false,
 }: {
   value: unknown
   onChange: (next: PostReadCheck) => void
   saving: boolean
   saved: boolean
   onSave: () => void | Promise<void>
+  hideSaveRow?: boolean
 }) {
   const session = useMemo(() => coerceSession(value), [value])
   const [jsonErrors, setJsonErrors] = useState<Record<number, string | null>>({})
@@ -267,7 +269,9 @@ export function PostReadCheckEditor({
         </div>
       ))}
 
-      <EditorSaveRow saving={saving} saved={saved} onSave={() => void onSave()} />
+      {hideSaveRow ? null : (
+        <EditorSaveRow saving={saving} saved={saved} onSave={() => void onSave()} />
+      )}
     </div>
   )
 }

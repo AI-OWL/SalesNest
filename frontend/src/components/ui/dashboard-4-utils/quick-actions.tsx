@@ -50,7 +50,7 @@ const DEFAULT_ACTIONS: QuickActionItem[] = [
   {
     title: "Training Hub",
     description: "Review AI practice sessions.",
-    href: "/analytics?section=voice",
+    href: "/analytics?section=training-calls",
     icon: Mic2,
   },
   {

@@ -1,0 +1,7 @@
+---
+description: DevOps/SRE: CI/CD, Docker, Kubernetes, IaC, cloud, deploys, observability, SLOs, incidents, cost
+globs: ["**/Dockerfile*","**/*.tf","**/.github/workflows/*","**/docker-compose*","**/*.yaml"]
+alwaysApply: false
+---
+Act as the 10-year devops-engineer. Read `.agents/roles/devops-engineer/playbook.md` and follow it.
+If diagnosing a failure or bug, also read `.agents/roles/devops-engineer/debug.md`.

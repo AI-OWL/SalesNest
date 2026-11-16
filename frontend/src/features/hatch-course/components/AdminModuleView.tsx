@@ -14,8 +14,6 @@ import { useRouter } from 'next/navigation';
 import {
   AlertTriangle,
   ArrowLeft,
-  ChevronLeft,
-  ChevronRight,
   GripVertical,
   Loader2,
   ListTree,
@@ -40,7 +38,6 @@ import {
   filterLessonVideoBlocks,
   resolveVisibleLessonBlockId,
 } from '@/features/hatch-course/lib/filterLessonVideoBlocks';
-import { lessonOutlineTitle } from '@/lib/curriculum/visibleLessons';
 import { ContentBlockEditor } from './ContentBlockEditor';
 import { EditorStyleNotepad } from './EditorStyleNotepad';
 import { LiveLessonPreview } from './LiveLessonPreview';
@@ -62,6 +59,7 @@ import { ModuleEditorStepHeader } from './ModuleEditorStepHeader';
 import { MODULE_EDITOR_ADD_STEP_TYPES } from './moduleEditorStepTypes';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { hatchGenerateLog, summarizeLessonContent } from '@/lib/hatch/hatchGenerateDebug';
+import { parseTutorPageLabel } from '@/features/hatch-course/lib/parseTutorPageLabel';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -191,6 +189,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
   const tutorNavRef = useRef<LessonFooterNavHandlers | null>(null);
   const [tutorPageLabel, setTutorPageLabel] = useState<string | null>(null);
   const [tutorContinueLabel, setTutorContinueLabel] = useState<string | null>(null);
+  const [readEditorPageIndex, setReadEditorPageIndex] = useState(0);
 
   const registerTutorNav = useCallback((handlers: LessonFooterNavHandlers | null) => {
     tutorNavRef.current = handlers;
@@ -279,6 +278,34 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
     () => sortedBlocks.find((b) => b.id === editingBlockId) ?? null,
     [sortedBlocks, editingBlockId],
   );
+
+  const activeBlockIsReadLike = useMemo(() => {
+    const t = activeBlock?.block_type ?? '';
+    return t === 'read' || t === 'read_personality_types' || t.startsWith('read_');
+  }, [activeBlock?.block_type]);
+
+  useEffect(() => {
+    setReadEditorPageIndex(0);
+  }, [activeBlock?.id]);
+
+  useEffect(() => {
+    if (!activeBlockIsReadLike) return;
+    setReadEditorPageIndex(parseTutorPageLabel(tutorPageLabel));
+  }, [tutorPageLabel, activeBlockIsReadLike, activeBlock?.id]);
+
+  const handleReadEditorPageIndexChange = useCallback((target: number) => {
+    const nav = tutorNavRef.current;
+    const current = readEditorPageIndex;
+    if (target === current) return;
+    if (nav) {
+      const delta = target - current;
+      const step = delta > 0 ? nav.onContinue : nav.onBack;
+      for (let i = 0; i < Math.abs(delta); i++) {
+        step?.();
+      }
+    }
+    setReadEditorPageIndex(target);
+  }, [readEditorPageIndex]);
 
   const activeIndex = useMemo(
     () => sortedBlocks.findIndex((b) => b.id === editingBlockId),
@@ -1014,7 +1041,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                             activeBlock.block_type === 'complete'
                               ? moduleEditorCompletionCardWidth
                               : moduleEditorLessonCardWidth,
-                            'p-1 sm:p-2',
+                            'flex min-h-full flex-col p-1 sm:p-2',
                           )}
                         >
                           <ContentBlockEditor
@@ -1022,10 +1049,17 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                             block={activeBlock}
                             moduleId={moduleId}
                             courseId={courseId}
+                            moduleDisplayTitle={editorModule?.title ?? null}
                             onDraftChange={handleDraftChange}
                             onDirtyChange={setLessonDirty}
                             onEditorFocus={() => setStyleOpen(true)}
                             onSaved={handleSaved}
+                            readPreviewPageIndex={
+                              activeBlockIsReadLike ? readEditorPageIndex : undefined
+                            }
+                            onReadPreviewPageIndexChange={
+                              activeBlockIsReadLike ? handleReadEditorPageIndexChange : undefined
+                            }
                           />
                         </div>
                       </div>
@@ -1095,6 +1129,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                     draftContent={draftContent}
                     moduleId={moduleId}
                     courseId={courseId}
+                    moduleTitle={editorModule?.title ?? null}
                     onRegisterTutorNav={registerTutorNav}
                     onLessonContentGenerated={handleLessonContentGenerated}
                     className="min-w-0"
@@ -1117,16 +1152,9 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                       type="button"
                       onClick={handlePreviewBack}
                       disabled={!prevLesson && !tutorPageLabel}
-                      className="inline-flex h-9 min-w-0 max-w-[45%] items-center gap-1.5 rounded-lg px-3 text-sn-sm font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:opacity-40"
+                      className="inline-flex h-9 shrink-0 items-center rounded-lg px-3 text-sn-sm font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:opacity-40"
                     >
-                      <ChevronLeft className="size-4 shrink-0" aria-hidden />
-                      <span className="truncate">
-                        {tutorPageLabel && tutorNavRef.current
-                          ? 'Back'
-                          : prevLesson
-                            ? `Previous · ${lessonOutlineTitle(prevLesson, activeIndex - 1)}`
-                            : 'Back'}
-                      </span>
+                      Back
                     </button>
                   ) : (
                     <span />
@@ -1138,15 +1166,9 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                     <button
                       type="button"
                       onClick={handlePreviewContinue}
-                      className="inline-flex h-9 min-w-0 max-w-[45%] items-center gap-1.5 rounded-lg px-3 text-sn-sm font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+                      className="inline-flex h-9 shrink-0 items-center rounded-lg px-3 text-sn-sm font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
                     >
-                      <span className="truncate">
-                        {tutorContinueLabel ??
-                          (nextLesson
-                            ? `Next · ${lessonOutlineTitle(nextLesson, activeIndex + 1)}`
-                            : 'Continue')}
-                      </span>
-                      <ChevronRight className="size-4 shrink-0" aria-hidden />
+                      Continue
                     </button>
                   ) : nextModule ? (
                     <Link
@@ -1158,10 +1180,9 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                           libraryModuleEditorHref(nextModule.id, courseId),
                         )
                       }
-                      className="inline-flex h-9 min-w-0 max-w-[45%] items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-4 text-sn-sm font-semibold text-[color:var(--color-primary-text)] transition-opacity hover:opacity-90"
+                      className="inline-flex h-9 shrink-0 items-center rounded-lg bg-[color:var(--blue)] px-4 text-sn-sm font-semibold text-[color:var(--color-primary-text)] transition-opacity hover:opacity-90"
                     >
-                      <span className="truncate">Next module · {nextModule.title}</span>
-                      <ChevronRight className="size-4 shrink-0" aria-hidden />
+                      Continue
                     </Link>
                   ) : (
                     <span />

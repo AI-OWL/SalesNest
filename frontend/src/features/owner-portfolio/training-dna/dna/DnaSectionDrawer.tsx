@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { OwnerSideDrawer } from '@/features/owner-portfolio/overview/OwnerSideDrawer';
+import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
+import { SETTINGS_PRIMARY_BUTTON } from '@/components/settings/settingsFormTokens';
 import type { DnaContentItem } from '../api';
 import {
   CATEGORY_LABELS,
@@ -18,12 +20,14 @@ export function DnaSectionDrawer({
   onClose,
   onOpenHistory,
   onOpenStores,
+  onOpenDnaEditor,
 }: {
   item: DnaContentItem | null;
   open: boolean;
   onClose: () => void;
   onOpenHistory: () => void;
   onOpenStores: () => void;
+  onOpenDnaEditor?: () => void;
 }) {
   if (!item) return null;
 
@@ -37,7 +41,7 @@ export function DnaSectionDrawer({
       onClose={onClose}
       title={item.title}
       subtitle={CATEGORY_LABELS[item.category] ?? item.category}
-      widthClassName="max-w-md"
+      widthClassName="max-w-lg"
     >
       <div className="flex flex-col gap-5 pb-2">
         <div className="flex flex-wrap items-center gap-2">
@@ -81,22 +85,20 @@ export function DnaSectionDrawer({
         </div>
 
         {item.freshness_reason?.detail ? (
-          <div className="rounded-[12px] border border-[color:var(--line2)]/90 bg-[color:var(--s1)]/40 p-3">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
-              Why this status
-            </p>
-            <p className="mt-1 text-sn-sm leading-snug text-[color:var(--t1)]">
+          <div className={cn(ENTERPRISE_SURFACE_STATIC, 'p-4')}>
+            <p className="text-sn-sm font-semibold text-[color:var(--t1)]">Why this status</p>
+            <p className="mt-2 text-sn-sm leading-relaxed text-[color:var(--t2)] [hyphens:none]">
               {trainingDnaOwnerCopy(item.freshness_reason.detail)}
             </p>
           </div>
         ) : null}
 
         {preview ? (
-          <div>
-            <p className="mb-2 text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
-              Content preview
+          <div className={cn(ENTERPRISE_SURFACE_STATIC, 'p-4')}>
+            <p className="text-sn-sm font-semibold text-[color:var(--t1)]">Content preview</p>
+            <p className="mt-2 line-clamp-[12] text-sn-sm leading-relaxed text-[color:var(--t2)] [hyphens:none]">
+              {preview}
             </p>
-            <p className="line-clamp-6 text-sn-sm leading-relaxed text-[color:var(--t2)]">{preview}</p>
           </div>
         ) : item.is_gap ? (
           <p className="text-sn-sm text-[color:var(--t2)]">No content in this section yet.</p>
@@ -109,7 +111,10 @@ export function DnaSectionDrawer({
               onClose();
               onOpenHistory();
             }}
-            className="rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2 text-sn-sm font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s3)]"
+            className={cn(
+              'rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2 text-sn-sm font-semibold',
+              'text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]',
+            )}
           >
             Version history
           </button>
@@ -119,22 +124,30 @@ export function DnaSectionDrawer({
               onClose();
               onOpenStores();
             }}
-            className="rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2 text-sn-sm font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s3)]"
+            className={cn(
+              'rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2 text-sn-sm font-semibold',
+              'text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]',
+            )}
           >
             Store alignment
           </button>
           {item.pending_approval ? (
-            <Link
-              href={item.pending_approval.href}
-              className="rounded-full bg-[color:var(--blue)] px-4 py-2 text-sn-sm font-semibold text-white hover:opacity-90"
-            >
+            <Link href={item.pending_approval.href} className={SETTINGS_PRIMARY_BUTTON}>
               Review approval
             </Link>
-          ) : (
-            <Link
-              href="/companydna"
-              className="rounded-full px-4 py-2 text-sn-sm font-semibold text-[color:var(--blue)] hover:underline"
+          ) : onOpenDnaEditor ? (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onOpenDnaEditor();
+              }}
+              className={SETTINGS_PRIMARY_BUTTON}
             >
+              Edit in Company Information
+            </button>
+          ) : (
+            <Link href="/companydna" className={SETTINGS_PRIMARY_BUTTON}>
               Edit in Company Information
             </Link>
           )}

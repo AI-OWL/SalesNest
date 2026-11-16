@@ -1,0 +1,1 @@
+Use security-engineer on the current diff or selected code. Check authz on every resource, input handling, secrets, injection/XSS/SSRF, dependencies, logging of PII, fail-closed behavior. Output findings by severity with exploit scenario and fix.

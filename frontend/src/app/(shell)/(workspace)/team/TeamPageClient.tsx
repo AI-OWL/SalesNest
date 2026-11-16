@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { UserPlus } from 'lucide-react';
+import { History, Plus, UserPlus, Users, UsersRound } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { PageHeader } from '@/components/ui/PageHeader';
 import type { SessionsPageData } from '@/lib/types/sessions';
@@ -12,13 +12,31 @@ import type { SessionTabId } from '@/components/sessions/sessionFilters';
 import { RankingsTabContent } from '@/features/leaderboard/RankingsTabContent';
 import { TeamTabContent } from '@/features/team/TeamTabContent';
 import { TeamConnectionsTabContent } from '@/features/team/TeamConnectionsTabContent';
+import { CustomTeamsTabContent } from '@/features/team/CustomTeamsTabContent';
 import {
   TeamManagerTabBar,
   parseTeamManagerTab,
   type TeamManagerTabId,
 } from '@/features/team/TeamManagerTabBar';
 import { useAuthStore } from '@/store/authStore';
+import { isStaffRole } from '@/lib/auth/roles';
+import { TeamSampleDataPill } from '@/features/team/TeamRosterSummaryStrip';
 import { cn } from '@/lib/utils';
+
+function scrollToTeamRoster() {
+  const reduce =
+    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.getElementById('team-roster')?.scrollIntoView({
+    behavior: reduce ? 'auto' : 'smooth',
+    block: 'start',
+  });
+}
+
+const teamOutlineButtonClass =
+  'inline-flex items-center gap-2 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-2 text-sn-sm font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40';
+
+const teamInviteButtonClass =
+  'inline-flex items-center gap-2 rounded-[10px] bg-[color:var(--blue)] px-4 py-2 text-sn-sm font-semibold text-white transition-all hover:brightness-110 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40';
 
 const SessionTable = dynamic(
   () => import('@/components/sessions/SessionTable').then((m) => ({ default: m.SessionTable })),
@@ -51,10 +69,11 @@ const SessionTable = dynamic(
 function TeamPageInner({ data }: { data: SessionsPageData }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { role } = useAuthStore();
+  const { role, profile } = useAuthStore();
 
   const isManagerView = role !== 'salesrep' && role != null;
   const isAdmin = role === 'admin';
+  const isStaff = isStaffRole(role);
 
   const [managerTab, setManagerTab] = useState<TeamManagerTabId>(() =>
     parseTeamManagerTab(searchParams.get('tab')),
@@ -78,6 +97,9 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
       } else if (tab === 'connections') {
         setRankingsFocusUserId(null);
         router.replace('/team?tab=connections', { scroll: false });
+      } else if (tab === 'teams') {
+        setRankingsFocusUserId(null);
+        router.replace('/team?tab=teams', { scroll: false });
       } else {
         setRankingsFocusUserId(null);
         router.replace('/team?tab=team', { scroll: false });
@@ -96,10 +118,29 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
   }, [tabParam, repParam]);
 
   useEffect(() => {
+    if (!profile) return;
     if (managerTab === 'connections' && !isAdmin) {
       switchManagerTab('team');
     }
-  }, [managerTab, isAdmin, switchManagerTab]);
+  }, [profile, managerTab, isAdmin, switchManagerTab]);
+
+  /** Reps: Practice sessions | Teams. Managers keep the full org tabs. */
+  const [repTab, setRepTab] = useState<'practice' | 'teams'>(() =>
+    searchParams.get('tab') === 'teams' ? 'teams' : 'practice',
+  );
+
+  useEffect(() => {
+    if (isManagerView) return;
+    setRepTab(searchParams.get('tab') === 'teams' ? 'teams' : 'practice');
+  }, [isManagerView, searchParams]);
+
+  const switchRepTab = useCallback(
+    (tab: 'practice' | 'teams') => {
+      setRepTab(tab);
+      router.replace(tab === 'teams' ? '/team?tab=teams' : '/team', { scroll: false });
+    },
+    [router],
+  );
 
   const handleViewRankings = useCallback(
     (userId: string) => {
@@ -123,6 +164,12 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
           'See which reps have linked Slack, Gmail, and other team tools. Send reminders to reps who still need to connect.',
       };
     }
+    if (managerTab === 'teams') {
+      return {
+        title: 'Teams',
+        description: 'Pick a team on the left. Review members, agenda, and coaching signals on the right.',
+      };
+    }
     if (managerTab === 'rankings') {
       return {
         title: 'Leaderboard',
@@ -130,8 +177,8 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
       };
     }
     return {
-      title: 'Your team',
-      description: 'Manage members, roles, invitations, and training progress.',
+      title: 'My Team',
+      description: "Review each rep's progress and manage their training.",
     };
   })();
 
@@ -140,23 +187,48 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
           <PageHeader
             className="border-b-0"
             overline="Team"
-            title={isManagerView ? managerHeader.title : 'Practice sessions'}
+            title={
+              isManagerView
+                ? managerHeader.title
+                : repTab === 'teams'
+                  ? 'Your teams'
+                  : 'Practice sessions'
+            }
             description={
               isManagerView
                 ? managerHeader.description
-                : 'Review your practice sessions and track how you are performing.'
+                : repTab === 'teams'
+                  ? 'Teams you belong to, members, and what the group is working on.'
+                  : 'Review your practice sessions and track how you are performing.'
             }
+            titleAside={isManagerView && managerTab === 'team' ? <TeamSampleDataPill /> : undefined}
             actions={
               isManagerView ? (
-                // Roster tables render inline on the Members tab — no separate "View reps/roster" CTA.
-                <Link
-                  href="/team/invite"
-                  className="inline-flex items-center gap-2 rounded-[10px] bg-[color:var(--blue)] px-4 py-2 text-sn-sm font-semibold text-white transition-all hover:brightness-110 active:scale-[0.98]"
-                >
-                  <UserPlus className="size-4" aria-hidden />
-                  Invite member
-                </Link>
-              ) : (
+                managerTab === 'teams' ? (
+                  isStaff ? (
+                    <Link href="/team?tab=teams&create=1" className={teamInviteButtonClass}>
+                      <Plus className="size-4" aria-hidden />
+                      Create team
+                    </Link>
+                  ) : null
+                ) : managerTab === 'team' ? (
+                  <>
+                    <button type="button" className={teamOutlineButtonClass} onClick={scrollToTeamRoster}>
+                      <Users className="size-4" aria-hidden />
+                      Manage members
+                    </button>
+                    <Link href="/team/invite" className={teamInviteButtonClass}>
+                      <UserPlus className="size-4" aria-hidden />
+                      Invite member
+                    </Link>
+                  </>
+                ) : (
+                  <Link href="/team/invite" className={teamInviteButtonClass}>
+                    <UserPlus className="size-4" aria-hidden />
+                    Invite member
+                  </Link>
+                )
+              ) : repTab === 'practice' ? (
                 <>
                   <button
                     type="button"
@@ -173,7 +245,7 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
                     Start session
                   </button>
                 </>
-              )
+              ) : null
             }
           />
 
@@ -183,9 +255,47 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
                 active={managerTab}
                 onChange={(tab) => switchManagerTab(tab)}
                 showConnectionsTab={isAdmin}
+                showOrgTabs
               />
             </div>
-          ) : null}
+          ) : (
+            <div className="mx-auto w-full min-w-0 max-w-none px-4 pb-2 pt-1 sm:px-7">
+              <div
+                role="tablist"
+                aria-label="Your team views"
+                className="inline-flex flex-wrap items-center gap-0.5 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] p-0.5"
+              >
+                {(
+                  [
+                    { id: 'teams' as const, label: 'Teams', icon: UsersRound },
+                    { id: 'practice' as const, label: 'Practice', icon: History },
+                  ] as const
+                ).map((tab) => {
+                  const selected = repTab === tab.id;
+                  const Icon = tab.icon;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      onClick={() => switchRepTab(tab.id)}
+                      className={cn(
+                        'inline-flex items-center gap-2 rounded-[8px] px-3.5 py-2 text-sn-sm font-semibold transition-all duration-150',
+                        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35 focus-visible:ring-offset-1 focus-visible:ring-offset-[color:var(--s1)]',
+                        selected
+                          ? 'bg-[color:var(--blue)] text-white shadow-[0_1px_2px_rgba(0,0,0,0.14)]'
+                          : 'text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
+                      )}
+                    >
+                      <Icon className="size-4 shrink-0 opacity-90" aria-hidden />
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {isManagerView ? (
             <>
@@ -206,36 +316,46 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
                   <TeamConnectionsTabContent driveTopLoader={managerTab === 'connections'} />
                 </div>
               ) : null}
+              <div className={cn(managerTab !== 'teams' && 'hidden')} aria-hidden={managerTab !== 'teams'}>
+                <CustomTeamsTabContent active={managerTab === 'teams'} />
+              </div>
             </>
           ) : (
-            <div className="mx-auto w-full min-w-0 max-w-none space-y-4 px-4 pb-10 pt-2 sm:px-7">
-              <SessionsMetrics
-                metrics={data.metrics}
-                onViewNeedsSessions={() => setFilterTab('needs')}
-              />
-              <button
-                type="button"
-                className="cursor-pointer border border-[color:var(--line2)] bg-[color:var(--s2)] py-1.5 transition-colors duration-150 hover:bg-[var(--s3)] sm:hidden"
-                style={{
-                  fontSize: '11px',
-                  fontWeight: 500,
-                  letterSpacing: '-0.01em',
-                  color: 'var(--t2)',
-                  borderRadius: 'var(--r-sm)',
-                  padding: '6px 12px',
-                }}
-                onClick={() => exportRef.current()}
-              >
-                Export CSV
-              </button>
-              <SessionTable
-                sessions={data.sessions}
-                filterTab={filterTab}
-                onFilterTabChange={setFilterTab}
-                registerExport={bindExport}
-                listContext="team"
-              />
-            </div>
+            <>
+              <div className={cn(repTab !== 'practice' && 'hidden')} aria-hidden={repTab !== 'practice'}>
+                <div className="mx-auto w-full min-w-0 max-w-none space-y-4 px-4 pb-10 pt-2 sm:px-7">
+                  <SessionsMetrics
+                    metrics={data.metrics}
+                    onViewNeedsSessions={() => setFilterTab('needs')}
+                  />
+                  <button
+                    type="button"
+                    className="cursor-pointer border border-[color:var(--line2)] bg-[color:var(--s2)] py-1.5 transition-colors duration-150 hover:bg-[var(--s3)] sm:hidden"
+                    style={{
+                      fontSize: '11px',
+                      fontWeight: 500,
+                      letterSpacing: '-0.01em',
+                      color: 'var(--t2)',
+                      borderRadius: 'var(--r-sm)',
+                      padding: '6px 12px',
+                    }}
+                    onClick={() => exportRef.current()}
+                  >
+                    Export CSV
+                  </button>
+                  <SessionTable
+                    sessions={data.sessions}
+                    filterTab={filterTab}
+                    onFilterTabChange={setFilterTab}
+                    registerExport={bindExport}
+                    listContext="team"
+                  />
+                </div>
+              </div>
+              <div className={cn(repTab !== 'teams' && 'hidden')} aria-hidden={repTab !== 'teams'}>
+                <CustomTeamsTabContent active={repTab === 'teams'} />
+              </div>
+            </>
           )}
     </div>
   );

@@ -3,6 +3,8 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useAuthStore } from '@/store/authStore'
+import { isOwnerRole } from '@/lib/auth/roles'
 import {
   AlertTriangle,
   CheckCircle2,
@@ -121,7 +123,9 @@ export function LibraryCourseGridCard({
   selectionDisabledReason,
   hasDuplicateTitle = false,
 }: LibraryCourseGridCardProps) {
+  const role = useAuthStore((s) => s.role)
   const isRep = variant === 'rep' || Boolean(enrollment)
+  const assignCtaLabel = isOwnerRole(role) ? 'Assign learners' : 'Assign reps'
   const audLabel = libraryAudienceReviewLabel(c.library_audience)
   const audTag = normalizeLibraryAudienceTag(c.library_audience) ?? ''
   const isGenerating =
@@ -446,7 +450,7 @@ export function LibraryCourseGridCard({
           }}
         >
           <UserPlus className="size-4" aria-hidden />
-          Assign reps
+          {assignCtaLabel}
         </button>
         )
       }

@@ -3,11 +3,8 @@
 import Link from 'next/link';
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { BarChart2, CheckCircle2 } from 'lucide-react';
-import {
-  REP_CARD_SURFACE,
-  RepCardHeader,
-} from '@/features/home/RepOverviewCardShell';
+import { BarChart2, CheckCircle2, Target } from 'lucide-react';
+import { REP_CARD_SURFACE } from '@/features/home/RepOverviewCardShell';
 import { useRepHomeSessionsQuery } from '@/features/home/RepGrowthCards';
 import { sessionDateMs, sessionScore } from '@/features/home/RepHomePracticeScoreCard';
 import { resolveImprovePracticeHref } from '@/features/home/resolveImprovePracticeHref';
@@ -17,13 +14,8 @@ import { type WeeklyIntelligenceReport } from '@/components/analytics/WeeklyInte
 import { repAnalyticsQueryKey, repAnalyticsUrl } from '@/features/analytics/rep/repAnalyticsFetch';
 import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
 import { cn } from '@/lib/utils';
-import {
-  REP_OVERVIEW_BODY_PRIMARY,
-  REP_OVERVIEW_CARD_TITLE,
-  REP_OVERVIEW_COACHING_BLOCK_TITLE,
-  REP_OVERVIEW_COACHING_BLOCK_TITLE_AMBER,
-  REP_OVERVIEW_LINK,
-} from '@/features/home/repHomePageChrome';
+
+const CARD_PAD = 'p-4 sm:p-5';
 
 function strList(v: unknown): string[] {
   return Array.isArray(v)
@@ -33,7 +25,7 @@ function strList(v: unknown): string[] {
 
 /**
  * Period coaching: last scored session first (fast), then weekly-intelligence LLM when ready.
- * "Practice this skill" deep-links into Training Hub for the improve area.
+ * Card chrome matches admin overview section cards.
  */
 export function RepCoachingFocusCard({
   dateRange,
@@ -87,77 +79,93 @@ export function RepCoachingFocusCard({
   });
 
   const practiceHref = practiceQuery.data ?? '/training#training-hub-practice';
-
   const loading = sessionsQuery.isPending && !sessionsQuery.isError;
 
-  const workingCopy =
-    focus.working ??
-    'Complete your next scored practice session and we will highlight a strength you can repeat on calls.';
-  const improveCopy =
-    focus.improve ??
-    'Run a scored roleplay in Training Hub to get a specific skill to work on next.';
-
   return (
-    <section className={cn(REP_CARD_SURFACE, className)} aria-label="Your coaching focus">
-      <RepCardHeader variant="minimal" dense title="Your coaching focus" />
+    <section
+      className={cn(REP_CARD_SURFACE, 'flex h-full scroll-mt-4 flex-col overflow-hidden', className)}
+      aria-label="Your coaching focus"
+    >
+      <div className={cn(CARD_PAD, 'pb-2')}>
+        <h3 className="text-sn-lg font-semibold text-[color:var(--t1)]">Your coaching focus</h3>
+        <p className="mt-0.5 text-sn-sm text-[color:var(--t2)]">
+          Strengths and next skills from recent scored practice
+        </p>
+      </div>
 
       {loading ? (
-        <div className="space-y-2 px-5 pb-4 sm:px-6" aria-busy="true">
+        <div className={cn('space-y-2', CARD_PAD, 'pt-0')} aria-busy>
           <div className="h-14 sn-sk rounded-xl" />
           <div className="h-14 sn-sk rounded-xl" />
         </div>
       ) : !focus.working && !focus.improve ? (
-        <div className="flex flex-col items-center justify-center px-5 py-5 text-center sm:px-6">
-          <p className={cn(REP_OVERVIEW_CARD_TITLE)}>No coaching notes yet</p>
-          <p className={cn('mt-1 max-w-xs', REP_OVERVIEW_BODY_PRIMARY, 'text-[color:var(--t2)]')}>
+        <div className="flex flex-1 flex-col items-center justify-center gap-2 px-5 py-8 text-center">
+          <span className="flex size-10 items-center justify-center rounded-full bg-[color:var(--gt)] text-[color:var(--g)]">
+            <Target className="size-5" aria-hidden />
+          </span>
+          <p className="text-sn-sm font-semibold text-[color:var(--t1)]">No coaching notes yet</p>
+          <p className="max-w-[28ch] text-sn-xs leading-snug text-[color:var(--t2)]">
             Finish a scored practice session and your strengths and focus areas show up here.
           </p>
           <Link
             href="/training#training-hub-practice"
-            className={cn('mt-2 inline-block', REP_OVERVIEW_LINK)}
+            className="mt-1 inline-flex items-center gap-1 text-[14px] font-medium text-[color:var(--blue)] hover:text-[color:var(--blue-h)]"
           >
             Start practice
+            <span aria-hidden>→</span>
           </Link>
         </div>
       ) : (
-        <div className="flex flex-col gap-2 px-5 pb-4 sm:px-6">
-          <div
-            className={cn(
-              'rounded-[14px] border border-[color:color-mix(in_oklab,var(--g)_28%,var(--line2))] bg-[color:var(--gt)] p-4 sm:p-5',
-            )}
-          >
-            <p className={REP_OVERVIEW_COACHING_BLOCK_TITLE}>
-              <CheckCircle2 className="size-4 shrink-0" aria-hidden />
-              What&apos;s working
-            </p>
-            <p className={cn('mt-3 line-clamp-3', REP_OVERVIEW_BODY_PRIMARY)}>{workingCopy}</p>
-            <Link
-              href="/training#training-hub-practice"
-              className={cn('mt-3 inline-block', REP_OVERVIEW_LINK)}
-            >
-              Practice this skill →
-            </Link>
-          </div>
+        <div className={cn('flex flex-1 flex-col gap-2', CARD_PAD, 'pt-1')}>
+          {focus.working ? (
+            <div className="rounded-[14px] border border-[color:color-mix(in_oklab,var(--g)_28%,var(--line2))] bg-[color:var(--gt)] p-4">
+              <p className="flex items-center gap-1.5 text-[15px] font-bold leading-snug text-[color:var(--g)]">
+                <CheckCircle2 className="size-4 shrink-0" aria-hidden />
+                What&apos;s working
+              </p>
+              <p className="mt-3 line-clamp-3 text-[14px] font-normal leading-[1.5] text-[color:var(--t1)]">
+                {focus.working}
+              </p>
+              <Link
+                href="/training#training-hub-practice"
+                className="mt-3 inline-flex items-center gap-0.5 text-[14px] font-medium text-[color:var(--blue)] hover:text-[color:var(--blue-h)]"
+              >
+                Practice this skill
+                <span aria-hidden>→</span>
+              </Link>
+            </div>
+          ) : null}
 
-          <div
-            className={cn(
-              'rounded-[14px] border border-[color:color-mix(in_oklab,var(--a)_30%,var(--line2))] bg-[color:var(--at)] p-4 sm:p-5',
-            )}
-          >
-            <p className={REP_OVERVIEW_COACHING_BLOCK_TITLE_AMBER}>
-              <BarChart2 className="size-4 shrink-0" strokeWidth={2.25} aria-hidden />
-              Keep improving
-            </p>
-            <p className={cn('mt-3 line-clamp-3', REP_OVERVIEW_BODY_PRIMARY)}>{improveCopy}</p>
-            <Link
-              href={practiceHref}
-              className={cn('mt-3 inline-block', REP_OVERVIEW_LINK)}
-            >
-              Practice this skill →
-            </Link>
-          </div>
+          {focus.improve ? (
+            <div className="rounded-[14px] border border-[color:color-mix(in_oklab,var(--a)_30%,var(--line2))] bg-[color:var(--at)] p-4">
+              <p className="flex items-center gap-1.5 text-[15px] font-bold leading-snug text-[color:var(--a)]">
+                <BarChart2 className="size-4 shrink-0" strokeWidth={2.25} aria-hidden />
+                Keep improving
+              </p>
+              <p className="mt-3 line-clamp-3 text-[14px] font-normal leading-[1.5] text-[color:var(--t1)]">
+                {focus.improve}
+              </p>
+              <Link
+                href={practiceHref}
+                className="mt-3 inline-flex items-center gap-0.5 text-[14px] font-medium text-[color:var(--blue)] hover:text-[color:var(--blue-h)]"
+              >
+                Practice this skill
+                <span aria-hidden>→</span>
+              </Link>
+            </div>
+          ) : null}
         </div>
       )}
+
+      <div className={cn('mt-auto border-t border-[color:var(--line2)]', CARD_PAD, 'py-3')}>
+        <Link
+          href="/analytics"
+          className="inline-flex items-center gap-1 text-[14px] font-medium text-[color:var(--blue)] hover:text-[color:var(--blue-h)]"
+        >
+          Open practice insights
+          <span aria-hidden>→</span>
+        </Link>
+      </div>
     </section>
   );
 }

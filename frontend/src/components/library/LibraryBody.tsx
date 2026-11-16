@@ -27,6 +27,8 @@ type LibraryBodyProps = {
   initialModules: TrainingModule[]
   initialTracks: LearningTrack[]
   initialCourses: LibraryCourse[]
+  /** Nested under owner training hub — hide duplicate library page header. */
+  embedded?: boolean
 }
 
 function tabFromSearchParams(sp: { get: (key: string) => string | null }): LibraryMainTab {
@@ -38,7 +40,7 @@ function tabFromSearchParams(sp: { get: (key: string) => string | null }): Libra
   return 'courses'
 }
 
-export function LibraryBody({ initialModules, initialCourses }: LibraryBodyProps) {
+export function LibraryBody({ initialModules, initialCourses, embedded = false }: LibraryBodyProps) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -247,28 +249,32 @@ export function LibraryBody({ initialModules, initialCourses }: LibraryBodyProps
           ? ('archived' as const)
           : ('catalog' as const)
 
+  const scrollClass = embedded ? 'w-full min-w-0' : ENTERPRISE_MAIN_SCROLL_CLASS
+
   return (
     <div className={cn('sn-library-page w-full bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
-      <div className={ENTERPRISE_MAIN_SCROLL_CLASS}>
-        <PageHeader
-          className="border-0 bg-transparent px-0 pb-0 pt-0"
-          overline="Library"
-          title="Training Library"
-          description="Create courses, assign them, and track progress."
-          backHref="/workspace"
-          backLabel="Back to workspace"
-          actions={
-            <button
-              type="button"
-              className="btn-primary text-sn-xs font-semibold"
-              onClick={() => {
-                router.push('/library/create')
-              }}
-            >
-              + New lesson
-            </button>
-          }
-        />
+      <div className={scrollClass}>
+        {embedded ? null : (
+          <PageHeader
+            className="border-0 bg-transparent px-0 pb-0 pt-0"
+            overline="Library"
+            title="Training Library"
+            description="Create courses, assign them, and track progress."
+            backHref="/workspace"
+            backLabel="Back to workspace"
+            actions={
+              <button
+                type="button"
+                className="btn-primary text-sn-xs font-semibold"
+                onClick={() => {
+                  router.push('/library/create')
+                }}
+              >
+                + New lesson
+              </button>
+            }
+          />
+        )}
 
         {coursesLoadError ? (
           <div

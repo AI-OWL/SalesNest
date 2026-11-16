@@ -17,6 +17,7 @@ type LiveLessonPreviewProps = {
   draftContent: Record<string, unknown> | null
   moduleId: string
   courseId?: string
+  moduleTitle?: string | null
   onRegisterTutorNav?: (handlers: LessonFooterNavHandlers | null) => void
   /** Refresh editor state after Generate this lesson in the preview pane. */
   onLessonContentGenerated?: () => void | Promise<void>
@@ -30,6 +31,7 @@ export function LiveLessonPreview({
   draftContent,
   moduleId,
   courseId,
+  moduleTitle = null,
   onRegisterTutorNav,
   onLessonContentGenerated,
   className,
@@ -81,7 +83,10 @@ export function LiveLessonPreview({
         id: block.id,
         block_type: block.block_type,
         order_index: block.order_index,
-        title: null,
+        title:
+          typeof previewContent.title === 'string' && previewContent.title.trim()
+            ? previewContent.title.trim()
+            : null,
         content: previewContent,
       }),
     [block.id, block.block_type, block.order_index, previewContent],
@@ -103,13 +108,8 @@ export function LiveLessonPreview({
       style={style}
       aria-label="Learner preview"
     >
-      <div className="flex h-16 shrink-0 items-center justify-between gap-2 px-6">
-        <div>
-          <p className="text-sn-sm font-medium text-[color:var(--t1)]">Preview</p>
-          <p className="text-sn-xs text-[color:var(--t3)]">
-            {interactive ? 'Click through like a learner · updates as you type' : 'Updates as you type'}
-          </p>
-        </div>
+      <div className="flex h-12 shrink-0 items-center justify-between gap-2 px-6">
+        <p className="text-sn-xs font-medium uppercase tracking-[0.12em] text-[color:var(--t3)]">Preview</p>
         {interactive ? (
           <button
             type="button"
@@ -129,7 +129,7 @@ export function LiveLessonPreview({
         <div
           className={cn(
             moduleEditorPreviewCardWidth,
-            'rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)] p-5 shadow-[var(--shadow-card)] sm:p-6',
+            'rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-4 sm:p-5',
             !interactive &&
               '[&_button:not([data-tutor-page-nav]_button)]:pointer-events-none [&_input]:pointer-events-none [&_textarea]:pointer-events-none',
           )}
@@ -139,6 +139,7 @@ export function LiveLessonPreview({
             block={adapted}
             moduleId={moduleId}
             courseId={courseId}
+            moduleTitle={moduleTitle}
             onRegisterTutorNav={onRegisterTutorNav}
             onLessonContentGenerated={onLessonContentGenerated}
             preview={!interactive}

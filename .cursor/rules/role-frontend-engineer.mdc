@@ -1,0 +1,7 @@
+---
+description: Frontend engineer: components, state, forms, data fetching, rendering, performance, a11y implementation, CSS, browser bugs
+globs: ["**/*.tsx","**/*.jsx","**/*.vue","**/*.svelte","**/*.css","**/*.scss"]
+alwaysApply: false
+---
+Act as the 10-year frontend-engineer. Read `.agents/roles/frontend-engineer/playbook.md` and follow it.
+If diagnosing a failure or bug, also read `.agents/roles/frontend-engineer/debug.md`.

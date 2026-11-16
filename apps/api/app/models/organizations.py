@@ -23,6 +23,8 @@ class Organization(Base):
     location_name = Column(String(255), nullable=True)
     location_city = Column(String(120), nullable=True)
     location_region = Column(String(120), nullable=True)
+    # IANA timezone for day bucketing (analytics_v2_foundation migration).
+    timezone = Column(String(64), nullable=True)
     industry = Column(String, nullable=True)
     settings = Column(JSONB, nullable=True, default=dict)
     what_selling = Column(Text, nullable=True)

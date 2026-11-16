@@ -21,7 +21,10 @@ from app.features.company_dna.schemas import (
 )
 from app.features.hatch_admin.doc_extract import extract_text
 from app.features.hatch_ai.llm import openai_chat_json
-from app.features.hatch_courses.course_pedagogy import normalize_library_format_pref
+from app.features.hatch_courses.course_pedagogy import (
+    normalize_course_difficulty,
+    normalize_library_format_pref,
+)
 from app.lib.human_copy import humanize_course_label
 
 logger = logging.getLogger(__name__)
@@ -67,24 +70,55 @@ def _resolve_scope(
     return nm, lpm, dpl
 
 
+_DNA_PRIMARY = (
+    "SOURCE PRIORITY: Company Information is the primary source of product, buyer, objections, "
+    "methodology, and examples. Wizard difficulty, length, format, and topics are multipliers only. "
+    "Do not replace Company Information with generic sales training."
+)
+
+
+def _difficulty_prompt_block(difficulty: str) -> str:
+    key = normalize_course_difficulty(difficulty)
+    if key == "foundational":
+        return (
+            "DIFFICULTY (depth multiplier): foundational. One idea per lesson, define terms, "
+            "and use simple calls from Company Information. Assume no prior knowledge of this company."
+        )
+    if key == "advanced":
+        return (
+            "DIFFICULTY (depth multiplier): advanced. Skip definitions. Use stacked objections, "
+            "competitive pressure, and multi-stakeholder calls from Company Information. "
+            "The learner applies judgment, not recited steps."
+        )
+    return (
+        "DIFFICULTY (depth multiplier): standard. Assume basic sales fluency and teach "
+        "company-specific application with realistic objections from Company Information."
+    )
+
+
 def _format_pref_prompt_block(format_pref: str) -> str:
     fmt = normalize_library_format_pref(format_pref)
     if fmt == "quiz":
         return (
-            "FORMAT (mandatory): Admin chose knowledge-check quizzes only. "
-            "Lesson topics should be quiz-friendly skills; generation will not include read/learn screens."
+            "FORMAT (practice mix multiplier): knowledge checks only. "
+            "Every lesson topic is a fact or distinction the learner must recall from Company Information. "
+            "Do not design live-call or written-response lessons."
         )
     if fmt == "roleplay":
         return (
-            "FORMAT (mandatory): Admin chose live voice practice only. "
-            "Lesson topics should be call scenarios; generation will not include read/learn screens."
+            "FORMAT (practice mix multiplier): live voice practice only. "
+            "Every lesson topic is a call scenario using this company's buyer, offer, and objections."
         )
     if fmt == "drill":
         return (
-            "FORMAT (mandatory): Admin chose written practice drills only. "
-            "Lesson topics should be short-response scenarios; generation will not include read/learn screens."
+            "FORMAT (practice mix multiplier): written drills only. "
+            "Every lesson topic is a short written response the learner would send or say, using Company Information."
         )
-    return ""
+    return (
+        "FORMAT (practice mix multiplier): mix knowledge checks, live practice, and written drills. "
+        "Across the course, lesson topics must cover recall, a live call, and a written response. "
+        "All scenarios come from Company Information."
+    )
 
 
 def _scope_prompt_block(
@@ -101,7 +135,12 @@ def _scope_prompt_block(
         parts.append(f"EXACTLY {lessons_per_module} lesson topics per module")
     if duration_per_lesson is not None:
         parts.append(f"about {duration_per_lesson} minutes per lesson")
-    return "ADMIN SCOPE (mandatory): " + "; ".join(parts) + "."
+    return (
+        "ADMIN SCOPE (length multiplier, mandatory): "
+        + "; ".join(parts)
+        + ". These counts set course length only. Fill them from Company Information. "
+        "Do not add modules or generic filler to cover everything."
+    )
 
 
 def _clip(s: str | None, n: int) -> str:
@@ -453,13 +492,13 @@ Return JSON:
 }}
 
 Rules:
-- Honor ADMIN SCOPE counts exactly when specified.
-- Match module count from the admin brief when specified (e.g. 5, 7, or 10 modules).
+- Follow the SOURCE PRIORITY, DIFFICULTY, ADMIN SCOPE, and FORMAT blocks exactly.
+- Company Information is primary. Difficulty sets depth, scope sets length, format sets the practice mix, topics set emphasis.
+- Honor ADMIN SCOPE length exactly when specified. Do not pad with generic modules.
 - FIRST module title MUST be "Company Information" or "Company Information: Overview" for onboarding audiences.
 - Each module: lesson topics (type "reading"); topics are learning objectives, not activities.
 - Guided practice, good/bad examples, and voice certification are added automatically — do NOT title lessons "quiz" or "certification".
 - 5–15 minutes per lesson (use admin duration when given).
-- Honor difficulty and time constraints from the admin brief.
 - Titles and descriptions MUST use specifics from Company Information and web sources — never generic placeholders.
 - Module descriptions: one plain sentence (12 to 22 words) with no hyphens, en dashes, or em dashes."""
     parsed = await openai_chat_json(system, user_prompt, temperature=0.28, timeout=52.0)
@@ -507,6 +546,8 @@ Return JSON:
 
 Rules:
 - {module_rule}.
+- Follow the SOURCE PRIORITY, DIFFICULTY, ADMIN SCOPE, and FORMAT blocks exactly.
+- Company Information is primary. Difficulty sets depth, scope sets length, format sets the practice mix.
 - FIRST module MUST be titled "Company Information: Overview" when audience is new hires or onboarding.
 - Titles must be specific to the company/material (not generic placeholders).
 - Descriptions: one plain sentence each (12 to 22 words) on what reps practice; pull facts from DNA and web context.
@@ -571,9 +612,11 @@ Return JSON with the SAME modules array length and same each "title", each objec
 
 Rules:
 - {lesson_rule}.
+- Follow the SOURCE PRIORITY, DIFFICULTY, ADMIN SCOPE, and FORMAT blocks exactly.
+- Company Information is primary. Difficulty sets depth. Format sets whether topics are recall, live calls, written responses, or a mix of all three.
 - Lesson titles = specific skills reps practice on calls (from Company Information), not "Lesson 1" placeholders.
 - type "reading" for learning topics; durations 5–15 minutes (use admin duration when given); orders 0..n-1.
-- Honor module count and lessons-per-module from the admin brief when specified."""
+- Honor ADMIN SCOPE length exactly. Do not add lessons to cover everything."""
 
     parsed = await openai_chat_json(system, user_prompt, temperature=0.3, timeout=48.0)
     if not isinstance(parsed, dict):
@@ -629,6 +672,7 @@ def _audience_guidance_block(audience_type: str, team: str) -> str:
 
 _SENIOR_REP_OUTLINE_RULES = """
 Write the course outline as a senior sales rep with 10+ years in the learner's industry (from Company Information).
+Company Information is the primary source. Difficulty, length, format, and topics only scale depth, size, practice mix, and emphasis.
 Each module must support: learning reads → good/bad examples → guided practice → voice certification.
 Lessons should teach skills reps use on live calls this week — not generic methodology filler.
 """
@@ -646,6 +690,7 @@ async def generate_library_course_outline(
     audience: List[str],
     outcome: str,
     format_pref: str,
+    difficulty: str = "standard",
     audience_type: str = "",
     team: str = "",
     num_modules: Optional[int] = None,
@@ -670,10 +715,17 @@ async def generate_library_course_outline(
     scope_nm, scope_lpm, scope_dpl = _resolve_scope(
         wb, num_modules, lessons_per_module, duration_per_lesson
     )
-    scope_block = _scope_prompt_block(scope_nm, scope_lpm, scope_dpl)
-    fmt_block = _format_pref_prompt_block(format_pref)
-    if fmt_block:
-        scope_block = f"{scope_block}\n{fmt_block}".strip() if scope_block else fmt_block
+    depth = normalize_course_difficulty(difficulty)
+    scope_block = "\n".join(
+        part
+        for part in (
+            _DNA_PRIMARY,
+            _difficulty_prompt_block(depth),
+            _scope_prompt_block(scope_nm, scope_lpm, scope_dpl),
+            _format_pref_prompt_block(format_pref),
+        )
+        if part
+    )
     coerce_kw = {
         "max_modules": scope_nm or _MAX_MODULES,
         "default_lessons": scope_lpm or 3,
@@ -684,6 +736,7 @@ async def generate_library_course_outline(
         "audience": audience[:4],
         "outcome": (outcome or "").strip()[:600],
         "format_pref": (format_pref or "mixed").strip()[:40],
+        "difficulty": depth,
     }
     if scope_nm is not None:
         meta["num_modules"] = scope_nm

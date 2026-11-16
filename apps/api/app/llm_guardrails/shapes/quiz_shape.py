@@ -38,5 +38,5 @@ class AssessmentQuizShape(BaseModel):
     questions: list[QuizQuestionShape] = Field(
         description="Four to eight MCQs covering the module."
     )
-    pass_threshold: float = Field(description="Pass bar from 0.0 to 1.0, typically 0.8.")
+    pass_threshold: float = Field(description="Pass bar from 0.8 to 1.0. Never below 0.8.")
     max_attempts: int = Field(description="How many times the rep may retry.")

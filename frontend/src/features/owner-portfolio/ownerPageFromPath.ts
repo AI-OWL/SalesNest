@@ -12,26 +12,26 @@ export function ownerPageFromPath(pathname: string, section: string | null): Own
   const path = pathname.split('?')[0] ?? pathname;
   const surfaceName = ownerSurfaceLabel(path, section);
 
-  if (path.startsWith('/owner/people')) {
-    return { eyebrow: 'Executive Suite', title: 'People Readiness', surfaceName };
+  if (path.startsWith('/owner/analytics') || path.startsWith('/owner/people')) {
+    return { eyebrow: 'Analytics', title: 'Portfolio analytics', surfaceName };
   }
   if (path.startsWith('/owner/coaching')) {
-    return { eyebrow: 'Executive Suite', title: 'Coaching & Actions', surfaceName };
+    return { eyebrow: 'Analytics', title: 'Portfolio analytics', surfaceName };
   }
   if (path.startsWith('/owner/benchmarking')) {
-    return { eyebrow: 'Executive Suite', title: 'Benchmarking', surfaceName };
+    return { eyebrow: 'Analytics', title: 'Portfolio analytics', surfaceName };
   }
   if (path.startsWith('/owner/briefing')) {
     return { eyebrow: 'Executive Suite', title: 'Agent Briefing', surfaceName };
   }
-  if (path.startsWith('/owner/training-dna')) {
-    return { eyebrow: 'Executive Suite', title: 'Training & Company Information', surfaceName };
+  if (path.startsWith('/owner/training') || path.startsWith('/owner/training-dna')) {
+    return { eyebrow: 'Training', title: 'Training & content', surfaceName };
   }
   if (path.startsWith('/owner/leaderboards')) {
-    return { eyebrow: 'Executive Suite', title: 'Leaderboards', surfaceName };
+    return { eyebrow: 'Analytics', title: 'Portfolio analytics', surfaceName };
   }
   if (path.startsWith('/owner/cost-analysis')) {
-    return { eyebrow: 'Analytics', title: 'Cost Analysis', surfaceName };
+    return { eyebrow: 'Analytics', title: 'Portfolio analytics', surfaceName };
   }
   if (path.startsWith('/owner/managers')) {
     return { eyebrow: 'Operations', title: 'Team & Managers', surfaceName };

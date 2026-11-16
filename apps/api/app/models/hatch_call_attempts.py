@@ -33,6 +33,15 @@ class HatchCallAttempt(Base):
     score = Column(Float, nullable=True)
     passed = Column(Boolean, nullable=True)
     duration_seconds = Column(Integer, nullable=True)
+    attempt_no = Column(Integer, nullable=True)
+    status = Column(String(32), nullable=True)
+    threshold_snapshot = Column(Float, nullable=True)
+    content_version = Column(Integer, nullable=True)
+    idempotency_key = Column(String(128), nullable=True)
+    per_objective = Column(JSONB, nullable=False, default=dict)
+    diagnosis = Column(String(32), nullable=True)
+    carried_over = Column(JSONB, nullable=False, default=list)
+    relearn_completed_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
     updated_at = Column(
         DateTime(timezone=True),

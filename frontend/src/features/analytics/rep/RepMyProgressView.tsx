@@ -101,8 +101,31 @@ function SkillCardSkeleton() {
   );
 }
 
-function SkillProgressBar({ score, meeting }: { score: number | null; meeting: boolean }) {
+/** Score bands for skill cards: &lt;40 red, 40–79 amber, ≥80 green. */
+type SkillScoreBand = 'low' | 'mid' | 'high' | 'empty';
+
+function skillScoreBand(score: number | null | undefined): SkillScoreBand {
+  if (score == null || !Number.isFinite(score)) return 'empty';
+  if (score < 40) return 'low';
+  if (score < SKILL_TARGET) return 'mid';
+  return 'high';
+}
+
+const SKILL_BAND_BAR: Record<Exclude<SkillScoreBand, 'empty'>, string> = {
+  low: 'bg-[color:var(--r)]',
+  mid: 'bg-[color:var(--a)]',
+  high: 'bg-[color:var(--g)]',
+};
+
+const SKILL_BAND_PILL: Record<Exclude<SkillScoreBand, 'empty'>, string> = {
+  low: 'bg-[color:var(--rt)] text-[color:var(--r)] ring-[color:color-mix(in_oklab,var(--r)_30%,transparent)]',
+  mid: 'bg-[color:var(--at)] text-[color:var(--a)] ring-[color:var(--ab)]',
+  high: 'bg-[color:var(--gt)] text-[color:var(--g)] ring-[color:var(--gb)]',
+};
+
+function SkillProgressBar({ score }: { score: number | null }) {
   const pct = Math.max(0, Math.min(100, score ?? 0));
+  const band = skillScoreBand(score);
   return (
     <div className="mt-3">
       <div
@@ -115,7 +138,7 @@ function SkillProgressBar({ score, meeting }: { score: number | null; meeting: b
         <div
           className={cn(
             'h-full rounded-full transition-[width] duration-700 ease-out',
-            meeting ? 'bg-[color:var(--g)]' : 'bg-[color:var(--a)]',
+            band === 'empty' ? 'bg-[color:var(--t3)]' : SKILL_BAND_BAR[band],
           )}
           style={{ width: `${pct}%` }}
         />
@@ -660,7 +683,7 @@ export function RepMyProgressView() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-4">
               {skills.map((skill, idx) => {
                 const isActive = skill.key === focusKey;
-                const toneOk = skill.meeting;
+                const band = skillScoreBand(skill.score);
                 return (
                   <motion.button
                     key={skill.key}
@@ -684,20 +707,30 @@ export function RepMyProgressView() {
                     </div>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <SkillScoreDisplay value={skill.score} muted={skill.score == null} />
-                      {skill.score == null ? (
+                      {band === 'empty' ? (
                         <span className="text-sn-xs font-medium text-[color:var(--t3)]">No data</span>
-                      ) : toneOk ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[color:var(--gt)] px-2 py-0.5 text-sn-xs font-semibold text-[color:var(--g)] ring-1 ring-inset ring-[color:var(--gb)]">
+                      ) : band === 'high' ? (
+                        <span
+                          className={cn(
+                            'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-sn-xs font-semibold ring-1 ring-inset',
+                            SKILL_BAND_PILL.high,
+                          )}
+                        >
                           <CheckCircle2 className="size-3" aria-hidden />
                           Meeting target
                         </span>
                       ) : (
-                        <span className="inline-flex rounded-full bg-[color:var(--at)] px-2 py-0.5 text-sn-xs font-semibold text-[color:var(--a)] ring-1 ring-inset ring-[color:var(--ab)]">
+                        <span
+                          className={cn(
+                            'inline-flex rounded-full px-2 py-0.5 text-sn-xs font-semibold ring-1 ring-inset',
+                            SKILL_BAND_PILL[band],
+                          )}
+                        >
                           {skill.gap} point{skill.gap === 1 ? '' : 's'} to target
                         </span>
                       )}
                     </div>
-                    <SkillProgressBar score={skill.score} meeting={toneOk} />
+                    <SkillProgressBar score={skill.score} />
                   </motion.button>
                 );
               })}

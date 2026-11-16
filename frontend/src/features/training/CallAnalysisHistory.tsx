@@ -58,9 +58,12 @@ function toRow(row: Record<string, unknown>): CallAnalysisRow | null {
 export function CallAnalysisHistory({
   returnTo,
   onStartNew,
+  userId,
 }: {
   returnTo: string;
   onStartNew?: () => void;
+  /** When set (admin coaching a teammate), load that user’s uploaded calls. */
+  userId?: string | null;
 }) {
   const router = useRouter();
   const [rows, setRows] = useState<CallAnalysisRow[]>([]);
@@ -73,7 +76,9 @@ export function CallAnalysisHistory({
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
-    const res = await authFetch<unknown>('/api/training/sessions?limit=100');
+    const qs = new URLSearchParams({ limit: '100' });
+    if (userId) qs.set('user_id', userId);
+    const res = await authFetch<unknown>(`/api/training/sessions?${qs.toString()}`);
     if (res.error || res.data == null) {
       setError(res.error || 'Could not load call history.');
       setRows([]);
@@ -93,7 +98,7 @@ export function CallAnalysisHistory({
         .sort((a, b) => b.dateMs - a.dateMs),
     );
     setLoading(false);
-  }, []);
+  }, [userId]);
 
   useEffect(() => {
     void load();

@@ -86,8 +86,8 @@ _connect_args: dict = {
     "options": f"-c statement_timeout={_statement_timeout_ms}",
 }
 
-_use_supabase_tx_pooler = (
-    "pooler.supabase.com" in (DATABASE_URL or "") and ":6543" in (DATABASE_URL or "")
+_use_supabase_tx_pooler = "pooler.supabase.com" in (DATABASE_URL or "") and ":6543" in (
+    DATABASE_URL or ""
 )
 
 _engine_kwargs: dict = {

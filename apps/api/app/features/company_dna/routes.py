@@ -32,14 +32,25 @@ from app.features.company_dna.profile_strength import (
     compute_profile_strength_gaps,
     run_profile_strength_step,
 )
+from app.features.company_dna.library_course_wizard import (
+    improve_wizard_field,
+    plan_library_course_outline,
+    suggest_course_details,
+)
 from app.features.company_dna.schemas import (
     AddTextBody,
     AddUrlBody,
     AnalyzeFileResponse,
     CompanyDnaPatch,
     CompanyDnaWire,
+    LibraryCourseImproveFieldRequest,
+    LibraryCourseImproveFieldResponse,
     LibraryCourseJobStartResponse,
     LibraryCourseJobStatusResponse,
+    LibraryCoursePlanOutlineRequest,
+    LibraryCoursePlanOutlineResponse,
+    LibraryCourseSuggestDetailsRequest,
+    LibraryCourseSuggestDetailsResponse,
     LibraryHatchWizardExtractResponse,
     LibraryHatchWizardStepRequest,
     LibraryHatchWizardStepResponse,
@@ -359,6 +370,95 @@ async def module_suggestions(auth: AuthContext = Depends(require_manager())):
     return [ModuleSuggestion.model_validate(x) for x in raw]
 
 
+@router.post(
+    "/library-course-wizard/suggest-details",
+    response_model=LibraryCourseSuggestDetailsResponse,
+)
+async def post_library_course_suggest_details(
+    body: LibraryCourseSuggestDetailsRequest,
+    auth: AuthContext = Depends(require_manager()),
+):
+    """LLM-fill goal / expected outcomes from course title + Company Information."""
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="No organization")
+    wire = await run_in_threadpool(_service.get_or_create, auth.org_id)
+    try:
+        return await suggest_course_details(wire, body)
+    except Exception as e:
+        logger.exception("suggest-details failed")
+        raise HTTPException(status_code=502, detail="Could not suggest course details.") from e
+
+
+@router.post(
+    "/library-course-wizard/improve-field",
+    response_model=LibraryCourseImproveFieldResponse,
+)
+async def post_library_course_improve_field(
+    body: LibraryCourseImproveFieldRequest,
+    auth: AuthContext = Depends(require_manager()),
+):
+    """Improve goal / outcomes / notes grounded in Company Information + wizard context."""
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="No organization")
+    wire = await run_in_threadpool(_service.get_or_create, auth.org_id)
+    try:
+        return await improve_wizard_field(wire, body)
+    except Exception as e:
+        logger.exception("improve-field failed")
+        raise HTTPException(status_code=502, detail="Could not improve that field.") from e
+
+
+@router.post(
+    "/library-course-wizard/plan-outline",
+    response_model=LibraryCoursePlanOutlineResponse,
+)
+async def post_library_course_plan_outline(
+    body: LibraryCoursePlanOutlineRequest,
+    auth: AuthContext = Depends(require_manager()),
+):
+    """Plan curriculum structure (modules/lessons) without generating lesson content."""
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="No organization")
+    wire = await run_in_threadpool(_service.get_or_create, auth.org_id)
+    clean = sanitize_library_course_start_inputs(
+        pasted_text=body.pasted_text or "",
+        wizard_brief=body.wizard_brief or "",
+        user_course_title=(body.course_title or "").strip(),
+        outcome=body.outcome or "",
+        audience_type=(body.audience_type or "").strip(),
+        team=(body.team or "").strip(),
+        expectations=(body.expectations or "").strip(),
+        extract_goals=[str(x) for x in (body.extract_goals or []) if str(x).strip()][:12],
+        audience=[str(x) for x in (body.audience or []) if str(x).strip()][:4],
+    )
+    try:
+        return await plan_library_course_outline(
+            wire,
+            pasted_text=clean["pasted_text"],
+            wizard_brief=clean["wizard_brief"],
+            extract_goals=clean["extract_goals"],
+            audience=clean["audience"],
+            outcome=clean["outcome"],
+            format_pref=body.format or "mixed",
+            difficulty=(body.difficulty or "standard").strip(),
+            audience_type=clean["audience_type"],
+            team=clean["team"],
+            expectations=clean["expectations"],
+            num_modules=body.num_modules,
+            lessons_per_module=body.lessons_per_module,
+            duration_per_lesson=body.duration_per_lesson,
+            rag_session_id=(body.rag_session_id or "").strip() or None,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    except Exception as e:
+        logger.exception("plan-outline failed")
+        raise HTTPException(
+            status_code=502,
+            detail="Could not plan the course structure. Try again in a moment.",
+        ) from e
+
+
 @router.post("/generate-library-course/start", response_model=LibraryCourseJobStartResponse)
 async def start_generate_library_course(
     background_tasks: BackgroundTasks,
@@ -378,6 +478,7 @@ async def start_generate_library_course(
     lessons_per_module: str = Form(""),
     duration_per_lesson: str = Form(""),
     rag_session_id: str = Form(""),
+    approved_outline: str = Form(""),
     file: Optional[UploadFile] = File(None),
     auth: AuthContext = Depends(require_manager()),
 ):
@@ -466,6 +567,15 @@ async def start_generate_library_course(
 
         la_tag = derive_library_audience_tag(aud_s)
 
+    approved_raw: dict | None = None
+    if (approved_outline or "").strip():
+        try:
+            parsed_outline = json.loads(approved_outline)
+            if isinstance(parsed_outline, dict):
+                approved_raw = parsed_outline
+        except json.JSONDecodeError:
+            approved_raw = None
+
     started = create_library_course_job(
         auth.org_id,
         auth.user_id,
@@ -497,6 +607,7 @@ async def start_generate_library_course(
         lessons_per_module=scope_lessons,
         duration_per_lesson=scope_duration,
         rag_session_id=(rag_session_id or "").strip() or None,
+        approved_outline=approved_raw,
     )
     return LibraryCourseJobStartResponse(
         job_id=job_id,

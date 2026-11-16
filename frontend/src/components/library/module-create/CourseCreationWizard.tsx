@@ -21,8 +21,15 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { companyDnaQueryKeys, companyDnaStaleMs, loadCompanyDnaWire } from '@/lib/companyDnaQuery'
-import { postStartLibraryCourseJob } from '@/lib/api/companyDna'
+import {
+  postLibraryCourseImproveField,
+  postLibraryCoursePlanOutline,
+  postLibraryCourseSuggestDetails,
+  postStartLibraryCourseJob,
+  type LibraryCoursePlanOutlineWire,
+} from '@/lib/api/companyDna'
 import { authFetch } from '@/lib/api/authFetch'
+import { typeTextIntoField } from '@/lib/library/typeTextIntoField'
 import { fetchLibraryCourseById, verifyLibraryCourseExists } from '@/lib/library/fetchLibraryCourseById'
 import {
   ensureNewHireProgram,
@@ -38,7 +45,19 @@ import {
   saveLibraryCourseJob,
 } from '@/lib/library/libraryCourseGenerationJob'
 import { CreateCourseComposerField } from '@/components/library/module-create/CreateCourseComposerField'
+import {
+  AudienceExtraContext,
+  mergeAudienceContextIntoNotes,
+  type AudienceContextAttachment,
+} from '@/components/library/module-create/AudienceExtraContext'
+import { audienceAutofillSeed } from '@/lib/library/audienceWizardAutofill'
 import type { LibraryCourseJobStatusWire } from '@/types/companyDna'
+import {
+  ProgressLoadingState,
+  formatEtaSeconds,
+  useEtaCountdown,
+  useSimulatedProgress,
+} from '@/components/ui/progress-loading-state'
 import {
   customScopeLabel,
   CUSTOM_COURSE_DEFAULT_MODULE_COUNT,
@@ -62,7 +81,6 @@ import type { CompanyDnaWire } from '@/types/companyDna'
 import { useLibraryCourseJobPoll } from '@/lib/library/useLibraryCourseJobPoll'
 import { humanizeCourseGenerationError } from '@/lib/library/courseGenerationErrors'
 import { getOnboardingRagSessionId } from '@/features/onboarding/rag/onboardingRagSession'
-import { ProgressLoadingState } from '@/components/ui/progress-loading-state'
 import { normalizeLibraryAudienceTag } from '@/lib/library/libraryAudienceLabels'
 import {
   libraryJobActiveStepIndex,
@@ -165,7 +183,7 @@ const STEPS = [
   { short: 'Details', full: 'Name & goal' },
   { short: 'Length', full: 'Training scope' },
   { short: 'Topics', full: 'Practice topics' },
-  { short: 'Review', full: 'Review & generate' },
+  { short: 'Structure', full: 'Plan & generate' },
 ]
 
 const AUDIENCE_OPTIONS = [
@@ -446,59 +464,6 @@ function CounterRow({
   )
 }
 
-// ─── Review row ───────────────────────────────────────────────────────────────
-
-function ReviewRow({
-  label,
-  value,
-  editing,
-  onToggle,
-  children,
-  isLast,
-}: {
-  label: string
-  value: string
-  editing: boolean
-  onToggle: () => void
-  children: React.ReactNode
-  isLast?: boolean
-}) {
-  const empty = !value.trim()
-  return (
-    <div
-      className={cn(
-        'px-5 py-4',
-        !isLast && 'border-b border-[color:var(--line2)]',
-        editing && 'bg-[color:var(--s2)]/40',
-      )}
-    >
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0 flex-1">
-          <p className="text-sn-xs text-[color:var(--t3)]">{label}</p>
-          {!editing ? (
-            <p
-              className={cn(
-                'mt-1 text-sn-sm leading-relaxed',
-                empty ? 'text-[color:var(--a)]' : 'text-[color:var(--t1)]',
-              )}
-            >
-              {empty ? 'Not set' : value}
-            </p>
-          ) : null}
-        </div>
-        <button
-          type="button"
-          onClick={onToggle}
-          className="shrink-0 text-sn-sm font-medium text-[color:var(--blue)] hover:underline"
-        >
-          {editing ? 'Done' : 'Edit'}
-        </button>
-      </div>
-      {editing ? <div className="mt-3">{children}</div> : null}
-    </div>
-  )
-}
-
 // ─── Building overlay ─────────────────────────────────────────────────────────
 
 function BuildingOverlay({
@@ -507,23 +472,134 @@ function BuildingOverlay({
   title = 'Building your course…',
   checklistMode,
   activeChecklistIndex,
+  etaLabel,
 }: {
   pct: number
   label: string
   title?: string
   checklistMode: CourseBuildChecklistMode
   activeChecklistIndex: number
+  etaLabel?: string | null
 }) {
   return (
     <ProgressLoadingState
       title={title}
       label={label}
       pct={pct}
-      className="flex-1 py-24"
+      className="flex-1 py-16 sm:py-24"
       centerIcon={Layers}
       checklistSteps={stepsForBuildMode(checklistMode)}
       activeChecklistIndex={activeChecklistIndex}
+      etaLabel={etaLabel}
     />
+  )
+}
+
+function PlanningCurriculumPanel({ active }: { active: boolean }) {
+  const pct = useSimulatedProgress(active, 90)
+  const etaSec = useEtaCountdown(active, 55)
+  const phase =
+    pct < 30 ? 0 : pct < 60 ? 1 : 2
+  const phases = [
+    'Reading Company Information and your brief',
+    'Sequencing modules and lesson topics',
+    'Checking length, format, and practice mix',
+  ] as const
+
+  if (!active) return null
+
+  const value = Math.max(0, Math.min(100, Math.round(pct)))
+  const ring = 2 * Math.PI * 36
+
+  return (
+    <div
+      className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]/60 px-5 py-6 sm:px-8"
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+      aria-label={`Planning curriculum ${value}%`}
+    >
+      <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start sm:gap-6">
+        <div className="relative flex size-20 shrink-0 items-center justify-center">
+          <svg className="absolute inset-0 -rotate-90" viewBox="0 0 80 80" aria-hidden>
+            <circle cx="40" cy="40" r="36" fill="none" stroke="var(--line2)" strokeWidth="5" />
+            <circle
+              cx="40"
+              cy="40"
+              r="36"
+              fill="none"
+              stroke="var(--blue)"
+              strokeWidth="5"
+              strokeLinecap="round"
+              strokeDasharray={`${ring}`}
+              strokeDashoffset={`${ring * (1 - value / 100)}`}
+              className="transition-all duration-700 ease-out"
+            />
+          </svg>
+          <Layers className="size-7 text-[color:var(--blue)]" strokeWidth={1.5} aria-hidden />
+        </div>
+
+        <div className="min-w-0 flex-1 text-center sm:text-left">
+          <div className="flex flex-col items-center gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sn-base font-semibold tracking-tight text-[color:var(--t1)]">
+              Planning your curriculum
+            </p>
+            <span className="inline-flex items-center rounded-full bg-[color:var(--s1)] px-2.5 py-1 text-sn-xs font-medium tabular-nums text-[color:var(--t2)] shadow-[inset_0_0_0_1px_var(--line2)]">
+              {formatEtaSeconds(etaSec)}
+            </span>
+          </div>
+          <p className="mt-1.5 text-sn-sm text-[color:var(--t2)]">{phases[phase]}</p>
+
+          <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-[color:var(--line2)]">
+            <div
+              className="h-full rounded-full bg-[color:var(--blue)] transition-all duration-700 ease-out"
+              style={{ width: `${value}%` }}
+            />
+          </div>
+          <p className="mt-1.5 text-sn-xs tabular-nums text-[color:var(--t3)]">{value}%</p>
+
+          <ol className="mt-4 space-y-1.5 text-left">
+            {phases.map((p, i) => (
+              <li
+                key={p}
+                className={cn(
+                  'flex items-center gap-2 text-sn-xs',
+                  i < phase && 'text-[color:var(--t3)]',
+                  i === phase && 'font-medium text-[color:var(--t1)]',
+                  i > phase && 'text-[color:var(--t3)]/70',
+                )}
+              >
+                <span
+                  className={cn(
+                    'flex size-4 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold',
+                    i < phase && 'bg-[color:var(--blue)] text-white',
+                    i === phase && 'bg-[color:color-mix(in_oklab,var(--blue)_18%,transparent)] text-[color:var(--blue)]',
+                    i > phase && 'bg-[color:var(--s3)] text-[color:var(--t3)]',
+                  )}
+                  aria-hidden
+                >
+                  {i < phase ? '✓' : i + 1}
+                </span>
+                {p}
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function StructureMetric({ label, value }: { label: string; value: string | number }) {
+  return (
+    <div className="min-w-0 rounded-lg bg-[color:var(--s1)] px-3 py-2.5 shadow-[inset_0_0_0_1px_var(--line2)]">
+      <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+        {label}
+      </p>
+      <p className="mt-0.5 truncate text-sn-sm font-semibold tabular-nums text-[color:var(--t1)]">
+        {value}
+      </p>
+    </div>
   )
 }
 
@@ -766,6 +842,101 @@ function CustomInputCard({
   )
 }
 
+/** Multi-select chips with dashed + for custom values. */
+function ChipSelectWithCustom({
+  options,
+  selected,
+  onToggle,
+  onAddCustom,
+  addLabel,
+}: {
+  options: string[]
+  selected: string[]
+  onToggle: (v: string) => void
+  onAddCustom: (v: string) => void
+  addLabel: string
+}) {
+  const [adding, setAdding] = useState(false)
+  const [draft, setDraft] = useState('')
+  const allOptions = useMemo(() => {
+    const extra = selected.filter((s) => !options.includes(s))
+    return [...options, ...extra]
+  }, [options, selected])
+
+  const commit = () => {
+    const t = draft.trim()
+    if (!t) {
+      setAdding(false)
+      setDraft('')
+      return
+    }
+    onAddCustom(t)
+    setDraft('')
+    setAdding(false)
+  }
+
+  return (
+    <div className="flex flex-wrap gap-2">
+      {allOptions.map((s) => {
+        const on = selected.includes(s)
+        return (
+          <button
+            key={s}
+            type="button"
+            onClick={() => onToggle(s)}
+            className={cn(
+              'rounded-lg border px-3 py-1.5 text-sn-xs font-medium transition-colors',
+              on
+                ? 'border-[color:var(--blue)] text-[color:var(--t1)]'
+                : 'border-[color:var(--line2)] text-[color:var(--t2)] hover:bg-[color:var(--s2)]',
+            )}
+          >
+            {s}
+          </button>
+        )
+      })}
+      {adding ? (
+        <div className="flex items-center gap-1.5">
+          <input
+            autoFocus
+            value={draft}
+            onChange={(e) => setDraft(e.target.value.slice(0, 80))}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                commit()
+              }
+              if (e.key === 'Escape') {
+                setAdding(false)
+                setDraft('')
+              }
+            }}
+            placeholder={addLabel}
+            className="h-8 w-[10rem] rounded-lg border border-[color:var(--blue)] bg-[color:var(--s1)] px-2 text-sn-xs text-[color:var(--t1)] outline-none"
+          />
+          <button
+            type="button"
+            onClick={commit}
+            className="rounded-lg bg-[color:var(--blue)] px-2.5 py-1.5 text-sn-xs font-medium text-white"
+          >
+            Add
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setAdding(true)}
+          className="inline-flex items-center gap-1 rounded-lg border border-dashed border-[color:var(--line2)] px-3 py-1.5 text-sn-xs font-medium text-[color:var(--t3)] transition-colors hover:border-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t2)]"
+          aria-label={addLabel}
+        >
+          <Plus className="size-3.5" aria-hidden />
+          Custom
+        </button>
+      )}
+    </div>
+  )
+}
+
 // ─── Main wizard ──────────────────────────────────────────────────────────────
 
 function suggestedCourseName(companyName: string | undefined, audienceType: string, audienceCustom: string): string {
@@ -843,7 +1014,6 @@ export function CourseCreationWizard({
   const [customAudienceText, setCustomAudienceText] = useState('')
   const [showCustomAudience, setShowCustomAudience] = useState(false)
   const [topicInput, setTopicInput] = useState('')
-  const [reviewEdit, setReviewEdit] = useState<string | null>(null)
   const [jobId, setJobId] = useState<string | null>(null)
   const [building, setBuilding] = useState(false)
   const [buildPct, setBuildPct] = useState(0)
@@ -864,6 +1034,31 @@ export function CourseCreationWizard({
   const draftRestored = useRef(false)
   const onboardingKickoffRef = useRef(false)
   const [onboardingRampNote, setOnboardingRampNote] = useState<string | null>(null)
+  const [improvingField, setImprovingField] = useState<'goal' | 'expectations' | 'notes' | null>(null)
+  const [improveError, setImproveError] = useState<string | null>(null)
+  const [typingBusy, setTypingBusy] = useState(false)
+  const [goalUserTouched, setGoalUserTouched] = useState(false)
+  const [outcomesUserTouched, setOutcomesUserTouched] = useState(false)
+  const [planOutline, setPlanOutline] = useState<LibraryCoursePlanOutlineWire | null>(null)
+  const [planFingerprint, setPlanFingerprint] = useState<string | null>(null)
+  const [planning, setPlanning] = useState(false)
+  const [planError, setPlanError] = useState<string | null>(null)
+  const [openModuleIdx, setOpenModuleIdx] = useState<number | null>(0)
+  const [audienceAttachments, setAudienceAttachments] = useState<AudienceContextAttachment[]>([])
+  const [autofillingFromAudience, setAutofillingFromAudience] = useState(false)
+  const autofillAbortRef = useRef<AbortController | null>(null)
+  const typeAbortRef = useRef<AbortController | null>(null)
+  const lastAutofillNameRef = useRef('')
+  const audienceAutofilledRef = useRef(false)
+  const genStartedAtRef = useRef<number | null>(null)
+
+  const notesWithAudienceContext = useMemo(
+    () => mergeAudienceContextIntoNotes(state.extraNotes, audienceAttachments),
+    [state.extraNotes, audienceAttachments],
+  )
+
+  const genEtaEstimateSec = Math.min(240, Math.max(75, state.numModules * 18))
+  const genEtaRemaining = useEtaCountdown(building && !completedCourseId, genEtaEstimateSec)
 
   const skipDraftRestore = useMemo(() => {
     const cohort = searchParams.get('cohort') ?? searchParams.get('audience') ?? initialAudience
@@ -942,6 +1137,270 @@ export function CourseCreationWizard({
       setState((p) => ({ ...p, [k]: v })),
     [],
   )
+
+  const audienceForBrief = () => state.audienceCustom || state.audienceType
+
+  const buildWizardBrief = useCallback(
+    (courseNameOverride?: string) => {
+      const resolved =
+        (courseNameOverride ?? state.courseName).trim().length >= 3
+          ? (courseNameOverride ?? state.courseName).trim()
+          : suggestedCourseName(dna?.company_name, state.audienceType, state.audienceCustom)
+      const aud = state.audienceCustom || state.audienceType
+      const tm = state.teamCustom || state.team
+      return [
+        resolved && `Course: ${resolved}`,
+        state.courseGoal && `Goal: ${state.courseGoal}`,
+        state.expectations && `Expected outcomes: ${state.expectations}`,
+        `Difficulty: ${state.difficulty}`,
+        `Audience: ${aud}`,
+        `Team: ${tm}`,
+        `${state.numModules} modules · ${state.lessonsPerModule} lessons each · ${state.durationPerLesson} min/lesson`,
+        state.sellingSituations.length > 0 &&
+          `Selling situations to practice: ${state.sellingSituations.join(', ')}`,
+        state.skillFocus.length > 0 && `Skill focus: ${state.skillFocus.join(', ')}`,
+        state.ctxProduct && `Product/service/offer to reference: ${state.ctxProduct}`,
+        state.ctxProspect && `Prospect type to practice with: ${state.ctxProspect}`,
+        state.ctxObjections && `Objections/questions to include: ${state.ctxObjections}`,
+        state.ctxPhrases && `Phrases to use or avoid: ${state.ctxPhrases}`,
+        state.learningFocus.length > 0 && `Topics: ${state.learningFocus.join(', ')}`,
+        state.successStrong && `A strong response sounds like: ${state.successStrong}`,
+        state.successWeak && `A weak response sounds like: ${state.successWeak}`,
+        `Practice format: ${
+          state.generateFormat === 'all'
+            ? 'knowledge check, practice, and written drill'
+            : state.generateFormat === 'roleplay'
+              ? 'practice'
+              : state.generateFormat === 'quiz'
+                ? 'knowledge check'
+                : 'written drill'
+        }`,
+        notesWithAudienceContext && `Notes: ${notesWithAudienceContext}`,
+      ]
+        .filter(Boolean)
+        .join('\n')
+    },
+    [state, dna?.company_name, notesWithAudienceContext],
+  )
+
+  const structureFingerprint = useCallback(() => {
+    return [
+      state.courseName,
+      state.courseGoal,
+      state.expectations,
+      state.difficulty,
+      state.generateFormat,
+      state.numModules,
+      state.lessonsPerModule,
+      state.durationPerLesson,
+      state.learningFocus.join('|'),
+      state.sellingSituations.join('|'),
+      state.skillFocus.join('|'),
+      notesWithAudienceContext,
+      state.audienceType,
+      state.audienceCustom,
+    ].join('::')
+  }, [state, notesWithAudienceContext])
+
+  const runImprove = useCallback(
+    async (field: 'goal' | 'expectations' | 'notes') => {
+      const source =
+        field === 'goal' ? state.courseGoal : field === 'expectations' ? state.expectations : state.extraNotes
+      if (!source.trim() || improvingField || typingBusy) return
+      setImproveError(null)
+      setImprovingField(field)
+      try {
+        const res = await postLibraryCourseImproveField({
+          field,
+          text: source,
+          course_name: state.courseName,
+          audience: audienceForBrief(),
+          difficulty: state.difficulty,
+          practice_format: state.generateFormat,
+          selling_situations: state.sellingSituations,
+          skill_focus: state.skillFocus,
+          topics: state.learningFocus,
+          sibling_goal: field === 'expectations' ? state.courseGoal : undefined,
+        })
+        const next = (res.data?.improved || '').trim()
+        if (!next) {
+          throw new Error(
+            (typeof res.error === 'string' && res.error) || 'No improved text returned',
+          )
+        }
+        typeAbortRef.current?.abort()
+        const ac = new AbortController()
+        typeAbortRef.current = ac
+        setTypingBusy(true)
+        const setVal = (v: string) => {
+          if (field === 'goal') {
+            setGoalUserTouched(true)
+            upd('courseGoal', v)
+          } else if (field === 'expectations') {
+            setOutcomesUserTouched(true)
+            upd('expectations', v)
+          } else {
+            upd('extraNotes', v)
+          }
+        }
+        await typeTextIntoField(setVal, next, { signal: ac.signal, charsPerTick: 4, tickMs: 14 })
+      } catch (e) {
+        setImproveError(e instanceof Error ? e.message : 'Could not improve text')
+      } finally {
+        setImprovingField(null)
+        setTypingBusy(false)
+      }
+    },
+    [state, improvingField, typingBusy, upd],
+  )
+
+  // Title → autofill empty goal / outcomes
+  useEffect(() => {
+    if (step !== 1) return
+    const name = state.courseName.trim()
+    if (name.length < 3) return
+    if (name === lastAutofillNameRef.current) return
+    const needGoal = !state.courseGoal.trim() && !goalUserTouched
+    const needOutcomes = !state.expectations.trim() && !outcomesUserTouched
+    if (!needGoal && !needOutcomes) {
+      lastAutofillNameRef.current = name
+      return
+    }
+
+    const t = window.setTimeout(() => {
+      void (async () => {
+        autofillAbortRef.current?.abort()
+        const ac = new AbortController()
+        autofillAbortRef.current = ac
+        lastAutofillNameRef.current = name
+        try {
+          const res = await postLibraryCourseSuggestDetails({
+            course_name: name,
+            audience: audienceForBrief(),
+            difficulty: state.difficulty,
+            fill_goal: needGoal,
+            fill_expectations: needOutcomes,
+          })
+          if (ac.signal.aborted || res.error || !res.data) return
+          setTypingBusy(true)
+          typeAbortRef.current?.abort()
+          const typeAc = new AbortController()
+          typeAbortRef.current = typeAc
+          if (needGoal && res.data.goal?.trim()) {
+            await typeTextIntoField((v) => upd('courseGoal', v), res.data.goal.trim(), {
+              signal: typeAc.signal,
+              charsPerTick: 3,
+              tickMs: 14,
+            })
+          }
+          if (needOutcomes && res.data.expectations?.trim() && !typeAc.signal.aborted) {
+            await typeTextIntoField((v) => upd('expectations', v), res.data.expectations.trim(), {
+              signal: typeAc.signal,
+              charsPerTick: 3,
+              tickMs: 14,
+            })
+          }
+          if (
+            state.sellingSituations.length === 0 &&
+            (res.data.selling_situations?.length ?? 0) > 0 &&
+            !typeAc.signal.aborted
+          ) {
+            upd('sellingSituations', res.data.selling_situations.slice(0, 3))
+          }
+          if (state.skillFocus.length === 0 && (res.data.skill_focus?.length ?? 0) > 0 && !typeAc.signal.aborted) {
+            upd('skillFocus', res.data.skill_focus.slice(0, 4))
+          }
+        } catch {
+          /* silent — user can type manually */
+        } finally {
+          setTypingBusy(false)
+        }
+      })()
+    }, 600)
+    return () => window.clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- debounce on name + empty fields
+  }, [step, state.courseName, state.difficulty, goalUserTouched, outcomesUserTouched])
+
+  const planInFlightRef = useRef(false)
+  const failedPlanFpRef = useRef<string | null>(null)
+
+  const requestPlanOutline = useCallback(
+    async (force = false) => {
+      const fp = structureFingerprint()
+      if (!force && planOutline && planFingerprint === fp) return
+      if (!force && failedPlanFpRef.current === fp) return
+      if (planInFlightRef.current) return
+      planInFlightRef.current = true
+      setPlanning(true)
+      setPlanError(null)
+      try {
+        const resolvedCourseName =
+          state.courseName.trim().length >= 3
+            ? state.courseName.trim()
+            : suggestedCourseName(dna?.company_name, state.audienceType, state.audienceCustom)
+        const aud = state.audienceCustom || state.audienceType
+        const tm = state.teamCustom || state.team
+        let ragSessionId: string | null = null
+        try {
+          ragSessionId = getOnboardingRagSessionId()
+        } catch {
+          ragSessionId = null
+        }
+        const res = await postLibraryCoursePlanOutline({
+          wizard_brief: buildWizardBrief(resolvedCourseName),
+          course_title: resolvedCourseName,
+          outcome: state.courseGoal || resolvedCourseName,
+          audience_type: aud,
+          team: tm,
+          extract_goals: [...state.skillFocus, ...state.sellingSituations, ...state.learningFocus].slice(
+            0,
+            8,
+          ),
+          audience: [aud],
+        pasted_text: notesWithAudienceContext || '',
+        format: state.generateFormat === 'all' ? 'mixed' : state.generateFormat,
+        difficulty: state.difficulty,
+        expectations: state.expectations || state.courseGoal || '',
+        num_modules: state.numModules,
+        lessons_per_module: state.lessonsPerModule,
+        duration_per_lesson: state.durationPerLesson,
+        rag_session_id: ragSessionId,
+      })
+      if (res.error || !res.data) {
+        throw new Error(res.error ?? 'Could not plan course structure')
+      }
+      failedPlanFpRef.current = null
+      setPlanOutline(res.data)
+      setPlanFingerprint(fp)
+      setOpenModuleIdx(0)
+    } catch (e) {
+      failedPlanFpRef.current = fp
+      setPlanOutline(null)
+      setPlanFingerprint(null)
+      setPlanError(e instanceof Error ? e.message : 'Could not plan course structure')
+    } finally {
+      planInFlightRef.current = false
+      setPlanning(false)
+    }
+  },
+  [
+    structureFingerprint,
+    planOutline,
+    planFingerprint,
+    state,
+    dna?.company_name,
+    buildWizardBrief,
+    notesWithAudienceContext,
+  ],
+)
+
+  const planFp = structureFingerprint()
+  useEffect(() => {
+    if (step !== 4) return
+    void requestPlanOutline(false)
+    // Only replan when step or wizard inputs change — not when planOutline identity updates.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, planFp])
 
   // Scroll content to top on step change or when generation finishes
   useEffect(() => {
@@ -1147,19 +1606,107 @@ export function CourseCreationWizard({
     totalMinutes < 45
       ? `${totalMinutes} min`
       : `about ${Number.isInteger(hoursTenths) ? hoursTenths : hoursTenths.toFixed(1)} ${hoursTenths === 1 ? 'hour' : 'hours'}`
-  const liveSummary = `${state.numModules} modules · ${totalLessons} lessons · ${hoursLabel}`
+  const liveSummary =
+    step === 4 && planOutline
+      ? `1 course · ${planOutline.module_count} modules · ${planOutline.lesson_count} lessons · ${planOutline.quiz_count} checks · ${planOutline.cert_count} certs`
+      : `${state.numModules} modules · ${totalLessons} lessons · ${hoursLabel}`
 
   const goToCompletedStep = (index: number) => {
     if (index < step) setStep(index as WizardStep)
   }
 
+  const applyAudienceAutofill = useCallback(
+    (audienceType: string, audienceCustom: string) => {
+      const seed = audienceAutofillSeed(audienceType, audienceCustom)
+      const company = dna?.company_name
+      setState((p) => {
+        const name =
+          p.courseName.trim().length >= 3 ? p.courseName : seed.courseNameHint(company)
+        return {
+          ...p,
+          team: 'sales',
+          courseName: name,
+          difficulty: p.courseName.trim().length >= 3 ? p.difficulty : seed.difficulty,
+          generateFormat: seed.generateFormat,
+          courseGoal: p.courseGoal.trim() || seed.goalSeed,
+          expectations: p.expectations.trim() || seed.expectationsSeed,
+          sellingSituations:
+            p.sellingSituations.length > 0 ? p.sellingSituations : seed.sellingSituations,
+          skillFocus: p.skillFocus.length > 0 ? p.skillFocus : seed.skillFocus,
+          learningFocus:
+            p.learningFocus.length > 0
+              ? p.learningFocus
+              : seed.topicSeeds.slice(0, TOPIC_SELECT_MAX),
+        }
+      })
+      lastAutofillNameRef.current = seed.courseNameHint(company)
+      audienceAutofilledRef.current = true
+
+      // Refine goal/outcomes with LLM + DNA when user has not edited them yet
+      void (async () => {
+        setAutofillingFromAudience(true)
+        try {
+          const name = seed.courseNameHint(company)
+          const fillGoal = !goalUserTouched
+          const fillOutcomes = !outcomesUserTouched
+          if (!fillGoal && !fillOutcomes) return
+          const res = await postLibraryCourseSuggestDetails({
+            course_name: name.length >= 3 ? name : seed.courseNameHint(company),
+            audience: audienceCustom || audienceType,
+            difficulty: seed.difficulty,
+            fill_goal: fillGoal,
+            fill_expectations: fillOutcomes,
+          })
+          if (res.error || !res.data) return
+          typeAbortRef.current?.abort()
+          const ac = new AbortController()
+          typeAbortRef.current = ac
+          if (fillGoal && res.data.goal?.trim()) {
+            await typeTextIntoField((v) => upd('courseGoal', v), res.data.goal.trim(), {
+              signal: ac.signal,
+              charsPerTick: 4,
+              tickMs: 12,
+            })
+          }
+          if (fillOutcomes && res.data.expectations?.trim() && !ac.signal.aborted) {
+            await typeTextIntoField((v) => upd('expectations', v), res.data.expectations.trim(), {
+              signal: ac.signal,
+              charsPerTick: 4,
+              tickMs: 12,
+            })
+          }
+          if (res.data.selling_situations?.length) {
+            setState((p) =>
+              p.sellingSituations.length
+                ? p
+                : { ...p, sellingSituations: res.data!.selling_situations.slice(0, 3) },
+            )
+          }
+          if (res.data.skill_focus?.length) {
+            setState((p) =>
+              p.skillFocus.length ? p : { ...p, skillFocus: res.data!.skill_focus.slice(0, 4) },
+            )
+          }
+        } catch {
+          /* seeds already applied */
+        } finally {
+          setAutofillingFromAudience(false)
+        }
+      })()
+    },
+    [dna?.company_name, goalUserTouched, outcomesUserTouched, upd],
+  )
+
   const advance = () => {
     if (!canProceed()) return
     if (step === 0) {
-      if (showCustomAudience && customAudienceText.trim()) {
-        upd('audienceCustom', customAudienceText.trim())
+      const custom = showCustomAudience ? customAudienceText.trim() : ''
+      if (custom) {
+        upd('audienceCustom', custom)
       }
       upd('team', 'sales')
+      const audType = custom ? 'custom' : state.audienceType
+      applyAudienceAutofill(audType, custom || state.audienceCustom)
     }
     if (step === 3 && topicInput.trim().length >= 3) {
       const t = topicInput.trim()
@@ -1191,6 +1738,11 @@ export function CourseCreationWizard({
     }))
 
   const generate = useCallback(async () => {
+    if (planning || !planOutline?.modules?.length) {
+      setError('Wait for the course structure to finish planning, then generate.')
+      return
+    }
+
     const resolvedCourseName =
       state.courseName.trim().length >= 3
         ? state.courseName.trim()
@@ -1200,6 +1752,7 @@ export function CourseCreationWizard({
       setState((p) => ({ ...p, courseName: resolvedCourseName }))
     }
 
+    genStartedAtRef.current = Date.now()
     setBuilding(true)
     setBuildingTitle('Building your course…')
     setError(null)
@@ -1219,26 +1772,7 @@ export function CourseCreationWizard({
       normalizeLibraryAudienceTag(aud) ||
       (state.audienceCustom.trim() ? 'mixed' : null)
     const tm = state.teamCustom || state.team
-    const brief = [
-      resolvedCourseName && `Course: ${resolvedCourseName}`,
-      state.courseGoal && `Goal: ${state.courseGoal}`,
-      state.expectations && `Expected outcomes: ${state.expectations}`,
-      `Difficulty: ${state.difficulty}`,
-      `Audience: ${aud}`,
-      `Team: ${tm}`,
-      `${state.numModules} modules · ${state.lessonsPerModule} lessons each · ${state.durationPerLesson} min/lesson`,
-      state.sellingSituations.length > 0 && `Selling situations to practice: ${state.sellingSituations.join(', ')}`,
-      state.skillFocus.length > 0 && `Skill focus: ${state.skillFocus.join(', ')}`,
-      state.ctxProduct && `Product/service/offer to reference: ${state.ctxProduct}`,
-      state.ctxProspect && `Prospect type to practice with: ${state.ctxProspect}`,
-      state.ctxObjections && `Objections/questions to include: ${state.ctxObjections}`,
-      state.ctxPhrases && `Phrases to use or avoid: ${state.ctxPhrases}`,
-      state.learningFocus.length > 0 && `Topics: ${state.learningFocus.join(', ')}`,
-      state.successStrong && `A strong response sounds like: ${state.successStrong}`,
-      state.successWeak && `A weak response sounds like: ${state.successWeak}`,
-      `Practice format: ${state.generateFormat === 'all' ? 'knowledge check, practice, and written drill' : state.generateFormat === 'roleplay' ? 'practice' : state.generateFormat === 'quiz' ? 'knowledge check' : 'written drill'}`,
-      state.extraNotes && `Notes: ${state.extraNotes}`,
-    ].filter(Boolean).join('\n')
+    const brief = buildWizardBrief(resolvedCourseName)
 
     const fd = new FormData()
     fd.set('wizard_brief', brief)
@@ -1246,9 +1780,14 @@ export function CourseCreationWizard({
     fd.set('outcome', state.courseGoal || resolvedCourseName)
     fd.set('audience_type', aud)
     fd.set('team', tm)
-    fd.set('extract_goals', JSON.stringify([...state.skillFocus, ...state.sellingSituations, ...state.learningFocus].slice(0, 8)))
+    fd.set(
+      'extract_goals',
+      JSON.stringify(
+        [...state.skillFocus, ...state.sellingSituations, ...state.learningFocus].slice(0, 8),
+      ),
+    )
     fd.set('audience', JSON.stringify([aud]))
-    fd.set('pasted_text', state.extraNotes || '')
+    fd.set('pasted_text', notesWithAudienceContext || '')
     fd.set('format', state.generateFormat === 'all' ? 'mixed' : state.generateFormat)
     if (libraryAudience) fd.set('library_audience', libraryAudience)
     fd.set('difficulty', state.difficulty)
@@ -1256,6 +1795,14 @@ export function CourseCreationWizard({
     fd.set('num_modules', String(state.numModules))
     fd.set('lessons_per_module', String(state.lessonsPerModule))
     fd.set('duration_per_lesson', String(state.durationPerLesson))
+    fd.set(
+      'approved_outline',
+      JSON.stringify({
+        course_title: planOutline.course_title,
+        course_description: planOutline.course_description,
+        modules: planOutline.modules,
+      }),
+    )
     try {
       const ragSessionId = getOnboardingRagSessionId()
       if (ragSessionId) fd.set('rag_session_id', ragSessionId)
@@ -1285,13 +1832,7 @@ export function CourseCreationWizard({
       setFatalGenerationError(friendly)
       setError(friendly)
     }
-  }, [state, dna?.company_name])
-
-  // Display labels for review
-  const audienceLabel =
-    state.audienceCustom || AUDIENCE_OPTIONS.find((o) => o.id === state.audienceType)?.label || state.audienceType
-  const teamLabel =
-    state.teamCustom || TEAM_OPTIONS.find((o) => o.id === state.team)?.label || state.team
+  }, [state, dna?.company_name, buildWizardBrief, planOutline, planning, notesWithAudienceContext])
 
   // ── Step content ─────────────────────────────────────────────────────────
 
@@ -1340,71 +1881,91 @@ export function CourseCreationWizard({
           title={buildingTitle}
           checklistMode={buildChecklistMode}
           activeChecklistIndex={buildChecklistIndex}
+          etaLabel={formatEtaSeconds(genEtaRemaining)}
         />
       )
     }
 
     if (step === 0) {
       return (
-        <div
-          role="radiogroup"
-          aria-label="Audience type"
-          className="flex flex-col gap-3 animate-in fade-in slide-in-from-bottom-2 duration-200"
-        >
-          <StepHeading
-            title="Who is this course for?"
-            sub="The content adapts to the learner. New hires get full foundations; existing reps get targeted depth."
-          />
-          {AUDIENCE_OPTIONS.map((o) => (
-            <AudienceCard
-              key={o.id}
-              option={o}
-              selected={state.audienceType === o.id && !showCustomAudience}
-              onClick={() => {
-                upd('audienceType', o.id)
-                setShowCustomAudience(false)
-                if (o.id === 'new_hire') {
-                  applyStandardNewHireDefaults(setState, dna?.company_name)
-                  setNewHireScopeMode('standard')
-                } else {
-                  setNewHireScopeMode('custom')
-                  applyCustomCourseDefaults(setState)
-                }
-              }}
+        <div className="flex flex-col gap-6 animate-in fade-in slide-in-from-bottom-2 duration-200">
+          <div
+            role="radiogroup"
+            aria-label="Audience type"
+            className="flex flex-col gap-3"
+          >
+            <StepHeading
+              title="Who is this course for?"
+              sub="Pick the learner. We pre-fill the next steps from this choice and your Company Information."
             />
-          ))}
-          {!showCustomAudience ? (
-            <button
-              type="button"
-              onClick={() => {
-                upd('audienceType', 'custom')
-                setShowCustomAudience(true)
-              }}
-              className="flex items-center gap-2 rounded-[var(--r-xl)] border border-dashed border-[color:var(--line2)] px-5 py-4 text-sn-sm font-medium text-[color:var(--t3)] transition-colors hover:border-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t2)]"
-            >
-              <Plus className="size-4" aria-hidden />
-              Add custom audience
-            </button>
-          ) : (
-            <CustomInputCard
-              label="Describe the audience"
-              value={customAudienceText}
-              onChange={setCustomAudienceText}
-              placeholder="e.g. Part time contractors new to SaaS sales…"
+            {AUDIENCE_OPTIONS.map((o) => (
+              <AudienceCard
+                key={o.id}
+                option={o}
+                selected={state.audienceType === o.id && !showCustomAudience}
+                onClick={() => {
+                  upd('audienceType', o.id)
+                  setShowCustomAudience(false)
+                  audienceAutofilledRef.current = false
+                  if (o.id === 'new_hire') {
+                    applyStandardNewHireDefaults(setState, dna?.company_name)
+                    setNewHireScopeMode('standard')
+                  } else {
+                    setNewHireScopeMode('custom')
+                    applyCustomCourseDefaults(setState)
+                  }
+                }}
+              />
+            ))}
+            {!showCustomAudience ? (
+              <button
+                type="button"
+                onClick={() => {
+                  upd('audienceType', 'custom')
+                  setShowCustomAudience(true)
+                  audienceAutofilledRef.current = false
+                }}
+                className="flex items-center gap-2 rounded-[var(--r-xl)] border border-dashed border-[color:var(--line2)] px-5 py-4 text-sn-sm font-medium text-[color:var(--t3)] transition-colors hover:border-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t2)]"
+              >
+                <Plus className="size-4" aria-hidden />
+                Add custom audience
+              </button>
+            ) : (
+              <CustomInputCard
+                label="Describe the audience"
+                value={customAudienceText}
+                onChange={setCustomAudienceText}
+                placeholder="e.g. Part time contractors new to SaaS sales…"
+              />
+            )}
+          </div>
+
+          <div className="border-t border-[color:var(--line2)] pt-5">
+            <AudienceExtraContext
+              attachments={audienceAttachments}
+              onChange={setAudienceAttachments}
             />
-          )}
+          </div>
         </div>
       )
     }
 
     if (step === 1) return (
       <div className="flex flex-col gap-4">
+        {autofillingFromAudience ? (
+          <p className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-sn-xs text-[color:var(--t2)]">
+            Filling goal and outcomes from your audience and Company Information…
+          </p>
+        ) : null}
         <div>
           <FieldMeta label="Course name" hint="Required" />
           <input
             autoFocus
             value={state.courseName}
-            onChange={(e) => upd('courseName', e.target.value)}
+            onChange={(e) => {
+              lastAutofillNameRef.current = ''
+              upd('courseName', e.target.value)
+            }}
             placeholder="e.g. Discovery onboarding"
             maxLength={120}
             className={fieldBase}
@@ -1414,21 +1975,35 @@ export function CourseCreationWizard({
           <FieldMeta label="Goal" />
           <CreateCourseComposerField
             value={state.courseGoal}
-            onChange={(v) => upd('courseGoal', v)}
+            onChange={(v) => {
+              setGoalUserTouched(true)
+              upd('courseGoal', v)
+            }}
             placeholder="What should reps be able to do after this course?"
-            maxLength={600}
+            autoGrow
             modalTitle="Course goal"
             modalDescription="What reps should be able to do after finishing this course."
+            onImprove={() => void runImprove('goal')}
+            improving={improvingField === 'goal'}
+            improveError={improvingField === 'goal' ? improveError : null}
+            disabled={typingBusy && improvingField !== 'goal'}
           />
         </div>
         <div>
           <FieldMeta label="Expected outcomes" />
           <CreateCourseComposerField
             value={state.expectations}
-            onChange={(v) => upd('expectations', v)}
+            onChange={(v) => {
+              setOutcomesUserTouched(true)
+              upd('expectations', v)
+            }}
             placeholder="Specific outcomes, if you have them"
-            maxLength={600}
+            autoGrow
             modalTitle="Expected outcomes"
+            onImprove={() => void runImprove('expectations')}
+            improving={improvingField === 'expectations'}
+            improveError={improvingField === 'expectations' ? improveError : null}
+            disabled={typingBusy && improvingField !== 'expectations'}
           />
         </div>
         <div>
@@ -1458,61 +2033,61 @@ export function CourseCreationWizard({
             ))}
           </div>
         </div>
-        <details className="group">
-          <summary className="flex cursor-pointer list-none items-center gap-2 py-1 text-sn-sm text-[color:var(--blue)] hover:underline [&::-webkit-details-marker]:hidden">
-            <ChevronRight className="size-3.5 shrink-0 transition-transform group-open:rotate-90" aria-hidden />
-            <span className="font-medium">Advanced</span>
-            <span className="font-normal">Selling situation and skill focus</span>
-          </summary>
-          <div className="mt-4 flex flex-col gap-4">
-            <div>
-              <FieldMeta label="Selling situation" />
-              <div className="flex flex-wrap gap-2">
-                {SELLING_SITUATIONS.map((s) => {
-                  const on = state.sellingSituations.includes(s)
-                  return (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => toggleInList('sellingSituations', s)}
-                      className={cn(
-                        'rounded-lg border px-3 py-1.5 text-sn-xs font-medium transition-colors',
-                        on
-                          ? 'border-[color:var(--blue)] text-[color:var(--t1)]'
-                          : 'border-[color:var(--line2)] text-[color:var(--t2)] hover:bg-[color:var(--s2)]',
-                      )}
-                    >
-                      {s}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-            <div>
-              <FieldMeta label="Skill focus" />
-              <div className="flex flex-wrap gap-2">
-                {SKILL_FOCUS_OPTIONS.map((s) => {
-                  const on = state.skillFocus.includes(s)
-                  return (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => toggleInList('skillFocus', s)}
-                      className={cn(
-                        'rounded-lg border px-3 py-1.5 text-sn-xs font-medium transition-colors',
-                        on
-                          ? 'border-[color:var(--blue)] text-[color:var(--t1)]'
-                          : 'border-[color:var(--line2)] text-[color:var(--t2)] hover:bg-[color:var(--s2)]',
-                      )}
-                    >
-                      {s}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
+        <div>
+          <FieldMeta label="Practice format" />
+          <div className="flex overflow-hidden rounded-lg border border-[color:var(--line2)]">
+            {FORMAT_OPTIONS.map((f, i) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => upd('generateFormat', f.id)}
+                title={f.desc}
+                className={cn(
+                  'flex-1 px-3 py-2.5 text-sn-sm transition-colors',
+                  i > 0 && 'border-l border-[color:var(--line2)]',
+                  state.generateFormat === f.id
+                    ? 'bg-[color:var(--blue)] font-medium text-white'
+                    : 'text-[color:var(--t3)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
+                )}
+              >
+                {f.label}
+              </button>
+            ))}
           </div>
-        </details>
+          <p className="mt-1.5 text-sn-xs text-[color:var(--t3)]">
+            {FORMAT_OPTIONS.find((f) => f.id === state.generateFormat)?.desc}
+          </p>
+        </div>
+        <div>
+          <FieldMeta label="Selling situation" />
+          <ChipSelectWithCustom
+            options={SELLING_SITUATIONS}
+            selected={state.sellingSituations}
+            onToggle={(v) => toggleInList('sellingSituations', v)}
+            onAddCustom={(v) =>
+              setState((p) =>
+                p.sellingSituations.includes(v)
+                  ? p
+                  : { ...p, sellingSituations: [...p.sellingSituations, v] },
+              )
+            }
+            addLabel="Add situation"
+          />
+        </div>
+        <div>
+          <FieldMeta label="Skill focus" />
+          <ChipSelectWithCustom
+            options={SKILL_FOCUS_OPTIONS}
+            selected={state.skillFocus}
+            onToggle={(v) => toggleInList('skillFocus', v)}
+            onAddCustom={(v) =>
+              setState((p) =>
+                p.skillFocus.includes(v) ? p : { ...p, skillFocus: [...p.skillFocus, v] },
+              )
+            }
+            addLabel="Add skill"
+          />
+        </div>
       </div>
     )
 
@@ -1731,8 +2306,12 @@ export function CourseCreationWizard({
               onChange={(v) => upd('extraNotes', v)}
               placeholder="Must cover scenarios, tone, or edge cases"
               maxLength={2000}
+              autoGrow
               modalTitle="Course notes"
               modalDescription="Scenarios, tone, edge cases, or anything the generator should respect."
+              onImprove={() => void runImprove('notes')}
+              improving={improvingField === 'notes'}
+              improveError={improvingField === 'notes' ? improveError : null}
             />
           </div>
 
@@ -1813,351 +2392,146 @@ export function CourseCreationWizard({
       )
     }
 
-    const toggleReview = (id: string) => setReviewEdit((p) => (p === id ? null : id))
-    const reviewModuleMax =
-      brandNewHire && newHireScopeMode === 'custom'
-        ? NEW_HIRE_EXTENDED_MODULE_COUNT
-        : CUSTOM_COURSE_MAX_MODULE_COUNT
-    const difficultyLabel =
-      state.difficulty === 'foundational'
-        ? 'Foundational'
-        : state.difficulty === 'advanced'
-          ? 'Advanced'
-          : 'Standard'
-
+    // Structure step (plan preview before generate)
     return (
       <div className="flex flex-col gap-6">
-        <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
-          Confirm your course details. Edit any row without leaving this step.
-        </p>
+        <div>
+          <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+            Step 5 of 5
+          </p>
+          <h2 className="mt-1 text-sn-xl font-bold tracking-tight text-[color:var(--t1)]">
+            Course structure
+          </h2>
+          <p className="mt-1.5 max-w-[52ch] text-sn-sm leading-relaxed text-[color:var(--t2)]">
+            {planning
+              ? 'Hang tight while we draft modules and lessons from your brief and Company Information.'
+              : 'Confirm the outline below. Generate turns this plan into full lesson content.'}
+          </p>
+        </div>
 
-        <div className="overflow-hidden rounded-lg border border-[color:var(--line2)]">
-          <ReviewRow
-            label="Audience"
-            value={audienceLabel}
-            editing={reviewEdit === 'audience'}
-            onToggle={() => toggleReview('audience')}
-          >
-            <div role="radiogroup" className="flex flex-col gap-2">
-              {AUDIENCE_OPTIONS.map((o) => (
-                <AudienceCard
-                  key={o.id}
-                  option={o}
-                  selected={state.audienceType === o.id && !showCustomAudience}
-                  onClick={() => {
-                    upd('audienceType', o.id)
-                    setShowCustomAudience(false)
-                    if (o.id === 'new_hire') {
-                      applyStandardNewHireDefaults(setState, dna?.company_name)
-                      setNewHireScopeMode('standard')
-                    } else {
-                      setNewHireScopeMode('custom')
-                      applyCustomCourseDefaults(setState)
-                    }
-                  }}
-                />
-              ))}
+        {!planning && planOutline ? (
+          <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]/50 p-4">
+            {planOutline.course_title ? (
+              <p className="mb-3 text-sn-sm font-semibold text-[color:var(--t1)]">
+                {planOutline.course_title}
+              </p>
+            ) : null}
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <StructureMetric label="Modules" value={planOutline.module_count} />
+              <StructureMetric label="Lessons" value={planOutline.lesson_count} />
+              <StructureMetric label="Knowledge checks" value={planOutline.quiz_count} />
+              <StructureMetric label="Voice certs" value={planOutline.cert_count} />
             </div>
-          </ReviewRow>
+            <p className="mt-3 text-sn-xs text-[color:var(--t3)]">
+              Estimated learner time · {hoursLabel}
+            </p>
+          </div>
+        ) : !planning ? (
+          <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]/50 px-4 py-3">
+            <p className="text-sn-sm text-[color:var(--t2)]">{liveSummary}</p>
+          </div>
+        ) : null}
 
-          <ReviewRow
-            label="Course name"
-            value={state.courseName.trim()}
-            editing={reviewEdit === 'name'}
-            onToggle={() => toggleReview('name')}
-          >
-            <input
-              value={state.courseName}
-              onChange={(e) => upd('courseName', e.target.value)}
-              maxLength={120}
-              className={fieldBase}
-            />
-          </ReviewRow>
+        <PlanningCurriculumPanel active={planning} />
 
-          <ReviewRow
-            label="Goal"
-            value={state.courseGoal}
-            editing={reviewEdit === 'goal'}
-            onToggle={() => toggleReview('goal')}
-          >
-            <CreateCourseComposerField
-              value={state.courseGoal}
-              onChange={(v) => upd('courseGoal', v)}
-              maxLength={600}
-              modalTitle="Course goal"
-            />
-          </ReviewRow>
+        {planError ? (
+          <div className="rounded-xl border border-[color:color-mix(in_oklab,var(--r)_28%,var(--line2))] bg-[color:var(--rt)]/40 px-4 py-3">
+            <p className="text-sn-sm font-medium text-[color:var(--r)]">Could not plan this course</p>
+            <p className="mt-1 text-sn-sm text-[color:var(--t2)]">{planError}</p>
+            <button
+              type="button"
+              onClick={() => {
+                failedPlanFpRef.current = null
+                setPlanFingerprint(null)
+                void requestPlanOutline(true)
+              }}
+              className="mt-3 text-sn-sm font-semibold text-[color:var(--blue)] hover:underline"
+            >
+              Try again
+            </button>
+          </div>
+        ) : null}
 
-          <ReviewRow
-            label="Expected outcomes"
-            value={state.expectations}
-            editing={reviewEdit === 'outcomes'}
-            onToggle={() => toggleReview('outcomes')}
-          >
-            <CreateCourseComposerField
-              value={state.expectations}
-              onChange={(v) => upd('expectations', v)}
-              maxLength={600}
-              modalTitle="Expected outcomes"
-            />
-          </ReviewRow>
-
-          <ReviewRow
-            label="Difficulty"
-            value={difficultyLabel}
-            editing={reviewEdit === 'difficulty'}
-            onToggle={() => toggleReview('difficulty')}
-          >
-            <div className="flex overflow-hidden rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)]">
-              {(['foundational', 'standard', 'advanced'] as const).map((id, i) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => upd('difficulty', id)}
-                  className={cn(
-                    'flex-1 px-3 py-2 text-sn-sm capitalize transition-colors',
-                    i > 0 && 'border-l border-[color:var(--line2)]',
-                    state.difficulty === id
-                      ? 'bg-[color:var(--blue)] font-medium text-white'
-                      : 'text-[color:var(--t3)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
-                  )}
-                >
-                  {id}
-                </button>
-              ))}
-            </div>
-          </ReviewRow>
-
-          <ReviewRow
-            label="Length"
-            value={
-              useStandardNewHireProgram
-                ? standardNewHireScopeLabel()
-                : customScopeLabel(state.numModules, state.lessonsPerModule, state.durationPerLesson)
-            }
-            editing={reviewEdit === 'length'}
-            onToggle={() => toggleReview('length')}
-          >
-            <div className="flex flex-col gap-3">
-              <CounterRow
-                label="Modules"
-                value={state.numModules}
-                min={1}
-                max={reviewModuleMax}
-                unit=""
-                onChange={(v) => {
-                  setNewHireScopeMode('custom')
-                  upd('numModules', v)
-                }}
-              />
-              <CounterRow
-                label="Lessons per module"
-                value={state.lessonsPerModule}
-                min={1}
-                max={6}
-                unit=""
-                onChange={(v) => {
-                  setNewHireScopeMode('custom')
-                  upd('lessonsPerModule', v)
-                }}
-              />
-              <CounterRow
-                label="Minutes per lesson"
-                value={state.durationPerLesson}
-                min={5}
-                max={30}
-                unit="min"
-                onChange={(v) => {
-                  setNewHireScopeMode('custom')
-                  upd('durationPerLesson', v)
-                }}
-              />
-            </div>
-          </ReviewRow>
-
-          <ReviewRow
-            label="Topics"
-            value={state.learningFocus.join(', ')}
-            editing={reviewEdit === 'topics'}
-            onToggle={() => toggleReview('topics')}
-          >
-            <div className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
-              {[...suggestions, ...state.learningFocus.filter((f) => !suggestions.includes(f))].map((label) => {
-                const isSelected = state.learningFocus.includes(label)
-                const atMax = state.learningFocus.length >= TOPIC_SELECT_MAX
-                const disabled = !isSelected && atMax
+        {!planning && planOutline?.modules?.length ? (
+          <div>
+            <p className="mb-2 text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+              Modules
+            </p>
+            <div className="flex flex-col gap-2">
+              {planOutline.modules.map((mod, idx) => {
+                const open = openModuleIdx === idx
+                const lessonCount = mod.lessons?.length ?? 0
                 return (
-                  <button
-                    key={label}
-                    type="button"
-                    disabled={disabled}
-                    onClick={() => toggleTopic(label)}
+                  <div
+                    key={`${mod.title}-${idx}`}
                     className={cn(
-                      'flex min-h-9 items-center gap-2.5 rounded-lg px-1 py-1.5 text-left hover:bg-[color:var(--s2)]',
-                      disabled && 'cursor-not-allowed opacity-40',
+                      'overflow-hidden rounded-xl border transition-colors',
+                      open
+                        ? 'border-[color:color-mix(in_oklab,var(--blue)_35%,var(--line2))] bg-[color:var(--s1)]'
+                        : 'border-[color:var(--line2)] bg-[color:var(--s1)]',
                     )}
                   >
-                    <span
-                      className={cn(
-                        'flex size-4 shrink-0 items-center justify-center rounded border',
-                        isSelected
-                          ? 'border-[color:var(--blue)] bg-[color:var(--blue)]'
-                          : 'border-[color:var(--t3)]',
-                      )}
+                    <button
+                      type="button"
+                      onClick={() => setOpenModuleIdx(open ? null : idx)}
+                      aria-expanded={open}
+                      className="flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[color:var(--s2)]/60"
                     >
-                      {isSelected ? <Check className="size-3 text-white" aria-hidden /> : null}
-                    </span>
-                    <span className="text-sn-sm text-[color:var(--t1)]">{label}</span>
-                  </button>
+                      <span
+                        className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-[color:var(--s2)] text-sn-xs font-semibold tabular-nums text-[color:var(--t1)] shadow-[inset_0_0_0_1px_var(--line2)]"
+                        aria-hidden
+                      >
+                        {idx + 1}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sn-sm font-semibold leading-snug text-[color:var(--t1)]">
+                          {mod.title}
+                        </p>
+                        {mod.description ? (
+                          <p className="mt-1 line-clamp-2 text-sn-xs leading-relaxed text-[color:var(--t2)]">
+                            {mod.description}
+                          </p>
+                        ) : null}
+                      </div>
+                      <div className="flex shrink-0 flex-col items-end gap-1 pt-0.5">
+                        <span className="rounded-md bg-[color:var(--s2)] px-2 py-0.5 text-sn-xs tabular-nums text-[color:var(--t2)]">
+                          {lessonCount} lesson{lessonCount === 1 ? '' : 's'}
+                        </span>
+                        <ChevronRight
+                          className={cn(
+                            'size-4 text-[color:var(--t3)] transition-transform',
+                            open && 'rotate-90',
+                          )}
+                          aria-hidden
+                        />
+                      </div>
+                    </button>
+                    {open ? (
+                      <ol className="border-t border-[color:var(--line2)] bg-[color:var(--s2)]/35 px-4 py-3">
+                        {(mod.lessons || []).map((les, li) => (
+                          <li
+                            key={`${les.title}-${li}`}
+                            className="flex gap-3 border-b border-[color:var(--line2)]/60 py-2.5 last:border-b-0"
+                          >
+                            <span className="w-5 shrink-0 text-right text-sn-xs tabular-nums text-[color:var(--t3)]">
+                              {li + 1}
+                            </span>
+                            <span className="min-w-0 text-sn-sm leading-snug text-[color:var(--t1)]">
+                              {les.title}
+                            </span>
+                          </li>
+                        ))}
+                      </ol>
+                    ) : null}
+                  </div>
                 )
               })}
             </div>
-          </ReviewRow>
-
-          <ReviewRow
-            label="Notes"
-            value={state.extraNotes}
-            editing={reviewEdit === 'notes'}
-            onToggle={() => toggleReview('notes')}
-            isLast
-          >
-            <CreateCourseComposerField
-              value={state.extraNotes}
-              onChange={(v) => upd('extraNotes', v)}
-              maxLength={2000}
-              modalTitle="Course notes"
-            />
-          </ReviewRow>
-        </div>
-
-        <div>
-          <FieldMeta label="Generate as" />
-          <div className="flex overflow-hidden rounded-lg border border-[color:var(--line2)]">
-            {FORMAT_OPTIONS.map((f, i) => (
-              <button
-                key={f.id}
-                type="button"
-                onClick={() => upd('generateFormat', f.id)}
-                className={cn(
-                  'flex-1 px-3 py-2.5 text-sn-sm transition-colors',
-                  i > 0 && 'border-l border-[color:var(--line2)]',
-                  state.generateFormat === f.id
-                    ? 'bg-[color:var(--blue)] font-medium text-white'
-                    : 'text-[color:var(--t3)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
-                )}
-              >
-                {f.label}
-              </button>
-            ))}
           </div>
-        </div>
-
-        <details className="group">
-          <summary className="flex cursor-pointer list-none items-center gap-2 py-1 text-sn-sm text-[color:var(--blue)] hover:underline [&::-webkit-details-marker]:hidden">
-            <ChevronRight className="size-3.5 shrink-0 transition-transform group-open:rotate-90" aria-hidden />
-            <span className="font-medium">Advanced</span>
-            <span className="font-normal">Selling situation, skill focus, and context</span>
-          </summary>
-          <div className="mt-4 flex flex-col gap-4 rounded-lg border border-[color:var(--line2)] px-5 py-4">
-            <div>
-              <FieldMeta label="Selling situation" />
-              <div className="flex flex-wrap gap-2">
-                {SELLING_SITUATIONS.map((s) => {
-                  const on = state.sellingSituations.includes(s)
-                  return (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => toggleInList('sellingSituations', s)}
-                      className={cn(
-                        'rounded-lg border px-3 py-1.5 text-sn-xs font-medium transition-colors',
-                        on
-                          ? 'border-[color:var(--blue)] text-[color:var(--t1)]'
-                          : 'border-[color:var(--line2)] text-[color:var(--t2)] hover:bg-[color:var(--s2)]',
-                      )}
-                    >
-                      {s}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-            <div>
-              <FieldMeta label="Skill focus" />
-              <div className="flex flex-wrap gap-2">
-                {SKILL_FOCUS_OPTIONS.map((s) => {
-                  const on = state.skillFocus.includes(s)
-                  return (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => toggleInList('skillFocus', s)}
-                      className={cn(
-                        'rounded-lg border px-3 py-1.5 text-sn-xs font-medium transition-colors',
-                        on
-                          ? 'border-[color:var(--blue)] text-[color:var(--t1)]'
-                          : 'border-[color:var(--line2)] text-[color:var(--t2)] hover:bg-[color:var(--s2)]',
-                      )}
-                    >
-                      {s}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-            <div>
-              <FieldMeta label="Product or offer" />
-              <input value={state.ctxProduct} onChange={(e) => upd('ctxProduct', e.target.value)} maxLength={300} className={fieldBase} />
-            </div>
-            <div>
-              <FieldMeta label="Prospect type" />
-              <input value={state.ctxProspect} onChange={(e) => upd('ctxProspect', e.target.value)} maxLength={300} className={fieldBase} />
-            </div>
-            <div>
-              <FieldMeta label="Objections" />
-              <CreateCourseComposerField
-                size="compact"
-                value={state.ctxObjections}
-                onChange={(v) => upd('ctxObjections', v)}
-                maxLength={600}
-                modalTitle="Objections"
-              />
-            </div>
-            <div>
-              <FieldMeta label="Phrases" />
-              <CreateCourseComposerField
-                size="compact"
-                value={state.ctxPhrases}
-                onChange={(v) => upd('ctxPhrases', v)}
-                maxLength={600}
-                modalTitle="Phrases"
-              />
-            </div>
-            <div>
-              <FieldMeta label="Strong response" />
-              <CreateCourseComposerField
-                size="compact"
-                value={state.successStrong}
-                onChange={(v) => upd('successStrong', v)}
-                maxLength={600}
-                modalTitle="Strong response"
-              />
-            </div>
-            <div>
-              <FieldMeta label="Weak response" />
-              <CreateCourseComposerField
-                size="compact"
-                value={state.successWeak}
-                onChange={(v) => upd('successWeak', v)}
-                maxLength={600}
-                modalTitle="Weak response"
-              />
-            </div>
-          </div>
-        </details>
+        ) : null}
 
         {error ? (
-          <div className="mt-4 rounded-lg border border-[color:var(--line2)] px-4 py-3 text-sn-sm text-[color:var(--r)]">
+          <div className="rounded-xl border border-[color:var(--line2)] px-4 py-3 text-sn-sm text-[color:var(--r)]">
             {error}
           </div>
         ) : null}
@@ -2239,10 +2613,11 @@ export function CourseCreationWizard({
                   ) : (
                     <button
                       type="button"
+                      disabled={planning || !planOutline?.modules?.length}
                       onClick={() => void generate()}
-                      className="rounded-lg bg-[color:var(--blue)] px-4 py-2 text-sn-sm font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
+                      className="rounded-lg bg-[color:var(--blue)] px-4 py-2 text-sn-sm font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)] disabled:cursor-not-allowed disabled:opacity-40"
                     >
-                      Generate course
+                      {planning ? 'Planning…' : 'Generate course'}
                     </button>
                   )}
                 </div>

@@ -221,6 +221,7 @@ async def run_library_course_job(
     lessons_per_module: int | None = None,
     duration_per_lesson: int | None = None,
     rag_session_id: str | None = None,
+    approved_outline: dict | None = None,
 ) -> None:
     clean = sanitize_library_course_start_inputs(
         pasted_text=pasted_text or "",
@@ -287,25 +288,36 @@ async def run_library_course_job(
             current_step=2,
             step_label="Designing curriculum with AI",
         )
-        outline = await generate_library_course_outline(
-            wire,
-            pasted_text=pasted_text or "",
-            wizard_brief=wizard_brief or "",
-            file_name=file_name,
-            file_bytes=file_bytes,
-            file_content_type=file_content_type,
-            extract_goals=extract_goals,
-            audience=audience,
-            outcome=outcome or "",
-            format_pref=format_pref or "mixed",
-            difficulty=difficulty or "standard",
-            audience_type=audience_type or "",
-            team=team or "",
-            num_modules=num_modules,
-            lessons_per_module=lessons_per_module,
-            duration_per_lesson=duration_per_lesson,
-            rag_session_id=rag_session_id,
-        )
+        from app.features.company_dna.library_course_wizard import coerce_approved_outline
+
+        outline = coerce_approved_outline(approved_outline)
+        if outline is None:
+            outline = await generate_library_course_outline(
+                wire,
+                pasted_text=pasted_text or "",
+                wizard_brief=wizard_brief or "",
+                file_name=file_name,
+                file_bytes=file_bytes,
+                file_content_type=file_content_type,
+                extract_goals=extract_goals,
+                audience=audience,
+                outcome=outcome or "",
+                format_pref=format_pref or "mixed",
+                difficulty=difficulty or "standard",
+                audience_type=audience_type or "",
+                team=team or "",
+                num_modules=num_modules,
+                lessons_per_module=lessons_per_module,
+                duration_per_lesson=duration_per_lesson,
+                rag_session_id=rag_session_id,
+            )
+        else:
+            _patch_job(
+                jid,
+                progress_pct=40,
+                current_step=2,
+                step_label="Using approved course structure",
+            )
 
         _patch_job(
             jid,

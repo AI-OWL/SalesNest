@@ -65,6 +65,8 @@ import {
 import { useAuthReadyForApi } from '@/lib/auth/useAuthReadyForApi';
 import type { UserRole } from '@/store/authStore';
 import { tourIdForNavItem } from '@/features/app-tour/tourSteps';
+import { ownerAnalyticsHref, isOwnerPortfolioAnalyticsPath } from '@/lib/analytics/ownerAnalyticsUrlState';
+import { ownerTrainingHref, isOwnerTrainingHubPath, isOwnerTrainingLegacyPath } from '@/lib/owner/ownerTrainingUrlState';
 import { prefetchRepHomeCourseData } from '@/features/home/repHomeQueries';
 import { getTrainingDashboard } from '@/features/training/api';
 import { trainingDashboardQueryKey, TRAINING_DASHBOARD_STALE_MS } from '@/features/training/dashboardQuery';
@@ -519,23 +521,14 @@ export function Sidebar() {
     if (href === '/owner/locations') {
       return pathname === '/owner/locations' || pathname.startsWith('/owner/locations/');
     }
-    if (href === '/owner/people') {
-      return pathname === '/owner/people' || pathname.startsWith('/owner/people/');
-    }
-    if (href === '/owner/benchmarking') {
-      return pathname === '/owner/benchmarking' || pathname.startsWith('/owner/benchmarking/');
-    }
-    if (href === '/owner/leaderboards') {
-      return pathname === '/owner/leaderboards' || pathname.startsWith('/owner/leaderboards/');
-    }
-    if (href === '/owner/coaching') {
-      return pathname === '/owner/coaching' || pathname.startsWith('/owner/coaching/');
+    if (href.startsWith('/owner/analytics')) {
+      return isOwnerPortfolioAnalyticsPath(pathname ?? '');
     }
     if (href === '/owner/briefing') {
       return pathname === '/owner/briefing' || pathname.startsWith('/owner/briefing/');
     }
-    if (href === '/owner/training-dna') {
-      return pathname === '/owner/training-dna' || pathname.startsWith('/owner/training-dna/');
+    if (href.startsWith('/owner/training')) {
+      return isOwnerTrainingHubPath(pathname ?? '') || isOwnerTrainingLegacyPath(pathname ?? '');
     }
     if (href === '/ops/overview') {
       return pathname === '/ops' || pathname === '/ops/overview';
@@ -736,56 +729,23 @@ export function Sidebar() {
       ];
     }
 
-    // ── Owner: grouped nav matching the image design ──────────────────────
+    // ── Owner: flat nav (analytics tabs live on /owner/analytics) ─────────
     if (isOwnerRole(role)) {
       return [
+        { label: 'Branches', href: '/owner/locations', icon: MapPin },
+        { label: 'Portfolio Health', href: '/owner', icon: LayoutDashboard },
         {
-          kind: 'group',
-          id: 'executive',
-          label: 'Executive Suite',
-          items: [
-            { label: 'Branches', href: '/owner/locations', icon: MapPin },
-            { label: 'Portfolio Health', href: '/owner', icon: LayoutDashboard },
-            {
-              label: 'Briefing',
-              href: '/owner/briefing',
-              icon: Inbox,
-              badge: briefingUnreadCount > 0 ? briefingUnreadCount : undefined,
-              badgeVariant: 'alert',
-            },
-            { label: 'Training & DNA', href: '/owner/training-dna', icon: BookOpen },
-          ],
+          label: 'Briefing',
+          href: '/owner/briefing',
+          icon: Inbox,
+          badge: briefingUnreadCount > 0 ? briefingUnreadCount : undefined,
+          badgeVariant: 'alert',
         },
-        {
-          kind: 'group',
-          id: 'analysis',
-          label: 'Analytics',
-          items: [
-            { label: 'People Readiness', href: '/owner/people', icon: ShieldCheck },
-            { label: 'Benchmarking', href: '/owner/benchmarking', icon: TrendingUp },
-            { label: 'Leaderboards', href: '/owner/leaderboards', icon: Trophy },
-            { label: 'Coaching & Actions', href: '/owner/coaching', icon: ClipboardList },
-            { label: 'Cost Analysis', href: '/owner/cost-analysis', icon: ReceiptText },
-          ],
-        },
-        // Operations
-        {
-          kind: 'group',
-          id: 'operations',
-          label: 'Operations',
-          items: [
-            { label: 'Billing', href: '/billing', icon: CreditCard },
-            { label: 'Team & Managers', href: '/owner/managers', icon: UserCog },
-            {
-              label: 'Content Library',
-              href: '/library',
-              icon: 'modulesLines' as const,
-              badge: libraryCourseCount > 0 ? libraryCourseCount : undefined,
-            },
-            { label: 'Company Information Editor', href: '/companydna', icon: Dna },
-            { label: 'Flock', href: '/flock', icon: MessageSquare },
-          ],
-        },
+        { label: 'Training & content', href: ownerTrainingHref('dna'), icon: BookOpen },
+        { label: 'Analytics', href: ownerAnalyticsHref('people'), icon: BarChart3 },
+        { label: 'Billing', href: '/billing', icon: CreditCard },
+        { label: 'Team & Managers', href: '/owner/managers', icon: UserCog },
+        { label: 'Flock', href: '/flock', icon: MessageSquare },
       ];
     }
 

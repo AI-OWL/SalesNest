@@ -1,19 +1,7 @@
 'use client';
 
-import { TrainingDna } from '@/features/owner-portfolio/training-dna';
-import { useAuthRole } from '@/lib/auth/useAuthRole';
-import { isOwnerRole } from '@/lib/auth/roles';
-import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { OwnerTrainingLegacyRedirect } from '@/features/owner-portfolio/OwnerTrainingLegacyRedirect';
 
-export default function OwnerTrainingDnaPage() {
-  const role = useAuthRole();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (role && !isOwnerRole(role)) router.replace('/dashboard');
-  }, [role, router]);
-
-  if (role && !isOwnerRole(role)) return null;
-  return <TrainingDna />;
+export default function OwnerTrainingDnaLegacyRoute() {
+  return <OwnerTrainingLegacyRedirect area="portfolio" />;
 }

@@ -48,7 +48,11 @@ function parseSection(raw: string | null): SectionId {
   return 'managers';
 }
 
-export function OwnerCoachingActionsPage() {
+type OwnerCoachingActionsPageProps = {
+  embedded?: boolean;
+};
+
+export function OwnerCoachingActionsPage({ embedded = false }: OwnerCoachingActionsPageProps = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const section = parseSection(searchParams.get('section'));
@@ -99,7 +103,7 @@ export function OwnerCoachingActionsPage() {
 
   if (coaching.isError) {
     return (
-      <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
+      <div className={cn(!embedded && ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
         <div className={cn(ENTERPRISE_SURFACE_STATIC, 'p-8 text-center')}>
           <p className="text-sn-base font-semibold text-[color:var(--t1)]">
             Could not load Coaching & Actions
@@ -134,16 +138,18 @@ export function OwnerCoachingActionsPage() {
   ].filter(Boolean);
 
   return (
-    <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
-      <OwnerPageHeader
-        eyebrow="Executive Suite"
-        title="Coaching & Actions"
-        subtitle={
-          active?.name
-            ? `Manager follow-through and store interventions at ${active.name}.`
-            : `Manager engagement, interventions, and what-if scenarios for ${model.groupName}.`
-        }
-      />
+    <div className={cn(!embedded && ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
+      {embedded ? null : (
+        <OwnerPageHeader
+          eyebrow="Executive Suite"
+          title="Coaching & Actions"
+          subtitle={
+            active?.name
+              ? `Manager follow-through and store interventions at ${active.name}.`
+              : `Manager engagement, interventions, and what-if scenarios for ${model.groupName}.`
+          }
+        />
+      )}
 
       <OwnerDeliveryPatterns />
 

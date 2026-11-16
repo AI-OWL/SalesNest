@@ -150,7 +150,7 @@ function delay(ms: number): Promise<void> {
 // ─────────────────────────────────────────────────────────────────────────────
 
 function DnaPageHeader({
-  dna, score, isRefreshing, onRefresh, onPickAddSource, showBack, onBack,
+  dna, score, isRefreshing, onRefresh, onPickAddSource, showBack, onBack, suppressTitle,
 }: {
   dna: CompanyDnaWire
   score: number
@@ -159,15 +159,16 @@ function DnaPageHeader({
   onPickAddSource: (choice: DnaAddSourceChoice) => void
   showBack: boolean
   onBack: () => void
+  suppressTitle?: boolean
 }) {
   const barPct = Math.min(100, Math.max(0, score))
 
   return (
     <header className="flex flex-col gap-3">
-      <p className={DNA_PAGE_EYEBROW}>Company Information</p>
+      {suppressTitle ? null : <p className={DNA_PAGE_EYEBROW}>Company Information</p>}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-start gap-3">
-          {showBack ? (
+          {showBack && !suppressTitle ? (
             <button type="button" onClick={onBack}
               className="mt-1 flex size-9 shrink-0 items-center justify-center rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] transition hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
               aria-label="Back">
@@ -175,12 +176,28 @@ function DnaPageHeader({
             </button>
           ) : null}
           <div className="min-w-0">
-            <h1 className="text-[clamp(1.65rem,3.2vw,1.875rem)] font-bold tracking-[-0.04em] text-[color:var(--t1)]">
-              Company Information
-            </h1>
-            <p className="mt-1 max-w-[72ch] text-sn-sm leading-relaxed text-[color:var(--t2)]">
-              {dna.company_name}{dna.industry ? ` · ${dna.industry}` : ''}
-            </p>
+            {suppressTitle ? (
+              <p className="text-sn-sm leading-relaxed text-[color:var(--t2)] [hyphens:none]">
+                {dna.company_name}
+                {dna.industry ? (
+                  <>
+                    <span className="mx-1.5 text-[color:var(--t3)]" aria-hidden>
+                      ·
+                    </span>
+                    {dna.industry}
+                  </>
+                ) : null}
+              </p>
+            ) : (
+              <>
+                <h1 className="text-[clamp(1.65rem,3.2vw,1.875rem)] font-bold tracking-[-0.04em] text-[color:var(--t1)]">
+                  Company Information
+                </h1>
+                <p className="mt-1 max-w-[72ch] text-sn-sm leading-relaxed text-[color:var(--t2)]">
+                  {dna.company_name}{dna.industry ? ` · ${dna.industry}` : ''}
+                </p>
+              </>
+            )}
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -723,7 +740,7 @@ function DnaCanvas({
   removingSourceId?: string | null
 }) {
   return (
-    <div id="company-dna-sources" className="w-full scroll-mt-24">
+    <div id="company-dna-sources" className="mt-10 w-full scroll-mt-24 sm:mt-12">
       <div className="overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)]">
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[color:var(--line2)] px-6 py-5 sm:px-7">
@@ -732,8 +749,12 @@ function DnaCanvas({
               <Database className="size-4" aria-hidden />
             </span>
             <div>
-              <h2 className="text-sn-base font-semibold tracking-tight text-[color:var(--t1)]">Sources</h2>
-              <p className="text-sn-xs text-[color:var(--t2)]">Websites, files, and CRM data powering this profile</p>
+              <h2 className="text-sn-base font-semibold tracking-tight text-[color:var(--t1)] [hyphens:none]">
+                Sources
+              </h2>
+              <p className="text-sn-xs leading-relaxed text-[color:var(--t2)] [hyphens:none]">
+                Websites, files, and CRM data powering this profile
+              </p>
             </div>
           </div>
 
@@ -814,7 +835,12 @@ function ToastStack({ items, onDismiss }: {
 // Main page — unchanged
 // ─────────────────────────────────────────────────────────────────────────────
 
-export function CompanyDnaPageClient() {
+export type CompanyDnaPageClientProps = {
+  /** Owner training hub — hide duplicate page title and outer scroll shell. */
+  embedded?: boolean
+}
+
+export function CompanyDnaPageClient({ embedded = false }: CompanyDnaPageClientProps) {
   const router = useRouter()
   const pathname = usePathname() ?? ''
   const role = useAuthStore((s) => s.role)
@@ -1065,7 +1091,7 @@ export function CompanyDnaPageClient() {
     router.replace(`${pathname}${qs.toString() ? `?${qs}` : ''}`, { scroll: false })
   }, [dna, pathname, pushToast, router, searchParams])
 
-  const showBack = pathname !== '/companydna' && pathname !== '/company-dna'
+  const showBack = !embedded && pathname !== '/companydna' && pathname !== '/company-dna'
 
   if (isPending && !dna) return <CompanyDnaEmbeddedLoading />
 
@@ -1111,9 +1137,13 @@ export function CompanyDnaPageClient() {
   const score = Math.min(100, Math.max(0, Math.round(Number(hs.overall) || 0)))
   const canBuildModules = score >= MODULE_SCORE_MIN
 
+  const scrollClass = embedded
+    ? 'flex w-full min-w-0 flex-col gap-8 [hyphens:none]'
+    : cn(ENTERPRISE_MAIN_SCROLL_CLASS, '[hyphens:none]')
+
   return (
-    <div className={cn('w-full bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
-      <div className={ENTERPRISE_MAIN_SCROLL_CLASS}>
+    <div className={cn('w-full bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY, '[hyphens:none]')}>
+      <div className={scrollClass}>
 
         <DnaPageHeader
           dna={dna}
@@ -1121,18 +1151,18 @@ export function CompanyDnaPageClient() {
           isRefreshing={isRefreshing}
           onRefresh={() => void refreshFromCrm()}
           onPickAddSource={(choice) => {
-            if (choice === 'integrations') router.push('/settings/integrations?from=/companydna')
-            else if (choice === 'file') openSourceModal('file', { fileSubview: 'upload' })
+            if (choice === 'integrations') {
+              const from = embedded ? '/owner/training?area=dna' : '/companydna'
+              router.push(`/settings/integrations?from=${encodeURIComponent(from)}`)
+            } else if (choice === 'file') openSourceModal('file', { fileSubview: 'upload' })
             else openSourceModal('url')
           }}
           showBack={showBack}
           onBack={() => router.push(workspaceBackHref)}
+          suppressTitle={embedded}
         />
 
         <section aria-label="Key metrics" className="shrink-0">
-          <p className="mb-2.5 text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
-            Key metrics
-          </p>
           <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-4">
             <DnaMetricCard
               title="Profile strength"

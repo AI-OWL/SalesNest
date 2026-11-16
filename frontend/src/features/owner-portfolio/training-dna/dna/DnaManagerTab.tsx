@@ -38,6 +38,7 @@ export function DnaManagerTab({
   onRestore,
   onDiff,
   diff,
+  onOpenDnaEditor,
 }: {
   summary: DnaSummary;
   items: DnaContentItem[];
@@ -45,6 +46,7 @@ export function DnaManagerTab({
   onRestore: (itemId: string, versionId: string) => void;
   onDiff: (itemId: string, fromId: string, toId: string) => void;
   diff: DnaDiff | null;
+  onOpenDnaEditor?: () => void;
 }) {
   const [category, setCategory] = useState<(typeof CATEGORIES)[number] | 'all'>('all');
   const [staleOnly, setStaleOnly] = useState(false);
@@ -77,12 +79,22 @@ export function DnaManagerTab({
           title="No Company Information for this scope"
           detail="Finish Company Information on a branch, or switch branches in the header. Data comes from each rooftop's live DNA record."
           action={
-            <Link
-              href="/companydna"
-              className="text-sn-sm font-semibold text-[color:var(--blue)] hover:underline"
-            >
-              Open Company Information editor
-            </Link>
+            onOpenDnaEditor ? (
+              <button
+                type="button"
+                onClick={onOpenDnaEditor}
+                className="text-sn-sm font-semibold text-[color:var(--blue)] hover:underline"
+              >
+                Open Company Information editor
+              </button>
+            ) : (
+              <Link
+                href="/companydna"
+                className="text-sn-sm font-semibold text-[color:var(--blue)] hover:underline"
+              >
+                Open Company Information editor
+              </Link>
+            )
           }
         />
       ) : null}
@@ -301,6 +313,7 @@ export function DnaManagerTab({
         onOpenStores={() => {
           if (selectedItem) setCustomsItem(selectedItem);
         }}
+        onOpenDnaEditor={onOpenDnaEditor}
       />
 
       {versionsItem ? (

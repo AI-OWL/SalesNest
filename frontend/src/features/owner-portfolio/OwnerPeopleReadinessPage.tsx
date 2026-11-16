@@ -49,7 +49,12 @@ function parseSection(raw: string | null): SectionId {
   return 'distribution';
 }
 
-export function OwnerPeopleReadinessPage() {
+type OwnerPeopleReadinessPageProps = {
+  /** Render inside `/owner/analytics` without duplicate page chrome. */
+  embedded?: boolean;
+};
+
+export function OwnerPeopleReadinessPage({ embedded = false }: OwnerPeopleReadinessPageProps = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const section = parseSection(searchParams.get('section'));
@@ -94,7 +99,7 @@ export function OwnerPeopleReadinessPage() {
 
   if (people.isError) {
     return (
-      <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
+      <div className={cn(!embedded && ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
         <div className={cn(ENTERPRISE_SURFACE_STATIC, 'p-8 text-center')}>
           <p className="text-sn-base font-semibold text-[color:var(--t1)]">Could not load People & Readiness</p>
           <p className="mt-1.5 text-sn-sm text-[color:var(--t2)]">
@@ -141,16 +146,18 @@ export function OwnerPeopleReadinessPage() {
   ].filter(Boolean);
 
   return (
-    <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
-      <OwnerPageHeader
-        eyebrow="Executive Suite"
-        title="People Readiness"
-        subtitle={
-          branchName
-            ? `Ready, watch, and at-risk reps at ${branchName}.`
-            : `Portfolio roster mix for ${model.groupName}. Pick a branch in the header to zoom one rooftop.`
-        }
-      />
+    <div className={cn(!embedded && ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
+      {embedded ? null : (
+        <OwnerPageHeader
+          eyebrow="Executive Suite"
+          title="People Readiness"
+          subtitle={
+            branchName
+              ? `Ready, watch, and at-risk reps at ${branchName}.`
+              : `Portfolio roster mix for ${model.groupName}. Pick a branch in the header to zoom one rooftop.`
+          }
+        />
+      )}
 
       <ViewMotion>
         <OwnerPageStack

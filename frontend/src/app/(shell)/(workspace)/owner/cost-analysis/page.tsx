@@ -1,7 +1,7 @@
 'use client';
 
-import { OwnerCostAnalysisPage } from '@/features/owner-portfolio/OwnerCostAnalysisPage';
+import { OwnerAnalyticsLegacyRedirect } from '@/features/owner-portfolio/OwnerAnalyticsLegacyRedirect';
 
 export default function OwnerCostAnalysisRoute() {
-  return <OwnerCostAnalysisPage />;
+  return <OwnerAnalyticsLegacyRedirect area="cost" />;
 }

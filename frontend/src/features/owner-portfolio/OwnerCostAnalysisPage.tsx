@@ -54,7 +54,11 @@ function parseSection(raw: string | null): SectionId {
   return 'plan';
 }
 
-export function OwnerCostAnalysisPage() {
+type OwnerCostAnalysisPageProps = {
+  embedded?: boolean;
+};
+
+export function OwnerCostAnalysisPage({ embedded = false }: OwnerCostAnalysisPageProps = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const section = parseSection(searchParams.get('section'));
@@ -104,7 +108,7 @@ export function OwnerCostAnalysisPage() {
 
   if (usage.error) {
     return (
-      <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
+      <div className={cn(!embedded && ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
         <div className={cn(ENTERPRISE_SURFACE_STATIC, 'p-8 text-center')}>
           <p className="text-sn-base font-semibold text-[color:var(--t1)]">
             Could not load Cost Analysis
@@ -151,16 +155,18 @@ export function OwnerCostAnalysisPage() {
   ].filter(Boolean);
 
   return (
-    <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
-      <OwnerPageHeader
-        eyebrow="Analytics"
-        title="Cost Analysis"
-        subtitle={
-          model.branchId && model.branchName
-            ? `Plan usage and Training Hub consumption for ${model.branchName}.`
-            : 'Select a rooftop to see live plan usage and Training Hub consumption.'
-        }
-      />
+    <div className={cn(!embedded && ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
+      {embedded ? null : (
+        <OwnerPageHeader
+          eyebrow="Analytics"
+          title="Cost Analysis"
+          subtitle={
+            model.branchId && model.branchName
+              ? `Plan usage and Training Hub consumption for ${model.branchName}.`
+              : 'Select a rooftop to see live plan usage and Training Hub consumption.'
+          }
+        />
+      )}
 
       {!model.branchId ? (
         <div className="mt-5">

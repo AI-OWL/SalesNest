@@ -67,7 +67,11 @@ function parseInsight(raw: string | null): BranchInsightId {
   return 'rooftops';
 }
 
-export function OwnerLeaderboardsPage() {
+type OwnerLeaderboardsPageProps = {
+  embedded?: boolean;
+};
+
+export function OwnerLeaderboardsPage({ embedded = false }: OwnerLeaderboardsPageProps = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const audience = parseAudience(searchParams.get('section'));
@@ -171,7 +175,7 @@ export function OwnerLeaderboardsPage() {
 
   if (dash.isError || people.isError) {
     return (
-      <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
+      <div className={cn(!embedded && ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
         <div className={cn(ENTERPRISE_SURFACE_STATIC, 'p-8 text-center')}>
           <p className="text-sn-base font-semibold text-[color:var(--t1)]">
             Could not load Leaderboards
@@ -218,12 +222,14 @@ export function OwnerLeaderboardsPage() {
   ].filter(Boolean);
 
   return (
-    <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
-      <OwnerPageHeader
-        eyebrow="Executive Suite"
-        title="Leaderboards"
-        subtitle={`Rank rooftops and people by training performance across ${model.groupName}. Select anyone for a full report.`}
-      />
+    <div className={cn(!embedded && ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
+      {embedded ? null : (
+        <OwnerPageHeader
+          eyebrow="Executive Suite"
+          title="Leaderboards"
+          subtitle={`Rank rooftops and people by training performance across ${model.groupName}. Select anyone for a full report.`}
+        />
+      )}
 
       <ViewMotion>
         <OwnerPageStack

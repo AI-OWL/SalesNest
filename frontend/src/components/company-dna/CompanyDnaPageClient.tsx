@@ -18,7 +18,6 @@ import {
   Plus,
   RefreshCw,
   Trash2,
-  TrendingUp,
 } from 'lucide-react'
 import { useAuthStore } from '@/store/authStore'
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome'
@@ -72,7 +71,6 @@ export { type ModuleProgressInfo }
 // Constants & types
 // ─────────────────────────────────────────────────────────────────────────────
 
-const MODULE_SCORE_MIN = 75
 type DnaSourceTab = 'url' | 'file' | 'crm'
 type DnaAddSourceChoice = 'url' | 'file' | 'integrations'
 type DnaPageToastKind = 'success' | 'info' | 'error'
@@ -150,10 +148,9 @@ function delay(ms: number): Promise<void> {
 // ─────────────────────────────────────────────────────────────────────────────
 
 function DnaPageHeader({
-  dna, score, isRefreshing, onRefresh, onPickAddSource, showBack, onBack, suppressTitle,
+  dna, isRefreshing, onRefresh, onPickAddSource, showBack, onBack, suppressTitle,
 }: {
   dna: CompanyDnaWire
-  score: number
   isRefreshing: boolean
   onRefresh: () => void
   onPickAddSource: (choice: DnaAddSourceChoice) => void
@@ -161,8 +158,6 @@ function DnaPageHeader({
   onBack: () => void
   suppressTitle?: boolean
 }) {
-  const barPct = Math.min(100, Math.max(0, score))
-
   return (
     <header className="flex flex-col gap-3">
       {suppressTitle ? null : <p className={DNA_PAGE_EYEBROW}>Company Information</p>}
@@ -236,17 +231,6 @@ function DnaPageHeader({
             <RefreshCw className={cn('size-3.5', isRefreshing && 'animate-spin')} aria-hidden />
           </button>
 
-        </div>
-      </div>
-
-      <div className="w-full min-w-0 sm:max-w-xl">
-        <div className="mb-1.5 flex items-center justify-between gap-2 text-sn-xs font-medium text-[color:var(--t2)]">
-          <span>Profile strength</span>
-          <span className="tabular-nums font-semibold text-[color:var(--blue)]">{score}%</span>
-        </div>
-        <div className="h-2 w-full overflow-hidden rounded-full bg-[color:color-mix(in_oklab,var(--t1)_8%,var(--s3))] ring-1 ring-[color:var(--line2)]">
-          <div className="h-full rounded-full bg-[color:var(--blue)] transition-[width] duration-700 ease-out"
-            style={{ width: `${barPct}%` }} />
         </div>
       </div>
     </header>
@@ -1133,10 +1117,6 @@ export function CompanyDnaPageClient({ embedded = false }: CompanyDnaPageClientP
     )
   }
 
-  const hs = dna.health_scores
-  const score = Math.min(100, Math.max(0, Math.round(Number(hs.overall) || 0)))
-  const canBuildModules = score >= MODULE_SCORE_MIN
-
   const scrollClass = embedded
     ? 'flex w-full min-w-0 flex-col gap-8 [hyphens:none]'
     : cn(ENTERPRISE_MAIN_SCROLL_CLASS, '[hyphens:none]')
@@ -1147,7 +1127,6 @@ export function CompanyDnaPageClient({ embedded = false }: CompanyDnaPageClientP
 
         <DnaPageHeader
           dna={dna}
-          score={score}
           isRefreshing={isRefreshing}
           onRefresh={() => void refreshFromCrm()}
           onPickAddSource={(choice) => {
@@ -1163,16 +1142,7 @@ export function CompanyDnaPageClient({ embedded = false }: CompanyDnaPageClientP
         />
 
         <section aria-label="Key metrics" className="shrink-0">
-          <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-4">
-            <DnaMetricCard
-              title="Profile strength"
-              value={`${score}%`}
-              subtitle={canBuildModules ? 'Ready to train' : `Need ${MODULE_SCORE_MIN}% to train`}
-              icon={TrendingUp}
-              iconTone="sky"
-              onClick={() => openMetricDrawer('profile-strength')}
-              progress={score}
-            />
+          <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
             <DnaMetricCard
               title="Sources saved"
               value={String(sourceInventory?.counts.total ?? 0)}

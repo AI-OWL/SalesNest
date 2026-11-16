@@ -7,7 +7,7 @@ import { BookOpen, Dna, Plus, Target } from 'lucide-react';
 import { libraryGetModules, libraryGetTracks } from '@/lib/library/libraryMockStore';
 import { LibraryPageGate } from '@/components/library/LibraryPageGate';
 import { TrainingDna } from '@/features/owner-portfolio/training-dna';
-import { OwnerPageHeader } from '@/features/owner-portfolio/OwnerPageHeader';
+import { OwnerPageHeader, OwnerPageStack } from '@/features/owner-portfolio/OwnerPageHeader';
 import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
@@ -27,12 +27,6 @@ const CompanyDnaPageClient = dynamic(
     import('@/components/company-dna/CompanyDnaPageClient').then((m) => m.CompanyDnaPageClient),
   { loading: () => <OwnerPanelLoading label="Company information" /> },
 );
-
-const AREA_SUBTITLES: Record<OwnerTrainingArea, string> = {
-  dna: 'Edit sources and profile fields once. Admins and reps train on the same live DNA.',
-  courses: 'Every course and module your group has built, published, or drafted.',
-  portfolio: 'See module adoption and how each store aligns to master DNA.',
-};
 
 const AREA_ICONS = {
   dna: Dna,
@@ -109,7 +103,6 @@ export function OwnerTrainingContentPage() {
       <OwnerPageHeader
         eyebrow="Training"
         title="Training & content"
-        subtitle={AREA_SUBTITLES[area]}
         action={
           area === 'courses' ? (
             <button
@@ -124,15 +117,18 @@ export function OwnerTrainingContentPage() {
         }
       />
 
-      <PageSectionTabBar
-        tabs={topTabs}
-        active={area}
-        onChange={replaceArea}
-        ariaLabel="Training and content sections"
-        className="mt-6 overflow-x-auto border-b border-[color:var(--line)]"
-      />
-
-      <div className="mt-6">
+      <OwnerPageStack
+        className="mt-6 space-y-7 sm:space-y-8"
+        tabs={
+          <PageSectionTabBar
+            tabs={topTabs}
+            active={area}
+            onChange={replaceArea}
+            ariaLabel="Training and content sections"
+            className="overflow-x-auto"
+          />
+        }
+      >
         {mounted.dna ? (
           <OwnerTrainingAreaPanel areaId="dna" active={area === 'dna'}>
             <CompanyDnaPageClient embedded />
@@ -159,7 +155,7 @@ export function OwnerTrainingContentPage() {
             />
           </OwnerTrainingAreaPanel>
         ) : null}
-      </div>
+      </OwnerPageStack>
     </div>
   );
 }

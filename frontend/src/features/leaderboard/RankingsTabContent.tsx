@@ -11,7 +11,6 @@ import { useAuthStore } from '@/store/authStore'
 import { useGamificationStore } from '@/store/gamificationStore'
 import { DataTablePagination } from '@/components/ui/data-table-pagination'
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1'
-import { enrichOwnerKpiChart } from '@/features/owner-portfolio/ownerKpiSparkline'
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens'
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome'
 import {
@@ -698,76 +697,56 @@ export function RankingsTabContent({
           aria-label="Team ranking key metrics"
           className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4"
         >
-          {(() => {
-            const repsChart = enrichOwnerKpiChart({ value: String(teamPulse.count) });
-            const avgDisplay = teamPulse.avgTeam != null ? String(teamPulse.avgTeam) : '0';
-            const avgChart =
-              teamPulse.avgTeam != null && teamPulse.avgTeam > 0
-                ? { progress: teamPulse.avgTeam }
-                : enrichOwnerKpiChart({ value: avgDisplay });
-            const xpChart = enrichOwnerKpiChart({ value: teamPulse.totalXp.toLocaleString() });
-            const topChart = enrichOwnerKpiChart({ value: teamPulse.topName });
-            return (
-              <>
-                <WorkspaceKpiStatisticCard
-                  density="compact"
-                  title="Reps on board"
-                  valueDisplay={String(teamPulse.count)}
-                  tone="neutral"
-                  priorDisplay="Active on the board"
-                  trend={repsChart.trend}
-                  progress={repsChart.progress}
-                  headerIcon={Users}
-                  headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky}
-                  selected={kpiTitle === 'Reps on board'}
-                  onClick={() => setKpiTitle('Reps on board')}
-                  motionDelayMs={70}
-                />
-                <WorkspaceKpiStatisticCard
-                  density="compact"
-                  title="Team avg score"
-                  valueDisplay={avgDisplay}
-                  tone="neutral"
-                  priorDisplay="Session quality"
-                  trend={avgChart.trend}
-                  progress={avgChart.progress}
-                  headerIcon={Gauge}
-                  headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.violet}
-                  selected={kpiTitle === 'Team avg score'}
-                  onClick={() => setKpiTitle('Team avg score')}
-                  motionDelayMs={145}
-                />
-                <WorkspaceKpiStatisticCard
-                  density="compact"
-                  title="Team XP"
-                  valueDisplay={teamPulse.totalXp.toLocaleString()}
-                  tone="neutral"
-                  priorDisplay={uiRange === 'all' ? 'Lifetime points' : `Earned ${RANGE_LABELS[uiRange].toLowerCase()}`}
-                  trend={xpChart.trend}
-                  progress={xpChart.progress}
-                  headerIcon={Zap}
-                  headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.orange}
-                  selected={kpiTitle === 'Team XP'}
-                  onClick={() => setKpiTitle('Team XP')}
-                  motionDelayMs={220}
-                />
-                <WorkspaceKpiStatisticCard
-                  density="compact"
-                  title="Top rep"
-                  valueDisplay={teamPulse.topName}
-                  tone="neutral"
-                  priorDisplay="Current leader"
-                  trend={topChart.trend}
-                  progress={topChart.progress}
-                  headerIcon={Trophy}
-                  headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky}
-                  selected={kpiTitle === 'Top rep'}
-                  onClick={() => setKpiTitle('Top rep')}
-                  motionDelayMs={295}
-                />
-              </>
-            );
-          })()}
+          <>
+            <WorkspaceKpiStatisticCard
+              title="Reps on board"
+              valueDisplay={String(teamPulse.count)}
+              tone="neutral"
+              priorDisplay="Active on the board"
+              density="compact"
+              headerIcon={Users}
+              headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky}
+              selected={kpiTitle === 'Reps on board'}
+              onClick={() => setKpiTitle('Reps on board')}
+              motionDelayMs={70}
+            />
+            <WorkspaceKpiStatisticCard
+              title="Team avg score"
+              valueDisplay={teamPulse.avgTeam != null ? String(teamPulse.avgTeam) : '0'}
+              tone="neutral"
+              priorDisplay="Session quality"
+              density="compact"
+              headerIcon={Gauge}
+              headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.violet}
+              selected={kpiTitle === 'Team avg score'}
+              onClick={() => setKpiTitle('Team avg score')}
+              motionDelayMs={145}
+            />
+            <WorkspaceKpiStatisticCard
+              title="Team XP"
+              valueDisplay={teamPulse.totalXp.toLocaleString()}
+              tone="neutral"
+              priorDisplay={uiRange === 'all' ? 'Lifetime points' : `Earned ${RANGE_LABELS[uiRange].toLowerCase()}`}
+              density="compact"
+              headerIcon={Zap}
+              headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.orange}
+              selected={kpiTitle === 'Team XP'}
+              onClick={() => setKpiTitle('Team XP')}
+              motionDelayMs={220}
+            />
+            <WorkspaceKpiStatisticCard
+              title="Top rep"
+              valueDisplay={teamPulse.topName}
+              tone="neutral"
+              priorDisplay="Current leader"
+              density="compact"
+              headerIcon={Trophy}
+              headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky}
+              selected={kpiTitle === 'Top rep'}
+              onClick={() => setKpiTitle('Top rep')}
+              motionDelayMs={295}
+            />
+          </>
         </section>
       ) : null)}
 
@@ -784,32 +763,22 @@ export function RankingsTabContent({
         >
           {(() => {
             const rankVal = myEntry?.rank ?? summary?.rank ?? 0;
-            const rankChart = enrichOwnerKpiChart({ value: String(rankVal) });
             const xpVal = (myEntry?.score ?? summary?.xp_total ?? 0).toLocaleString();
-            const xpChart = enrichOwnerKpiChart({ value: xpVal });
             const avgVal =
               myEntry && myEntry.avgScore >= 0
                 ? String(myEntry.avgScore)
                 : summary?.average_score != null
                   ? String(summary.average_score)
                   : '0';
-            const avgNum = Number.parseFloat(avgVal);
-            const avgChart =
-              Number.isFinite(avgNum) && avgNum > 0
-                ? { progress: avgNum }
-                : enrichOwnerKpiChart({ value: avgVal });
             const streakVal = `${myEntry?.streak ?? summary?.streak_current ?? 0}`;
-            const streakChart = enrichOwnerKpiChart({ value: streakVal });
             return (
               <>
                 <WorkspaceKpiStatisticCard
-                  density="compact"
                   title="Your rank"
                   valueDisplay={`#${rankVal}`}
                   tone="neutral"
                   priorDisplay="Current position"
-                  trend={rankChart.trend}
-                  progress={rankChart.progress}
+                  density="compact"
                   headerIcon={Trophy}
                   headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky}
                   selected={kpiTitle === 'Your rank'}
@@ -817,13 +786,11 @@ export function RankingsTabContent({
                   motionDelayMs={70}
                 />
                 <WorkspaceKpiStatisticCard
-                  density="compact"
                   title="Lifetime XP"
                   valueDisplay={xpVal}
                   tone="neutral"
                   priorDisplay="All-time points"
-                  trend={xpChart.trend}
-                  progress={xpChart.progress}
+                  density="compact"
                   headerIcon={Zap}
                   headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.violet}
                   selected={kpiTitle === 'Lifetime XP'}
@@ -831,13 +798,11 @@ export function RankingsTabContent({
                   motionDelayMs={145}
                 />
                 <WorkspaceKpiStatisticCard
-                  density="compact"
                   title="Avg score"
                   valueDisplay={avgVal}
                   tone="neutral"
                   priorDisplay="Practice average"
-                  trend={avgChart.trend}
-                  progress={avgChart.progress}
+                  density="compact"
                   headerIcon={Gauge}
                   headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.orange}
                   selected={kpiTitle === 'Avg score'}
@@ -845,13 +810,11 @@ export function RankingsTabContent({
                   motionDelayMs={220}
                 />
                 <WorkspaceKpiStatisticCard
-                  density="compact"
                   title="Streak"
                   valueDisplay={streakVal}
                   tone="neutral"
                   priorDisplay="Daily practice"
-                  trend={streakChart.trend}
-                  progress={streakChart.progress}
+                  density="compact"
                   headerIcon={Flame}
                   headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky}
                   selected={kpiTitle === 'Streak'}

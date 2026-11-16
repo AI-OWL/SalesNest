@@ -1,4 +1,4 @@
-/** Top-level owner portfolio analytics areas (`?area=`). Inner tabs still use `?section=`. */
+/** Top-level owner portfolio analytics areas (`?area=`). Some areas use `?section=` for sub-views. */
 
 export const OWNER_ANALYTICS_AREAS = [
   { id: 'people' as const, label: 'People Readiness' },

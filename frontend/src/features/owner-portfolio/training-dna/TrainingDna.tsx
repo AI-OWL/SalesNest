@@ -26,7 +26,7 @@ import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
 import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
-import { OwnerPageLoadingShell } from '@/features/owner-portfolio/OwnerPageLoading';
+import { OwnerPageLoading } from '@/features/owner-portfolio/OwnerPageLoading';
 import { formatPct, TRAINING_DNA_KPI_EMPTY } from './shared';
 import { DnaManagerTab } from './dna/DnaManagerTab';
 import { ModuleLibraryTab } from './modules/ModuleLibraryTab';
@@ -132,15 +132,7 @@ export function TrainingDna({
   };
 
   if ((training.isPending || training.isFetching) && !training.data) {
-    return (
-      <OwnerPageLoadingShell
-        embedded={embedded}
-        eyebrow="Training"
-        title="Training & Company Information"
-        subtitle="Loading DNA and adoption…"
-        kpiCount={3}
-      />
-    );
+    return <OwnerPageLoading label="Loading training and DNA" />;
   }
 
   if (training.error) {
@@ -158,17 +150,7 @@ export function TrainingDna({
     );
   }
 
-  if (!training.data) {
-    return (
-      <OwnerPageLoadingShell
-        embedded={embedded}
-        eyebrow="Training"
-        title="Training & Company Information"
-        subtitle="Loading DNA and adoption…"
-        kpiCount={3}
-      />
-    );
-  }
+  if (!training.data) return <OwnerPageLoading label="Loading training and DNA" />;
 
   const data = training.data;
   const totals = computeTrainingDnaKpiTotals(data);
@@ -216,10 +198,12 @@ export function TrainingDna({
 
       <ViewMotion>
         <OwnerPageStack
-          tabBarClassName="border-0"
+          className={embedded ? 'space-y-7 sm:space-y-8' : undefined}
+          kpiSectionLabel="At a glance"
           kpis={
             <PeopleKpiRow
               singleRow
+              showCharts={false}
               metrics={[
                 {
                   title: 'DNA current',

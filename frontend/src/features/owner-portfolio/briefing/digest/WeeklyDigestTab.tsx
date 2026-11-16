@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Inbox, Search, ThumbsUp } from 'lucide-react';
+import { Inbox, Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
 import { PeopleEmptyState } from '@/features/owner-portfolio/people-readiness/peopleUi';
@@ -18,7 +18,8 @@ import type {
   PositiveHighlight,
   TopicCategory,
 } from '../api';
-import { BRIEFING_CHIP, BRIEFING_CHIP_OFF, BRIEFING_CHIP_ON, TOPIC_META } from '../shared';
+import { BriefingFiltersBar, BriefingTabShell } from '../BriefingTabShell';
+import { BRIEFING_PAGINATION_CLASS, TOPIC_META } from '../shared';
 import { DigestEntryCard } from './DigestEntryCard';
 
 const TOPICS = Object.keys(TOPIC_META) as TopicCategory[];
@@ -97,134 +98,99 @@ export function WeeklyDigestTab({
 }) {
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<(typeof STATUS_OPTS)[number]['id']>('all');
-  const [topics, setTopics] = useState<Set<string>>(new Set());
+  const [topicFilter, setTopicFilter] = useState<string>('all');
   const [storeFilter, setStoreFilter] = useState<string>('all');
 
   const filtered = useMemo(() => {
     const storeIds = storeFilter === 'all' ? new Set<string>() : new Set([storeFilter]);
+    const topics =
+      topicFilter === 'all' ? new Set<string>() : new Set<string>([topicFilter]);
     return clientFilter(entries, { storeIds, topics, status, query });
-  }, [entries, storeFilter, topics, status, query]);
+  }, [entries, storeFilter, topicFilter, status, query]);
 
   const paged = usePeoplePagedRows(filtered, PEOPLE_TABLE_PAGE_SIZE);
   const pageGroups = useMemo(() => groupClient(paged.slice), [paged.slice]);
-  const visibleUnread = filtered.filter((e) => e.read_status === 'unread' && !e.is_snoozed).length;
-  const filtersActive = topics.size > 0 || storeFilter !== 'all' || query || status !== 'all';
+  const filtersActive = topicFilter !== 'all' || storeFilter !== 'all' || query || status !== 'all';
 
-  const toggleTopic = (t: string) => {
-    setTopics((prev) => {
-      const next = new Set(prev);
-      if (next.has(t)) next.delete(t);
-      else next.add(t);
-      return next;
-    });
+  const clearFilters = () => {
+    setTopicFilter('all');
+    setStoreFilter('all');
+    setQuery('');
+    setStatus('all');
   };
 
   return (
-    <div className="space-y-5 sm:space-y-6">
+    <div className="space-y-4">
+      <BriefingFiltersBar>
+        <div className="relative w-full min-w-0 sm:max-w-[16rem]">
+          <Search
+            className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t3)]"
+            aria-hidden
+          />
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search flags"
+            className="h-9 w-full rounded-[10px] border-[color:var(--line2)] bg-[color:var(--s3)] pl-8 text-sn-sm shadow-none"
+            aria-label="Search digest entries"
+          />
+        </div>
+        <OwnerSelect
+          value={storeFilter}
+          onValueChange={setStoreFilter}
+          size="sm"
+          ariaLabel="Store"
+          className="w-full min-w-[9rem] sm:w-auto"
+          options={[
+            { value: 'all', label: 'All stores' },
+            ...stores.map((s) => ({ value: s.id, label: s.name })),
+          ]}
+        />
+        <OwnerSelect
+          value={status}
+          onValueChange={(v) => setStatus(v as (typeof STATUS_OPTS)[number]['id'])}
+          size="sm"
+          ariaLabel="Status"
+          className="w-full min-w-[8rem] sm:w-auto"
+          options={STATUS_OPTS.map((s) => ({ value: s.id, label: s.label }))}
+        />
+        <OwnerSelect
+          value={topicFilter}
+          onValueChange={setTopicFilter}
+          size="sm"
+          ariaLabel="Topic"
+          className="w-full min-w-[8rem] sm:w-auto"
+          options={[
+            { value: 'all', label: 'All topics' },
+            ...TOPICS.map((t) => ({ value: t, label: TOPIC_META[t].label })),
+          ]}
+        />
+        {filtersActive ? (
+          <button
+            type="button"
+            className="text-sn-sm font-semibold text-[color:var(--blue)] hover:underline sm:ml-auto"
+            onClick={clearFilters}
+          >
+            Clear filters
+          </button>
+        ) : (
+          <p className="text-sn-xs text-[color:var(--t3)] sm:ml-auto">
+            <span className="font-semibold tabular-nums text-[color:var(--t2)]">{unreadCount}</span> unread
+          </p>
+        )}
+      </BriefingFiltersBar>
+
+      <BriefingTabShell>
       {positiveHighlight?.text ? (
-        <div className="flex items-start gap-3 rounded-xl bg-[color:color-mix(in_oklab,var(--g)_6%,transparent)] px-5 py-4 ring-1 ring-[color:color-mix(in_oklab,var(--g)_20%,var(--line2))]">
-          <ThumbsUp className="mt-0.5 size-4 shrink-0 text-[color:var(--g)]" aria-hidden />
-          <div className="min-w-0">
-            <p className="text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--g)]">
-              Bright spot
-              {positiveHighlight.store_name ? ` · ${positiveHighlight.store_name}` : null}
-            </p>
-            <p className="mt-1 text-sn-sm leading-relaxed text-[color:var(--t1)]">
-              {positiveHighlight.text}
-            </p>
-          </div>
-        </div>
+        <p className="border-b border-[color:var(--line2)] px-4 py-3.5 text-sn-sm leading-relaxed text-[color:var(--t1)] sm:px-5">
+          <span className="font-semibold text-[color:var(--g)]">Bright spot</span>
+          {positiveHighlight.store_name ? (
+            <span className="text-[color:var(--t2)]"> · {positiveHighlight.store_name}</span>
+          ) : null}
+          <span className="text-[color:var(--t2)]"> — </span>
+          {positiveHighlight.text}
+        </p>
       ) : null}
-
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex min-w-0 flex-1 flex-col gap-2.5 sm:flex-row sm:items-center">
-            <div className="relative w-full min-w-[180px] sm:max-w-[240px]">
-              <Search
-                className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t2)]"
-                aria-hidden
-              />
-              <Input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search digest"
-                className="h-9 rounded-xl border-[color:var(--line2)] bg-[color:var(--s3)] pl-8 text-sn-sm shadow-none"
-                aria-label="Search digest entries"
-              />
-            </div>
-            <OwnerSelect
-              value={storeFilter}
-              onValueChange={setStoreFilter}
-              size="sm"
-              ariaLabel="Filter by store"
-              className="w-auto min-w-[140px]"
-              options={[
-                { value: 'all', label: 'All stores' },
-                ...stores.map((s) => ({ value: s.id, label: s.name })),
-              ]}
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Status">
-            {STATUS_OPTS.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => setStatus(s.id)}
-                className={cn(
-                  BRIEFING_CHIP,
-                  status === s.id ? BRIEFING_CHIP_ON : BRIEFING_CHIP_OFF,
-                )}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          {TOPICS.map((t) => {
-            const on = topics.has(t);
-            const Icon = TOPIC_META[t].icon;
-            return (
-              <button
-                key={t}
-                type="button"
-                onClick={() => toggleTopic(t)}
-                className={cn(
-                  BRIEFING_CHIP,
-                  'gap-1.5',
-                  on ? BRIEFING_CHIP_ON : BRIEFING_CHIP_OFF,
-                )}
-              >
-                <Icon className="size-3.5 opacity-80" aria-hidden />
-                {TOPIC_META[t].label}
-              </button>
-            );
-          })}
-          {filtersActive ? (
-            <button
-              type="button"
-              className="ml-auto text-sn-sm font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
-              onClick={() => {
-                setTopics(new Set());
-                setStoreFilter('all');
-                setQuery('');
-                setStatus('all');
-              }}
-            >
-              Clear filters
-            </button>
-          ) : (
-            <p className="ml-auto text-sn-sm text-[color:var(--t2)]">
-              <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-                {visibleUnread || unreadCount}
-              </span>{' '}
-              unread · {filtered.length} showing
-            </p>
-          )}
-        </div>
-      </div>
 
       {filtered.length === 0 ? (
         <PeopleEmptyState
@@ -232,20 +198,15 @@ export function WeeklyDigestTab({
           title={filtersActive ? 'No flags match these filters' : 'Your digest is clear'}
           detail={
             filtersActive
-              ? 'Try another store, topic, or search. Clear filters to see every flag for this week.'
-              : 'Flags appear when a store stalls training, DNA is thin, or managers have a coaching backlog. You are caught up until new Hatch activity lands.'
+              ? 'Try another store, topic, or search.'
+              : 'New flags appear when stores need attention.'
           }
           action={
             filtersActive ? (
               <button
                 type="button"
                 className="text-sn-sm font-semibold text-[color:var(--blue)] hover:underline"
-                onClick={() => {
-                  setTopics(new Set());
-                  setStoreFilter('all');
-                  setQuery('');
-                  setStatus('all');
-                }}
+                onClick={clearFilters}
               >
                 Clear filters
               </button>
@@ -253,25 +214,23 @@ export function WeeklyDigestTab({
           }
         />
       ) : (
-        <div className="space-y-5">
-          {pageGroups.map((g) => (
-            <section key={g.label} aria-label={g.label}>
-              <div className="mb-2 flex items-baseline gap-2.5 px-0.5">
-                <h2 className="text-sn-sm font-semibold text-[color:var(--t1)]">{g.label}</h2>
-                <span className="text-sn-xs tabular-nums text-[color:var(--t3)]">
-                  {g.entries.length} {g.entries.length === 1 ? 'flag' : 'flags'}
-                </span>
+        <div>
+          {pageGroups.map((g, gi) => (
+            <section key={g.label} aria-label={g.label} className={cn(gi > 0 && 'mt-2')}>
+              <div className="flex items-baseline gap-2 px-4 pb-1 pt-4 sm:px-5">
+                <h3 className="text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
+                  {g.label}
+                </h3>
+                <span className="text-sn-xs tabular-nums text-[color:var(--t3)]">{g.entries.length}</span>
               </div>
-              <div className="space-y-3">
-                {g.entries.map((entry) => (
-                  <DigestEntryCard
-                    key={entry.id}
-                    entry={entry}
-                    pending={actingId === entry.id}
-                    onAct={(action) => onAct(entry.id, action)}
-                  />
-                ))}
-              </div>
+              {g.entries.map((entry) => (
+                <DigestEntryCard
+                  key={entry.id}
+                  entry={entry}
+                  pending={actingId === entry.id}
+                  onAct={(action) => onAct(entry.id, action)}
+                />
+              ))}
             </section>
           ))}
           {paged.totalPages > 1 ? (
@@ -281,11 +240,12 @@ export function WeeklyDigestTab({
               totalItems={paged.totalItems}
               itemsPerPage={paged.pageSize}
               onPageChange={paged.setPage}
-              className="border-0 bg-transparent px-0"
+              className={BRIEFING_PAGINATION_CLASS}
             />
           ) : null}
         </div>
       )}
+      </BriefingTabShell>
     </div>
   );
 }

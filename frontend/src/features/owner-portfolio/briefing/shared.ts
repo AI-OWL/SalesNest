@@ -14,7 +14,10 @@ import { OWNER_TABLE_PAGINATION_CLASS } from '@/features/owner-portfolio/people-
 import type { TopicCategory } from './api';
 
 /** Align “Showing X to Y” with table/card content inset. */
-export const BRIEFING_PAGINATION_CLASS = cn(OWNER_TABLE_PAGINATION_CLASS, 'px-4 pb-1 pt-3');
+export const BRIEFING_PAGINATION_CLASS = cn(
+  OWNER_TABLE_PAGINATION_CLASS,
+  'border-t border-[color:var(--line2)] px-4 pb-3 pt-3 sm:px-5',
+);
 
 export const TOPIC_META: Record<
   TopicCategory,
@@ -161,4 +164,4 @@ export const BRIEFING_CHIP_OFF =
   'text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]';
 
 export const BRIEFING_ROW =
-  'group relative border-b border-[color:var(--line2)] px-5 py-4 transition-colors last:border-b-0 sm:px-6 hover:bg-[color:var(--s2)]/35';
+  'group relative border-b border-[color:var(--line2)] px-4 py-4 transition-colors last:border-b-0 sm:px-5 sm:py-[1.125rem] hover:bg-[color:var(--s2)]/25';

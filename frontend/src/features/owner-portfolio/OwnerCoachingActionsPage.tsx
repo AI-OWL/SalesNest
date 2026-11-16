@@ -17,12 +17,13 @@ import {
   ENTERPRISE_SURFACE_STATIC,
 } from '@/components/layout/enterprisePageChrome';
 import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
-import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/PeopleTable';
+import type { PeopleKpi } from '@/features/owner-portfolio/people-readiness/PeopleTable';
+import { OwnerAnalyticsKpiSection } from '@/features/owner-portfolio/OwnerAnalyticsKpiSection';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
 import { ClipboardList, Lightbulb, UserCog } from 'lucide-react';
 import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
-import { OwnerPageLoadingShell } from '@/features/owner-portfolio/OwnerPageLoading';
+import { OwnerPageLoading } from '@/features/owner-portfolio/OwnerPageLoading';
 import { ViewMotion } from '@/components/analytics/analyticsUi';
 import {
   computeCoachingActionsKpiTotals,
@@ -33,6 +34,7 @@ import {
   CoachingActionReportDrawer,
   type CoachingActionSelection,
 } from '@/features/owner-portfolio/coaching-actions/CoachingActionReportDrawer';
+import { OWNER_ANALYTICS_TAB_BAR_CLASS } from '@/features/owner-portfolio/ownerAnalyticsChrome';
 
 const SECTION_TABS = [
   { id: 'managers' as const, label: 'Manager Engagement' },
@@ -116,16 +118,7 @@ export function OwnerCoachingActionsPage({ embedded = false }: OwnerCoachingActi
     );
   }
 
-  if (!model) {
-    return (
-      <OwnerPageLoadingShell
-        embedded={embedded}
-        eyebrow="Executive Suite"
-        title="Coaching actions"
-        subtitle="Loading manager follow-through…"
-      />
-    );
-  }
+  if (!model) return <OwnerPageLoading label="Loading coaching actions" />;
 
   const totals = computeCoachingActionsKpiTotals(model, scope);
   const openKpi = (kind: CoachingActionsKpiKind) => kpi.toggle(kind);
@@ -146,6 +139,72 @@ export function OwnerCoachingActionsPage({ embedded = false }: OwnerCoachingActi
     totals.suggestionFlaggedReps > 0 ? `${totals.suggestionFlaggedReps} flagged reps` : null,
   ].filter(Boolean);
 
+  const kpiMetrics: PeopleKpi[] = [
+    {
+      title: 'Pending reviews',
+      value: String(totals.pendingReviews),
+      caption:
+        totals.pendingReviews === 0
+          ? 'Queues are clear'
+          : pendingCaptionParts.join(' · ') || `${totals.managerCount} managers`,
+      icon: ClipboardList,
+      iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
+      onClick: () => openKpi('pending'),
+      selected: kpi.kind === 'pending',
+    },
+    {
+      title: 'Disengaged',
+      value: String(totals.disengagedManagers),
+      caption:
+        totals.disengagedManagers === 0
+          ? `${totals.managerCount} managers tracked`
+          : managersCaptionParts.join(' · ') || 'Manager friction',
+      icon: UserCog,
+      iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
+      onClick: () => openKpi('managers'),
+      selected: kpi.kind === 'managers',
+    },
+    {
+      title: 'Suggestions',
+      value: String(totals.openSuggestions),
+      caption:
+        totals.openSuggestions === 0
+          ? 'All interventions scheduled'
+          : suggestionsCaptionParts.join(' · ') || 'Store recommendations',
+      icon: Lightbulb,
+      iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
+      onClick: () => openKpi('suggestions'),
+      selected: kpi.kind === 'suggestions',
+    },
+  ];
+
+  const pageStack = (
+    <OwnerPageStack
+      embedded={embedded}
+      kpiSectionLabel={false}
+      tabsBeforeKpis={embedded}
+      kpis={<OwnerAnalyticsKpiSection metrics={kpiMetrics} />}
+      tabs={
+        <PageSectionTabBar
+          tabs={SECTION_TABS}
+          active={section}
+          onChange={handleSectionChange}
+          ariaLabel="Coaching and actions sections"
+          className={OWNER_ANALYTICS_TAB_BAR_CLASS}
+          selectedTone="blue"
+        />
+      }
+    >
+      {section === 'managers' ? (
+        <ManagerEngagementTab model={model} onSelect={setSelection} />
+      ) : null}
+      {section === 'interventions' ? (
+        <SuggestedInterventionsTab model={model} onSelect={setSelection} />
+      ) : null}
+      {section === 'what-if' ? <WhatIfSimulatorTab model={model} /> : null}
+    </OwnerPageStack>
+  );
+
   return (
     <div className={cn(!embedded && ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
       {embedded ? null : (
@@ -160,73 +219,9 @@ export function OwnerCoachingActionsPage({ embedded = false }: OwnerCoachingActi
         />
       )}
 
-      <OwnerDeliveryPatterns />
+      {embedded ? null : <OwnerDeliveryPatterns />}
 
-      <ViewMotion>
-        <OwnerPageStack
-          tabBarClassName="border-0"
-          kpis={
-            <PeopleKpiRow
-              singleRow
-              metrics={[
-                {
-                  title: 'Pending reviews',
-                  value: String(totals.pendingReviews),
-                  caption:
-                    totals.pendingReviews === 0
-                      ? 'Queues are clear'
-                      : pendingCaptionParts.join(' · ') || `${totals.managerCount} managers`,
-                  icon: ClipboardList,
-                  iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
-                  onClick: () => openKpi('pending'),
-                  selected: kpi.kind === 'pending',
-                },
-                {
-                  title: 'Disengaged',
-                  value: String(totals.disengagedManagers),
-                  caption:
-                    totals.disengagedManagers === 0
-                      ? `${totals.managerCount} managers tracked`
-                      : managersCaptionParts.join(' · ') || 'Manager friction',
-                  icon: UserCog,
-                  iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
-                  onClick: () => openKpi('managers'),
-                  selected: kpi.kind === 'managers',
-                },
-                {
-                  title: 'Suggestions',
-                  value: String(totals.openSuggestions),
-                  caption:
-                    totals.openSuggestions === 0
-                      ? 'All interventions scheduled'
-                      : suggestionsCaptionParts.join(' · ') || 'Store recommendations',
-                  icon: Lightbulb,
-                  iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
-                  onClick: () => openKpi('suggestions'),
-                  selected: kpi.kind === 'suggestions',
-                },
-              ]}
-            />
-          }
-          tabs={
-            <PageSectionTabBar
-              tabs={SECTION_TABS}
-              active={section}
-              onChange={handleSectionChange}
-              ariaLabel="Coaching and actions sections"
-              className="overflow-x-auto"
-            />
-          }
-        >
-          {section === 'managers' ? (
-            <ManagerEngagementTab model={model} onSelect={setSelection} />
-          ) : null}
-          {section === 'interventions' ? (
-            <SuggestedInterventionsTab model={model} onSelect={setSelection} />
-          ) : null}
-          {section === 'what-if' ? <WhatIfSimulatorTab model={model} /> : null}
-        </OwnerPageStack>
-      </ViewMotion>
+      {embedded ? pageStack : <ViewMotion>{pageStack}</ViewMotion>}
 
       <CoachingActionsKpiDrawer
         kind={kpi.kind}

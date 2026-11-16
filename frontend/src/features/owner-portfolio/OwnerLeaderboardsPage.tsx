@@ -26,12 +26,14 @@ import {
   ENTERPRISE_SURFACE_STATIC,
 } from '@/components/layout/enterprisePageChrome';
 import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
-import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/PeopleTable';
+import type { PeopleKpi } from '@/features/owner-portfolio/people-readiness/PeopleTable';
+import { OwnerAnalyticsKpiSection } from '@/features/owner-portfolio/OwnerAnalyticsKpiSection';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { OWNER_EMPTY } from '@/features/owner-portfolio/ownerKpiDisplay';
 import { cn } from '@/lib/utils';
 import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
-import { OwnerPageLoadingShell } from '@/features/owner-portfolio/OwnerPageLoading';
+import { OwnerPageLoading } from '@/features/owner-portfolio/OwnerPageLoading';
+import { OWNER_ANALYTICS_TAB_BAR_CLASS } from '@/features/owner-portfolio/ownerAnalyticsChrome';
 import { BranchesLeaderboardTab } from './leaderboards/BranchesLeaderboardTab';
 import {
   LeaderboardReportDrawer,
@@ -190,16 +192,7 @@ export function OwnerLeaderboardsPage({ embedded = false }: OwnerLeaderboardsPag
     );
   }
 
-  if (!model) {
-    return (
-      <OwnerPageLoadingShell
-        embedded={embedded}
-        eyebrow="Executive Suite"
-        title="Leaderboards"
-        subtitle="Loading rankings…"
-      />
-    );
-  }
+  if (!model) return <OwnerPageLoading label="Loading leaderboards" />;
 
   const totals = computeLeaderboardsKpiTotals(model);
   const openKpi = (kind: LeaderboardsKpiKind) => kpi.toggle(kind);
@@ -230,6 +223,82 @@ export function OwnerLeaderboardsPage({ embedded = false }: OwnerLeaderboardsPag
     totals.skillGapStores > 0 ? `${totals.skillGapStores} skill gaps` : null,
   ].filter(Boolean);
 
+  const kpiMetrics: PeopleKpi[] = [
+    {
+      title: 'Rooftops',
+      value: String(totals.storeCount),
+      caption: rooftopCaptionParts.join(' · ') || 'Ranked by LMS signal',
+      icon: Building2,
+      iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
+      onClick: () => openKpi('rooftops'),
+      selected: kpi.kind === 'rooftops',
+    },
+    {
+      title: 'Sales reps',
+      value: String(totals.salesRepCount),
+      caption: repsCaptionParts.join(' · ') || 'Quiz and readiness band',
+      icon: Users,
+      iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
+      onClick: () => openKpi('salesreps'),
+      selected: kpi.kind === 'salesreps',
+    },
+    {
+      title: 'Managers',
+      value: String(totals.managerCount),
+      caption: managersCaptionParts.join(' · ') || 'Engagement and review queue',
+      icon: UserCog,
+      iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
+      onClick: () => openKpi('managers'),
+      selected: kpi.kind === 'managers',
+    },
+    {
+      title: 'Session quality',
+      value: totals.avgRepScore != null ? String(totals.avgRepScore) : OWNER_EMPTY,
+      caption: scoreCaptionParts.join(' · ') || 'Portfolio composite',
+      icon: Trophy,
+      iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
+      onClick: () => openKpi('score'),
+      selected: kpi.kind === 'score',
+    },
+  ];
+
+  const pageStack = (
+    <OwnerPageStack
+      embedded={embedded}
+      kpiSectionLabel={false}
+      tabsBeforeKpis={embedded}
+      kpis={<OwnerAnalyticsKpiSection metrics={kpiMetrics} />}
+      tabs={
+        <PageSectionTabBar
+          tabs={AUDIENCE_TABS}
+          active={audience}
+          onChange={handleAudienceChange}
+          ariaLabel="Leaderboard audiences"
+          className={cn('min-w-max', OWNER_ANALYTICS_TAB_BAR_CLASS)}
+          selectedTone="blue"
+        />
+      }
+    >
+      {audience === 'branches' ? (
+        <BranchesLeaderboardTab
+          model={model}
+          insight={insight}
+          onInsightChange={handleInsightChange}
+          onSelect={setSelection}
+        />
+      ) : null}
+      {audience === 'managers' ? (
+        <ManagersLeaderboardTab model={model} onSelect={setSelection} />
+      ) : null}
+      {audience === 'salesreps' ? (
+        <SalesRepsLeaderboardTab model={model} onSelect={setSelection} />
+      ) : null}
+      {audience === 'users' ? (
+        <UsersLeaderboardTab model={model} onSelect={setSelection} />
+      ) : null}
+    </OwnerPageStack>
+  );
+
   return (
     <div className={cn(!embedded && ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
       {embedded ? null : (
@@ -240,81 +309,7 @@ export function OwnerLeaderboardsPage({ embedded = false }: OwnerLeaderboardsPag
         />
       )}
 
-      <ViewMotion>
-        <OwnerPageStack
-          tabBarClassName="border-0"
-          kpis={
-            <PeopleKpiRow
-              singleRow
-              metrics={[
-                {
-                  title: 'Rooftops',
-                  value: String(totals.storeCount),
-                  caption: rooftopCaptionParts.join(' · ') || 'Ranked by LMS signal',
-                  icon: Building2,
-                  iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
-                  onClick: () => openKpi('rooftops'),
-                  selected: kpi.kind === 'rooftops',
-                },
-                {
-                  title: 'Sales reps',
-                  value: String(totals.salesRepCount),
-                  caption: repsCaptionParts.join(' · ') || 'Quiz and readiness band',
-                  icon: Users,
-                  iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
-                  onClick: () => openKpi('salesreps'),
-                  selected: kpi.kind === 'salesreps',
-                },
-                {
-                  title: 'Managers',
-                  value: String(totals.managerCount),
-                  caption: managersCaptionParts.join(' · ') || 'Engagement and review queue',
-                  icon: UserCog,
-                  iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
-                  onClick: () => openKpi('managers'),
-                  selected: kpi.kind === 'managers',
-                },
-                {
-                  title: 'Session quality',
-                  value: totals.avgRepScore != null ? String(totals.avgRepScore) : OWNER_EMPTY,
-                  caption: scoreCaptionParts.join(' · ') || 'Portfolio composite',
-                  icon: Trophy,
-                  iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
-                  onClick: () => openKpi('score'),
-                  selected: kpi.kind === 'score',
-                },
-              ]}
-            />
-          }
-          tabs={
-            <PageSectionTabBar
-              tabs={AUDIENCE_TABS}
-              active={audience}
-              onChange={handleAudienceChange}
-              ariaLabel="Leaderboard audiences"
-              className="min-w-max gap-6 sm:gap-7 overflow-x-auto"
-            />
-          }
-        >
-        {audience === 'branches' ? (
-          <BranchesLeaderboardTab
-            model={model}
-            insight={insight}
-            onInsightChange={handleInsightChange}
-            onSelect={setSelection}
-          />
-        ) : null}
-        {audience === 'managers' ? (
-          <ManagersLeaderboardTab model={model} onSelect={setSelection} />
-        ) : null}
-        {audience === 'salesreps' ? (
-          <SalesRepsLeaderboardTab model={model} onSelect={setSelection} />
-        ) : null}
-        {audience === 'users' ? (
-          <UsersLeaderboardTab model={model} onSelect={setSelection} />
-        ) : null}
-        </OwnerPageStack>
-      </ViewMotion>
+      {embedded ? pageStack : <ViewMotion>{pageStack}</ViewMotion>}
 
       <LeaderboardsKpiDrawer kind={kpi.kind} model={model} onClose={kpi.clear} />
 

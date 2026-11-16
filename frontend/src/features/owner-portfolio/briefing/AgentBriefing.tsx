@@ -28,7 +28,7 @@ import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
 import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
-import { OwnerPageLoadingShell } from '@/features/owner-portfolio/OwnerPageLoading';
+import { OwnerPageLoading } from '@/features/owner-portfolio/OwnerPageLoading';
 import { WeeklyDigestTab } from './digest/WeeklyDigestTab';
 import { ActionItemsTab } from './actions/ActionItemsTab';
 import { AlertsHistoryTab } from './history/AlertsHistoryTab';
@@ -115,14 +115,7 @@ export function AgentBriefing() {
   });
 
   if ((briefing.isPending || briefing.isFetching) && !briefing.data) {
-    return (
-      <OwnerPageLoadingShell
-        eyebrow="Executive Suite"
-        title="Briefing"
-        subtitle="Loading weekly flags…"
-        kpiCount={3}
-      />
-    );
+    return <OwnerPageLoading label="Loading briefing" />;
   }
 
   if (briefing.error) {
@@ -140,16 +133,7 @@ export function AgentBriefing() {
     );
   }
 
-  if (!briefing.data) {
-    return (
-      <OwnerPageLoadingShell
-        eyebrow="Executive Suite"
-        title="Briefing"
-        subtitle="Loading weekly flags…"
-        kpiCount={3}
-      />
-    );
-  }
+  if (!briefing.data) return <OwnerPageLoading label="Loading briefing" />;
 
   const data = briefing.data;
   const kpiTotals = computeBriefingKpiTotals(data);
@@ -159,15 +143,13 @@ export function AgentBriefing() {
 
   return (
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
-      <OwnerPageHeader
-        eyebrow="Executive Suite"
-        title="Briefing"
-        subtitle={`Weekly flags and approvals for ${data.group_name}.`}
-      />
+      <OwnerPageHeader eyebrow="Executive Suite" title="Briefing" />
 
       <ViewMotion>
       <OwnerPageStack
-        tabBarClassName="border-0"
+        className="mt-6 space-y-7 sm:space-y-8"
+        kpiSectionLabel="At a glance"
+        tabBarClassName="border-0 pb-1"
         kpis={
         <PeopleKpiRow
           singleRow
@@ -178,16 +160,9 @@ export function AgentBriefing() {
               caption:
                 kpiTotals.unread === 0
                   ? 'Digest clear'
-                  : [
-                      kpiTotals.maxUnreadSeverity != null
-                        ? `Highest: ${digestPriorityWord(kpiTotals.maxUnreadSeverity)}`
-                        : null,
-                      kpiTotals.storesFlagged > 0
-                        ? `${kpiTotals.storesFlagged} store${kpiTotals.storesFlagged === 1 ? '' : 's'}`
-                        : null,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ') || 'In digest',
+                  : kpiTotals.maxUnreadSeverity != null
+                    ? `Highest: ${digestPriorityWord(kpiTotals.maxUnreadSeverity)}`
+                    : 'In this week\'s digest',
               icon: Mail,
               iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
               onClick: () => openKpi('unread'),
@@ -197,11 +172,7 @@ export function AgentBriefing() {
               title: 'High priority',
               value: String(kpiTotals.urgent),
               caption:
-                kpiTotals.urgent > 0
-                  ? 'Critical and high flags'
-                  : kpiTotals.stillOpen > 0
-                    ? `${kpiTotals.stillOpen} alert${kpiTotals.stillOpen === 1 ? '' : 's'} still open`
-                    : 'None high priority',
+                kpiTotals.urgent > 0 ? 'Critical and high flags' : 'None high priority',
               icon: Flame,
               iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
               onClick: () => openKpi('urgent'),
@@ -227,7 +198,7 @@ export function AgentBriefing() {
             {
               title: '14d closure',
               value: `${kpiTotals.resolvedRate}%`,
-              caption: `Avg ${kpiTotals.avgDaysToClose}d · ${kpiTotals.recurrenceRate}% recur`,
+              caption: kpiTotals.resolvedRate === 0 ? 'No closures yet' : 'Resolved in 14 days',
               icon: CheckCircle2,
               iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
               onClick: () => openKpi('resolved'),

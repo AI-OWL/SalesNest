@@ -76,6 +76,7 @@ export function LibraryStatsStrip({
       {items.map((item, index) => (
         <WorkspaceKpiStatisticCard
           key={item.title}
+          density="compact"
           title={item.title}
           valueDisplay={item.valueDisplay}
           priorDisplay={item.priorDisplay}

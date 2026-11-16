@@ -740,7 +740,6 @@ export function OwnerManagersPage() {
           tabBarClassName="border-0"
           kpis={
             <PeopleKpiRow
-              loading={loading}
               singleRow
               metrics={[
                 {

@@ -20,6 +20,7 @@ import {
   teamTableDataRowClass,
 } from '@/features/team/TeamTablePanel';
 import { CardHeading } from '@/components/analytics/analyticsUi';
+import { AdminBlock } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import type { MetricExplain } from '@/components/ui/metric-detail-panel';
 import { enrichOwnerKpiChart } from '@/features/owner-portfolio/ownerKpiSparkline';
 import { cn } from '@/lib/utils';
@@ -34,8 +35,9 @@ export const PEOPLE_TABLE_BODY_CLASS =
  * Exact Branches catalog table chrome:
  * rounded-[12px] · border line2 · bg --s2 · no inner card heading.
  */
+/** Matches admin `AdminDetailTable` surface (`--s1` fill). */
 export const OWNER_TABLE_SHELL_CLASS =
-  'sn-table-05 overflow-hidden rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]';
+  'sn-table-05 overflow-hidden rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)]';
 
 /** Pagination sits outside the bordered table, matching the table-05 footer. */
 export const OWNER_TABLE_PAGINATION_CLASS = '';
@@ -67,25 +69,32 @@ export function PeopleKpiRow({
   /** @deprecated Layout matches workspace admin KpiGrid. */
   singleRow: _singleRow,
   loading = false,
+  showCharts = false,
+  cardDensity = 'compact',
 }: {
   metrics: PeopleKpi[];
   singleRow?: boolean;
   /** When true, every metric renders the statistic-card skeleton. */
   loading?: boolean;
+  /** When false, KPI tiles omit sparklines and progress meters. */
+  showCharts?: boolean;
+  cardDensity?: 'default' | 'compact';
 }) {
   return (
     <div className="shrink-0 min-w-0">
       <WorkspaceKpiMetricStrip
         variant="card"
-        cardDensity="compact"
+        cardDensity={cardDensity}
         metrics={metrics.map((m) => {
-          const chart = enrichOwnerKpiChart({
-            value: m.value,
-            delta: m.delta,
-            invertDelta: m.invertDelta,
-            trend: m.trend,
-            progress: m.progress,
-          });
+          const chart = showCharts
+            ? enrichOwnerKpiChart({
+                value: m.value,
+                delta: m.delta,
+                invertDelta: m.invertDelta,
+                trend: m.trend,
+                progress: m.progress,
+              })
+            : null;
           return {
             title: m.title,
             value: m.value,
@@ -95,8 +104,8 @@ export function PeopleKpiRow({
             delta: m.delta,
             deltaSuffix: m.deltaSuffix,
             invertDelta: m.invertDelta,
-            trend: chart.trend,
-            progress: chart.progress,
+            trend: chart?.trend,
+            progress: chart?.progress,
             info: m.info,
             explain: m.explain,
             active: m.selected,
@@ -167,6 +176,8 @@ export function PeoplePagedTableShell({
    * Keep false by default so owner tables match Branches height/feel.
    */
   scrollBody = false,
+  /** Admin analytics section chrome (`AdminBlock` + table surface). */
+  adminChrome = true,
   children,
 }: {
   icon: LucideIcon;
@@ -193,30 +204,21 @@ export function PeoplePagedTableShell({
   minWidthClass?: string;
   bodyClassName?: string;
   scrollBody?: boolean;
+  adminChrome?: boolean;
   children: ReactNode;
 }) {
-  return (
-    <div className="space-y-3">
-      {/* Section chrome outside the table — same pattern as Branches band title */}
-      <div className="flex flex-col gap-3">
-        <CardHeading
-          icon={icon}
-          iconShell={iconShell}
-          title={title}
-          subtitle={subtitle}
-          action={action}
-        />
-        {toolbar ? (
-          <div className="flex flex-wrap items-center gap-2.5">{toolbar}</div>
-        ) : null}
-        <DataTableToolbar
-          onPageSizeChange={onPageSizeChange}
-          onSearchChange={onSearchChange}
-          pageSize={pageSize}
-          search={searchValue}
-          searchPlaceholder={searchPlaceholder}
-        />
-      </div>
+  const tableBlock = (
+    <>
+      {toolbar ? (
+        <div className="flex flex-wrap items-center gap-2.5">{toolbar}</div>
+      ) : null}
+      <DataTableToolbar
+        onPageSizeChange={onPageSizeChange}
+        onSearchChange={onSearchChange}
+        pageSize={pageSize}
+        search={searchValue}
+        searchPlaceholder={searchPlaceholder}
+      />
 
       <section className={OWNER_TABLE_SHELL_CLASS}>
         <div
@@ -232,7 +234,6 @@ export function PeoplePagedTableShell({
             <TableHeader>
               <TeamTableHeadRow>{columns}</TeamTableHeadRow>
             </TableHeader>
-            {/* key=page remounts rows so Branches stagger replays on page change */}
             <TableBody key={page}>
               {totalItems === 0 ? (
                 <TableRow className="hover:bg-transparent">
@@ -260,6 +261,29 @@ export function PeoplePagedTableShell({
         showWhenEmpty
         className={OWNER_TABLE_PAGINATION_CLASS}
       />
+    </>
+  );
+
+  if (adminChrome) {
+    return (
+      <AdminBlock title={title} subtitle={subtitle} action={action}>
+        <div className="space-y-3">{tableBlock}</div>
+      </AdminBlock>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-col gap-3">
+        <CardHeading
+          icon={icon}
+          iconShell={iconShell}
+          title={title}
+          subtitle={subtitle}
+          action={action}
+        />
+      </div>
+      {tableBlock}
     </div>
   );
 }

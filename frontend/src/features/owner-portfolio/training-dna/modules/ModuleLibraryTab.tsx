@@ -23,11 +23,9 @@ import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
 import { OwnerSideDrawer } from '@/features/owner-portfolio/overview/OwnerSideDrawer';
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
 import { SETTINGS_PRIMARY_BUTTON } from '@/components/settings/settingsFormTokens';
+import { BriefingFiltersBar } from '@/features/owner-portfolio/briefing/BriefingTabShell';
 import type { HatchModule, ModulesSummary } from '../api';
 import {
-  DNA_CHIP,
-  DNA_CHIP_OFF,
-  DNA_CHIP_ON,
   MiniSpark,
   formatPct,
   formatRelativeDate,
@@ -408,18 +406,97 @@ export function ModuleLibraryTab({
   const filtersActive =
     status !== 'all' || objectionType || productLine || stage || query;
 
+  const clearFilters = () => {
+    setStatus('all');
+    setObjectionType('');
+    setProductLine('');
+    setStage('');
+    setQuery('');
+  };
+
   return (
-    <div className="space-y-5 sm:space-y-6">
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-        <p className="max-w-xl text-sn-sm leading-relaxed text-[color:var(--t1)]/80">
-          {summary.total_modules} modules · {summary.flagged_count} flagged · avg completion{' '}
-          {formatPct(summary.avg_completion_rate)} · avg practice pass{' '}
-          {formatPct(summary.avg_roleplay_pass_rate)}
-        </p>
+    <div className="space-y-4">
+      <BriefingFiltersBar className="flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap">
+        <div className="relative w-full min-w-0 sm:max-w-[16rem]">
+          <Search
+            className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t3)]"
+            aria-hidden
+          />
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search modules"
+            className="h-9 w-full rounded-[10px] border-[color:var(--line2)] bg-[color:var(--s3)] pl-8 text-sn-sm shadow-none"
+            aria-label="Search modules"
+          />
+        </div>
+        <OwnerSelect
+          value={objectionType}
+          onValueChange={setObjectionType}
+          options={[
+            { value: '', label: 'Objection type' },
+            ...filterOptions.objection_types.map((t) => ({ value: t, label: t })),
+          ]}
+          ariaLabel="Objection type"
+          size="sm"
+          className="w-full min-w-[9rem] sm:w-auto"
+        />
+        <OwnerSelect
+          value={productLine}
+          onValueChange={setProductLine}
+          options={[
+            { value: '', label: 'Product line' },
+            ...filterOptions.product_lines.map((t) => ({ value: t, label: t })),
+          ]}
+          ariaLabel="Product line"
+          size="sm"
+          className="w-full min-w-[9rem] sm:w-auto"
+        />
+        <OwnerSelect
+          value={stage}
+          onValueChange={setStage}
+          options={[
+            { value: '', label: 'Onboarding stage' },
+            ...filterOptions.onboarding_stages.map((t) => ({ value: t, label: t })),
+          ]}
+          ariaLabel="Onboarding stage"
+          size="sm"
+          className="w-full min-w-[9rem] sm:w-auto"
+        />
+      </BriefingFiltersBar>
+
+      <BriefingFiltersBar>
+        <div
+          className="inline-flex flex-wrap gap-1 rounded-full bg-[color:var(--s2)] p-0.5 ring-1 ring-[color:var(--line2)]"
+          role="group"
+          aria-label="Module status"
+        >
+          {(
+            [
+              { id: 'all', label: 'All' },
+              { id: 'flagged', label: 'Flagged' },
+              { id: 'recently_updated', label: 'Recent' },
+            ] as const
+          ).map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => setStatus(s.id)}
+              className={cn(
+                'rounded-full px-3 py-1.5 text-sn-sm font-semibold transition-colors',
+                status === s.id
+                  ? 'bg-[color:var(--s1)] text-[color:var(--t1)] shadow-sm'
+                  : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+              )}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
         <div
           role="group"
           aria-label="View mode"
-          className="inline-flex rounded-full bg-[color:var(--s2)] p-1 ring-1 ring-[color:var(--line2)]"
+          className="inline-flex rounded-full bg-[color:var(--s2)] p-0.5 ring-1 ring-[color:var(--line2)]"
         >
           <button
             type="button"
@@ -448,96 +525,21 @@ export function ModuleLibraryTab({
             <LayoutGrid className="size-3.5" /> Grid
           </button>
         </div>
-      </div>
-
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
-          <div className="relative w-full min-w-[180px] sm:max-w-[240px]">
-            <Search
-              className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t2)]"
-              aria-hidden
-            />
-            <Input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search modules"
-              className="h-9 rounded-xl border-[color:var(--line2)] bg-[color:var(--s3)] pl-8 text-sn-sm shadow-none"
-              aria-label="Search modules"
-            />
-          </div>
-          <OwnerSelect
-            value={objectionType}
-            onValueChange={setObjectionType}
-            options={[
-              { value: '', label: 'Objection type' },
-              ...filterOptions.objection_types.map((t) => ({ value: t, label: t })),
-            ]}
-            ariaLabel="Filter by objection type"
-            size="sm"
-          />
-          <OwnerSelect
-            value={productLine}
-            onValueChange={setProductLine}
-            options={[
-              { value: '', label: 'Product line' },
-              ...filterOptions.product_lines.map((t) => ({ value: t, label: t })),
-            ]}
-            ariaLabel="Filter by product line"
-            size="sm"
-          />
-          <OwnerSelect
-            value={stage}
-            onValueChange={setStage}
-            options={[
-              { value: '', label: 'Onboarding stage' },
-              ...filterOptions.onboarding_stages.map((t) => ({ value: t, label: t })),
-            ]}
-            ariaLabel="Filter by onboarding stage"
-            size="sm"
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          {(
-            [
-              { id: 'all', label: 'All' },
-              { id: 'flagged', label: 'Flagged' },
-              { id: 'recently_updated', label: 'Recently updated' },
-            ] as const
-          ).map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              onClick={() => setStatus(s.id)}
-              className={cn(DNA_CHIP, status === s.id ? DNA_CHIP_ON : DNA_CHIP_OFF)}
-            >
-              {s.label}
-            </button>
-          ))}
-          {filtersActive ? (
-            <button
-              type="button"
-              className="ml-auto text-sn-sm font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
-              onClick={() => {
-                setStatus('all');
-                setObjectionType('');
-                setProductLine('');
-                setStage('');
-                setQuery('');
-              }}
-            >
-              Clear filters
-            </button>
-          ) : (
-            <p className="ml-auto text-sn-sm text-[color:var(--t2)]">
-              <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-                {filtered.length}
-              </span>{' '}
-              showing
-            </p>
-          )}
-        </div>
-      </div>
+        {filtersActive ? (
+          <button
+            type="button"
+            className="text-sn-sm font-semibold text-[color:var(--blue)] hover:underline sm:ml-auto"
+            onClick={clearFilters}
+          >
+            Clear filters
+          </button>
+        ) : (
+          <p className="text-sn-xs text-[color:var(--t3)] sm:ml-auto">
+            <span className="font-semibold tabular-nums text-[color:var(--t2)]">{filtered.length}</span>{' '}
+            showing
+          </p>
+        )}
+      </BriefingFiltersBar>
 
       {items.length === 0 ? (
         <PeoplePanel>

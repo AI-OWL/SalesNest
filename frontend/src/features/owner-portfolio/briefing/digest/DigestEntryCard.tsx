@@ -4,12 +4,11 @@ import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { KpiSparkline } from '@/components/ui/kpi-sparkline';
-import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
 import { ownerPanelFriendlyText } from '@/features/owner-portfolio/ownerPanelShort';
 import { cn } from '@/lib/utils';
 import type { BriefingEntry, DigestAction } from '../api';
 import {
+  BRIEFING_ROW,
   BTN_GHOST,
   BTN_OUTLINE,
   BTN_PRIMARY,
@@ -46,30 +45,33 @@ export function DigestEntryCard({
 
   return (
     <article
-      className={cn(
-        ENTERPRISE_SURFACE_STATIC,
-        'group relative px-5 py-5 transition-colors sm:px-6',
-        !unread && 'hover:border-[color:rgba(255,255,255,0.12)]',
-      )}
+      className={cn(BRIEFING_ROW, unread && 'bg-[color:var(--s2)]/20')}
     >
-      <div className="flex items-start gap-3.5">
+      <div className="flex items-start gap-3">
         <div
           className={cn(
-            'mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset',
+            'mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset',
             topic.iconShell,
           )}
           aria-hidden
         >
-          <TopicIcon className="size-4" />
+          <TopicIcon className="size-3.5" />
         </div>
 
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sn-sm text-[color:var(--t2)]">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sn-xs text-[color:var(--t2)]">
             <span className="font-semibold text-[color:var(--t1)]">{entry.store_name}</span>
             <span className="text-[color:var(--t3)]" aria-hidden>·</span>
             <span>{topic.label}</span>
+            <span className="text-[color:var(--t3)]" aria-hidden>·</span>
+            <span className="tabular-nums">
+              {metric.label}{' '}
+              <span className="font-semibold text-[color:var(--t1)]">
+                {formatMetricValue(metric.value, metric.format)}
+              </span>
+            </span>
             <time
-              className="ml-auto shrink-0 tabular-nums"
+              className="ml-auto shrink-0 tabular-nums text-[color:var(--t3)]"
               dateTime={entry.timestamp}
               title={formatExactDate(entry.timestamp)}
             >
@@ -79,34 +81,19 @@ export function DigestEntryCard({
 
           <h3
             className={cn(
-              'mt-1.5 text-sn-base leading-snug tracking-[-0.015em] text-[color:var(--t1)]',
+              'mt-1.5 text-sn-sm leading-snug text-[color:var(--t1)]',
               unread ? 'font-semibold' : 'font-medium',
             )}
           >
             {ownerPanelFriendlyText(entry.headline)}
           </h3>
-          <p className="mt-1 max-w-3xl text-sn-sm leading-relaxed text-[color:var(--t1)]/75">
+          <p className="mt-1 line-clamp-2 max-w-3xl text-sn-sm leading-snug text-[color:var(--t2)]">
             {ownerPanelFriendlyText(entry.detail_line)}
           </p>
 
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sn-sm">
-            <p className="text-[color:var(--t2)]">
-              {metric.label}
-              <span className="mx-1.5 text-[color:var(--t3)]">·</span>
-              <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-                {formatMetricValue(metric.value, metric.format)}
-              </span>
-            </p>
-            {metric.sparkline && metric.sparkline.length >= 2 ? (
-              <div className="h-5 w-16 text-[color:var(--t2)] opacity-80">
-                <KpiSparkline values={metric.sparkline} className="h-5" />
-              </div>
-            ) : null}
-          </div>
-
           <button
             type="button"
-            className="mt-3 inline-flex items-center gap-1 text-sn-sm font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
+            className="mt-2 inline-flex items-center gap-1 text-sn-xs font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
             onClick={() => {
               setExpanded((v) => !v);
               if (unread) onAct('mark_read');
@@ -150,7 +137,7 @@ export function DigestEntryCard({
             ) : null}
           </AnimatePresence>
 
-          <div className="mt-4 flex flex-wrap items-center gap-2">
+          <div className="mt-3 flex flex-wrap items-center gap-1.5">
             {primary ? (
               <Button
                 type="button"

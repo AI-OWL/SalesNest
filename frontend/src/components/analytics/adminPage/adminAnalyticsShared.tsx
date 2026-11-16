@@ -545,7 +545,7 @@ export function AdminBlock({
         <div className="min-w-0 flex-1">
           <h2 className={ADMIN_SECTION_TITLE}>{title}</h2>
           {subtitle ? (
-            <p className="mt-1 text-sn-xs text-[color:var(--t3)]">{subtitle}</p>
+            <p className="mt-1 text-sn-sm text-[color:var(--t1)]">{subtitle}</p>
           ) : null}
         </div>
         {action ? (

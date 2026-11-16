@@ -13,7 +13,7 @@ import {
   type SettingsAdminPayload,
 } from './api';
 import { OwnerBranchGate, useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
-import { OwnerPageLoadingShell } from '@/features/owner-portfolio/OwnerPageLoading';
+import { OwnerPageLoading } from '@/features/owner-portfolio/OwnerPageLoading';
 import { OwnerPageHeader } from '@/features/owner-portfolio/OwnerPageHeader';
 import { SettingsToast, useSettingsToast } from './shared';
 import { UsersRolesTab } from './users/UsersRolesTab';
@@ -78,16 +78,7 @@ function SettingsAdminBody({
   };
 
   if ((query.isPending || query.isFetching) && !query.data) {
-    return (
-      <OwnerPageLoadingShell
-        embedded={embedded}
-        eyebrow="Operations"
-        title="Settings & admin"
-        subtitle="Loading workspace settings…"
-        kpiCount={3}
-        showTabs={false}
-      />
-    );
+    return <OwnerPageLoading label="Loading settings" />;
   }
 
   if (query.error) {
@@ -103,18 +94,7 @@ function SettingsAdminBody({
     );
   }
 
-  if (!query.data) {
-    return (
-      <OwnerPageLoadingShell
-        embedded={embedded}
-        eyebrow="Operations"
-        title="Settings & admin"
-        subtitle="Loading workspace settings…"
-        kpiCount={3}
-        showTabs={false}
-      />
-    );
-  }
+  if (!query.data) return <OwnerPageLoading label="Loading settings" />;
 
   const data = query.data;
 

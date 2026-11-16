@@ -16,15 +16,21 @@ type PageSectionTabBarProps<T extends string> = {
   onChange: (id: T) => void
   ariaLabel: string
   className?: string
+  /** Match admin Team Analytics tabs (blue active label). */
+  selectedTone?: 'neutral' | 'blue'
 }
 
 const TAB_INDICATOR_EASE = [0.16, 1, 0.3, 1] as const
 
-function tabButtonClass(selected: boolean) {
+function tabButtonClass(selected: boolean, selectedTone: 'neutral' | 'blue') {
   return cn(
     'relative inline-flex items-center gap-2 pb-3 pt-0.5 text-sn-sm font-semibold tracking-[-0.01em] transition-colors duration-200',
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/30 focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--bg)]',
-    selected ? 'text-[color:var(--t1)]' : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+    selected
+      ? selectedTone === 'blue'
+        ? 'text-[color:var(--blue)]'
+        : 'text-[color:var(--t1)]'
+      : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
   )
 }
 
@@ -34,6 +40,7 @@ export function PageSectionTabBar<T extends string>({
   onChange,
   ariaLabel,
   className,
+  selectedTone = 'neutral',
 }: PageSectionTabBarProps<T>) {
   const reduceMotion = useReducedMotion() === true
 
@@ -49,7 +56,7 @@ export function PageSectionTabBar<T extends string>({
             role="tab"
             aria-selected={selected}
             onClick={() => onChange(tab.id)}
-            className={tabButtonClass(selected)}
+            className={tabButtonClass(selected, selectedTone)}
           >
             {Icon ? (
               <Icon

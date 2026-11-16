@@ -84,9 +84,12 @@ function mean(values: number[]): number | null {
 export function RepVoiceDeliveryPractice({
   profile,
   loading = false,
+  skillsOnly = false,
 }: {
   profile: CallProfileData | null | undefined;
   loading?: boolean;
+  /** Pills, score gauge, next step, and trend chart — omit call analysis table. */
+  skillsOnly?: boolean;
 }) {
   const tabs = useMemo(() => {
     if (!profile) return [];
@@ -160,7 +163,7 @@ export function RepVoiceDeliveryPractice({
         />
       </div>
       <ScoreTrendChart points={selected.series} goal={VOICE_GOAL} isFocus={selected.id === focusId} />
-      <RepVoiceAnalytics profile={profile} />
+      {skillsOnly ? null : <RepVoiceAnalytics profile={profile} />}
     </div>
   );
 }

@@ -19,19 +19,22 @@ import { AnalyticsMotionProvider, MOTION, TIMELINE } from '@/components/analytic
 import { Reveal } from '@/components/analytics/ui/Reveal';
 import {
   parseRepAnalyticsSection,
-  REP_ANALYTICS_PRIMARY_TABS,
   repAnalyticsNeedsPracticeData,
   type RepAnalyticsSection,
 } from '@/features/analytics/rep/repAnalyticsNav';
+import { RepAnalyticsTabBar } from '@/features/analytics/rep/RepAnalyticsTabBar';
 import { RepCourseProgressPage } from '@/features/analytics/rep/RepCourseProgressPage';
 import { RepAnalyticsChartBoard } from '@/features/analytics/rep/RepAnalyticsChartBoard';
 import { RepAnalyticsKpiStrip } from '@/features/analytics/rep/RepAnalyticsKpiStrip';
 import { A_CARD_TITLE } from '@/components/analytics/analyticsUi';
 import { specificRecommendation } from '@/lib/wording/kpiMath';
 import { wording } from '@/lib/wording/wording';
-import { RepDeepAnalytics } from '@/features/analytics/rep/RepDeepAnalytics';
 import { RepPracticeInsights } from '@/features/analytics/rep/RepPracticeInsights';
-import { REP_ANALYTICS_DELTA_PILL_CLASS, REP_ANALYTICS_PRIMARY_BTN_CLASS } from '@/features/analytics/rep/repAnalyticsUi';
+import {
+  REP_ANALYTICS_DELTA_PILL_CLASS,
+  REP_ANALYTICS_PRIMARY_BTN_CLASS,
+  REP_ANALYTICS_TAB_PANEL_CLASS,
+} from '@/features/analytics/rep/repAnalyticsUi';
 import { RepPerformanceDateRangeControl } from '@/features/analytics/rep/RepPerformanceDateRangeControl';
 import { REP_HOME_PROGRAMS_PATH } from '@/features/home/repHomeProgramsConstants';
 import { repAnalyticsQueryKey, repAnalyticsUrl } from '@/features/analytics/rep/repAnalyticsFetch';
@@ -58,7 +61,6 @@ import type { GamificationSummary } from '@/features/gamification/api';
 import { normalizeSessionsPayload } from '@/features/training/fetchTrainingSessionsList';
 import { useAuthStore } from '@/store/authStore';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
-import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
 import { cn } from '@/lib/utils';
 import { ANALYTICS_CARD } from '@/components/analytics/ui/motion';
 import { HATCH_WARN_ALERT_BANNER_CLASS } from '@/components/hatch/hatchUiTokens';
@@ -149,7 +151,7 @@ function FrictionCloud({ objections, variant = 'default' }: { objections: Fricti
         ))}
       </div>
       <p className="text-sn-xs leading-relaxed text-[color:var(--t2)]">
-        Phrases that appeared more often when scores were lower — useful cues for your next practice focus.
+        Phrases that appeared more often when scores were lower. Useful cues for your next practice focus.
       </p>
     </div>
   );
@@ -331,7 +333,7 @@ function InsightCoachPanelLoading({ kind }: { kind: InsightModalKey }) {
       : kind === 'strengths'
         ? {
             title: 'Gathering your wins…',
-            body: 'We’re reading your saved debriefs for the strengths you repeat — the things you already bring to the table on calls.',
+            body: 'We’re reading your saved debriefs for the strengths you repeat: the things you already bring to the table on calls.',
           }
         : {
             title: 'Quick read…',
@@ -667,25 +669,18 @@ function HatchLearnAnalyticsPageContent() {
 
   const isNewToAnalytics = !allSessions.some(isCompletedSimulation);
 
-  const sectionTitle =
-    section === 'courses'
-      ? 'Courses'
-      : section === 'voice-delivery'
-        ? 'Voice Delivery'
-        : 'Training Calls';
+  const sectionTitle = section === 'courses' ? 'Courses' : 'Training Calls';
   const sectionBlurb =
     section === 'courses'
-      ? 'Your Hatch and course progress — modules, pace, and what’s next.'
-      : section === 'voice-delivery'
-        ? 'How you sound on practice calls: pace, fillers, talk ratio, and delivery coaching.'
-        : 'Your practice volume, process scores, and trends — only your data.';
+      ? 'Your Hatch and course progress: modules, pace, and what’s next.'
+      : 'Your practice volume, process scores, and trends. Only your data.';
 
   return (
     <AnalyticsMotionProvider sequence={sequence} quickActive={quickActive}>
     <HatchLearnDashboardShell>
-          <div className="sn-dashboard-readable w-full space-y-5 pb-24 sm:space-y-6">
+          <div className="sn-dashboard-readable w-full space-y-6 pb-24">
 
-            <header className="w-full min-w-0 shrink-0 bg-[color:var(--bg)] pb-4 pt-7 antialiased">
+            <header className="w-full min-w-0 shrink-0 bg-[color:var(--bg)] pb-8 pt-7 antialiased">
               <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
                 <Reveal delay={TIMELINE.headerTitle} className="min-w-0 w-auto flex-1">
                   <p className="mb-2 text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
@@ -714,38 +709,14 @@ function HatchLearnAnalyticsPageContent() {
                 ) : null}
               </div>
 
-              <Reveal
-                delay={TIMELINE.headerControls}
-                className="mt-5 border-b border-[color:var(--line2)]"
-              >
-                <PageSectionTabBar
-                  ariaLabel="Your analytics"
-                  tabs={REP_ANALYTICS_PRIMARY_TABS}
-                  active={section}
-                  onChange={onSectionChange}
-                />
-              </Reveal>
             </header>
 
-            {section === 'courses' ? (
-              <RepCourseProgressPage />
-            ) : null}
+            <RepAnalyticsTabBar active={section} onChange={onSectionChange} />
 
-            {section === 'voice-delivery' ? (
-              <div className="min-w-0 space-y-5 sm:space-y-6">
-                <Reveal delay={TIMELINE.chartsRow1Start}>
-                  <RepDeepAnalytics
-                    userId={user?.id}
-                    enabled={analyticsEnabled}
-                    dateRange={dateRange}
-                    view="coach"
-                  />
-                </Reveal>
-              </div>
-            ) : null}
+            {section === 'courses' ? <RepCourseProgressPage embedded /> : null}
 
             {section === 'training-calls' ? (
-            <div className="min-w-0 space-y-5 sm:space-y-6">
+            <section aria-label="Training Calls" className={REP_ANALYTICS_TAB_PANEL_CLASS}>
                 {sessionsFailed ? (
                   <div className={cn(HATCH_WARN_ALERT_BANNER_CLASS, 'rounded-lg px-4 py-3 text-sn-sm leading-snug')} role="alert">
                     Could not load practice sessions, so simulation counts may be incomplete. Refresh and try again.
@@ -820,7 +791,7 @@ function HatchLearnAnalyticsPageContent() {
                       showRecentCalls={false}
                     />
                     </Reveal>
-            </div>
+            </section>
             ) : null}
 
             {section === 'training-calls' ? (
@@ -858,7 +829,7 @@ function HatchLearnAnalyticsPageContent() {
                           Growth areas
                         </DialogTitle>
                         <DialogDescription className="text-left text-sn-sm leading-relaxed text-[color:var(--t2)]">
-                          Where your practice scores tend to slip, and which objections often show up alongside them —
+                          Where your practice scores tend to slip, and which objections often show up alongside them,
                           so you know what to work on next.
                         </DialogDescription>
                       </div>
@@ -869,7 +840,7 @@ function HatchLearnAnalyticsPageContent() {
                         Your strengths
                       </DialogTitle>
                       <DialogDescription className="text-left text-sn-sm leading-relaxed text-[color:var(--t2)]">
-                        What your debriefs say you do well, again and again — patterns you can lean on with confidence on
+                        What your debriefs say you do well, again and again. Patterns you can lean on with confidence on
                         your next calls.
                       </DialogDescription>
                     </div>
@@ -879,7 +850,7 @@ function HatchLearnAnalyticsPageContent() {
                         How you show up by buyer style
                       </DialogTitle>
                       <DialogDescription className="text-left text-sn-sm leading-snug text-[color:var(--t2)]">
-                        Your DISC averages — plus a quick tip on where to add reps.
+                        Your DISC averages, plus a quick tip on where to add reps.
                       </DialogDescription>
                     </>
                   )}
@@ -971,7 +942,7 @@ function HatchLearnAnalyticsPageContent() {
                           ) : null}
                           {insightAi.error === 'llm_failed' ? (
                             <p className="mt-2 text-sn-xs leading-relaxed text-[color:var(--t2)]">
-                              We couldn’t tailor this view just now. The practice details below are still yours to use — try opening this again in a little bit.
+                              We couldn’t tailor this view just now. The practice details below are still yours to use. Try opening this again in a little bit.
                             </p>
                           ) : null}
                         </div>

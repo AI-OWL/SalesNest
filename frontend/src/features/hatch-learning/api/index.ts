@@ -120,6 +120,9 @@ export interface ModuleCompleteResult {
   next_module_id: string | null;
   is_last_module: boolean;
   course_completed: boolean;
+  xp_awarded?: number;
+  xp_total?: number | null;
+  achievements_unlocked?: string[];
 }
 
 export interface ProgressOverview {

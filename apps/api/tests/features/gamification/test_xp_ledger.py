@@ -1,5 +1,6 @@
 from app.features.gamification.xp_ledger import (
     resolve_xp_total,
+    xp_from_hatch_module_pass,
     xp_from_objections_overcome,
     xp_from_overall_score,
 )
@@ -33,3 +34,12 @@ def test_resolve_xp_reconstructs_from_scored_sessions_even_if_ledger_empty():
     assert reconstructed == 27 * 19
     assert resolve_xp_total(ledger=0, persisted=0, from_scores=reconstructed) == reconstructed
     assert resolve_xp_total(ledger=0, persisted=1320, from_scores=reconstructed) == 1320
+
+
+def test_xp_from_hatch_module_pass_scales_by_difficulty_and_score():
+    assert xp_from_hatch_module_pass(difficulty="beginner") == 100
+    assert xp_from_hatch_module_pass(difficulty="intermediate") == 115
+    assert xp_from_hatch_module_pass(difficulty="advanced") == 130
+    assert xp_from_hatch_module_pass(difficulty="beginner", module_score=80) == 100
+    assert xp_from_hatch_module_pass(difficulty="intermediate", module_score=100) == 140
+    assert xp_from_hatch_module_pass(difficulty=None) == 115

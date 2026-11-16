@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { CheckpointQuestionPlayer } from './CheckpointQuestionPlayer';
 import {
-  primaryKey,
+  pickStartingVariant,
   type CheckpointQuestionItem,
   type CheckpointQuestionResult,
   type CheckpointQuestionVariant,
@@ -27,12 +27,18 @@ type SlotState = {
   lastExplanation: string;
 };
 
-function initialSlot(item: CheckpointQuestionItem, itemIndex: number): SlotState {
+function initialSlot(
+  item: CheckpointQuestionItem,
+  itemIndex: number,
+  attemptSeed = 0,
+): SlotState {
+  // Offset by item index so rematch questions aren't all the same alternate slot.
+  const start = pickStartingVariant(item, attemptSeed + itemIndex);
   return {
     itemIndex,
-    attemptKey: primaryKey(item.id),
-    variant: item.primary as CheckpointQuestionVariant,
-    usedKeys: new Set([primaryKey(item.id)]),
+    attemptKey: start.key,
+    variant: start.variant,
+    usedKeys: new Set([start.key]),
     phase: 'question',
     lastExplanation: '',
   };
@@ -51,6 +57,7 @@ export function SequentialCheckpointSessionView({
   density = 'page',
   timed = false,
   questionSeconds = KNOWLEDGE_CHECK_QUESTION_SECONDS,
+  attemptSeed = 0,
 }: {
   session: PostReadCheck;
   onPassed: () => void;
@@ -63,6 +70,8 @@ export function SequentialCheckpointSessionView({
   /** Per-question countdown (pre-assessment). */
   timed?: boolean;
   questionSeconds?: number;
+  /** Rematch nonce — rotates which alternate opens first so questions change. */
+  attemptSeed?: number;
 }) {
   const items = useMemo(() => {
     const list = Array.isArray(session.items) ? session.items : [];
@@ -71,8 +80,14 @@ export function SequentialCheckpointSessionView({
   }, [session.items, maxItems]);
 
   const [slot, setSlot] = useState<SlotState>(() =>
-    initialSlot(items[0] as CheckpointQuestionItem, 0),
+    initialSlot(items[0] as CheckpointQuestionItem, 0, attemptSeed),
   );
+
+  // Full remount when rematch seed changes (parent should also key the tree).
+  useEffect(() => {
+    if (!items[0]) return;
+    setSlot(initialSlot(items[0] as CheckpointQuestionItem, 0, attemptSeed));
+  }, [attemptSeed, items]);
 
   const item = items[slot.itemIndex] as CheckpointQuestionItem | undefined;
 
@@ -83,8 +98,8 @@ export function SequentialCheckpointSessionView({
       return;
     }
     const nextItem = items[nextIndex] as CheckpointQuestionItem;
-    setSlot(initialSlot(nextItem, nextIndex));
-  }, [items, onPassed, slot.itemIndex]);
+    setSlot(initialSlot(nextItem, nextIndex, attemptSeed));
+  }, [attemptSeed, items, onPassed, slot.itemIndex]);
 
   const handleCorrect = useCallback(() => {
     advanceAfterCorrect();

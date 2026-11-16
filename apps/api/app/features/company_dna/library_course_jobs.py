@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 from uuid import UUID
 
 from sqlalchemy import or_
@@ -29,6 +30,8 @@ from app.models.hatch_modules import HatchModule
 logger = logging.getLogger(__name__)
 
 _svc = CompanyDnaSalesnestService()
+_CONTENT_MODULE_ATTEMPTS = 3
+_CONTENT_RETRY_SLEEP_SEC = 2.0
 
 
 def _utcnow():
@@ -195,6 +198,120 @@ def _count_modules_with_lessons(course_id: UUID, organization_id: UUID) -> tuple
         total = len(modules)
         ready = sum(1 for m in modules if module_has_complete_content(db, m))
         return ready, total
+
+
+def _list_incomplete_module_ids(
+    course_id: UUID, organization_id: UUID
+) -> List[Tuple[UUID, str]]:
+    """Return (module_id, title) for modules still missing lesson content."""
+    svc = HatchCourseService()
+    course = svc.get_course_for_org(course_id, organization_id)
+    if not course:
+        return []
+    with get_db_session() as db:
+        modules = (
+            db.query(HatchModule)
+            .filter(HatchModule.course_id == course_id)
+            .order_by(HatchModule.order_index)
+            .all()
+        )
+        out: List[Tuple[UUID, str]] = []
+        for m in modules:
+            if not module_has_complete_content(db, m):
+                out.append((m.id, (m.title or "Module").strip() or "Module"))
+        return out
+
+
+async def _generate_library_lesson_content(
+    course_uuid: UUID,
+    organization_id: UUID,
+    *,
+    job_id: str,
+    patch_job,
+) -> Tuple[int, int, Optional[str]]:
+    """
+    Write lesson content for every module.
+
+    Prompts / temps / models are unchanged. This only hardens execution:
+      1) One bulk ContentGenerator pass (fast path).
+      2) If any module is still empty — or bulk threw — generate those
+         modules one-by-one with retries (isolates transient DB/OpenAI blips).
+    """
+    ensure_hatch_importable()
+    from app.features.hatch_courses.ai_content_generator import ContentGenerator
+
+    gen = ContentGenerator(course_uuid, organization_id)
+    bulk_error: Optional[str] = None
+
+    try:
+        await gen.generate_content(module_id=None)
+    except Exception as exc:
+        bulk_error = humanize_library_course_job_error(exc)
+        logger.exception(
+            "library_course_job %s: bulk content generation failed (%s); "
+            "falling back to per-module generation",
+            job_id,
+            bulk_error,
+        )
+
+    modules_ready, total = await run_in_threadpool(
+        _count_modules_with_lessons, course_uuid, organization_id
+    )
+    incomplete = await run_in_threadpool(
+        _list_incomplete_module_ids, course_uuid, organization_id
+    )
+    if not incomplete:
+        return modules_ready, total, None
+
+    logger.warning(
+        "library_course_job %s: %s/%s modules still empty after bulk; "
+        "retrying incomplete modules individually",
+        job_id,
+        len(incomplete),
+        total,
+    )
+    patch_job(
+        progress_pct=78,
+        current_step=4,
+        step_label=f"Retrying lesson content ({len(incomplete)} modules)",
+    )
+
+    module_failures: List[str] = []
+    for mid, title in incomplete:
+        last_err: Optional[str] = None
+        for attempt in range(_CONTENT_MODULE_ATTEMPTS):
+            try:
+                await gen.generate_content(module_id=mid)
+                last_err = None
+                break
+            except Exception as exc:
+                last_err = humanize_library_course_job_error(exc)
+                logger.warning(
+                    "library_course_job %s: module %r content attempt %s/%s failed: %s",
+                    job_id,
+                    title,
+                    attempt + 1,
+                    _CONTENT_MODULE_ATTEMPTS,
+                    last_err,
+                )
+                if attempt + 1 < _CONTENT_MODULE_ATTEMPTS:
+                    await asyncio.sleep(_CONTENT_RETRY_SLEEP_SEC * (attempt + 1))
+        if last_err:
+            module_failures.append(f"{title}: {last_err}")
+
+    modules_ready, total = await run_in_threadpool(
+        _count_modules_with_lessons, course_uuid, organization_id
+    )
+    if modules_ready >= total and total > 0:
+        return modules_ready, total, None
+
+    detail = "; ".join(module_failures[:3]) if module_failures else bulk_error
+    warning = (
+        f"Lesson content was generated for {modules_ready} of {total} modules."
+        + (f" {detail}" if detail else "")
+        + " Open the course and use Generate on empty modules, or try again."
+    )
+    return modules_ready, total, warning
 
 
 async def run_library_course_job(
@@ -378,24 +495,19 @@ async def run_library_course_job(
             step_label="Writing lesson content for every module",
         )
         try:
-            ensure_hatch_importable()
-            from app.features.hatch_courses.ai_content_generator import ContentGenerator
-
-            gen = ContentGenerator(course_uuid, organization_id)
-            await gen.generate_content(module_id=None)
-            modules_ready, total = await run_in_threadpool(
-                _count_modules_with_lessons, course_uuid, organization_id
+            modules_ready, total, content_warning = await _generate_library_lesson_content(
+                course_uuid,
+                organization_id,
+                job_id=job_id,
+                patch_job=lambda **kw: _patch_job(jid, **kw),
             )
-            if modules_ready < total:
-                content_warning = (
-                    f"Lesson content was only generated for {modules_ready} of {total} modules. "
-                    "Open the course and use Generate on empty modules, or try again."
-                )
+            if content_warning:
                 logger.warning(
-                    "library_course_job %s: partial content %s/%s modules",
+                    "library_course_job %s: partial content %s/%s modules — %s",
                     job_id,
                     modules_ready,
                     total,
+                    content_warning,
                 )
         except ModuleNotFoundError as exc:
             logger.exception(
@@ -406,15 +518,12 @@ async def run_library_course_job(
             modules_ready, _ = await run_in_threadpool(
                 _count_modules_with_lessons, course_uuid, organization_id
             )
-        except Exception:
+        except Exception as exc:
             logger.exception(
                 "library_course_job %s: modules saved but AI content generation failed",
                 job_id,
             )
-            content_warning = (
-                "Course outline was saved but lesson content generation failed. "
-                "Open the course and tap Generate on modules without lessons."
-            )
+            content_warning = humanize_library_course_job_error(exc)
             modules_ready, _ = await run_in_threadpool(
                 _count_modules_with_lessons, course_uuid, organization_id
             )
@@ -426,6 +535,9 @@ async def run_library_course_job(
                 content_warning
                 or "No lesson content was generated. Open the course to generate modules manually."
             )
+        elif modules_ready > 0 and modules_ready < module_count:
+            # Partial success is still a usable course — keep complete + warning.
+            final_status = "complete"
 
         course_row = await run_in_threadpool(
             HatchCourseService().get_course_for_org, course_uuid, organization_id

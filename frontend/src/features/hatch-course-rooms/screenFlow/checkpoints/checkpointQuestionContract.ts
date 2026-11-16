@@ -174,6 +174,26 @@ export function alternateKey(itemId: string, index: number): string {
   return `${itemId}::alt:${index}`;
 }
 
+/**
+ * Pick a starting variant for a rematch attempt.
+ * seed 0 → primary; seed > 0 rotates through alternates so the question set changes.
+ */
+export function pickStartingVariant(
+  item: CheckpointQuestionItem,
+  seed: number,
+): { key: string; variant: CheckpointQuestionVariant } {
+  const alts = Array.isArray(item.alternates) ? item.alternates : [];
+  if (seed <= 0 || alts.length === 0) {
+    return { key: primaryKey(item.id), variant: item.primary as CheckpointQuestionVariant };
+  }
+  const idx = (Math.max(0, seed) - 1) % alts.length;
+  const variant = alts[idx];
+  if (!variant) {
+    return { key: primaryKey(item.id), variant: item.primary as CheckpointQuestionVariant };
+  }
+  return { key: alternateKey(item.id, idx), variant: variant as CheckpointQuestionVariant };
+}
+
 export function isCheckpointQuestionItem(value: unknown): value is CheckpointQuestionItem {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const row = value as Record<string, unknown>;

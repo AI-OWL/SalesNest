@@ -32,6 +32,27 @@ def humanize_library_course_job_error(exc: BaseException | str | None) -> str:
             "Try again in a few minutes, or contact your administrator."
         )
 
+    if (
+        "could not translate host name" in lower
+        or "nodename nor servname" in lower
+        or "operationalerror" in lower
+        or "connection refused" in lower
+        or "server closed the connection" in lower
+        or "ssl connection has been closed" in lower
+        or "connection timed out" in lower
+    ):
+        return (
+            "We temporarily lost the database connection while saving lesson content. "
+            "Try again — if the outline is already in your Library, open the course and "
+            "tap Generate on any empty modules."
+        )
+
+    if "could not be saved" in lower or "write failures" in lower:
+        return (
+            "Lesson content was generated but could not be saved cleanly. "
+            "Try again, or open the course and tap Generate on empty modules."
+        )
+
     if len(msg) > 280:
         return msg[:277] + "…"
     return msg

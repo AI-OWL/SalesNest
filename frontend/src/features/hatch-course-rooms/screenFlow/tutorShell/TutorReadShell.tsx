@@ -170,6 +170,12 @@ function readableTeachingText(text: string): string {
   return paras.join('\n\n');
 }
 
+function isArticleSubheadLabel(label: string): boolean {
+  return /^(why this matters|the idea|key points|steal this|use this today|bottom line)$/i.test(
+    label.trim(),
+  );
+}
+
 function PointMomentBlock({
   moment,
   large,
@@ -181,10 +187,22 @@ function PointMomentBlock({
   const caption = moment.caption?.trim();
   const showCaption =
     !!caption && !/^(key\s*point|note|tip|focus on)/i.test(caption);
+  const articleSubhead = !!label && (large || isArticleSubheadLabel(label));
 
   return (
     <div className={cn(large ? 'space-y-3.5' : 'space-y-2')}>
-      {label ? <SectionTypePill label={label} /> : null}
+      {label ? (
+        articleSubhead ? (
+          <h2
+            className="text-[1.05rem] font-semibold tracking-[-0.015em] text-[color:var(--t1)] sm:text-[1.125rem]"
+            style={{ fontFamily: fontApp }}
+          >
+            {renderInlineMarkup(label)}
+          </h2>
+        ) : (
+          <SectionTypePill label={label} />
+        )
+      ) : null}
       {renderStyledBlock(readableTeachingText(moment.text), {
         className: large
           ? 'text-[1.0625rem] leading-[1.8] text-[color:var(--t1)] sm:text-[1.125rem] sm:leading-[1.82]'
@@ -223,10 +241,26 @@ function TutorSectionBody({
   const avoids = section.moments.filter((m) => m.kind === 'avoid');
   const quotes = section.moments.filter((m) => m.kind === 'quote');
   const pageHeading = section.heading?.trim();
-  const labeledPoints = withFilledSectionLabels(points, pageHeading);
+  // Blog layout: show page heading once as article subhead; don't stamp it onto every moment.
+  const hasOwnLabels = points.some((p) => p.label?.trim());
+  const labeledPoints = hasOwnLabels
+    ? points
+    : withFilledSectionLabels(points, pageHeading);
+  const showPageHeading =
+    !!pageHeading &&
+    pageHeading.toLowerCase() !== 'example' &&
+    hasOwnLabels;
 
   return (
     <div className={cn('space-y-8', large && 'space-y-10')}>
+      {showPageHeading ? (
+        <h2
+          className="text-[1.15rem] font-semibold tracking-[-0.018em] text-[color:var(--t1)] sm:text-[1.25rem]"
+          style={{ fontFamily: fontApp }}
+        >
+          {renderInlineMarkup(pageHeading)}
+        </h2>
+      ) : null}
       {points.length ? (
         <div className={cn(large ? 'space-y-8' : 'space-y-6')}>
           {labeledPoints.map((m, j) => (

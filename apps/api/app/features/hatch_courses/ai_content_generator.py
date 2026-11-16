@@ -117,6 +117,111 @@ def _normalize_screen_payload(block_type: str, payload: Any) -> Dict[str, Any]:
     return result
 
 
+_READ_MIN_TEACHING_WORDS = 110
+_READ_DENSITY_RETRY_HINT = (
+    "DENSITY RETRY: the previous JSON was too thin for a learner. "
+    "Rewrite as a short blog-style teaching article with FULL 4-Anchor blocks[]: "
+    "(1) Hook paragraph 3–5 sentences, (2) Core paragraph 4–6 sentences PLUS steps (3–5), "
+    "(3) example_pair with 1–3 sentence sides, (4) Steal-this rule. "
+    "Target 150–220 words of teaching (exclude example_pair). "
+    "A title plus one short paragraph is a failure."
+)
+
+
+def _is_teaching_read_type(block_type: str) -> bool:
+    bt = str(block_type or "").strip().lower()
+    if not bt:
+        return False
+    if bt.startswith(("checkpoint_", "activity_", "quiz", "intro", "module_assessment")):
+        return False
+    return bt == "read" or bt.startswith("read_")
+
+
+def _collect_teaching_text(payload: Dict[str, Any]) -> str:
+    """Flatten learner-facing teaching prose (exclude good/bad example dialogue)."""
+    parts: List[str] = []
+
+    def add(value: Any) -> None:
+        if isinstance(value, str) and value.strip():
+            parts.append(value.strip())
+
+    for block in payload.get("blocks") or []:
+        if not isinstance(block, dict):
+            continue
+        btype = str(block.get("type") or "").strip().lower()
+        if btype == "example_pair":
+            continue
+        add(block.get("content"))
+        for step in block.get("steps") or []:
+            add(step)
+
+    for key in ("sections", "reading_sections", "lesson_content", "content", "body"):
+        rows = payload.get(key)
+        if isinstance(rows, str):
+            add(rows)
+            continue
+        if not isinstance(rows, list):
+            continue
+        for row in rows:
+            if isinstance(row, str):
+                add(row)
+                continue
+            if not isinstance(row, dict):
+                continue
+            add(row.get("body") or row.get("text") or row.get("content"))
+            for item in row.get("items") or []:
+                add(item)
+
+    for col in payload.get("columns") or []:
+        if not isinstance(col, dict):
+            continue
+        add(col.get("body") or col.get("text"))
+        for items_key in ("introduceItems", "explainItems", "focusItems"):
+            for item in col.get(items_key) or []:
+                add(item)
+
+    for moment in payload.get("moments") or []:
+        if not isinstance(moment, dict):
+            continue
+        kind = str(moment.get("kind") or "").strip().lower()
+        if kind in ("quote", "avoid"):
+            continue
+        add(moment.get("text"))
+
+    add(payload.get("text") if isinstance(payload.get("text"), str) else None)
+    return " ".join(parts)
+
+
+def _read_teaching_word_count(payload: Any) -> int:
+    if not isinstance(payload, dict):
+        return 0
+    text = _collect_teaching_text(payload)
+    return len([w for w in text.split() if w.strip()])
+
+
+def _read_payload_too_thin(block_type: str, payload: Any) -> bool:
+    """True when a teaching read is a stub learners cannot learn from."""
+    if not _is_teaching_read_type(block_type):
+        return False
+    if not isinstance(payload, dict):
+        return True
+    # Dedicated examples screens are dialogue cards — different density bar.
+    bt = str(block_type or "").lower()
+    if "example" in bt and isinstance(payload.get("cards"), list):
+        return False
+    words = _read_teaching_word_count(payload)
+    blocks = payload.get("blocks") if isinstance(payload.get("blocks"), list) else []
+    para_blocks = [
+        b
+        for b in blocks
+        if isinstance(b, dict) and str(b.get("type") or "").lower() == "paragraph"
+    ]
+    # Generic `read` must carry full 4-Anchor meat, not one stub paragraph.
+    if bt == "read" and len(para_blocks) < 2 and words < _READ_MIN_TEACHING_WORDS:
+        return True
+    return words < _READ_MIN_TEACHING_WORDS
+
+
 def _guard_module_assessment_payload(
     module_title: str, payload: Any, *, company_context: str = ""
 ) -> Any:
@@ -1338,6 +1443,40 @@ KEY POINTS TO COVER:
                     _normalize_screen_payload(block_type, retry),
                     topic=str(topic or module_title),
                 )
+        if _read_payload_too_thin(block_type, out if isinstance(out, dict) else {}):
+            logger.warning(
+                "Read %s too thin (%s teaching words); retrying once for blog density",
+                block_type,
+                _read_teaching_word_count(out if isinstance(out, dict) else {}),
+            )
+            retry_user = f"{user_prompt}\n\n{_READ_DENSITY_RETRY_HINT}"
+            try:
+                retry = await _call_llm(
+                    api_key=api_key,
+                    messages=[
+                        {"role": "system", "content": screen_system},
+                        {"role": "user", "content": retry_user},
+                    ],
+                    semaphore=semaphore,
+                    model="gpt-4o-mini",
+                    temperature=min(
+                        0.45,
+                        max(
+                            generation_temperature
+                            if generation_temperature is not None
+                            else 0.35,
+                            0.35,
+                        ),
+                    ),
+                )
+                denser = _normalize_screen_payload(block_type, retry)
+                if isinstance(denser, dict) and (
+                    _read_teaching_word_count(denser)
+                    >= _read_teaching_word_count(out if isinstance(out, dict) else {})
+                ):
+                    out = denser
+            except Exception as denser_exc:
+                logger.warning("Density retry failed for %s: %s", block_type, denser_exc)
         if isinstance(out, dict):
             out = humanize_generated_payload(out)
         return out
@@ -2525,66 +2664,122 @@ class ContentGenerator:
                 )
             )
 
-        # ── PHASE 3b: Short DB transaction — writes only ──────────────────────
+        # ── PHASE 3b: Per-module DB writes with retry ─────────────────────────
+        # One short session per module so a transient pooler/DNS blip cannot
+        # roll back every module that already had LLM payloads ready.
+        from app.features.hatch_courses.content_completion import module_has_complete_content
+
         generated_modules = []
         written_module_ids: List[UUID] = []
-        with get_db_session() as db:
-            from app.features.hatch_courses.content_completion import module_has_complete_content
+        write_failures: List[str] = []
+        _phase3_attempts = 3
 
-            for (
-                plan,
-                actual_flow,
-                blocks_data,
-                milestone_config,
-                assessment_config,
-            ) in write_payloads:
-                module = (
-                    db.query(HatchModule)
-                    .filter(
-                        HatchModule.id == plan.id,
-                        HatchModule.course_id == self.course_id,
-                    )
-                    .first()
-                )
-                if not module:
-                    logger.warning(f"[Phase 3] Module {plan.id} not found — skipping DB write")
-                    continue
+        for (
+            plan,
+            actual_flow,
+            blocks_data,
+            milestone_config,
+            assessment_config,
+        ) in write_payloads:
+            last_write_err: Optional[Exception] = None
+            for attempt in range(_phase3_attempts):
+                try:
+                    with get_db_session() as db:
+                        module = (
+                            db.query(HatchModule)
+                            .filter(
+                                HatchModule.id == plan.id,
+                                HatchModule.course_id == self.course_id,
+                            )
+                            .first()
+                        )
+                        if not module:
+                            logger.warning(
+                                "[Phase 3] Module %s not found — skipping DB write",
+                                plan.id,
+                            )
+                            last_write_err = None
+                            break
 
-                module.block_flow = actual_flow
-                # Persist Prompt B grounding metadata from Phase 2b.
-                meta = (
-                    dict(module.module_metadata) if isinstance(module.module_metadata, dict) else {}
-                )
-                plan_meta = plan.module_metadata if isinstance(plan.module_metadata, dict) else {}
-                for key in (
-                    "_pre_assessment_taught_points",
-                    "_pre_assessment_taught_points_source",
-                ):
-                    if key in plan_meta:
-                        meta[key] = plan_meta[key]
-                module.module_metadata = meta
-                self._write_module_to_db(
-                    db, module, blocks_data, milestone_config, assessment_config
-                )
-                module.status = "ready" if module_has_complete_content(db, module) else "draft"
-                if module.status != "ready":
+                        module.block_flow = actual_flow
+                        # Persist Prompt B grounding metadata from Phase 2b.
+                        meta = (
+                            dict(module.module_metadata)
+                            if isinstance(module.module_metadata, dict)
+                            else {}
+                        )
+                        plan_meta = (
+                            plan.module_metadata
+                            if isinstance(plan.module_metadata, dict)
+                            else {}
+                        )
+                        for key in (
+                            "_pre_assessment_taught_points",
+                            "_pre_assessment_taught_points_source",
+                        ):
+                            if key in plan_meta:
+                                meta[key] = plan_meta[key]
+                        module.module_metadata = meta
+                        self._write_module_to_db(
+                            db, module, blocks_data, milestone_config, assessment_config
+                        )
+                        module.status = (
+                            "ready" if module_has_complete_content(db, module) else "draft"
+                        )
+                        if module.status != "ready":
+                            logger.warning(
+                                "[Phase 3] Module '%s' has %d blocks but did not pass "
+                                "completion check",
+                                plan.title,
+                                len(blocks_data),
+                            )
+                        db.flush()
+                        db.refresh(module)
+                        generated_modules.append(
+                            HatchCourseService._serialize_module(module)
+                        )
+                        written_module_ids.append(plan.id)
+                        last_write_err = None
+                        break
+                except Exception as write_exc:
+                    last_write_err = write_exc
                     logger.warning(
-                        "[Phase 3] Module '%s' has %d blocks but did not pass completion check",
+                        "[Phase 3] Write attempt %s/%s failed for module '%s': %s",
+                        attempt + 1,
+                        _phase3_attempts,
                         plan.title,
-                        len(blocks_data),
+                        write_exc,
                     )
-                db.flush()
-                db.refresh(module)
-                generated_modules.append(HatchCourseService._serialize_module(module))
-                written_module_ids.append(plan.id)
+                    if attempt + 1 < _phase3_attempts:
+                        await asyncio.sleep(1.5 * (attempt + 1))
 
-        logger.info(f"[Phase 3] Done — {len(generated_modules)} modules written to DB")
+            if last_write_err is not None:
+                write_failures.append(f"{plan.title}: {last_write_err}")
+                logger.error(
+                    "[Phase 3] Gave up writing module '%s' after %s attempts: %s",
+                    plan.title,
+                    _phase3_attempts,
+                    last_write_err,
+                )
+
+        logger.info(
+            "[Phase 3] Done — %s modules written to DB (%s write failures)",
+            len(generated_modules),
+            len(write_failures),
+        )
+
+        if not generated_modules and write_payloads:
+            detail = "; ".join(write_failures[:3]) if write_failures else "unknown DB error"
+            raise RuntimeError(
+                f"Lesson content was generated but could not be saved ({detail})"
+            )
 
         return {
             "modules_generated": len(generated_modules),
             "modules": generated_modules,
-            "status": "complete",
+            "status": "complete" if not write_failures else "partial",
             "message": f"Generated content for {len(generated_modules)} module(s).",
+            "write_failures": write_failures,
         }
 
     async def _generate_module_content_parallel(

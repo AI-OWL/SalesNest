@@ -1,5 +1,10 @@
 """
-Sales Ramp pedagogy: learning reads → examples → guided practice → voice certification.
+Sales Ramp pedagogy: micro-module reads (4-Anchor) → examples → guided practice drills
+→ end-of-module voice certification (boss fight).
+
+Reads are short WIIFM → concept → show-don't-tell → steal-this screens. Knowledge
+checks are sales drills before the LiveKit module_assessment. Voice practice is
+module-end only (not after every read).
 
 Used for admin-created library courses and Hatch wizard scaffolding (not the fixed
 13-module new-hire template, which uses typed read_* blocks in new_hire_course.py).

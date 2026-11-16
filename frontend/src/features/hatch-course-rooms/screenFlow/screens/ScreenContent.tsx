@@ -121,6 +121,8 @@ export interface ScreenContentProps {
   resumeReadAtLastPage?: boolean;
   /** Answered practice: show the saved attempt, no new scoring. */
   reviewLocked?: boolean;
+  /** Film Room rematch — rotates knowledge-check / post-read question variants. */
+  rematchNonce?: number;
 }
 
 export function ScreenContent({
@@ -155,6 +157,7 @@ export function ScreenContent({
   nextScreenType = null,
   resumeReadAtLastPage = false,
   reviewLocked = false,
+  rematchNonce = 0,
 }: ScreenContentProps) {
   void tutorReadShellEnabled;
   void interactiveReadEnabled;
@@ -298,6 +301,7 @@ export function ScreenContent({
           {(coach) => (
             <KnowledgeCheckScreenView
               screen={screen}
+              rematchNonce={rematchNonce}
               onComplete={() => {
                 coach.onCorrect?.();
                 coach.onComplete();

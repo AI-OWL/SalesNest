@@ -17,6 +17,7 @@ import {
   Dna,
   Layers,
   Plus,
+  Trash2,
   X,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -601,6 +602,54 @@ function StructureMetric({ label, value }: { label: string; value: string | numb
       </p>
     </div>
   )
+}
+
+const STRUCTURE_INPUT =
+  'w-full rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2 text-sn-sm text-[color:var(--t1)] outline-none transition-colors placeholder:text-[color:var(--t3)] focus:border-[color:color-mix(in_oklab,var(--blue)_45%,var(--line2))] focus:ring-2 focus:ring-[color:color-mix(in_oklab,var(--blue)_18%,transparent)]'
+
+function recomputePlanCounts(
+  outline: LibraryCoursePlanOutlineWire,
+  format: GenerateFormat,
+): LibraryCoursePlanOutlineWire {
+  const modules = outline.modules ?? []
+  const module_count = modules.length
+  const lesson_count = modules.reduce((n, m) => n + (m.lessons?.length ?? 0), 0)
+  let quiz_count = 0
+  let cert_count = 0
+  if (format === 'quiz') quiz_count = module_count
+  else if (format === 'roleplay') cert_count = module_count
+  else if (format === 'all') {
+    quiz_count = module_count
+    cert_count = module_count
+  }
+  return {
+    ...outline,
+    modules,
+    module_count,
+    lesson_count,
+    quiz_count,
+    cert_count,
+    course_count: 1,
+  }
+}
+
+function blankLesson(order: number, durationMinutes = 8) {
+  return {
+    title: '',
+    type: 'reading',
+    duration_minutes: durationMinutes,
+    order,
+  }
+}
+
+function blankModule(index: number, lessonsPer = 3, durationMinutes = 8) {
+  return {
+    title: `Module ${index + 1}`,
+    description: '',
+    lessons: Array.from({ length: Math.max(1, lessonsPer) }, (_, i) =>
+      blankLesson(i, durationMinutes),
+    ),
+  }
 }
 
 const OUTCOME_COPY: Record<
@@ -1737,20 +1786,68 @@ export function CourseCreationWizard({
       [field]: p[field].includes(v) ? p[field].filter((x) => x !== v) : [...p[field], v],
     }))
 
+  const updatePlanOutline = useCallback(
+    (mutator: (prev: LibraryCoursePlanOutlineWire) => LibraryCoursePlanOutlineWire) => {
+      setPlanOutline((prev) => {
+        if (!prev) return prev
+        return recomputePlanCounts(mutator(prev), state.generateFormat)
+      })
+    },
+    [state.generateFormat],
+  )
+
   const generate = useCallback(async () => {
     if (planning || !planOutline?.modules?.length) {
       setError('Wait for the course structure to finish planning, then generate.')
       return
     }
 
+    const cleanedModules = planOutline.modules
+      .map((m) => ({
+        ...m,
+        title: (m.title || '').trim(),
+        description: (m.description || '').trim(),
+        lessons: (m.lessons || [])
+          .map((l, i) => ({
+            ...l,
+            title: (l.title || '').trim(),
+            order: i,
+          }))
+          .filter((l) => l.title.length > 0),
+      }))
+      .filter((m) => m.title.length > 0)
+
+    if (!cleanedModules.length) {
+      setError('Add at least one module with a title before generating.')
+      return
+    }
+    if (cleanedModules.some((m) => !m.lessons.length)) {
+      setError('Every module needs at least one lesson title before generating.')
+      return
+    }
+
+    const outlineTitle = (planOutline.course_title || '').trim()
     const resolvedCourseName =
-      state.courseName.trim().length >= 3
-        ? state.courseName.trim()
-        : suggestedCourseName(dna?.company_name, state.audienceType, state.audienceCustom)
+      outlineTitle.length >= 3
+        ? outlineTitle
+        : state.courseName.trim().length >= 3
+          ? state.courseName.trim()
+          : suggestedCourseName(dna?.company_name, state.audienceType, state.audienceCustom)
 
     if (resolvedCourseName !== state.courseName.trim()) {
       setState((p) => ({ ...p, courseName: resolvedCourseName }))
     }
+
+    const approvedOutline = recomputePlanCounts(
+      {
+        ...planOutline,
+        course_title: resolvedCourseName,
+        course_description: (planOutline.course_description || '').trim(),
+        modules: cleanedModules,
+      },
+      state.generateFormat,
+    )
+    setPlanOutline(approvedOutline)
 
     genStartedAtRef.current = Date.now()
     setBuilding(true)
@@ -1798,9 +1895,9 @@ export function CourseCreationWizard({
     fd.set(
       'approved_outline',
       JSON.stringify({
-        course_title: planOutline.course_title,
-        course_description: planOutline.course_description,
-        modules: planOutline.modules,
+        course_title: approvedOutline.course_title,
+        course_description: approvedOutline.course_description,
+        modules: approvedOutline.modules,
       }),
     )
     try {
@@ -2405,25 +2502,62 @@ export function CourseCreationWizard({
           <p className="mt-1.5 max-w-[52ch] text-sn-sm leading-relaxed text-[color:var(--t2)]">
             {planning
               ? 'Hang tight while we draft modules and lessons from your brief and Company Information.'
-              : 'Confirm the outline below. Generate turns this plan into full lesson content.'}
+              : 'Edit titles, descriptions, and lessons below. Generate turns this plan into full lesson content.'}
           </p>
         </div>
 
         {!planning && planOutline ? (
           <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]/50 p-4">
-            {planOutline.course_title ? (
-              <p className="mb-3 text-sn-sm font-semibold text-[color:var(--t1)]">
-                {planOutline.course_title}
-              </p>
-            ) : null}
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <label className="block">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+                Course title
+              </span>
+              <input
+                type="text"
+                value={planOutline.course_title}
+                onChange={(e) => {
+                  const next = e.target.value
+                  updatePlanOutline((p) => ({ ...p, course_title: next }))
+                  setState((s) => ({ ...s, courseName: next }))
+                }}
+                className={cn(STRUCTURE_INPUT, 'mt-1.5 font-semibold')}
+                maxLength={200}
+                placeholder="Course title"
+                aria-label="Course title"
+              />
+            </label>
+            <label className="mt-3 block">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+                Course description
+              </span>
+              <textarea
+                value={planOutline.course_description || ''}
+                onChange={(e) =>
+                  updatePlanOutline((p) => ({ ...p, course_description: e.target.value }))
+                }
+                rows={2}
+                className={cn(STRUCTURE_INPUT, 'mt-1.5 resize-y leading-relaxed')}
+                maxLength={2000}
+                placeholder="What reps will learn in this course"
+                aria-label="Course description"
+              />
+            </label>
+            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
               <StructureMetric label="Modules" value={planOutline.module_count} />
               <StructureMetric label="Lessons" value={planOutline.lesson_count} />
               <StructureMetric label="Knowledge checks" value={planOutline.quiz_count} />
               <StructureMetric label="Voice certs" value={planOutline.cert_count} />
             </div>
             <p className="mt-3 text-sn-xs text-[color:var(--t3)]">
-              Estimated learner time · {hoursLabel}
+              Estimated learner time ·{' '}
+              {(() => {
+                const mins =
+                  (planOutline.lesson_count || 0) * Math.max(1, state.durationPerLesson || 8)
+                const tenths = Math.round((mins / 60) * 10) / 10
+                return mins < 45
+                  ? `${mins} min`
+                  : `about ${Number.isInteger(tenths) ? tenths : tenths.toFixed(1)} ${tenths === 1 ? 'hour' : 'hours'}`
+              })()}
             </p>
           </div>
         ) : !planning ? (
@@ -2454,16 +2588,40 @@ export function CourseCreationWizard({
 
         {!planning && planOutline?.modules?.length ? (
           <div>
-            <p className="mb-2 text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
-              Modules
-            </p>
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+                Modules
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  updatePlanOutline((p) => ({
+                    ...p,
+                    modules: [
+                      ...p.modules,
+                      blankModule(
+                        p.modules.length,
+                        state.lessonsPerModule || 3,
+                        state.durationPerLesson || 8,
+                      ),
+                    ],
+                  }))
+                  setOpenModuleIdx(planOutline.modules.length)
+                }}
+                disabled={planOutline.modules.length >= 24}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-2.5 py-1.5 text-sn-xs font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Plus className="size-3.5" aria-hidden />
+                Add module
+              </button>
+            </div>
             <div className="flex flex-col gap-2">
               {planOutline.modules.map((mod, idx) => {
                 const open = openModuleIdx === idx
                 const lessonCount = mod.lessons?.length ?? 0
                 return (
                   <div
-                    key={`${mod.title}-${idx}`}
+                    key={`module-${idx}`}
                     className={cn(
                       'overflow-hidden rounded-xl border transition-colors',
                       open
@@ -2471,57 +2629,189 @@ export function CourseCreationWizard({
                         : 'border-[color:var(--line2)] bg-[color:var(--s1)]',
                     )}
                   >
-                    <button
-                      type="button"
-                      onClick={() => setOpenModuleIdx(open ? null : idx)}
-                      aria-expanded={open}
-                      className="flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[color:var(--s2)]/60"
-                    >
-                      <span
-                        className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-[color:var(--s2)] text-sn-xs font-semibold tabular-nums text-[color:var(--t1)] shadow-[inset_0_0_0_1px_var(--line2)]"
-                        aria-hidden
+                    <div className="flex items-start gap-3 px-4 py-3.5">
+                      <button
+                        type="button"
+                        onClick={() => setOpenModuleIdx(open ? null : idx)}
+                        aria-expanded={open}
+                        aria-label={open ? `Collapse module ${idx + 1}` : `Expand module ${idx + 1}`}
+                        className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-[color:var(--s2)] text-sn-xs font-semibold tabular-nums text-[color:var(--t1)] shadow-[inset_0_0_0_1px_var(--line2)] transition-colors hover:bg-[color:var(--s3)]"
                       >
                         {idx + 1}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sn-sm font-semibold leading-snug text-[color:var(--t1)]">
-                          {mod.title}
-                        </p>
-                        {mod.description ? (
-                          <p className="mt-1 line-clamp-2 text-sn-xs leading-relaxed text-[color:var(--t2)]">
+                      </button>
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <input
+                          type="text"
+                          value={mod.title}
+                          onChange={(e) => {
+                            const title = e.target.value
+                            updatePlanOutline((p) => ({
+                              ...p,
+                              modules: p.modules.map((m, i) =>
+                                i === idx ? { ...m, title } : m,
+                              ),
+                            }))
+                          }}
+                          className={cn(STRUCTURE_INPUT, 'font-semibold')}
+                          maxLength={200}
+                          placeholder={`Module ${idx + 1} title`}
+                          aria-label={`Module ${idx + 1} title`}
+                        />
+                        {open ? (
+                          <textarea
+                            value={mod.description || ''}
+                            onChange={(e) => {
+                              const description = e.target.value
+                              updatePlanOutline((p) => ({
+                                ...p,
+                                modules: p.modules.map((m, i) =>
+                                  i === idx ? { ...m, description } : m,
+                                ),
+                              }))
+                            }}
+                            rows={2}
+                            className={cn(STRUCTURE_INPUT, 'resize-y text-sn-xs leading-relaxed')}
+                            maxLength={2000}
+                            placeholder="What this module covers"
+                            aria-label={`Module ${idx + 1} description`}
+                          />
+                        ) : mod.description ? (
+                          <p className="line-clamp-2 text-sn-xs leading-relaxed text-[color:var(--t2)]">
                             {mod.description}
                           </p>
                         ) : null}
                       </div>
-                      <div className="flex shrink-0 flex-col items-end gap-1 pt-0.5">
+                      <div className="flex shrink-0 flex-col items-end gap-1.5 pt-0.5">
                         <span className="rounded-md bg-[color:var(--s2)] px-2 py-0.5 text-sn-xs tabular-nums text-[color:var(--t2)]">
                           {lessonCount} lesson{lessonCount === 1 ? '' : 's'}
                         </span>
-                        <ChevronRight
-                          className={cn(
-                            'size-4 text-[color:var(--t3)] transition-transform',
-                            open && 'rotate-90',
-                          )}
-                          aria-hidden
-                        />
-                      </div>
-                    </button>
-                    {open ? (
-                      <ol className="border-t border-[color:var(--line2)] bg-[color:var(--s2)]/35 px-4 py-3">
-                        {(mod.lessons || []).map((les, li) => (
-                          <li
-                            key={`${les.title}-${li}`}
-                            className="flex gap-3 border-b border-[color:var(--line2)]/60 py-2.5 last:border-b-0"
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (planOutline.modules.length <= 1) return
+                              updatePlanOutline((p) => ({
+                                ...p,
+                                modules: p.modules.filter((_, i) => i !== idx),
+                              }))
+                              setOpenModuleIdx((cur) => {
+                                if (cur == null) return cur
+                                if (cur === idx) return Math.max(0, idx - 1)
+                                if (cur > idx) return cur - 1
+                                return cur
+                              })
+                            }}
+                            disabled={planOutline.modules.length <= 1}
+                            className="rounded-md p-1.5 text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--r)] disabled:cursor-not-allowed disabled:opacity-30"
+                            aria-label={`Remove module ${idx + 1}`}
+                            title="Remove module"
                           >
-                            <span className="w-5 shrink-0 text-right text-sn-xs tabular-nums text-[color:var(--t3)]">
-                              {li + 1}
-                            </span>
-                            <span className="min-w-0 text-sn-sm leading-snug text-[color:var(--t1)]">
-                              {les.title}
-                            </span>
-                          </li>
-                        ))}
-                      </ol>
+                            <Trash2 className="size-3.5" aria-hidden />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setOpenModuleIdx(open ? null : idx)}
+                            aria-expanded={open}
+                            aria-label={open ? 'Collapse lessons' : 'Expand lessons'}
+                            className="rounded-md p-1.5 text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
+                          >
+                            <ChevronRight
+                              className={cn(
+                                'size-4 transition-transform',
+                                open && 'rotate-90',
+                              )}
+                              aria-hidden
+                            />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                    {open ? (
+                      <div className="border-t border-[color:var(--line2)] bg-[color:var(--s2)]/35 px-4 py-3">
+                        <ol className="flex flex-col gap-2">
+                          {(mod.lessons || []).map((les, li) => (
+                            <li key={`lesson-${idx}-${li}`} className="flex items-center gap-2">
+                              <span className="w-5 shrink-0 text-right text-sn-xs tabular-nums text-[color:var(--t3)]">
+                                {li + 1}
+                              </span>
+                              <input
+                                type="text"
+                                value={les.title}
+                                onChange={(e) => {
+                                  const title = e.target.value
+                                  updatePlanOutline((p) => ({
+                                    ...p,
+                                    modules: p.modules.map((m, i) =>
+                                      i === idx
+                                        ? {
+                                            ...m,
+                                            lessons: (m.lessons || []).map((l, j) =>
+                                              j === li ? { ...l, title } : l,
+                                            ),
+                                          }
+                                        : m,
+                                    ),
+                                  }))
+                                }}
+                                className={cn(STRUCTURE_INPUT, 'flex-1 py-1.5')}
+                                maxLength={200}
+                                placeholder={`Lesson ${li + 1} title`}
+                                aria-label={`Module ${idx + 1} lesson ${li + 1} title`}
+                              />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if ((mod.lessons || []).length <= 1) return
+                                  updatePlanOutline((p) => ({
+                                    ...p,
+                                    modules: p.modules.map((m, i) =>
+                                      i === idx
+                                        ? {
+                                            ...m,
+                                            lessons: (m.lessons || []).filter((_, j) => j !== li),
+                                          }
+                                        : m,
+                                    ),
+                                  }))
+                                }}
+                                disabled={(mod.lessons || []).length <= 1}
+                                className="rounded-md p-1.5 text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s1)] hover:text-[color:var(--r)] disabled:cursor-not-allowed disabled:opacity-30"
+                                aria-label={`Remove lesson ${li + 1}`}
+                                title="Remove lesson"
+                              >
+                                <Trash2 className="size-3.5" aria-hidden />
+                              </button>
+                            </li>
+                          ))}
+                        </ol>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            updatePlanOutline((p) => ({
+                              ...p,
+                              modules: p.modules.map((m, i) =>
+                                i === idx
+                                  ? {
+                                      ...m,
+                                      lessons: [
+                                        ...(m.lessons || []),
+                                        blankLesson(
+                                          (m.lessons || []).length,
+                                          state.durationPerLesson || 8,
+                                        ),
+                                      ],
+                                    }
+                                  : m,
+                              ),
+                            }))
+                          }}
+                          disabled={(mod.lessons || []).length >= 12}
+                          className="mt-3 inline-flex items-center gap-1.5 text-sn-xs font-semibold text-[color:var(--blue)] transition-colors hover:underline disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          <Plus className="size-3.5" aria-hidden />
+                          Add lesson
+                        </button>
+                      </div>
                     ) : null}
                   </div>
                 )

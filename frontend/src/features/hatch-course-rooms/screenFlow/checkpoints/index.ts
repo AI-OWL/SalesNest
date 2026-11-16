@@ -68,6 +68,7 @@ export {
   toCheckpointConfig,
   explanationOf,
   pickNextAlternate,
+  pickStartingVariant,
   primaryKey,
   alternateKey,
   isCheckpointQuestionItem,

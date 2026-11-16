@@ -231,26 +231,29 @@ def _heuristic_assessment(name: str) -> Dict[str, Any]:
 
 
 def _column_groups_to_sections(columns: list) -> list[dict]:
-    """Paginated teaching pages: one CMS section per intro/body or labeled list."""
+    """One blog-style CMS section per column (body + bullets together — no stub pages)."""
     sections: list[dict] = []
     for col in columns:
         if not isinstance(col, dict):
             continue
         heading = str(col.get("heading") or "").strip()
         body = str(col.get("body") or "").strip()
-        if body:
-            sections.append({"heading": heading or "Intro", "body": body, "items": []})
-        for label_key, items_key in (
-            ("introduceLabel", "introduceItems"),
-            ("explainLabel", "explainItems"),
-            ("focusLabel", "focusItems"),
-        ):
+        items: list[str] = []
+        for items_key in ("introduceItems", "explainItems", "focusItems"):
             raw_items = col.get(items_key) or []
-            items = [str(x).strip() for x in raw_items if str(x).strip()]
-            if not items:
-                continue
-            label = str(col.get(label_key) or heading or "Key points").strip()
-            sections.append({"heading": label, "body": "", "items": items})
+            for x in raw_items:
+                t = str(x).strip()
+                if t and t not in items:
+                    items.append(t)
+        if not body and not items:
+            continue
+        sections.append(
+            {
+                "heading": heading or "Key idea",
+                "body": body,
+                "items": items[:8],
+            }
+        )
     return sections
 
 
@@ -288,6 +291,8 @@ Company Information (mission / values / standards):
 Company Information (quiz grounding):
 {ctx_quiz[:4000]}
 
+Write each lesson like a short blog article a new hire can learn from — enough substance to brief a peer, never a stub.
+
 Return JSON:
 {{
   "whoWeAre": {{
@@ -296,7 +301,7 @@ Return JSON:
         "heading": "Company Introduction",
         "introduceLabel": "Introduce:",
         "introduceItems": ["4 bullets from context: background, what company does, industry, how it operates"],
-        "body": "one solid paragraph (~3-5 speakable sentences) admins can edit — specific to this company"
+        "body": "blog-style opener: 4-6 speakable sentences on who we are, why buyers care, and how reps should introduce us on a live call — specific to this company"
       }},
       {{
         "heading": "What The Company Does",
@@ -304,13 +309,13 @@ Return JSON:
         "explainItems": ["products", "services", "solutions", "business model — filled from context"],
         "focusLabel": "Focus on:",
         "focusItems": ["clarity", "simplicity", "communication"],
-        "body": "1-2 short sentences on offer"
+        "body": "4-6 speakable sentences on the offer: what we sell, who pays, and the plain-language pitch a rep can reuse"
       }},
       {{
         "heading": "How The Company Helps Customers",
         "explainLabel": "Explain:",
         "explainItems": ["customer outcomes", "value creation", "customer experience"],
-        "body": "1-2 short sentences on outcomes"
+        "body": "4-6 speakable sentences on outcomes: pain → how we help → measurable payoff buyers feel"
       }}
     ]
   }},
@@ -319,15 +324,15 @@ Return JSON:
       {{
         "topic": "What we do",
         "prospectQuestion": "What does your company do?",
-        "goodResponse": "speakable good answer",
+        "goodResponse": "2-3 sentence speakable good answer with a concrete buyer outcome",
         "goodWhyItems": ["clear", "conversational", "customer-focused"],
-        "badResponse": "jargon version",
+        "badResponse": "jargon version (1-2 sentences)",
         "badWhyItems": ["overly corporate", "difficult to understand"]
       }},
       {{
         "topic": "Mission & values",
         "prospectQuestion": "What does your company stand for?",
-        "goodResponse": "mission in plain language",
+        "goodResponse": "2-3 sentence mission in plain language a rep can say aloud",
         "goodWhyItems": ["clear", "confident", "conversational"],
         "badResponse": "robotic jargon version",
         "badWhyItems": ["overly corporate", "unclear customer impact"]
@@ -336,7 +341,7 @@ Return JSON:
   }},
   "missionValues": {{
     "learningContentItems": ["company mission", "company values", "standards", "customer experience expectations"],
-    "body": "1-2 short paragraphs from DNA on mission, values, and how reps represent the brand — keep it speakable, not an essay"
+    "body": "blog-style teaching: 2 solid paragraphs (~120-180 words) from DNA on mission, values in action, and how reps represent the brand on calls — speakable, not a stub"
   }},
   "quiz": {{
     "question": "scenario MCQ about explaining the company",
@@ -441,7 +446,8 @@ def _merge_bundle(bundle: Dict[str, Any], parsed: dict, name: str) -> None:
         if isinstance(body, str) and body.strip():
             base_mv["body"] = body.strip()
         if isinstance(mv.get("sections"), list) and mv["sections"]:
-            base_mv["sections"] = mv["sections"][:2]
+            # Keep fuller mission articles — do not collapse to two stub pages.
+            base_mv["sections"] = mv["sections"][:4]
         bundle["read_company_mission_values"] = base_mv
 
     qz = parsed.get("quiz")

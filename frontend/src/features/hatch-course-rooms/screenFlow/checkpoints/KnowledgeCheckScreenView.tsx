@@ -97,9 +97,11 @@ function friendlyTitle(raw: string | undefined): string {
 export function KnowledgeCheckScreenView({
   screen,
   onComplete,
+  rematchNonce = 0,
 }: {
   screen: KnowledgeCheckScreen;
   onComplete: () => void;
+  rematchNonce?: number;
 }) {
   const { session, fromPlaceholder } = useMemo(
     () => resolveKnowledgeCheckSession(screen.payload),
@@ -127,6 +129,9 @@ export function KnowledgeCheckScreenView({
         </h2>
         <p className="mt-2 text-sn-base leading-relaxed text-[color:var(--t2)]">
           Five questions on what you just learned — answer each one correctly before you continue to the voice check.
+          {rematchNonce > 0
+            ? ' Rematch mode: these are alternate questions from the same lesson points.'
+            : ''}
         </p>
         {fromPlaceholder ? (
           <p className="mt-2 text-sm text-[color:var(--a)]">
@@ -136,12 +141,14 @@ export function KnowledgeCheckScreenView({
       </header>
 
       <SequentialCheckpointSessionView
+        key={`kc-session-${rematchNonce}`}
         session={session}
         onPassed={handlePassed}
         fromPlaceholder={fromPlaceholder}
         maxItems={MIN_ITEMS}
         density="page"
         timed
+        attemptSeed={rematchNonce}
       />
     </div>
   );

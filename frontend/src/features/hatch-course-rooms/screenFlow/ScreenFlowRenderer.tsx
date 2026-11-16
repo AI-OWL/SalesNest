@@ -211,6 +211,8 @@ export function ScreenFlowRenderer({
   const [keepAlivePracticeIds, setKeepAlivePracticeIds] = useState<string[]>([]);
   const [lockedPracticeIds, setLockedPracticeIds] = useState<string[]>([]);
   const [stepComplete, setStepComplete] = useState(false);
+  /** Bumps on Film Room rematch so knowledge checks rotate to alternate questions. */
+  const [rematchNonce, setRematchNonce] = useState(0);
   /** Passed to module_assessment_report when call ends in-module (no URL query). */
   const [moduleAssessmentSessionId, setModuleAssessmentSessionId] = useState<string | null>(() =>
     getModuleAssessmentSessionId(flow.moduleId),
@@ -523,7 +525,7 @@ export function ScreenFlowRenderer({
     : isCompleteScreen
       ? practiceOk
         ? moduleCompleteLabel
-        : "Try again"
+        : "Rematch"
       : isModuleAssessmentScreen &&
           assessmentUiPhase === "brief" &&
           !screenAlreadyCompleted
@@ -582,7 +584,13 @@ export function ScreenFlowRenderer({
     // Celebration screen → finish module only when practice score meets the bar.
     if (leaving?.type === "complete") {
       if (!practiceOk) {
+        // Film Room rematch: re-read lessons, redo drills, rotate check questions.
         resetXpStats();
+        setLockedPracticeIds([]);
+        setKeepAlivePracticeIds([]);
+        postReadClearedRef.current = new Set();
+        setPostReadGate(null);
+        setRematchNonce((n) => n + 1);
         setCurrentIndex(0);
         setStepComplete(false);
         return;
@@ -599,6 +607,11 @@ export function ScreenFlowRenderer({
     if (currentIndex >= total - 1) {
       if (!practiceOk) {
         resetXpStats();
+        setLockedPracticeIds([]);
+        setKeepAlivePracticeIds([]);
+        postReadClearedRef.current = new Set();
+        setPostReadGate(null);
+        setRematchNonce((n) => n + 1);
         setCurrentIndex(0);
         setStepComplete(false);
         return;
@@ -894,6 +907,7 @@ export function ScreenFlowRenderer({
               {...(!active ? { inert: true } : {})}
             >
               <ScreenContent
+                key={`${practiceScreen.id}::rematch-${rematchNonce}`}
                 screen={practiceScreen}
                 onStepComplete={handleStepComplete}
                 onWrong={handleWrong}
@@ -904,6 +918,7 @@ export function ScreenFlowRenderer({
                 onRegisterTutorNav={active ? registerTutorNav : undefined}
                 resumeReadAtLastPage={false}
                 reviewLocked={locked}
+                rematchNonce={rematchNonce}
                 moduleAssessmentSessionId={moduleAssessmentSessionId}
                 onModuleAssessmentCallFinished={handleAssessmentCallFinished}
                 onRegisterAssessmentStartCall={registerAssessmentStartCall}
@@ -968,6 +983,7 @@ export function ScreenFlowRenderer({
           >
             {screen && (
               <ScreenContent
+                key={`${screen.id}::rematch-${rematchNonce}`}
                 screen={screen}
                 onStepComplete={handleStepComplete}
                 onWrong={handleWrong}
@@ -988,6 +1004,7 @@ export function ScreenFlowRenderer({
                 onLessonContentGenerated={onLessonContentGenerated}
                 onRegisterTutorNav={registerTutorNav}
                 resumeReadAtLastPage={resumeReadAtLastPage}
+                rematchNonce={rematchNonce}
                 moduleAssessmentSessionId={moduleAssessmentSessionId}
                 onModuleAssessmentCallFinished={handleAssessmentCallFinished}
                 onRegisterAssessmentStartCall={registerAssessmentStartCall}
@@ -1021,12 +1038,13 @@ export function ScreenFlowRenderer({
       </LessonCoachFrame>
       {postReadGate ? (
         <PostReadCheckPopup
-          key={postReadGate.screenId}
+          key={`${postReadGate.screenId}::rematch-${rematchNonce}`}
           open
           session={postReadGate.check}
           fromPlaceholder={postReadGate.fromPlaceholder}
           moduleId={flow.moduleId}
           onPassed={handlePostReadPassed}
+          attemptSeed={rematchNonce}
         />
       ) : null}
     </LessonShell>

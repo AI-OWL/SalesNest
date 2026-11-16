@@ -44,7 +44,7 @@ export function coachSentence(facts: {
   if (facts.daysInRange > 0 && facts.daysActive >= 0) {
     bits.push(`${facts.daysActive} of ${facts.daysInRange} days had learning activity.`);
   }
-  return bits.join(' ') || 'Keep going — more tracked activity will fill this coach line.';
+  return bits.join(' ') || 'Keep going. More tracked activity will fill this coach line.';
 }
 
 export function vsMedianCopy(you: number | null | undefined, median: number | null | undefined): string | null {

@@ -37,6 +37,7 @@ import {
   clearLibraryCourseJob,
   saveLibraryCourseJob,
 } from '@/lib/library/libraryCourseGenerationJob'
+import { CreateCourseComposerField } from '@/components/library/module-create/CreateCourseComposerField'
 import type { LibraryCourseJobStatusWire } from '@/types/companyDna'
 import {
   customScopeLabel,
@@ -694,7 +695,6 @@ function CourseGenerationComplete({
 
 const fieldBase =
   'w-full rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2.5 text-sn-sm text-[color:var(--t1)] outline-none transition-colors placeholder:text-[color:var(--t3)] focus:border-[color:var(--blue)]'
-const textareaBase = cn(fieldBase, 'min-h-[72px] resize-y')
 
 function FieldLabel({ children }: { children: React.ReactNode }) {
   return (
@@ -1412,24 +1412,23 @@ export function CourseCreationWizard({
         </div>
         <div>
           <FieldMeta label="Goal" />
-          <textarea
+          <CreateCourseComposerField
             value={state.courseGoal}
-            onChange={(e) => upd('courseGoal', e.target.value)}
+            onChange={(v) => upd('courseGoal', v)}
             placeholder="What should reps be able to do after this course?"
             maxLength={600}
-            rows={2}
-            className={textareaBase}
+            modalTitle="Course goal"
+            modalDescription="What reps should be able to do after finishing this course."
           />
         </div>
         <div>
           <FieldMeta label="Expected outcomes" />
-          <textarea
+          <CreateCourseComposerField
             value={state.expectations}
-            onChange={(e) => upd('expectations', e.target.value)}
+            onChange={(v) => upd('expectations', v)}
             placeholder="Specific outcomes, if you have them"
             maxLength={600}
-            rows={2}
-            className={textareaBase}
+            modalTitle="Expected outcomes"
           />
         </div>
         <div>
@@ -1727,13 +1726,13 @@ export function CourseCreationWizard({
 
           <div>
             <FieldMeta label="Notes" />
-            <textarea
+            <CreateCourseComposerField
               value={state.extraNotes}
-              onChange={(e) => upd('extraNotes', e.target.value)}
+              onChange={(v) => upd('extraNotes', v)}
               placeholder="Must cover scenarios, tone, or edge cases"
               maxLength={2000}
-              rows={3}
-              className={textareaBase}
+              modalTitle="Course notes"
+              modalDescription="Scenarios, tone, edge cases, or anything the generator should respect."
             />
           </div>
 
@@ -1766,46 +1765,46 @@ export function CourseCreationWizard({
               </div>
               <div>
                 <FieldMeta label="Objections" />
-                <textarea
+                <CreateCourseComposerField
+                  size="compact"
                   value={state.ctxObjections}
-                  onChange={(e) => upd('ctxObjections', e.target.value)}
+                  onChange={(v) => upd('ctxObjections', v)}
                   placeholder="Objections or questions to include"
                   maxLength={600}
-                  rows={2}
-                  className={textareaBase}
+                  modalTitle="Objections"
                 />
               </div>
               <div>
                 <FieldMeta label="Phrases" />
-                <textarea
+                <CreateCourseComposerField
+                  size="compact"
                   value={state.ctxPhrases}
-                  onChange={(e) => upd('ctxPhrases', e.target.value)}
+                  onChange={(v) => upd('ctxPhrases', v)}
                   placeholder="Phrases to use or avoid"
                   maxLength={600}
-                  rows={2}
-                  className={textareaBase}
+                  modalTitle="Phrases"
                 />
               </div>
               <div>
                 <FieldMeta label="Strong response" />
-                <textarea
+                <CreateCourseComposerField
+                  size="compact"
                   value={state.successStrong}
-                  onChange={(e) => upd('successStrong', e.target.value)}
+                  onChange={(v) => upd('successStrong', v)}
                   placeholder="What a strong response sounds like"
                   maxLength={600}
-                  rows={2}
-                  className={textareaBase}
+                  modalTitle="Strong response"
                 />
               </div>
               <div>
                 <FieldMeta label="Weak response" />
-                <textarea
+                <CreateCourseComposerField
+                  size="compact"
                   value={state.successWeak}
-                  onChange={(e) => upd('successWeak', e.target.value)}
+                  onChange={(v) => upd('successWeak', v)}
                   placeholder="What a weak response sounds like"
                   maxLength={600}
-                  rows={2}
-                  className={textareaBase}
+                  modalTitle="Weak response"
                 />
               </div>
             </div>
@@ -1881,12 +1880,11 @@ export function CourseCreationWizard({
             editing={reviewEdit === 'goal'}
             onToggle={() => toggleReview('goal')}
           >
-            <textarea
+            <CreateCourseComposerField
               value={state.courseGoal}
-              onChange={(e) => upd('courseGoal', e.target.value)}
+              onChange={(v) => upd('courseGoal', v)}
               maxLength={600}
-              rows={3}
-              className={textareaBase}
+              modalTitle="Course goal"
             />
           </ReviewRow>
 
@@ -1896,12 +1894,11 @@ export function CourseCreationWizard({
             editing={reviewEdit === 'outcomes'}
             onToggle={() => toggleReview('outcomes')}
           >
-            <textarea
+            <CreateCourseComposerField
               value={state.expectations}
-              onChange={(e) => upd('expectations', e.target.value)}
+              onChange={(v) => upd('expectations', v)}
               maxLength={600}
-              rows={3}
-              className={textareaBase}
+              modalTitle="Expected outcomes"
             />
           </ReviewRow>
 
@@ -2024,12 +2021,11 @@ export function CourseCreationWizard({
             onToggle={() => toggleReview('notes')}
             isLast
           >
-            <textarea
+            <CreateCourseComposerField
               value={state.extraNotes}
-              onChange={(e) => upd('extraNotes', e.target.value)}
+              onChange={(v) => upd('extraNotes', v)}
               maxLength={2000}
-              rows={3}
-              className={textareaBase}
+              modalTitle="Course notes"
             />
           </ReviewRow>
         </div>
@@ -2119,19 +2115,43 @@ export function CourseCreationWizard({
             </div>
             <div>
               <FieldMeta label="Objections" />
-              <textarea value={state.ctxObjections} onChange={(e) => upd('ctxObjections', e.target.value)} maxLength={600} rows={2} className={textareaBase} />
+              <CreateCourseComposerField
+                size="compact"
+                value={state.ctxObjections}
+                onChange={(v) => upd('ctxObjections', v)}
+                maxLength={600}
+                modalTitle="Objections"
+              />
             </div>
             <div>
               <FieldMeta label="Phrases" />
-              <textarea value={state.ctxPhrases} onChange={(e) => upd('ctxPhrases', e.target.value)} maxLength={600} rows={2} className={textareaBase} />
+              <CreateCourseComposerField
+                size="compact"
+                value={state.ctxPhrases}
+                onChange={(v) => upd('ctxPhrases', v)}
+                maxLength={600}
+                modalTitle="Phrases"
+              />
             </div>
             <div>
               <FieldMeta label="Strong response" />
-              <textarea value={state.successStrong} onChange={(e) => upd('successStrong', e.target.value)} maxLength={600} rows={2} className={textareaBase} />
+              <CreateCourseComposerField
+                size="compact"
+                value={state.successStrong}
+                onChange={(v) => upd('successStrong', v)}
+                maxLength={600}
+                modalTitle="Strong response"
+              />
             </div>
             <div>
               <FieldMeta label="Weak response" />
-              <textarea value={state.successWeak} onChange={(e) => upd('successWeak', e.target.value)} maxLength={600} rows={2} className={textareaBase} />
+              <CreateCourseComposerField
+                size="compact"
+                value={state.successWeak}
+                onChange={(v) => upd('successWeak', v)}
+                maxLength={600}
+                modalTitle="Weak response"
+              />
             </div>
           </div>
         </details>

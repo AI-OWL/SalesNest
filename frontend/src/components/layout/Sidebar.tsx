@@ -757,6 +757,13 @@ export function Sidebar() {
     items.push(
       { label: 'Overview', href: workspaceHref, icon: 'workspaceGrid' as const },
       { label: 'Your Team', href: '/team', icon: Users },
+      {
+        label: 'Company DNA',
+        href: '/companydna',
+        icon: Dna,
+        badge: workspaceDnaAttention ? 1 : undefined,
+        badgeVariant: workspaceDnaAttention ? ('alert' as const) : undefined,
+      },
       { label: 'Analytics', href: '/analytics?section=team&teamTab=skills', icon: BarChart3 },
       {
         label: 'Courses',
@@ -766,10 +773,11 @@ export function Sidebar() {
       },
       { label: 'Role play', href: '/training', icon: Phone },
       { label: 'Practice history', href: '/training/history', icon: History },
+      { label: 'Integrations', href: '/settings/integrations', icon: Plug },
       { label: 'Account', href: '/settings', icon: User },
     );
     return items;
-  }, [workspaceHref, role, libraryCourseCount, canCreateModules, briefingUnreadCount]);
+  }, [workspaceHref, role, libraryCourseCount, canCreateModules, briefingUnreadCount, workspaceDnaAttention]);
 
   const desktopWidth = effectiveCollapsed ? 72 : 240;
 

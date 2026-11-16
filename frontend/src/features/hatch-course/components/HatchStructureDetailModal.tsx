@@ -1,12 +1,14 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import Link from 'next/link'
 import {
   ArrowLeft,
   ChevronRight,
   Loader2,
   X,
 } from 'lucide-react'
+import { libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { LibraryLessonBlockPreview } from '@/components/library/LibraryLessonBlockPreview'
 import { blockMinutes } from '@/lib/library/courseDetailDerivations'
@@ -203,12 +205,19 @@ export function HatchStructureDetailModal({
                         lesson={lesson}
                         lessonIndex={lessonIndex}
                         moduleId={mod.id}
+                        courseId={courseId}
                       />
                     ) : null}
                   </div>
                 </section>
 
                 <section className="flex min-w-0 flex-col">
+                  <Link
+                    href={libraryModuleEditorHref(mod.id, courseId, lesson.id)}
+                    className="mb-4 inline-flex h-9 w-fit items-center rounded-lg bg-[color:var(--blue)] px-4 text-sn-sm font-semibold text-white transition-opacity hover:opacity-90"
+                  >
+                    Edit in course editor
+                  </Link>
                   <p className="text-sn-base font-semibold text-[color:var(--t1)]">Notes for Hatch</p>
                   <p className="mt-1 text-sn-sm leading-relaxed text-[color:var(--t3)]">
                     Optional context Hatch uses with your Company Information when you regenerate.

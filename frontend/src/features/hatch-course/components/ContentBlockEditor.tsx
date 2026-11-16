@@ -15,14 +15,34 @@ import type { PostReadCheck } from '@/features/hatch-course-rooms/screenFlow/che
 import { isValidPostReadCheck } from '@/features/hatch-course-rooms/screenFlow/checkpoints/postReadCheck';
 import { SoWhatBlockForm } from './SoWhatBlockForm';
 import { AdminLearnerStepPreview, isLearnerPreviewOnlyBlock } from './AdminLearnerStepPreview';
-import { ReadMomentsEditor } from './ReadMomentsEditor';
+import { resolveReadEditorSections } from '@/features/hatch-course/lib/resolveReadEditorSections';
+import { isReadLikeBlockType, resolveLessonEditorPrimary } from '@/features/hatch-course/lib/lessonEditorRouting';
+import { ReadBlockEditor } from './ReadBlockEditor';
+import type { TutorReadSection } from '@/features/hatch-course-rooms/screenFlow/tutorShell/tutorReadSections';
+import { IntroBlockEditor } from './IntroBlockEditor';
+import {
+  introModelToContent,
+  parseIntroEditorModel,
+  type IntroEditorModel,
+} from '@/features/hatch-course/lib/introEditorModel';
 import { EditorField } from './EditorField';
 import { HairlineField } from './HairlineField';
 import { BulletListEditor } from './BulletListEditor';
 import { EditorSaveRow } from './EditorSaveRow';
 import { EditorExpandableTextarea } from './EditorExpandableTextarea';
-import { editorFieldLabel, editorInputClass, editorTextareaClass, editorNestedCardClass, editorDashedAddBtnClass } from './adminEditorStyles';
+import {
+  editorFieldLabel,
+  editorInputClass,
+  editorTextareaClass,
+  editorNestedCardClass,
+  editorDashedAddBtnClass,
+} from './adminEditorStyles';
 import { useHatchCourseStore, type ContentBlock } from '@/store/hatchCourseStore';
+import {
+  isQuizLikeCheckpointBlock,
+  mcqPayloadToQuizContent,
+  quizContentToMcqPayload,
+} from '@/features/hatch-course/lib/quizCheckpointBridge';
 import {
   ArenaCallForm,
   ArenaIntroForm,
@@ -135,10 +155,6 @@ function readBodyFromContent(content: Record<string, unknown>): string {
   return getString(content, 'body');
 }
 
-function isReadLikeBlockType(blockType: string): boolean {
-  return blockType === 'read' || blockType === 'read_personality_types' || blockType.startsWith('read_');
-}
-
 function parseMomentsFromContent(content: Record<string, unknown>): StandardReadMoment[] {
   return getArray(content, 'moments')
     .filter((m) => m && typeof m === 'object')
@@ -199,6 +215,10 @@ interface ContentBlockEditorProps {
   block: ContentBlock;
   moduleId: string;
   courseId: string;
+  /** Module name — intro preview heading prefers this over content.title. */
+  moduleDisplayTitle?: string | null;
+  readPreviewPageIndex?: number;
+  onReadPreviewPageIndexChange?: (index: number) => void;
   /** Live draft for Overleaf-style preview pane. */
   onDraftChange?: (content: Record<string, unknown>) => void;
   /** Reports whether the local form differs from the persisted block content. */
@@ -213,6 +233,9 @@ export function ContentBlockEditor({
   block,
   moduleId,
   courseId: _courseId,
+  moduleDisplayTitle = null,
+  readPreviewPageIndex = 0,
+  onReadPreviewPageIndexChange,
   onDraftChange,
   onDirtyChange,
   onEditorFocus,
@@ -227,27 +250,9 @@ export function ContentBlockEditor({
     [blockType, block.content],
   );
 
-  const [introTitle, setIntroTitle] = useState(() =>
-    getString(blockContent as Record<string, unknown>, 'title')
+  const [introModel, setIntroModel] = useState<IntroEditorModel>(() =>
+    parseIntroEditorModel(blockContent as Record<string, unknown>),
   );
-  const [introBody, setIntroBody] = useState(() => {
-    const c = blockContent as Record<string, unknown>;
-    return getString(c, 'body') || getString(c, 'subtitle');
-  });
-  const [introBullets, setIntroBullets] = useState<string[]>(() => {
-    const c = blockContent as Record<string, unknown>;
-    const fromBullets = getArray(c, 'whatYoullDo')
-      .map((b) => (typeof b === 'string' ? b : ''))
-      .filter(Boolean);
-    if (fromBullets.length > 0) return fromBullets;
-    return getArray(c, 'objectives')
-      .map((o) => {
-        if (typeof o === 'string') return o;
-        if (o && typeof o === 'object') return getString(o as Record<string, unknown>, 'text');
-        return '';
-      })
-      .filter(Boolean);
-  });
 
   const [readTitle, setReadTitle] = useState(() => getString(blockContent, 'title'));
   const [readEyebrow, setReadEyebrow] = useState(() => getString(blockContent, 'eyebrow'));
@@ -258,6 +263,13 @@ export function ContentBlockEditor({
     const raw = (blockContent as Record<string, unknown>).postReadCheck;
     return isValidPostReadCheck(raw) ? raw : null;
   });
+  const [tutorSections, setTutorSections] = useState<TutorReadSection[]>(() =>
+    resolveReadEditorSections(
+      blockType,
+      blockContent as Record<string, unknown>,
+      getString(blockContent, 'title') || null,
+    ),
+  );
   const usesMomentsEditor = readMoments.length > 0 || getArray(blockContent, 'moments').length > 0;
   const usesCardsEditor =
     cardsLookLikeCompanyExamples(blockContent) ||
@@ -268,26 +280,6 @@ export function ContentBlockEditor({
         Boolean(c.goodResponse.trim()) ||
         Boolean(c.badResponse.trim()),
     );
-
-  const [quizQuestion, setQuizQuestion] = useState(() =>
-    getString(blockContent as Record<string, unknown>, 'question')
-  );
-  const [quizOptions, setQuizOptions] = useState<string[]>(() => {
-    const opts = getArray(blockContent as Record<string, unknown>, 'options');
-    const normalized = opts.map((o) => (typeof o === 'string' ? o : '')).slice(0, 4);
-    while (normalized.length < 4) normalized.push('');
-    return normalized;
-  });
-  const [quizCorrectIndex, setQuizCorrectIndex] = useState(() => {
-    const v = (blockContent as Record<string, unknown>)['correctIndex'];
-    return typeof v === 'number' && v >= 0 && v < 4 ? v : 0;
-  });
-  const [quizFeedbackRight, setQuizFeedbackRight] = useState(() =>
-    getString(blockContent as Record<string, unknown>, 'feedbackRight')
-  );
-  const [quizFeedbackWrong, setQuizFeedbackWrong] = useState(() =>
-    getString(blockContent as Record<string, unknown>, 'feedbackWrong')
-  );
 
   // activity_signal_decoder
   const [decoderSignalsText, setDecoderSignalsText] = useState(() => {
@@ -495,15 +487,29 @@ export function ContentBlockEditor({
     return arr.length ? arr.join('\n') : '';
   });
 
+  const readEditorMode = useMemo((): 'pages' | 'moments' | 'cards' | 'body' => {
+    if (tutorSections.length > 0) return 'pages';
+    if (usesMomentsEditor || readMoments.length > 0) return 'moments';
+    if (usesCardsEditor || exampleCards.length > 0) return 'cards';
+    return 'body';
+  }, [
+    tutorSections.length,
+    usesMomentsEditor,
+    readMoments.length,
+    usesCardsEditor,
+    exampleCards.length,
+  ]);
+
   const hasCatalogForm =
     isCatalogStructuredFormType(blockType) &&
     canUseCatalogStructuredForm(blockType, blockContent as Record<string, unknown>);
+
+  const usesCheckpointEditor = resolveLessonEditorPrimary(blockType) === 'checkpoint';
 
   const hasFormSupport = useMemo(
     () =>
       blockType === 'intro' ||
       isReadLikeBlockType(blockType) ||
-      blockType === 'quiz' ||
       blockType === 'activity_signal_decoder' ||
       blockType === 'activity_linkedin_autopsy' ||
       blockType === 'activity_so_what' ||
@@ -513,7 +519,6 @@ export function ContentBlockEditor({
       blockType === 'activity_qualification_funnel' ||
       blockType === 'note_icp_verify' ||
       blockType === 'note_personality_adapt' ||
-      isCheckpointBlockType(blockType) ||
       hasCatalogForm,
     [blockType, hasCatalogForm]
   );
@@ -522,14 +527,20 @@ export function ContentBlockEditor({
     let content: Record<string, unknown> = { ...(blockContent as Record<string, unknown>) };
 
     if (blockType === 'intro') {
-      content = {
-        ...content,
-        title: introTitle || 'Introduction',
-        body: introBody,
-        whatYoullDo: introBullets.filter((b) => b.trim().length > 0),
-      };
+      content = introModelToContent(introModel, content);
     } else if (isReadLikeBlockType(blockType)) {
-      if (usesMomentsEditor || readMoments.length > 0) {
+      if (readEditorMode === 'pages' && tutorSections.length > 0) {
+        content = {
+          ...content,
+          title: readTitle || getString(content, 'title') || 'Read',
+          ...(readEyebrow.trim() ? { eyebrow: readEyebrow.trim() } : {}),
+          __tutorLessonLocked: true,
+          __tutorLessonSections: tutorSections.map((s) => ({
+            ...s,
+            moments: s.moments.filter((m) => m.text.trim()),
+          })),
+        };
+      } else if (usesMomentsEditor || readMoments.length > 0) {
         content = {
           ...content,
           title: readTitle || getString(content, 'title') || 'Read',
@@ -571,15 +582,6 @@ export function ContentBlockEditor({
         // clearing uses explicit editor Load placeholder / edits.
         delete content.postReadCheck;
       }
-    } else if (blockType === 'quiz') {
-      content = {
-        ...content,
-        question: quizQuestion,
-        options: quizOptions,
-        correctIndex: quizCorrectIndex,
-        feedbackRight: quizFeedbackRight,
-        feedbackWrong: quizFeedbackWrong,
-      };
     } else if (blockType === 'activity_signal_decoder') {
       const signals = decoderSignalsText
         .split('\n')
@@ -711,9 +713,7 @@ export function ContentBlockEditor({
     exampleCards,
     icpFields,
     icpPromptText,
-    introBody,
-    introBullets,
-    introTitle,
+    introModel,
     liHeadline,
     liName,
     liSections,
@@ -723,26 +723,28 @@ export function ContentBlockEditor({
     qfInitialScore,
     qfInstruction,
     qfProspects,
-    quizCorrectIndex,
-    quizFeedbackRight,
-    quizFeedbackWrong,
-    quizOptions,
-    quizQuestion,
     readBody,
     readEyebrow,
     readMoments,
     readTitle,
     postReadCheck,
+    tutorSections,
     usesCardsEditor,
     usesMomentsEditor,
+    readEditorMode,
   ]);
 
   useEffect(() => {
     // Catalog / checkpoint structured forms own draft/dirty via onDraftChange — don't overwrite them.
-    if (hasCatalogForm || isCheckpointBlockType(blockType) || blockType === 'activity_so_what') return;
+    if (
+      hasCatalogForm ||
+      usesCheckpointEditor ||
+      blockType === 'activity_so_what'
+    )
+      return;
     const next = buildDraftContent();
     onDraftChange?.(next);
-  }, [blockType, buildDraftContent, hasCatalogForm, onDraftChange]);
+  }, [blockType, buildDraftContent, hasCatalogForm, onDraftChange, usesCheckpointEditor]);
 
   const handleSaveForm = async () => {
     const content = buildDraftContent();
@@ -771,174 +773,88 @@ export function ContentBlockEditor({
   return (
     <div
       onFocusCapture={() => onEditorFocus?.()}
-      className="min-h-0 w-full"
+      className="flex min-h-full w-full min-w-0 flex-1 flex-col"
     >
       {isLearnerPreviewOnlyBlock(blockType) ? (
         <AdminLearnerStepPreview block={block} moduleId={moduleId} />
+      ) : usesCheckpointEditor ? (
+        <div className="flex min-h-full flex-1 flex-col">
+        <CheckpointBlockForm
+          blockId={block.id}
+          blockType={isCheckpointBlockType(blockType) ? blockType : 'checkpoint_mcq'}
+          content={
+            isQuizLikeCheckpointBlock(blockType)
+              ? quizContentToMcqPayload(blockContent as Record<string, unknown>)
+              : (blockContent as Record<string, unknown>)
+          }
+          legacyQuiz={isQuizLikeCheckpointBlock(blockType)}
+          minimal
+          saving={saving}
+          saved={saved}
+          onDraftChange={(next) => {
+            const payload = isQuizLikeCheckpointBlock(blockType)
+              ? mcqPayloadToQuizContent(next, blockContent as Record<string, unknown>)
+              : next;
+            onDraftChange?.(payload);
+          }}
+          onDirtyChange={onDirtyChange}
+          onSave={async (next) => {
+            const payload = isQuizLikeCheckpointBlock(blockType)
+              ? mcqPayloadToQuizContent(next, blockContent as Record<string, unknown>)
+              : next;
+            await handleSaveJson(payload);
+          }}
+        />
+        </div>
       ) : hasFormSupport ? (
-        <div>
+        <div className="flex min-h-full flex-1 flex-col">
             {blockType === 'intro' && (
-              <div className="flex w-full min-h-0 flex-col gap-5">
-                <div className="w-full shrink-0 space-y-3 pb-2">
-                  <HairlineField
-                    label="Title"
-                    variant="docTitle"
-                    value={introTitle}
-                    onChange={setIntroTitle}
-                    placeholder="Untitled intro"
-                  />
-                </div>
-                <HairlineField
-                  className="w-full"
-                  label="Body"
-                  variant="docBody"
-                  value={introBody}
-                  onChange={setIntroBody}
-                  placeholder="Start writing the welcome copy…"
-                  multiline
-                  rows={5}
-                />
-                <BulletListEditor
-                  className="w-full"
-                  label="What you'll do"
-                  items={introBullets.length > 0 ? introBullets : ['']}
-                  onChange={setIntroBullets}
-                  placeholder="Add a bullet"
-                />
-                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
-              </div>
+              <IntroBlockEditor
+                model={introModel}
+                onChange={setIntroModel}
+                moduleDisplayTitle={moduleDisplayTitle}
+                saving={saving}
+                saved={saved}
+                onSave={() => void handleSaveForm()}
+              />
             )}
 
             {isReadLikeBlockType(blockType) && (
-              <div className="flex min-h-0 flex-col gap-5">
-                <div className="shrink-0 space-y-3 pb-2">
-                  <HairlineField
-                    label="Title"
-                    variant="docTitle"
-                    value={readTitle}
-                    onChange={setReadTitle}
-                    placeholder="Untitled lesson"
-                  />
-                  {(usesMomentsEditor || readMoments.length > 0) &&
-                  (readEyebrow.trim() || usesMomentsEditor) ? (
-                    <HairlineField
-                      label="Section label"
-                      value={readEyebrow}
-                      onChange={setReadEyebrow}
-                      placeholder="Optional section label (e.g. Company Information)"
-                    />
-                  ) : null}
-                </div>
-
-                {(usesMomentsEditor || readMoments.length > 0) ? (
-                  <ReadMomentsEditor moments={readMoments} onChange={setReadMoments} />
-                ) : (usesCardsEditor || exampleCards.length > 0) ? (
-                  <ExampleCardsEditor cards={exampleCards} onChange={setExampleCards} />
-                ) : (
-                  <div className="space-y-4">
-                    <HairlineField
-                      label="Body"
-                      variant="docBody"
-                      value={readBody}
-                      onChange={setReadBody}
-                      placeholder="Start writing…"
-                      multiline
-                      rows={12}
-                    />
-                    <button
-                      type="button"
-                      className="text-sn-sm font-medium text-[color:var(--blue)] hover:underline"
-                      onClick={() =>
-                        setReadMoments([
-                          { kind: 'point', text: readBody.trim() || '' },
-                        ])
-                      }
-                    >
-                      Split into shorter sections
-                    </button>
-                  </div>
-                )}
-
-                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
-
-                <PostReadCheckEditor
-                  value={postReadCheck}
-                  onChange={(next) => setPostReadCheck(next)}
-                  saving={saving}
-                  saved={saved}
-                  onSave={() => void handleSaveForm()}
-                />
-              </div>
-            )}
-
-            {blockType === 'quiz' && (
-              <div className="space-y-5">
-                <div className="space-y-1.5">
-                  <Label className={fieldLabelClass}>Question</Label>
-                  <EditorExpandableTextarea
-                    modalTitle="Question"
-                    className={textareaClass}
-                    rows={3}
-                    value={quizQuestion}
-                    onChange={(e) => setQuizQuestion(e.target.value)}
-                    placeholder="Scenario based question"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label className={fieldLabelClass}>Options</Label>
-                  {quizOptions.map((opt, idx) => (
-                    <div key={idx} className="flex items-center gap-2 rounded-lg bg-[color:var(--s2)] px-3 py-2">
-                      <input
-                        type="radio"
-                        name={`quiz-correct-${block.id}`}
-                        className="h-4 w-4 accent-[color:var(--blue)]"
-                        checked={quizCorrectIndex === idx}
-                        onChange={() => setQuizCorrectIndex(idx)}
-                      />
-                      <input
-                        className={cn(inputClass, 'flex-1')}
-                        value={opt}
-                        onChange={(e) => {
-                          const next = [...quizOptions];
-                          next[idx] = e.target.value;
-                          setQuizOptions(next);
-                        }}
-                        placeholder={`Option ${idx + 1}`}
-                      />
-                    </div>
-                  ))}
-                  <p className="text-sn-xs text-[color:var(--t3)]">
-                    Select the correct option using the radio button.
-                  </p>
-                </div>
-                <div className="space-y-1.5">
-                  <Label className={fieldLabelClass}>
-                    Feedback (correct answer)
-                  </Label>
-                  <EditorExpandableTextarea
-                    modalTitle="Feedback (correct answer)"
-                    className={textareaClass}
-                    rows={2}
-                    value={quizFeedbackRight}
-                    onChange={(e) => setQuizFeedbackRight(e.target.value)}
-                    placeholder="Feedback shown when learner is correct"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className={fieldLabelClass}>
-                    Feedback (wrong answer)
-                  </Label>
-                  <EditorExpandableTextarea
-                    modalTitle="Feedback (wrong answer)"
-                    className={textareaClass}
-                    rows={2}
-                    value={quizFeedbackWrong}
-                    onChange={(e) => setQuizFeedbackWrong(e.target.value)}
-                    placeholder="Feedback shown when learner is wrong"
-                  />
-                </div>
-                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
-              </div>
+              <ReadBlockEditor
+                title={readTitle}
+                onTitleChange={setReadTitle}
+                eyebrow={readEyebrow}
+                onEyebrowChange={setReadEyebrow}
+                showEyebrow={
+                  readEditorMode === 'pages' ||
+                  Boolean(readEyebrow.trim()) ||
+                  usesMomentsEditor
+                }
+                mode={readEditorMode}
+                tutorSections={tutorSections}
+                onTutorSectionsChange={setTutorSections}
+                readMoments={readMoments}
+                onReadMomentsChange={setReadMoments}
+                exampleCards={exampleCards}
+                onExampleCardsChange={setExampleCards}
+                readBody={readBody}
+                onReadBodyChange={setReadBody}
+                onPromoteBodyToPages={() =>
+                  setTutorSections([
+                    {
+                      id: `tutor-sec-${Date.now()}`,
+                      moments: [{ kind: 'point', text: readBody.trim() || '' }],
+                    },
+                  ])
+                }
+                postReadCheck={postReadCheck}
+                onPostReadCheckChange={setPostReadCheck}
+                saving={saving}
+                saved={saved}
+                onSave={() => void handleSaveForm()}
+                readPreviewPageIndex={readPreviewPageIndex}
+                onReadPreviewPageIndexChange={onReadPreviewPageIndexChange}
+              />
             )}
 
             {blockType === 'activity_signal_decoder' && (
@@ -1010,7 +926,7 @@ export function ContentBlockEditor({
                   </div>
                 </div>
 
-                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
+                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} minimal />
               </div>
             )}
 
@@ -1099,7 +1015,7 @@ export function ContentBlockEditor({
                   </button>
                 </div>
 
-                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
+                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} minimal />
               </div>
             )}
             {blockType === 'activity_pitch_judge' && (
@@ -1177,7 +1093,7 @@ export function ContentBlockEditor({
                     + Add pitch
                   </button>
                 </div>
-                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
+                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} minimal />
               </div>
             )}
 
@@ -1196,7 +1112,7 @@ export function ContentBlockEditor({
                     placeholder="What should the learner see when they succeed?"
                   />
                 </div>
-                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
+                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} minimal />
               </div>
             )}
 
@@ -1343,7 +1259,7 @@ export function ContentBlockEditor({
                   />
                 </div>
 
-                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
+                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} minimal />
               </div>
             )}
 
@@ -1485,7 +1401,7 @@ export function ContentBlockEditor({
                     + Add prospect
                   </button>
                 </div>
-                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
+                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} minimal />
               </div>
             )}
 
@@ -1545,7 +1461,7 @@ export function ContentBlockEditor({
                     </button>
                   ) : null}
                 </div>
-                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
+                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} minimal />
               </div>
             )}
 
@@ -1575,7 +1491,7 @@ export function ContentBlockEditor({
                     placeholder={'Driver\nExpressive\nAnalytical\nAmiable'}
                   />
                 </div>
-                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
+                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} minimal />
               </div>
             )}
 
@@ -1679,19 +1595,6 @@ export function ContentBlockEditor({
             {blockType === 'arena_mentor' && hasCatalogForm && (
               <ArenaMentorForm
                 blockId={block.id}
-                content={blockContent as Record<string, unknown>}
-                saving={saving}
-                saved={saved}
-                onDraftChange={onDraftChange}
-                onDirtyChange={onDirtyChange}
-                onSave={handleSaveJson}
-              />
-            )}
-
-            {isCheckpointBlockType(blockType) && (
-              <CheckpointBlockForm
-                blockId={block.id}
-                blockType={blockType}
                 content={blockContent as Record<string, unknown>}
                 saving={saving}
                 saved={saved}

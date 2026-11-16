@@ -13,7 +13,11 @@ import {
   type DigestAction,
 } from './api';
 import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
-import { OwnerPageHeader, OwnerPageStack } from '@/features/owner-portfolio/OwnerPageHeader';
+import {
+  OwnerKpiGlanceSection,
+  OwnerPageHeader,
+  OwnerPageStack,
+} from '@/features/owner-portfolio/OwnerPageHeader';
 import { useOwnerKpiDrawer } from '@/features/owner-portfolio/OwnerKpiBreakdownDrawer';
 import { BriefingKpiDrawer } from './BriefingKpiDrawer';
 import { computeBriefingKpiTotals, type BriefingKpiKind } from './briefingKpi';
@@ -145,12 +149,7 @@ export function AgentBriefing() {
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
       <OwnerPageHeader eyebrow="Executive Suite" title="Briefing" />
 
-      <ViewMotion>
-      <OwnerPageStack
-        className="mt-6 space-y-7 sm:space-y-8"
-        kpiSectionLabel="At a glance"
-        tabBarClassName="border-0 pb-1"
-        kpis={
+      <OwnerKpiGlanceSection label="At a glance" className="mt-4">
         <PeopleKpiRow
           singleRow
           metrics={[
@@ -206,7 +205,12 @@ export function AgentBriefing() {
             },
           ]}
         />
-        }
+      </OwnerKpiGlanceSection>
+
+      <ViewMotion>
+      <OwnerPageStack
+        className="mt-0 space-y-5 sm:space-y-6"
+        tabBarClassName="border-0 pb-1"
         tabs={
         <PageSectionTabBar
             tabs={SECTION_TABS}

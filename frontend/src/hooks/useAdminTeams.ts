@@ -19,6 +19,11 @@ const TEAM_COLOR = '#4f8ef7';
 
 export const adminTeamsListQueryKey = ['teams', 'list'] as const;
 
+/** Normalized user IDs for matching team rosters to analytics rows. */
+export function teamMemberUserIdSet(members: { user_id: string }[]): Set<string> {
+  return new Set(members.map((m) => String(m.user_id).toLowerCase()));
+}
+
 function mapTeam(row: TeamListItem): AdminTeam {
   return {
     id: row.id,

@@ -64,7 +64,7 @@ import {
   mapSectionInsightFromApi,
 } from '@/lib/analytics/mapAdminAnalyticsApi';
 import { fetchTeam } from '@/features/teams/api';
-import { useAdminTeams } from '@/hooks/useAdminTeams';
+import { teamMemberUserIdSet, useAdminTeams } from '@/hooks/useAdminTeams';
 import { cn } from '@/lib/utils';
 import {
   ADMIN_ANALYTICS_SECTIONS,
@@ -307,7 +307,7 @@ export default function AdminAnalyticsPage() {
     queryFn: async () => {
       const res = await fetchTeam(selectedTeamId);
       if (res.error || !res.data) throw new Error(res.error ?? 'Failed to load team');
-      return new Set((res.data.members ?? []).map((m) => String(m.user_id)));
+      return teamMemberUserIdSet(res.data.members ?? []);
     },
     enabled: selectedTeamId !== ALL_TEAMS_ID,
     staleTime: 30_000,
@@ -424,12 +424,18 @@ export default function AdminAnalyticsPage() {
   const teamFiltered = selectedTeamId !== ALL_TEAMS_ID;
   const teamMemberIds = useMemo(() => {
     if (!teamFiltered) return null as Set<string> | null;
+    if (!customTeamMembersQuery.isFetched || customTeamMembersQuery.isError) return null;
     return customTeamMembersQuery.data ?? new Set<string>();
-  }, [teamFiltered, customTeamMembersQuery.data]);
+  }, [
+    teamFiltered,
+    customTeamMembersQuery.data,
+    customTeamMembersQuery.isFetched,
+    customTeamMembersQuery.isError,
+  ]);
 
   const reps = useMemo(() => {
     if (!teamMemberIds) return repsAll;
-    return repsAll.filter((r) => teamMemberIds.has(String(r.user_id)));
+    return repsAll.filter((r) => teamMemberIds.has(String(r.user_id).toLowerCase()));
   }, [repsAll, teamMemberIds]);
 
   const scopedRepIds = useMemo(() => {
@@ -443,11 +449,14 @@ export default function AdminAnalyticsPage() {
   }, [flaggedIdsAll, scopedRepIds]);
 
   const teamScopeLoading =
-    teamFiltered && (customTeamMembersQuery.isPending || customTeamMembersQuery.isFetching);
+    teamFiltered &&
+    (customTeamMembersQuery.isPending ||
+      !customTeamMembersQuery.isFetched ||
+      customTeamMembersQuery.isFetching);
 
   const scopedHeatmap = useMemo(() => {
     if (!teamMemberIds) return heatmap;
-    return heatmap.filter((c) => teamMemberIds.has(String(c.user_id)));
+    return heatmap.filter((c) => teamMemberIds.has(String(c.user_id).toLowerCase()));
   }, [heatmap, teamMemberIds]);
 
   const sectionMeta = ADMIN_ANALYTICS_SECTIONS.find((s) => s.id === section);

@@ -6,9 +6,7 @@ import logging
 from typing import Any, Dict, List, Optional
 
 from app.features.company_dna.dna_generation_context import build_generation_context_from_wire
-from app.features.company_dna.library_course_gen import (
-    generate_library_course_outline,
-)
+from app.features.company_dna.library_course_gen import generate_library_course_outline
 from app.features.company_dna.library_course_grounding import (
     SOURCE_PRIORITY,
     sanitize_improved_text,

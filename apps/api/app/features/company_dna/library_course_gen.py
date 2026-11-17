@@ -504,9 +504,7 @@ async def _llm_course_skeleton(
     *,
     scope_block: str = "",
 ) -> Dict[str, Any]:
-    module_rule = (
-        "3 to 12 modules when the admin brief requests more (prefer 4–6 when unspecified)"
-    )
+    module_rule = "3 to 12 modules when the admin brief requests more (prefer 4–6 when unspecified)"
     if meta.get("num_modules"):
         module_rule = f"EXACTLY {meta['num_modules']} modules"
     scope = (scope_block or "").strip()

@@ -23,6 +23,11 @@ from app.features.company_dna.library_course_jobs import (
     list_active_library_course_jobs,
     run_library_course_job,
 )
+from app.features.company_dna.library_course_wizard import (
+    improve_wizard_field,
+    plan_library_course_outline,
+    suggest_course_details,
+)
 from app.features.company_dna.library_hatch_wizard import (
     extract_document_excerpt_bytes,
     run_library_hatch_wizard_step,
@@ -31,11 +36,6 @@ from app.features.company_dna.onboarding_gap_fill_eval import evaluate_onboardin
 from app.features.company_dna.profile_strength import (
     compute_profile_strength_gaps,
     run_profile_strength_step,
-)
-from app.features.company_dna.library_course_wizard import (
-    improve_wizard_field,
-    plan_library_course_outline,
-    suggest_course_details,
 )
 from app.features.company_dna.schemas import (
     AddTextBody,

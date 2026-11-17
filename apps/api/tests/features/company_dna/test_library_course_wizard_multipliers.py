@@ -112,7 +112,10 @@ def test_sanitize_improved_text_strips_meta_and_markdown():
     assert "as an ai" not in out.lower()
     assert "**" not in out
     assert "Run discovery" in out
-    assert sanitize_improved_text("As an AI I cannot help", field="goal", fallback="Keep this") == "Keep this"
+    assert (
+        sanitize_improved_text("As an AI I cannot help", field="goal", fallback="Keep this")
+        == "Keep this"
+    )
 
 
 def test_split_company_vs_web():

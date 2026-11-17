@@ -24,11 +24,13 @@ def test_compose_starts_and_ends_with_role_lock():
             "module_title": "Company Information",
         },
     )
-    assert out.startswith("## ROLE LOCK")
+    assert out.startswith("# Training role lock")
+    assert "## ROLE LOCK" in out
     assert out.rstrip().endswith("# END_ROLE_LOCK")
     assert out.count("## ROLE LOCK") >= 2
+    assert out.count("# END_ROLE_LOCK") >= 2
     assert "ONLY the prospect" in out or "ONLY the prospect, buyer" in out
-    assert 'Never introduce yourself as being "from"' in out or 'being "from"' in out
+    assert 'being "from"' in out or 'from" their dealership' in out
 
 
 def test_compose_forbids_dealership_staff_posture():

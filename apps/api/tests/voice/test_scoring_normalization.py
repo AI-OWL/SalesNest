@@ -52,7 +52,11 @@ def test_normalize_objections_recomputes_totals_from_details():
 
 def test_normalize_objections_handles_handled_alias():
     out = normalize_objections(
-        {"total_raised": 0, "total_overcome": 0, "details": [{"objection": "price", "handled": True}]}
+        {
+            "total_raised": 0,
+            "total_overcome": 0,
+            "details": [{"objection": "price", "handled": True}],
+        }
     )
     assert out["total_raised"] == 1
     assert out["total_overcome"] == 1

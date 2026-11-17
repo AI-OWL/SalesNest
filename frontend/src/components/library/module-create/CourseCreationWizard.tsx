@@ -1187,7 +1187,7 @@ export function CourseCreationWizard({
     [],
   )
 
-  const audienceForBrief = () => state.audienceCustom || state.audienceType
+  const audienceForBrief = state.audienceCustom || state.audienceType
 
   const buildWizardBrief = useCallback(
     (courseNameOverride?: string) => {
@@ -1263,7 +1263,7 @@ export function CourseCreationWizard({
           field,
           text: source,
           course_name: state.courseName,
-          audience: audienceForBrief(),
+          audience: audienceForBrief,
           difficulty: state.difficulty,
           practice_format: state.generateFormat,
           selling_situations: state.sellingSituations,
@@ -1300,7 +1300,7 @@ export function CourseCreationWizard({
         setTypingBusy(false)
       }
     },
-    [state, improvingField, typingBusy, upd],
+    [state, improvingField, typingBusy, upd, audienceForBrief],
   )
 
   // Title → autofill empty goal / outcomes
@@ -1325,7 +1325,7 @@ export function CourseCreationWizard({
         try {
           const res = await postLibraryCourseSuggestDetails({
             course_name: name,
-            audience: audienceForBrief(),
+            audience: audienceForBrief,
             difficulty: state.difficulty,
             fill_goal: needGoal,
             fill_expectations: needOutcomes,

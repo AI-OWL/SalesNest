@@ -79,7 +79,13 @@ _SALES_SIDE_NEEDLES = (
 
 
 def _identity_line(backstory: str) -> str:
-    return (backstory or "").split("\n", 1)[0]
+    """Prefer the 'You are …' role hook over the structured prompt title."""
+    text = backstory or ""
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.lower().startswith("you are "):
+            return stripped
+    return text.split("\n", 1)[0]
 
 
 def _assert_no_sales_side_role(role_or_identity: str) -> None:
@@ -150,7 +156,7 @@ def test_apply_prospect_identity_empty_role_omits_none_literal():
     _apply_prospect_identity_from_session_metadata(persona_voice, meta, "Jordan")
     backstory = persona_voice["backstory"]
     assert "None" not in backstory
-    assert backstory.startswith("You are Jordan.")
+    assert "You are Jordan" in backstory
 
 
 @pytest.mark.parametrize("org", _ORGS)

@@ -36,9 +36,11 @@ _LABELS = {
 
 def resolve_ambient_setting(meta: Optional[Mapping[str, Any]]) -> AmbientSetting:
     meta = meta or {}
-    explicit = str(
-        meta.get("ambient_setting") or meta.get("setting") or meta.get("location") or ""
-    ).strip().lower()
+    explicit = (
+        str(meta.get("ambient_setting") or meta.get("setting") or meta.get("location") or "")
+        .strip()
+        .lower()
+    )
     if explicit in _VALID:
         return explicit
 

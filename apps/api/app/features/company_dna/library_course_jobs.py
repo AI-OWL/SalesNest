@@ -200,9 +200,7 @@ def _count_modules_with_lessons(course_id: UUID, organization_id: UUID) -> tuple
         return ready, total
 
 
-def _list_incomplete_module_ids(
-    course_id: UUID, organization_id: UUID
-) -> List[Tuple[UUID, str]]:
+def _list_incomplete_module_ids(course_id: UUID, organization_id: UUID) -> List[Tuple[UUID, str]]:
     """Return (module_id, title) for modules still missing lesson content."""
     svc = HatchCourseService()
     course = svc.get_course_for_org(course_id, organization_id)
@@ -257,9 +255,7 @@ async def _generate_library_lesson_content(
     modules_ready, total = await run_in_threadpool(
         _count_modules_with_lessons, course_uuid, organization_id
     )
-    incomplete = await run_in_threadpool(
-        _list_incomplete_module_ids, course_uuid, organization_id
-    )
+    incomplete = await run_in_threadpool(_list_incomplete_module_ids, course_uuid, organization_id)
     if not incomplete:
         return modules_ready, total, None
 

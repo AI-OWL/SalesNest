@@ -391,9 +391,7 @@ Analyze this sales conversation and provide scores. If a module brief was provid
         }
 
 
-def _finalize_transcript_analysis(
-    result: Dict[str, Any], basic_metrics: Dict[str, int]
-) -> None:
+def _finalize_transcript_analysis(result: Dict[str, Any], basic_metrics: Dict[str, int]) -> None:
     """Sanitize scores, recompute objection totals, attach metrics/story."""
     result["objections"] = normalize_objections(result.get("objections"))
     scores = result.get("scores") if isinstance(result.get("scores"), dict) else {}

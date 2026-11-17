@@ -212,9 +212,7 @@ def _read_payload_too_thin(block_type: str, payload: Any) -> bool:
     words = _read_teaching_word_count(payload)
     blocks = payload.get("blocks") if isinstance(payload.get("blocks"), list) else []
     para_blocks = [
-        b
-        for b in blocks
-        if isinstance(b, dict) and str(b.get("type") or "").lower() == "paragraph"
+        b for b in blocks if isinstance(b, dict) and str(b.get("type") or "").lower() == "paragraph"
     ]
     # Generic `read` must carry full 4-Anchor meat, not one stub paragraph.
     if bt == "read" and len(para_blocks) < 2 and words < _READ_MIN_TEACHING_WORDS:
@@ -1462,9 +1460,7 @@ KEY POINTS TO COVER:
                     temperature=min(
                         0.45,
                         max(
-                            generation_temperature
-                            if generation_temperature is not None
-                            else 0.35,
+                            generation_temperature if generation_temperature is not None else 0.35,
                             0.35,
                         ),
                     ),
@@ -2709,9 +2705,7 @@ class ContentGenerator:
                             else {}
                         )
                         plan_meta = (
-                            plan.module_metadata
-                            if isinstance(plan.module_metadata, dict)
-                            else {}
+                            plan.module_metadata if isinstance(plan.module_metadata, dict) else {}
                         )
                         for key in (
                             "_pre_assessment_taught_points",
@@ -2735,9 +2729,7 @@ class ContentGenerator:
                             )
                         db.flush()
                         db.refresh(module)
-                        generated_modules.append(
-                            HatchCourseService._serialize_module(module)
-                        )
+                        generated_modules.append(HatchCourseService._serialize_module(module))
                         written_module_ids.append(plan.id)
                         last_write_err = None
                         break
@@ -2770,9 +2762,7 @@ class ContentGenerator:
 
         if not generated_modules and write_payloads:
             detail = "; ".join(write_failures[:3]) if write_failures else "unknown DB error"
-            raise RuntimeError(
-                f"Lesson content was generated but could not be saved ({detail})"
-            )
+            raise RuntimeError(f"Lesson content was generated but could not be saved ({detail})")
 
         return {
             "modules_generated": len(generated_modules),

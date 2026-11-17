@@ -326,9 +326,7 @@ class GamificationEngine:
                     details = objections.get("details")
                     if isinstance(details, list) and details:
                         overcome = sum(
-                            1
-                            for d in details
-                            if isinstance(d, dict) and d.get("overcome")
+                            1 for d in details if isinstance(d, dict) and d.get("overcome")
                         )
 
         base_xp = xp_from_overall_score(overall)

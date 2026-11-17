@@ -30,7 +30,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
-  fetchAdminCohorts,
   fetchAdminSectionInsights,
   fetchAnalyticsOverview,
   fetchAnalyticsSearchableMembers,
@@ -64,6 +63,8 @@ import {
   mapManagerBriefFromApi,
   mapSectionInsightFromApi,
 } from '@/lib/analytics/mapAdminAnalyticsApi';
+import { fetchTeam } from '@/features/teams/api';
+import { useAdminTeams } from '@/hooks/useAdminTeams';
 import { cn } from '@/lib/utils';
 import {
   ADMIN_ANALYTICS_SECTIONS,
@@ -299,21 +300,34 @@ export default function AdminAnalyticsPage() {
     enabled: true,
   });
 
-  const cohortsQuery = useQuery({
-    queryKey: ['admin-analytics-cohorts'],
+  const { teams: adminTeams, orgTeamId, loading: adminTeamsLoading } = useAdminTeams();
+
+  const customTeamMembersQuery = useQuery({
+    queryKey: ['admin-analytics-team-members', selectedTeamId],
     queryFn: async () => {
-      const res = await fetchAdminCohorts();
-      if (res.error || !res.data) throw new Error(res.error ?? 'Failed to load teams');
-      return res.data.teams ?? [];
+      const res = await fetchTeam(selectedTeamId);
+      if (res.error || !res.data) throw new Error(res.error ?? 'Failed to load team');
+      return new Set((res.data.members ?? []).map((m) => String(m.user_id)));
     },
-    staleTime: 5 * 60_000,
-    enabled: true,
+    enabled: selectedTeamId !== ALL_TEAMS_ID,
+    staleTime: 30_000,
   });
 
+  useEffect(() => {
+    if (adminTeamsLoading) return;
+    if (!adminTeams.some((t) => t.id === selectedTeamId)) {
+      setSelectedTeamId(orgTeamId);
+      replaceAnalyticsUrl({ teamId: orgTeamId });
+    }
+  }, [adminTeams, adminTeamsLoading, orgTeamId, selectedTeamId, setSelectedTeamId, replaceAnalyticsUrl]);
+
   const voiceQuery = useQuery({
-    queryKey: ['admin-analytics-voice', rangeKey],
+    queryKey: ['admin-analytics-voice', rangeKey, selectedTeamId],
     queryFn: async () => {
-      const res = await fetchVoiceLiveAnalytics(dateRange);
+      const res = await fetchVoiceLiveAnalytics(
+        dateRange,
+        selectedTeamId !== ALL_TEAMS_ID ? selectedTeamId : undefined,
+      );
       if (res.error || !res.data) throw new Error(res.error ?? 'Failed to load voice analytics');
       return res.data;
     },
@@ -349,7 +363,9 @@ export default function AdminAnalyticsPage() {
   const coursesSectionQuery = useQuery({
     queryKey: ['admin-analytics-courses-section', rangeKey, selectedTeamId],
     queryFn: async () => {
-      const res = await fetchCoursesSection(dateRange);
+      const res = await fetchCoursesSection(dateRange, {
+        teamId: selectedTeamId !== ALL_TEAMS_ID ? selectedTeamId : undefined,
+      });
       if (res.error || !res.data) throw new Error(res.error ?? 'Failed to load courses analytics');
       return res.data;
     },
@@ -401,26 +417,38 @@ export default function AdminAnalyticsPage() {
   );
   const completion =
     overviewQuery.data?.completion_over_time ?? teamAnalyticsQuery.data?.completion_over_time ?? [];
-  const flaggedIds = useMemo(
+  const flaggedIdsAll = useMemo(
     () => new Set(flagsQuery.data?.flagged_rep_ids ?? []),
     [flagsQuery.data],
   );
   const teamFiltered = selectedTeamId !== ALL_TEAMS_ID;
+  const teamMemberIds = useMemo(() => {
+    if (!teamFiltered) return null as Set<string> | null;
+    return customTeamMembersQuery.data ?? new Set<string>();
+  }, [teamFiltered, customTeamMembersQuery.data]);
+
   const reps = useMemo(() => {
-    if (!teamFiltered) return repsAll;
-    return repsAll.filter((r) => r.course_id === selectedTeamId);
-  }, [repsAll, selectedTeamId, teamFiltered]);
+    if (!teamMemberIds) return repsAll;
+    return repsAll.filter((r) => teamMemberIds.has(String(r.user_id)));
+  }, [repsAll, teamMemberIds]);
 
   const scopedRepIds = useMemo(() => {
     if (!teamFiltered) return null;
-    return new Set(reps.map((r) => r.user_id));
+    return new Set(reps.map((r) => String(r.user_id)));
   }, [reps, teamFiltered]);
 
+  const flaggedIds = useMemo(() => {
+    if (!scopedRepIds) return flaggedIdsAll;
+    return new Set([...flaggedIdsAll].filter((id) => scopedRepIds.has(String(id))));
+  }, [flaggedIdsAll, scopedRepIds]);
+
+  const teamScopeLoading =
+    teamFiltered && (customTeamMembersQuery.isPending || customTeamMembersQuery.isFetching);
+
   const scopedHeatmap = useMemo(() => {
-    if (!teamFiltered) return heatmap;
-    if (!heatmap.some((c) => c.course_id)) return heatmap;
-    return heatmap.filter((c) => c.course_id === selectedTeamId);
-  }, [heatmap, selectedTeamId, teamFiltered]);
+    if (!teamMemberIds) return heatmap;
+    return heatmap.filter((c) => teamMemberIds.has(String(c.user_id)));
+  }, [heatmap, teamMemberIds]);
 
   const sectionMeta = ADMIN_ANALYTICS_SECTIONS.find((s) => s.id === section);
 
@@ -571,12 +599,7 @@ export default function AdminAnalyticsPage() {
                 <TeamAnalyticsHeaderFilters
                   selectedTeamId={selectedTeamId}
                   onTeamChange={onTeamChange}
-                  teams={[
-                    { id: ALL_TEAMS_ID, name: 'All teams' },
-                    ...(cohortsQuery.data ?? [])
-                      .filter((t) => t.id !== ALL_TEAMS_ID)
-                      .map((t) => ({ id: t.id, name: t.name })),
-                  ]}
+                  teams={adminTeams.map((t) => ({ id: t.id, name: t.name }))}
                   dateRange={dateRange}
                   onDateRangeChange={onDateRangeChange}
                   compareMode={compareMode}
@@ -695,6 +718,8 @@ export default function AdminAnalyticsPage() {
                   <AdminTeamAnalyticsView
                     dateRange={dateRange}
                     compareMode={compareMode}
+                    teamId={selectedTeamId}
+                    teamScopeLoading={teamScopeLoading}
                     repIds={scopedRepIds}
                     scopedReps={reps}
                     coursesSectionData={coursesSectionQuery.data ?? null}

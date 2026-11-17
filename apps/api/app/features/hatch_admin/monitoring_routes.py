@@ -41,7 +41,7 @@ from .monitoring_schemas import (
 )
 from .monitoring_service import (
     HatchMonitoringService,
-    narrow_learner_ids_to_course,
+    narrow_learner_ids_to_team_scope,
     resolve_monitored_learner_user_ids,
 )
 from .org_section_analytics import (
@@ -136,7 +136,7 @@ def get_voice_live_analytics_route(
     with get_db_session() as db:
         learner_ids = resolve_monitored_learner_user_ids(db, auth.org_id, auth.user_id, auth.role)
         if team_id and team_id != "all":
-            learner_ids = narrow_learner_ids_to_course(db, auth.org_id, team_id, learner_ids)
+            learner_ids = narrow_learner_ids_to_team_scope(db, auth.org_id, team_id, learner_ids)
     payload = get_voice_live_analytics(
         auth.org_id,
         range_days=range_days,
@@ -219,6 +219,7 @@ def get_courses_section_route(
     start_date: Optional[date] = None,
     end_date: Optional[date] = None,
     course_id: Optional[str] = None,
+    team_id: Optional[str] = None,
     auth: AuthContext = Depends(require_admin()),
 ):
     if not auth.org_id:
@@ -232,6 +233,7 @@ def get_courses_section_route(
         start_date=start_date,
         end_date=end_date,
         course_id=course_id,
+        team_id=team_id,
     )
 
 
@@ -240,6 +242,7 @@ def get_team_results_route(
     range_days: int = 30,
     start_date: Optional[date] = None,
     end_date: Optional[date] = None,
+    team_id: Optional[str] = None,
     auth: AuthContext = Depends(require_admin()),
 ):
     """Team Results page (Phase 1): team trend vs prior period + per-rep readiness/skills."""
@@ -251,6 +254,13 @@ def get_team_results_route(
     window = resolve_analytics_window(range_days, start_date, end_date)
     with get_db_session() as db:
         rep_ids = list_invited_accepted_rep_ids(db, auth.org_id)
+        if team_id and team_id != "all":
+            from .monitoring_service import narrow_learner_ids_to_team_scope
+
+            scoped = narrow_learner_ids_to_team_scope(
+                db, auth.org_id, team_id, set(rep_ids)
+            )
+            rep_ids = [uid for uid in rep_ids if uid in scoped]
 
     admin = AdminAnalyticsService()
     courses = admin.get_courses_section(

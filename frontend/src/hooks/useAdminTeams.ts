@@ -1,9 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { fetchCompanyDna } from '@/lib/api/companyDna';
 import { resolveOrgDisplayName } from '@/lib/orgNewHireCourseTitle';
 import { fetchTeams, type TeamListItem } from '@/features/teams/api';
+import { useAuthStore } from '@/store/authStore';
 import type { CompanyDnaWire } from '@/types/companyDna';
 
 export type AdminTeam = {
@@ -15,6 +16,8 @@ export type AdminTeam = {
 
 const ORG_TEAM_ID = 'all';
 const TEAM_COLOR = '#4f8ef7';
+
+export const adminTeamsListQueryKey = ['teams', 'list'] as const;
 
 function mapTeam(row: TeamListItem): AdminTeam {
   return {
@@ -34,45 +37,57 @@ function orgBucket(name: string, repCount = 0): AdminTeam {
   };
 }
 
+async function loadTeamsList(): Promise<TeamListItem[]> {
+  const res = await fetchTeams();
+  if (res.error) throw new Error(res.error || 'Failed to load teams');
+  return res.data ?? [];
+}
+
 /**
- * Real custom teams from `/api/teams`, plus an org-wide default bucket
- * labeled with the dealership / company / branch name.
+ * Custom teams from `/api/teams` (Team → Teams), plus an org-wide row.
+ * Shares React Query key with the Teams tab so creates invalidate dropdowns.
  */
 export function useAdminTeams() {
-  const [teams, setTeams] = useState<AdminTeam[]>([
-    orgBucket('Everyone'),
-  ]);
-  const [orgLabel, setOrgLabel] = useState('Everyone');
-  const [loading, setLoading] = useState(true);
+  const authReady = useAuthStore((s) => s.initialized && Boolean(s.user?.id));
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    const [teamsRes, dnaRes] = await Promise.all([
-      fetchTeams(),
-      fetchCompanyDna({ timeoutMs: 8_000 }),
-    ]);
+  const teamsQuery = useQuery({
+    queryKey: adminTeamsListQueryKey,
+    queryFn: loadTeamsList,
+    enabled: authReady,
+    staleTime: 30_000,
+    retry: 2,
+  });
 
-    const dna = (dnaRes?.data ?? null) as CompanyDnaWire | null;
-    const companyName = resolveOrgDisplayName({
-      companyDnaName: dna?.company_name,
-      preferDnaName: true,
-      fallback: 'Everyone',
-    });
-    const label =
-      companyName && companyName !== 'Your company' ? companyName : 'Everyone';
-    setOrgLabel(label);
+  const orgLabelQuery = useQuery({
+    queryKey: ['admin-teams-org-label'],
+    queryFn: async () => {
+      const dnaRes = await fetchCompanyDna({ timeoutMs: 8_000 });
+      const dna = (dnaRes?.data ?? null) as CompanyDnaWire | null;
+      const companyName = resolveOrgDisplayName({
+        companyDnaName: dna?.company_name,
+        preferDnaName: true,
+        fallback: 'Everyone',
+      });
+      return companyName && companyName !== 'Your company' ? companyName : 'Everyone';
+    },
+    enabled: authReady,
+    staleTime: 5 * 60_000,
+  });
 
-    const active = (teamsRes.data ?? []).filter((t) => !t.archived_at);
-    const custom = active.map(mapTeam);
-    const everyoneCount = custom.reduce((sum, t) => sum + t.repCount, 0);
+  const orgLabel = orgLabelQuery.data ?? 'Everyone';
+  const active = (teamsQuery.data ?? []).filter((t) => !t.archived_at);
+  const custom = active.map(mapTeam);
+  const everyoneCount = custom.reduce((sum, t) => sum + t.repCount, 0);
 
-    setTeams([orgBucket(label, everyoneCount || 0), ...custom]);
-    setLoading(false);
-  }, []);
+  const teams: AdminTeam[] = [orgBucket(orgLabel, everyoneCount || 0), ...custom];
+  const loading = !authReady || teamsQuery.isPending;
 
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  return { teams, orgLabel, loading, refetch: load, orgTeamId: ORG_TEAM_ID };
+  return {
+    teams,
+    orgLabel,
+    loading,
+    error: teamsQuery.error,
+    refetch: () => void teamsQuery.refetch(),
+    orgTeamId: ORG_TEAM_ID,
+  };
 }

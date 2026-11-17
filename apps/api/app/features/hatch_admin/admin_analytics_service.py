@@ -50,6 +50,8 @@ from app.features.hatch_admin.dna_advanced_analytics import (
 from app.features.hatch_admin.manager_brief import build_manager_brief
 from app.features.hatch_admin.monitoring_service import (
     HatchMonitoringService,
+    filter_overview_reps_and_heatmap_by_team_scope,
+    narrow_learner_ids_to_team_scope,
     resolve_monitored_learner_user_ids,
 )
 from app.features.hatch_admin.onboarding_section_analytics import (
@@ -122,10 +124,16 @@ class AdminAnalyticsService:
         reps = list(overview.reps)
         heatmap = list(overview.heatmap)
         if team_id and team_id != "all":
-            reps = [r for r in reps if str(r.course_id or "") == team_id]
-            if any(c.course_id for c in heatmap):
-                heatmap = [c for c in heatmap if str(c.course_id or "") == team_id]
+            with get_db_session() as db:
+                reps, heatmap = filter_overview_reps_and_heatmap_by_team_scope(
+                    db, organization_id, team_id, reps, heatmap
+                )
         learner_ids = self._learner_user_ids(organization_id, user_id, role)
+        if team_id and team_id != "all":
+            with get_db_session() as db:
+                learner_ids = narrow_learner_ids_to_team_scope(
+                    db, organization_id, team_id, learner_ids
+                )
         windowed_avg, windowed_by_rep = get_org_windowed_call_scores(
             organization_id, window.start_dt, window.end_dt, learner_ids
         )
@@ -176,10 +184,16 @@ class AdminAnalyticsService:
             reps = list(overview.reps)
             heatmap = list(overview.heatmap)
             if team_id and team_id != "all":
-                reps = [r for r in reps if str(r.course_id or "") == team_id]
-                if any(c.course_id for c in heatmap):
-                    heatmap = [c for c in heatmap if str(c.course_id or "") == team_id]
+                with get_db_session() as db:
+                    reps, heatmap = filter_overview_reps_and_heatmap_by_team_scope(
+                        db, organization_id, team_id, reps, heatmap
+                    )
             learner_ids = self._learner_user_ids(organization_id, user_id, role)
+            if team_id and team_id != "all":
+                with get_db_session() as db:
+                    learner_ids = narrow_learner_ids_to_team_scope(
+                        db, organization_id, team_id, learner_ids
+                    )
             windowed_avg, windowed_by_rep = get_org_windowed_call_scores(
                 organization_id, window.start_dt, window.end_dt, learner_ids
             )
@@ -249,6 +263,7 @@ class AdminAnalyticsService:
         start_date: Optional[date] = None,
         end_date: Optional[date] = None,
         course_id: Optional[str] = None,
+        team_id: Optional[str] = None,
     ) -> CoursesSectionResponse:
         window = resolve_analytics_window(range_days, start_date, end_date)
         overview = self._monitoring.get_analytics_overview(
@@ -268,11 +283,21 @@ class AdminAnalyticsService:
         if course_id and course_id not in ("all", "_all"):
             selected = course_id
 
-        if selected:
+        if team_id and team_id != "all":
+            with get_db_session() as db:
+                reps, heatmap = filter_overview_reps_and_heatmap_by_team_scope(
+                    db, organization_id, team_id, reps, heatmap
+                )
+        elif selected:
             heatmap = filter_heatmap_by_course(heatmap, selected)
             reps = filter_reps_by_course(reps, selected)
 
         learner_ids = self._learner_user_ids(organization_id, user_id, role)
+        if team_id and team_id != "all":
+            with get_db_session() as db:
+                learner_ids = narrow_learner_ids_to_team_scope(
+                    db, organization_id, team_id, learner_ids
+                )
         course_uuid = _parse_course_uuid(selected) if selected else None
         time_data = get_module_time_spent(
             organization_id,

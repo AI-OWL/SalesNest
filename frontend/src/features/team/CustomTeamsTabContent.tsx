@@ -48,6 +48,7 @@ import {
   type TeamPerformance,
 } from '@/features/teams/api'
 import { dashDate, dashNum } from '@/features/teams/format'
+import { adminTeamsListQueryKey } from '@/hooks/useAdminTeams'
 import { formatRoleLabel, isRepRole } from '@/features/team/teamMemberUtils'
 import {
   loadTeamMembers,
@@ -159,7 +160,7 @@ function AdminCustomTeamsTabContent({ active = true }: { active?: boolean }) {
   }
 
   const listQuery = useQuery({
-    queryKey: ['teams', 'list'],
+    queryKey: adminTeamsListQueryKey,
     queryFn: async () => {
       const res = await fetchTeams()
       if (res.error) throw new Error(res.error || 'Failed to load teams')

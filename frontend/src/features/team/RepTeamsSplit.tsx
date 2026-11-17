@@ -30,6 +30,7 @@ import {
   type TeamListItem,
   type TeamPerformance,
 } from '@/features/teams/api'
+import { adminTeamsListQueryKey } from '@/hooks/useAdminTeams'
 import { formatRoleLabel } from '@/features/team/teamMemberUtils'
 import { dashDate, dashNum } from '@/features/teams/format'
 import { cn } from '@/lib/utils'
@@ -95,7 +96,7 @@ export function RepTeamsSplit({ active = true }: { active?: boolean }) {
   const deferredSearch = useDeferredValue(search)
 
   const listQuery = useQuery({
-    queryKey: ['teams', 'list'],
+    queryKey: adminTeamsListQueryKey,
     queryFn: async () => {
       const res = await fetchTeams()
       if (res.error) throw new Error(res.error || 'Failed to load teams')

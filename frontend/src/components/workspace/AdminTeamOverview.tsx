@@ -249,7 +249,7 @@ export function AdminTeamOverview({
     queryFn: async () => {
       const res = await fetchTeam(selectedTeam.id);
       if (res.error || !res.data) throw new Error(res.error || 'Failed to load team');
-      return new Set((res.data.members ?? []).map((m) => m.user_id));
+      return new Set((res.data.members ?? []).map((m) => String(m.user_id)));
     },
     enabled: selectedTeam.id !== orgTeamId,
     staleTime: 30_000,
@@ -263,7 +263,7 @@ export function AdminTeamOverview({
   const reps = useMemo(() => {
     const all = cc.rep_details ?? [];
     if (!teamMemberIds) return all;
-    return all.filter((r) => r.user_id && teamMemberIds.has(r.user_id));
+    return all.filter((r) => r.user_id && teamMemberIds.has(String(r.user_id)));
   }, [cc.rep_details, teamMemberIds]);
 
   const eligible = Math.max(
@@ -410,7 +410,7 @@ export function AdminTeamOverview({
   /** Highest → lowest for display; lowest bar uses amber. */
   const skills = useMemo(() => {
     const radar = (cc.skill_radar_reps ?? []).filter((r) =>
-      teamMemberIds ? Boolean(r.user_id && teamMemberIds.has(r.user_id)) : true,
+      teamMemberIds ? Boolean(r.user_id && teamMemberIds.has(String(r.user_id))) : true,
     );
     if (teamMemberIds) {
       return avgScores(radar).slice(0, 3);
@@ -427,7 +427,7 @@ export function AdminTeamOverview({
     const data = goalsQuery.data;
     if (!data) return undefined;
     if (!teamMemberIds) return data;
-    const rows = data.rows.filter((r) => teamMemberIds.has(r.userId));
+    const rows = data.rows.filter((r) => teamMemberIds.has(String(r.userId)));
     const salesTotal = rows.reduce((s, r) => s + r.sales, 0);
     const targetTotal = rows.reduce((s, r) => s + r.target, 0);
     return {
@@ -504,7 +504,7 @@ export function AdminTeamOverview({
     }
 
     const enrolledForTeam = (enrolledProgressReps ?? []).filter((r) =>
-      teamMemberIds ? teamMemberIds.has(r.user_id) : true,
+      teamMemberIds ? teamMemberIds.has(String(r.user_id)) : true,
     );
     const base =
       reps.length > 0

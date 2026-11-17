@@ -858,13 +858,12 @@ export type CoursesSectionPayload = {
 
 export async function fetchCoursesSection(
   range: AnalyticsDateRange,
-  courseId?: string,
-  teamId?: string,
+  opts?: { courseId?: string; teamId?: string },
 ) {
   const qs = analyticsRangeQueryString(range);
   const params = new URLSearchParams(qs);
-  const cohort = courseId ?? (teamId && teamId !== 'all' ? teamId : undefined);
-  if (cohort && cohort !== 'all') params.set('course_id', cohort);
+  if (opts?.courseId && opts.courseId !== 'all') params.set('course_id', opts.courseId);
+  if (opts?.teamId && opts.teamId !== 'all') params.set('team_id', opts.teamId);
   return api.get<CoursesSectionPayload>(
     `/api/hatch/admin/analytics/courses-section?${params.toString()}`,
   );
@@ -929,10 +928,18 @@ export type TeamResultsPayload = {
   range_days: number;
 };
 
-export async function fetchTeamResults(range: AnalyticsDateRange) {
-  return api.get<TeamResultsPayload>(
-    withAnalyticsRange('/api/hatch/admin/analytics/team-results', range),
-  );
+export async function fetchTeamResults(
+  range: AnalyticsDateRange,
+  teamId?: string,
+) {
+  const base = withAnalyticsRange('/api/hatch/admin/analytics/team-results', range);
+  if (teamId && teamId !== 'all') {
+    const sep = base.includes('?') ? '&' : '?';
+    return api.get<TeamResultsPayload>(
+      `${base}${sep}team_id=${encodeURIComponent(teamId)}`,
+    );
+  }
+  return api.get<TeamResultsPayload>(base);
 }
 
 export type OnboardingJourneyStep = {

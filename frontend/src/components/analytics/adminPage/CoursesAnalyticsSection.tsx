@@ -130,7 +130,9 @@ export function CoursesAnalyticsSection({
   const sectionQuery = useQuery({
     queryKey: ['admin-analytics-courses-section', rangeKey, selectedCourseId],
     queryFn: async () => {
-      const res = await fetchCoursesSection(dateRange, selectedCourseId || undefined);
+      const res = await fetchCoursesSection(dateRange, {
+        courseId: selectedCourseId || undefined,
+      });
       if (res.error || !res.data) throw new Error(res.error ?? 'Failed to load courses analytics');
       return res.data;
     },

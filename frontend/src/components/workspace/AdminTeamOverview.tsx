@@ -31,7 +31,15 @@ import {
 } from '@/features/home/RepOverviewCardShell';
 import { AdminManageTargetsDrawer } from '@/components/workspace/AdminManageTargetsDrawer';
 import { ScrollPop } from '@/components/ui/scroll-pop';
-import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
+import {
+  OverviewKpiAttentionVisual,
+  OverviewKpiGoalTicks,
+  OverviewKpiProgressTrack,
+  OverviewKpiScoreBars,
+  OverviewWeekGlanceCard,
+  overviewKpiBarHeights,
+  type OverviewKpiTone,
+} from '@/components/workspace/OverviewWeekGlanceKpi';
 import {
   Select,
   SelectContent,
@@ -774,6 +782,53 @@ export function AdminTeamOverview({
       ? `${practiceScores.delta > 0 ? '+' : ''}${practiceScores.delta}`
       : undefined;
 
+  const practiceScoreTone: OverviewKpiTone =
+    practiceScores.delta == null || practiceScores.delta === 0
+      ? 'neutral'
+      : practiceScores.delta > 0
+        ? 'up'
+        : 'down';
+
+  const practiceScoreBarHeights = useMemo(
+    () => overviewKpiBarHeights(practiceScores.trend),
+    [practiceScores.trend],
+  );
+
+  const meetingGoalTickFilled =
+    practiced.eligible > 0
+      ? Math.min(5, Math.max(0, Math.round((practiced.meeting / practiced.eligible) * 5)))
+      : 0;
+
+  const practiceMeetingCaption =
+    practiced.eligible > 0
+      ? practiced.meeting === 0
+        ? workspacePracticeSessions > 0
+          ? `${workspacePracticeSessions} session${workspacePracticeSessions === 1 ? '' : 's'} in range · goal is ${DEFAULT_WEEKLY_PRACTICE_GOAL}+ each`
+          : `0% · goal is ${DEFAULT_WEEKLY_PRACTICE_GOAL}+ sessions per rep`
+        : `${practiceGoalPct}% of eligible reps`
+      : 'Invite or enroll reps to track this';
+
+  const practiceScoreCaption =
+    practiceScores.avg != null && practiceScores.avg > 0
+      ? practiceScores.delta != null
+        ? 'Vs previous period'
+        : enrolledScoped.length && heatmapSessionsByUser.size === 0
+          ? 'From course progress average'
+          : 'From recent scored sessions'
+      : 'No scored practice yet';
+
+  const assignmentsCaption =
+    assignments.dueSoon > 0
+      ? `${assignments.onTime} of ${assignments.dueSoon} due this week`
+      : 'Nothing due this week';
+
+  const attentionCaption =
+    attention.length > 0
+      ? attention.length === 1
+        ? '1 rep overdue or behind'
+        : `${attention.length} reps overdue or behind`
+      : 'Everyone on track this week';
+
   const focusSubtitle = useMemo(() => {
     if (attention.length > 0) {
       return attention.length === 1
@@ -926,67 +981,40 @@ export function AdminTeamOverview({
           </p>
         </div>
         <div className="grid min-w-0 grid-cols-1 items-stretch gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <WorkspaceKpiStatisticCard
+          <OverviewWeekGlanceCard
             title="Meeting practice goals"
-            valueDisplay={
-              practiced.eligible > 0 ? `${practiced.meeting} of ${practiced.eligible}` : '—'
-            }
-            priorDisplay={
+            valueMain={String(practiced.meeting)}
+            valueSuffix={practiced.eligible > 0 ? `of ${practiced.eligible}` : undefined}
+            valueAriaLabel={
               practiced.eligible > 0
-                ? practiced.meeting === 0
-                  ? workspacePracticeSessions > 0
-                    ? `${workspacePracticeSessions} session${workspacePracticeSessions === 1 ? '' : 's'} in range · goal is ${DEFAULT_WEEKLY_PRACTICE_GOAL}+ each`
-                    : `0% · goal is ${DEFAULT_WEEKLY_PRACTICE_GOAL}+ sessions per rep`
-                  : `${practiceGoalPct}% of eligible reps`
-                : 'Invite or enroll reps to track this'
+                ? `${practiced.meeting} of ${practiced.eligible}`
+                : String(practiced.meeting)
             }
-            progress={practiced.eligible > 0 ? practiceGoalPct : undefined}
+            caption={practiceMeetingCaption}
             explain={{
               meaning: `Share of eligible reps who met the weekly practice goal (${DEFAULT_WEEKLY_PRACTICE_GOAL}+ scored sessions this week).`,
             }}
             headerIcon={Target}
             headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky}
             loading={kpiLoading}
-            motionDelayMs={70}
+            visual={<OverviewKpiGoalTicks filled={meetingGoalTickFilled} />}
           />
-          <WorkspaceKpiStatisticCard
+          <OverviewWeekGlanceCard
             title="Team practice score"
-            valueDisplay={
+            valueMain={
               practiceScores.avg != null && practiceScores.avg > 0
-                ? `${practiceScores.avg}/100`
-                : '—'
+                ? String(practiceScores.avg)
+                : '0'
             }
+            valueSuffix="/100"
+            valueAriaLabel={
+              practiceScores.avg != null && practiceScores.avg > 0
+                ? `${practiceScores.avg} out of 100`
+                : '0 out of 100'
+            }
+            caption={practiceScoreCaption}
             deltaDisplay={practiceScoreDelta}
-            tone={
-              practiceScores.delta == null || practiceScores.delta === 0
-                ? 'neutral'
-                : practiceScores.delta > 0
-                  ? 'up'
-                  : 'down'
-            }
-            priorDisplay={
-              practiceScores.avg != null && practiceScores.avg > 0
-                ? practiceScores.delta != null
-                  ? 'Vs previous period'
-                  : enrolledScoped.length && !(heatmapSessionsByUser.size > 0)
-                    ? 'From course progress average'
-                    : 'From recent scored sessions'
-                : practiced.eligible > 0
-                  ? 'Assign role play'
-                  : 'No scores yet'
-            }
-            trend={
-              practiceScores.trend && practiceScores.trend.length >= 2
-                ? practiceScores.trend
-                : undefined
-            }
-            progress={
-              practiceScores.avg != null &&
-              practiceScores.avg > 0 &&
-              !(practiceScores.trend && practiceScores.trend.length >= 2)
-                ? practiceScores.avg
-                : undefined
-            }
+            tone={practiceScoreTone}
             explain={{
               meaning:
                 'Average of recent scored practice vs the prior half of each rep’s history in the selected team.',
@@ -994,17 +1022,16 @@ export function AdminTeamOverview({
             headerIcon={TrendingUp}
             headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.emerald}
             loading={kpiLoading}
-            motionDelayMs={145}
+            visual={<OverviewKpiScoreBars heights={practiceScoreBarHeights} />}
           />
-          <WorkspaceKpiStatisticCard
+          <OverviewWeekGlanceCard
             title="Assignments on time"
-            valueDisplay={assignments.pct != null ? `${assignments.pct}%` : '—'}
-            priorDisplay={
-              assignments.dueSoon > 0
-                ? `${assignments.onTime} of ${assignments.dueSoon} due this week`
-                : 'Nothing due this week'
+            valueMain={assignments.pct != null ? String(assignments.pct) : '0'}
+            valueSuffix="%"
+            valueAriaLabel={
+              assignments.pct != null ? `${assignments.pct} percent` : '0 percent'
             }
-            progress={assignments.dueSoon > 0 && assignments.pct != null ? assignments.pct : undefined}
+            caption={assignmentsCaption}
             explain={{
               meaning:
                 'Share of open assignments with due dates that are still on time this week.',
@@ -1012,22 +1039,21 @@ export function AdminTeamOverview({
             headerIcon={CalendarDays}
             headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.blue}
             loading={kpiLoading}
-            motionDelayMs={220}
+            visual={
+              <OverviewKpiProgressTrack
+                pct={assignments.pct != null ? assignments.pct : 0}
+              />
+            }
           />
-          <WorkspaceKpiStatisticCard
+          <OverviewWeekGlanceCard
             title="Needs attention"
-            valueDisplay={String(attention.length)}
-            priorDisplay={
-              attention.length > 0
-                ? attention.length === 1
-                  ? '1 rep overdue or behind'
-                  : `${attention.length} reps overdue or behind`
-                : 'Everyone on track this week'
+            valueMain={String(attention.length)}
+            valueAriaLabel={
+              attention.length === 1 ? '1 rep' : `${attention.length} reps`
             }
+            caption={attentionCaption}
             tone={attention.length > 0 ? 'down' : 'neutral'}
-            valueClassName={
-              attention.length > 0 ? 'text-[color:var(--a)]' : undefined
-            }
+            valueClassName={attention.length > 0 ? 'text-[color:var(--a)]' : undefined}
             className={
               attention.length > 0
                 ? 'border-[color:color-mix(in_oklab,var(--a)_32%,var(--line2))] bg-[color:color-mix(in_oklab,var(--a)_6%,var(--s1))]'
@@ -1040,10 +1066,20 @@ export function AdminTeamOverview({
             headerIcon={AlertTriangle}
             headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.amber}
             loading={kpiLoading}
-            motionDelayMs={295}
-            onClick={attention.length > 0 ? () => {
-              document.getElementById('overview-attention')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-            } : undefined}
+            visual={
+              <OverviewKpiAttentionVisual
+                preview={attention.length > 0 ? attentionPreview : []}
+              />
+            }
+            onClick={
+              attention.length > 0
+                ? () => {
+                    document
+                      .getElementById('overview-attention')
+                      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }
+                : undefined
+            }
             ariaLabel={attention.length > 0 ? 'Jump to reps needing attention' : undefined}
           />
         </div>

@@ -27,7 +27,7 @@ export function TeamPageTabLoading({
     >
       {srDetail ? (
         <span className="sr-only">
-          {label} — {srDetail}
+          {label}. {srDetail}
         </span>
       ) : null}
       <RouteMorphLoading label={label} variant="embedded" topLoader={topLoader} />

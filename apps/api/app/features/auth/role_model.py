@@ -12,7 +12,7 @@ CANONICAL_ROLES = frozenset({"owner", "admin", "salesrep", "salesnest-admin"})
 PLATFORM_ADMIN_ROLES = frozenset({"salesnest-admin", "salesnest_admin"})
 LEGACY_OWNER_ROLES = frozenset({"owner", "group_owner"})
 LEGACY_ADMIN_ROLES = frozenset({"manager", "superadmin", "admin"})
-LEGACY_REP_ROLES = frozenset({"rep", "salesrep", "learner"})
+LEGACY_REP_ROLES = frozenset({"rep", "salesrep", "learner", "sales_rep", "sales-rep"})
 
 
 def normalize_role(role: str | None) -> str:

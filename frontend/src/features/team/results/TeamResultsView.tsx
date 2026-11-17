@@ -582,7 +582,7 @@ export default function TeamResultsView() {
               <h1 className="text-[clamp(1.35rem,2.8vw,1.75rem)] font-bold tracking-[-0.04em] text-[color:var(--t1)]">
                 Team Results
               </h1>
-              <InfoTip text="Is the team getting better, which rep needs attention and why, which skill is weak, and which lesson is the problem — built from real practice and uploaded calls, never estimated." />
+              <InfoTip text="Is the team getting better, which rep needs attention and why, which skill is weak, and which lesson is the problem. Built from real practice and uploaded calls, never estimated." />
             </div>
 
             <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto sm:justify-end">

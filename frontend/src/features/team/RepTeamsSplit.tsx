@@ -30,8 +30,11 @@ import {
   type TeamListItem,
   type TeamPerformance,
 } from '@/features/teams/api'
+import { formatRoleLabel } from '@/features/team/teamMemberUtils'
 import { dashDate, dashNum } from '@/features/teams/format'
 import { cn } from '@/lib/utils'
+
+const EMPTY_METRIC = 'None'
 
 function memberInitials(name: string) {
   const parts = name.trim().split(/\s+/).slice(0, 2)
@@ -43,14 +46,6 @@ function teamInitials(name: string) {
   if (!parts.length) return 'T'
   if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase()
   return `${parts[0]![0] ?? ''}${parts[1]![0] ?? ''}`.toUpperCase()
-}
-
-function roleLabel(role: string) {
-  if (role === 'salesrep' || role === 'rep') return 'Rep'
-  if (role === 'admin') return 'Admin'
-  if (role === 'owner') return 'Owner'
-  if (role === 'manager') return 'Manager'
-  return role
 }
 
 function assignmentTypeLabel(type: AssignmentType) {
@@ -186,7 +181,7 @@ export function RepTeamsSplit({ active = true }: { active?: boolean }) {
     },
     {
       title: 'Assignments',
-      value: selectedId ? String(assignmentCount) : '—',
+      value: selectedId ? String(assignmentCount) : EMPTY_METRIC,
       hint: selectedList ? `On ${selectedList.name}` : 'Pick a team',
       icon: ClipboardList,
       shell: REP_KPI_ICON_SHELL.orange,
@@ -198,7 +193,7 @@ export function RepTeamsSplit({ active = true }: { active?: boolean }) {
           ? `${Math.round(completionPct)}%`
           : teamAvg != null
             ? `${Math.round(teamAvg)}`
-            : '—',
+            : EMPTY_METRIC,
       hint:
         completionPct != null
           ? 'Assignments complete'
@@ -472,7 +467,7 @@ function TeamHighlights({
     },
     {
       label: 'Avg score',
-      value: perf?.team_avg_score != null ? String(Math.round(perf.team_avg_score)) : '—',
+      value: perf?.team_avg_score != null ? String(Math.round(perf.team_avg_score)) : EMPTY_METRIC,
       icon: TrendingUp,
       shell: REP_KPI_ICON_SHELL.emerald,
     },
@@ -481,7 +476,7 @@ function TeamHighlights({
       value:
         perf?.assignment_completion_pct != null
           ? `${Math.round(perf.assignment_completion_pct)}%`
-          : '—',
+          : EMPTY_METRIC,
       icon: Target,
       shell: REP_KPI_ICON_SHELL.sky,
     },
@@ -695,7 +690,7 @@ function TeamHighlights({
               <li className="px-3 py-4 text-sn-sm text-[color:var(--t3)]">No members yet.</li>
             ) : (
               members.map((member) => {
-                const fullName = member.full_name || '—'
+                const fullName = member.full_name || EMPTY_METRIC
                 const memberPerf = perf?.members.find((m) => m.user_id === member.user_id)
                 return (
                   <li key={member.user_id} className="flex items-center justify-between gap-3 px-3 py-2.5">
@@ -712,7 +707,7 @@ function TeamHighlights({
                       <div className="min-w-0">
                         <div className="truncate text-sn-sm font-semibold text-[color:var(--t1)]">{fullName}</div>
                         <div className="text-sn-xs text-[color:var(--t3)]">
-                          {roleLabel(member.role)}
+                          {formatRoleLabel(member.role)}
                           {memberPerf?.last_practice_at
                             ? ` · Last practice ${dashDate(memberPerf.last_practice_at)}`
                             : ` · Joined ${dashDate(member.joined_team_at)}`}

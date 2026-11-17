@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { AlertTriangle, Clock, Loader2, Mail, Search, Trash2, UserPlus, Users, Shield } from 'lucide-react'
@@ -8,7 +9,7 @@ import { cn } from '@/lib/utils'
 import { firstNameFromLabel } from '@/lib/utils/display'
 import { useAuthStore } from '@/store/authStore'
 import { useInvitationsStore } from '@/store/invitationsStore'
-import { getTeamMembers, removeMember, updateMemberRole, type TeamMember } from '@/features/settings/api'
+import { removeMember, updateMemberRole, type TeamMember } from '@/features/settings/api'
 import { useToast, Toast } from '@/app/(shell)/settings/settings-sections'
 import { HatchCourseEnrollModal } from '@/components/library/HatchCourseEnrollModal'
 import { fetchHatchCoursesForLibrary } from '@/lib/library/hatchCoursesForLibrary'
@@ -16,16 +17,23 @@ import { useRepFlags } from '@/hooks/useRepFlags'
 import type { SkillRadarRepSeries } from '@/features/hatch-admin/types/commandCenterTypes'
 import {
   canManageMember,
+  formatRoleLabel,
   isRepRole,
   memberRoleMatches,
   memberToSkillRep,
+  normalizeRoleKey,
 } from '@/features/team/teamMemberUtils'
 import { TeamMemberRowActions } from '@/features/team/TeamMemberRowActions'
 import { TeamMemberCrudDialogs } from '@/features/team/TeamMemberCrudDialogs'
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens'
 import { TeamRosterSummaryStrip } from '@/features/team/TeamRosterSummaryStrip'
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome'
-import { USE_MOCK_TEAM_TAB } from '@/features/team/teamTabMock'
+import { MOCK_TEAM_MEMBERS, USE_MOCK_TEAM_TAB } from '@/features/team/teamTabMock'
+import {
+  loadTeamMembers,
+  teamMembersQueryKey,
+  teamMembersStaleMs,
+} from '@/features/team/teamMembersQuery'
 import { TeamPageEmptyPanel } from '@/features/team/TeamPageEmptyPanel'
 import { TeamPageTabLoading } from '@/features/team/TeamPageTabLoading'
 import { useAppTopLoader } from '@/hooks/useAppTopLoader'
@@ -100,13 +108,6 @@ const clickableRosterRowClass =
 // Helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
-function roleLabel(role: string): string {
-  const map: Record<string, string> = {
-    salesrep: 'Rep', rep: 'Rep', manager: 'Manager', admin: 'Admin', owner: 'Owner',
-  }
-  return map[role] ?? role
-}
-
 function memberInitials(name: string): string {
   const parts = name.trim().split(/\s+/).slice(0, 2)
   return ((parts[0]?.[0] ?? 'U') + (parts[1]?.[0] ?? '')).toUpperCase()
@@ -135,7 +136,7 @@ function scoreBgClass(v: number): string {
 }
 
 const AVERAGE_SCORE_TOOLTIP =
-  'Average of scored Hatch assessments and practice calls (0–100). Reflects assessed performance, not roster size or enrollment count.'
+  'Average of scored Hatch assessments and practice calls (0 to 100). Reflects assessed performance, not roster size or enrollment count.'
 
 /** Certified with no Team-visible score/sessions — show graduation provenance instead of blanks. */
 function hasCertifiedWithoutScoredActivity(
@@ -257,14 +258,15 @@ function RepTrainingProgressCell({
 // ─────────────────────────────────────────────────────────────────────────────
 
 function RoleBadge({ role }: { role: string }) {
+  const key = normalizeRoleKey(role)
   const map: Record<string, string> = {
     owner:   'bg-[color:color-mix(in_oklab,var(--blue)_12%,transparent)] text-[color:var(--blue)] border-[color:color-mix(in_oklab,var(--blue)_25%,transparent)]',
     admin:   'bg-violet-500/10 text-violet-300 border-violet-500/20',
     manager: 'bg-amber-500/15 text-amber-700 border-amber-600/25 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20',
   }
   return (
-    <span className={cn('inline-flex items-center rounded-md border px-2 py-[2px] text-sn-xs font-bold uppercase tracking-wide', map[role] ?? 'bg-[color:var(--s3)] text-[color:var(--t2)] border-[color:var(--line2)]')}>
-      {roleLabel(role)}
+    <span className={cn('inline-flex items-center rounded-md border px-2 py-[2px] text-sn-xs font-bold uppercase tracking-wide', map[key] ?? 'bg-[color:var(--s3)] text-[color:var(--t2)] border-[color:var(--line2)]')}>
+      {formatRoleLabel(role)}
     </span>
   )
 }
@@ -294,7 +296,9 @@ function PendingInvitationsPanel({
       <div className="flex items-center justify-between border-b border-[color:var(--line2)] px-5 py-4">
         <div>
           <h3 className="text-sn-sm font-semibold text-[color:var(--t1)]">Pending invitations</h3>
-          <p className="mt-0.5 text-sn-xs text-[color:var(--t2)]">Waiting to accept — members appear here after they join</p>
+          <p className="mt-0.5 text-sn-xs text-[color:var(--t2)]">
+            Waiting to accept. Members appear here after they join.
+          </p>
         </div>
         {invites.length > maxRows && (
           <Link href="/team/invite" className="text-sn-xs font-semibold text-[color:var(--blue)] hover:underline">
@@ -313,7 +317,7 @@ function PendingInvitationsPanel({
               </div>
               <span className="flex-1 truncate text-sn-xs text-[color:var(--t2)]">{inv.email}</span>
               <span className="shrink-0 rounded-md border border-[color:var(--line2)] px-2 py-[2px] text-sn-xs font-bold uppercase tracking-wide text-[color:var(--t2)]">
-                {roleLabel(inv.role || 'rep')}
+                {formatRoleLabel(inv.role || 'rep')}
               </span>
               {isAdmin ? (
                 <button
@@ -352,13 +356,10 @@ type TeamTabContentProps = {
 export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTabContentProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { role: actorRole } = useAuthStore()
+  const { role: actorRole, initialized, user } = useAuthStore()
+  const queryClient = useQueryClient()
   const { toast, show: showToast }   = useToast()
   const { flaggedRepIds } = useRepFlags()
-
-  const [members, setMembers]         = useState<TeamMember[]>([])
-  const [loading, setLoading]         = useState(true)
-  const [rosterReady, setRosterReady] = useState(false)
   const [assignTarget, setAssignTarget] = useState<{ rep: SkillRadarRepSeries; initialCourseId?: string } | null>(null)
   const [libraryCourseOptions, setLibraryCourseOptions] = useState<{ id: string; title: string }[]>([])
   const [roleTarget, setRoleTarget] = useState<TeamMember | null>(null)
@@ -400,33 +401,39 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
   const { metrics: repMetrics, hatchEnrollmentCount, refetch: refetchRepMetrics } =
     useTeamRepMetrics(metricsEnabled)
 
-  const loadMembers = useCallback(async () => {
-    if (USE_MOCK_TEAM_TAB) {
-      setLoading(false)
-      setRosterReady(true)
-      return
-    }
-    // Soft refresh when roster is already painted — avoid skeleton flash.
-    if (!rosterReady) {
-      setLoading(true)
-    }
-    const { data, error } = await getTeamMembers()
-    if (error) showToast(error, 'error')
-    // count: unique members from workspace roster API (people, not enrollments/seats)
-    setMembers(data?.members ?? [])
-    setRosterReady(true)
-    setLoading(false)
-  }, [showToast, rosterReady])
+  const membersQuery = useQuery({
+    queryKey: [...teamMembersQueryKey, user?.id],
+    queryFn: async () => {
+      if (USE_MOCK_TEAM_TAB) return MOCK_TEAM_MEMBERS
+      return loadTeamMembers()
+    },
+    enabled: USE_MOCK_TEAM_TAB || Boolean(initialized && user?.id),
+    staleTime: teamMembersStaleMs,
+    retry: (failureCount, err) => {
+      const msg = err instanceof Error ? err.message : String(err)
+      if (msg.toLowerCase().includes('not authenticated') && failureCount < 4) return true
+      return failureCount < 2
+    },
+  })
 
-  // Members roster only — metrics/invites refresh in the background without remounting.
-  const pageLoading = !rosterReady && loading
+  const members = membersQuery.data ?? []
+  const rosterReady = USE_MOCK_TEAM_TAB || membersQuery.isFetched
+  const pageLoading = !rosterReady && (membersQuery.isPending || membersQuery.isFetching)
   useAppTopLoader(driveTopLoader && pageLoading)
 
+  const refreshMembers = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: teamMembersQueryKey })
+  }, [queryClient])
+
   useEffect(() => {
-    void loadMembers()
+    if (membersQuery.error) {
+      const msg = membersQuery.error instanceof Error ? membersQuery.error.message : 'Could not load team'
+      showToast(msg, 'error')
+    }
+  }, [membersQuery.error, showToast])
+
+  useEffect(() => {
     if (!USE_MOCK_TEAM_TAB) void fetchInvitations(false)
-    // Mount-only: do not re-run when loadMembers identity changes after rosterReady flips.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional mount bootstrap
   }, [fetchInvitations])
 
   // count: pending invitation records (not unique members)
@@ -476,8 +483,8 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
     }
     showToast(`Updated role for ${roleTarget.full_name}`, 'success')
     setRoleTarget(null)
-    void loadMembers()
-  }, [roleTarget, pendingRole, showToast, loadMembers])
+    refreshMembers()
+  }, [roleTarget, pendingRole, showToast, refreshMembers])
 
   const handleRemove = useCallback(async () => {
     if (!removeTarget) return
@@ -490,8 +497,8 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
     }
     showToast(`${removeTarget.full_name} removed from team`, 'success')
     setRemoveTarget(null)
-    void loadMembers()
-  }, [removeTarget, showToast, loadMembers])
+    refreshMembers()
+  }, [removeTarget, showToast, refreshMembers])
 
   const handleRevokeInvite = useCallback(
     async (inviteId: string, email: string) => {
@@ -550,6 +557,12 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
   // instead of treating a solo-admin org as an empty team.
   const hasTeam = members.length > 0
 
+  useEffect(() => {
+    if (!rosterReady || rosterFilter !== 'reps') return
+    if (reps.length > 0) return
+    if (leaders.length > 0) setRosterFilter('leaders')
+  }, [rosterReady, rosterFilter, reps.length, leaders.length])
+
   const activeRosterTab: RosterSubTab =
     rosterFilter === 'leaders' ? 'leaders' : rosterFilter === 'pending' ? 'pending' : 'reps'
   const showLeadersTable = activeRosterTab === 'leaders'
@@ -605,6 +618,28 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
         srDetail="fetching members, invites, and coaching metrics"
         topLoader={false}
       />
+    )
+  }
+
+  if (membersQuery.isError && !hasTeam && pendingInvites.length === 0) {
+    return (
+      <div id="team-roster" className="mx-auto w-full min-w-0 max-w-none space-y-5 px-4 pb-10 pt-4 sm:px-7">
+        <TeamPageEmptyPanel
+          icon={Users}
+          title="Couldn't load your team"
+          description="We couldn't fetch your workspace roster. Check your connection and try again."
+          action={
+            <button
+              type="button"
+              onClick={() => void membersQuery.refetch()}
+              className="inline-flex items-center gap-2 rounded-[10px] bg-[color:var(--blue)] px-5 py-2.5 text-sn-sm font-semibold text-white hover:brightness-110 active:scale-[0.98]"
+            >
+              Try again
+            </button>
+          }
+        />
+        <Toast toast={toast} />
+      </div>
     )
   }
 

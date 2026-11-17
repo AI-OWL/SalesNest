@@ -11,6 +11,16 @@ from sqlalchemy.orm import Session
 from .constants import HATCH_MODULE_DENOMINATOR, PICKER_PAGE_MAX, PICKER_SELECT_ALL_CAP
 from .schemas import PickerRepRow, PickerResolveResponse, RepPickerFilters
 
+# metadata.scenario_id is sometimes a slug (e.g. auto_walk_in_first_time), not a UUID.
+_METADATA_SCENARIO_UUID = """(
+    CASE
+        WHEN (ts.metadata->>'scenario_id')
+            ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+        THEN (ts.metadata->>'scenario_id')::uuid
+        ELSE NULL
+    END
+)"""
+
 _SORT_COLUMNS = {
     "name": "full_name",
     "account_joined_at": "account_joined_at",
@@ -21,18 +31,18 @@ _SORT_COLUMNS = {
     "overall_pct": "overall_pct",
 }
 
-_METRICS_CTE = """
+_METRICS_CTE = f"""
 WITH practice_agg AS (
     SELECT
         ts.user_id,
         ROUND((SUM(COALESCE(ts.duration_seconds, 0))::numeric / 3600.0), 1) AS practice_hours,
         COUNT(DISTINCT COALESCE(
-            NULLIF(ts.metadata->>'scenario_id', '')::uuid,
+            {_METADATA_SCENARIO_UUID},
             ts.open_house_scenario_id,
             ts.persona_id
         )) FILTER (
             WHERE COALESCE(
-                NULLIF(ts.metadata->>'scenario_id', '')::uuid,
+                {_METADATA_SCENARIO_UUID},
                 ts.open_house_scenario_id,
                 ts.persona_id
             ) IS NOT NULL
@@ -89,7 +99,11 @@ rep_base AS (
     LEFT JOIN score_agg sa ON sa.user_id = p.id
     LEFT JOIN module_agg ma ON ma.user_id = p.id
     WHERE p.organization_id = :org_id
-      AND lower(COALESCE(p.role, '')) IN ('salesrep', 'rep', 'learner')
+      AND (
+        lower(trim(replace(replace(replace(COALESCE(p.role, ''), ' ', ''), '-', ''), '_', '')))
+            IN ('salesrep', 'rep', 'learner')
+        OR lower(trim(COALESCE(p.role, ''))) = 'sales rep'
+      )
 )
 """
 

@@ -8,16 +8,22 @@ import type { AssignedRep } from '@/types/module';
 import { initialsFromLabel } from '@/app/(shell)/(workspace)/analytics/skills/teamSkillsRepUtils';
 
 export function isRepRole(role: string): boolean {
-  return role === 'salesrep' || role === 'rep';
+  const normalized = role.trim().toLowerCase().replace(/[\s_-]+/g, '');
+  return normalized === 'salesrep' || normalized === 'rep' || normalized === 'learner';
 }
 
 const ROLE_LABELS: Record<string, string> = {
   salesrep: 'Sales Rep',
   rep: 'Sales Rep',
+  learner: 'Sales Rep',
   manager: 'Manager',
   admin: 'Admin',
   owner: 'Owner',
 };
+
+export function normalizeRoleKey(role: string | null | undefined): string {
+  return (role ?? '').trim().toLowerCase().replace(/[\s_-]+/g, '');
+}
 
 /**
  * Human-readable role label for display in tables, lists, and badges.
@@ -27,7 +33,7 @@ const ROLE_LABELS: Record<string, string> = {
 export function formatRoleLabel(role: string | null | undefined): string {
   const raw = (role ?? '').trim();
   if (!raw) return '';
-  const normalized = raw.toLowerCase().replace(/[\s_-]+/g, '');
+  const normalized = normalizeRoleKey(raw);
   if (ROLE_LABELS[normalized]) return ROLE_LABELS[normalized];
   return raw
     .replace(/[_-]+/g, ' ')

@@ -72,42 +72,106 @@ export function OwnerPageHeader({
         {meta ? <p className={OWNER_PAGE_META_CLASS}>{meta}</p> : null}
       </div>
       {showBranchSwitcher || action ? (
-        <div className="flex shrink-0 flex-col items-stretch gap-2 sm:items-end">
+        <div className="flex w-full shrink-0 flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:items-center sm:justify-end sm:gap-3">
           {showBranchSwitcher ? (
             <DealershipSwitcher
               placement="header"
               showPortfolioAll={ownerPathShowsPortfolioAll(pathname)}
             />
           ) : null}
-          {action ? <div className="w-full sm:w-auto">{action}</div> : null}
+          {action ? (
+            <div className="flex h-10 w-full items-center sm:w-auto">{action}</div>
+          ) : null}
         </div>
       ) : null}
     </div>
   );
 }
 
-/** Shared owner body: optional page KPIs, then section tabs, then the active tab. */
-export function OwnerPageStack({
-  kpis,
-  tabs,
-  tabBarClassName,
+export const OWNER_KPI_GLANCE_LABEL_CLASS =
+  'text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]';
+
+/** KPI row chrome matching Portfolio Health “at a glance”. */
+export function OwnerKpiGlanceSection({
+  label = 'At a glance',
   children,
   className,
 }: {
-  kpis?: ReactNode;
-  /** When omitted, children carry their own section chrome (e.g. tabs inside a card). */
-  tabs?: ReactNode;
-  /** Override tab row chrome (e.g. `border-0` to drop the divider). */
-  tabBarClassName?: string;
+  label?: string;
   children: ReactNode;
   className?: string;
 }) {
   return (
-    <div className={cn('mt-5 space-y-5 sm:space-y-6', className)}>
-      {kpis}
-      {tabs ? (
-        <div className={cn('border-b border-[color:var(--line2)]', tabBarClassName)}>{tabs}</div>
-      ) : null}
+    <section aria-label={label} className={cn('space-y-3', className)}>
+      <p className={OWNER_KPI_GLANCE_LABEL_CLASS}>{label}</p>
+      {children}
+    </section>
+  );
+}
+
+/** Shared owner body: optional page KPIs, then section tabs, then the active tab. */
+export function OwnerPageStack({
+  kpis,
+  kpiSectionLabel = 'At a glance',
+  tabs,
+  tabBarClassName,
+  embedded = false,
+  /** Section tabs directly under the hub area title — before KPIs (admin-style). */
+  tabsBeforeKpis = false,
+  children,
+  className,
+}: {
+  kpis?: ReactNode;
+  /** Uppercase label above the KPI row (Portfolio Health pattern). */
+  /** Set `false` to render KPIs without the “At a glance” wrapper (admin-style sections). */
+  kpiSectionLabel?: string | false;
+  /** When omitted, children carry their own section chrome (e.g. tabs inside a card). */
+  tabs?: ReactNode;
+  /** Override tab row chrome (e.g. `border-0` to drop the divider). */
+  tabBarClassName?: string;
+  /** Hub-embedded analytics — spacing and tab divider match `/analytics`. */
+  embedded?: boolean;
+  tabsBeforeKpis?: boolean;
+  children: ReactNode;
+  className?: string;
+}) {
+  const tabRow = tabs ? (
+    <div
+      className={cn(
+        embedded ? 'border-b border-[color:var(--line2)]' : 'border-0 pb-1',
+        tabBarClassName,
+      )}
+    >
+      {tabs}
+    </div>
+  ) : null;
+
+  const kpiRow = kpis
+    ? kpiSectionLabel === false
+      ? kpis
+      : (
+        <OwnerKpiGlanceSection label={kpiSectionLabel ?? 'At a glance'}>{kpis}</OwnerKpiGlanceSection>
+      )
+    : null;
+
+  return (
+    <div
+      className={cn(
+        embedded ? 'mt-0 space-y-4 sm:space-y-5' : 'mt-5 space-y-5 sm:space-y-6',
+        className,
+      )}
+    >
+      {tabsBeforeKpis ? (
+        <>
+          {tabRow}
+          {kpiRow}
+        </>
+      ) : (
+        <>
+          {kpiRow}
+          {tabRow}
+        </>
+      )}
       <div>{children}</div>
     </div>
   );

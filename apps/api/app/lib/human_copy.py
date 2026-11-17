@@ -67,6 +67,12 @@ def humanize_generated_payload(payload: Any) -> Any:
     return humanize_nested_strings(payload)
 
 
+_SLASH_COMPOUND = re.compile(r"(\w)/(\w)")
+_GLUED_CAMEL = re.compile(r"([a-z])([A-Z])")
+_GLUED_SENTENCE = re.compile(r"([.!?])([A-Za-z])")
+_UNDERSCORE = re.compile(r"_+")
+
+
 def humanize_display_text(text: Optional[str]) -> Optional[str]:
     """Replace word hyphens / dash punctuation and tighten whitespace for on-screen copy."""
     if text is None:
@@ -75,7 +81,11 @@ def humanize_display_text(text: Optional[str]) -> Optional[str]:
     if not cleaned:
         return cleaned
     cleaned = strip_dash_punctuation(cleaned)
+    cleaned = _UNDERSCORE.sub(" ", cleaned)
+    cleaned = _SLASH_COMPOUND.sub(r"\1 / \2", cleaned)
     cleaned = _HYPHEN_BETWEEN_WORDS.sub(" ", cleaned)
+    cleaned = _GLUED_CAMEL.sub(r"\1 \2", cleaned)
+    cleaned = _GLUED_SENTENCE.sub(r"\1 \2", cleaned)
     cleaned = _MULTI_SPACE.sub(" ", cleaned)
     return cleaned.strip()
 
@@ -157,6 +167,11 @@ def humanize_scoring_payload(result: Mapping[str, Any]) -> dict[str, Any]:
                         ),
                     }
                 )
-            out["objections"] = {**objections, "details": new_details}
+            try:
+                from app.features.scoring.normalization import normalize_objections
+
+                out["objections"] = normalize_objections({**objections, "details": new_details})
+            except Exception:
+                out["objections"] = {**objections, "details": new_details}
 
     return out

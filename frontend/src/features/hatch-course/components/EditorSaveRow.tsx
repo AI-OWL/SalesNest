@@ -1,32 +1,46 @@
 'use client'
 
-import { Check, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { editorPrimaryBtnClass } from './adminEditorStyles'
+import { editorGhostBtnClass, editorPrimaryBtnClass } from './adminEditorStyles'
 
 type EditorSaveRowProps = {
   saving: boolean
   saved: boolean
   onSave: () => void
   label?: string
+  minimal?: boolean
 }
 
-export function EditorSaveRow({ saving, saved, onSave, label = 'Save lesson' }: EditorSaveRowProps) {
-  return (
-    <div className="mt-8 flex flex-wrap items-center justify-between gap-3 py-3">
-      <div className="min-h-[28px]">
-        {saved ? (
-          <span
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[color:var(--gt)] px-2.5 py-1 text-sn-xs font-medium text-[color:var(--g)]"
-            role="status"
-          >
-            <Check className="size-3.5" aria-hidden />
-            Saved
-          </span>
-        ) : (
-          <span className="text-sn-xs font-medium text-[color:var(--t2)]">Changes stay local until you save</span>
-        )}
+export function EditorSaveRow({
+  saving,
+  saved,
+  onSave,
+  label = 'Save',
+  minimal = false,
+}: EditorSaveRowProps) {
+  if (minimal) {
+    return (
+      <div className="mt-auto flex w-full shrink-0 justify-end border-t border-[color:var(--line)] pt-6">
+        <button
+          type="button"
+          className={cn(
+            editorGhostBtnClass,
+            'text-[color:var(--blue)]',
+            saved && !saving && 'text-[color:var(--t3)]',
+          )}
+          onClick={onSave}
+          disabled={saving}
+        >
+          {saving ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : null}
+          {saving ? 'Saving…' : saved ? 'Saved' : label}
+        </button>
       </div>
+    )
+  }
+
+  return (
+    <div className="mt-8 flex flex-wrap items-center justify-end gap-3 py-3">
       <button
         type="button"
         className={cn(editorPrimaryBtnClass, saved && 'bg-[color:var(--g)]')}

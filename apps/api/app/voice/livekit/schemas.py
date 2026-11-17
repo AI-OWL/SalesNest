@@ -15,6 +15,8 @@ class LiveKitTokenResponse(BaseModel):
     persona_name: Optional[str] = None
     call_direction: Optional[str] = None
     training_case: Optional[str] = None
+    scenario_title: Optional[str] = None
+    ambient_setting: Optional[str] = None
     defer_greeting: bool = False
 
 

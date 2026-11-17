@@ -17,12 +17,13 @@ export function ModuleEditorStepHeader({
   totalSteps,
 }: ModuleEditorStepHeaderProps) {
   return (
-    <div className="min-w-0">
-      <p className="text-sn-xs text-[color:var(--t3)]">
-        Lesson {stepIndex} of {totalSteps}
-        <span className="mx-1.5 text-[color:var(--line2)]">·</span>
-        <span className="text-[color:var(--t2)]">{blockLabel(blockType)}</span>
-      </p>
-    </div>
+    <p className="min-w-0 text-sn-sm text-[color:var(--t2)]">
+      <span className="tabular-nums text-[color:var(--t1)]">
+        {stepIndex}
+        <span className="text-[color:var(--t3)]"> / {totalSteps}</span>
+      </span>
+      <span className="text-[color:var(--t3)]"> · </span>
+      <span className="text-[color:var(--t2)]">{blockLabel(blockType)}</span>
+    </p>
   )
 }

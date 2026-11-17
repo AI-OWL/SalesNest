@@ -168,7 +168,7 @@ export function CompanyDnaWorkspaceIntegrations() {
   const friendlyError = sanitizeWorkspaceError(error)
 
   return (
-    <section id="company-dna-workspace-integrations" className="mt-8 w-full scroll-mt-24">
+    <section id="company-dna-workspace-integrations" className="mt-6 w-full scroll-mt-24 sm:mt-8">
       <div className="overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)]">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[color:var(--line2)] px-6 py-5 sm:px-7">
           <div className="flex items-center gap-3">
@@ -176,10 +176,10 @@ export function CompanyDnaWorkspaceIntegrations() {
               <Cloud className="size-4" aria-hidden />
             </span>
             <div>
-              <h2 className="text-sn-base font-semibold tracking-tight text-[color:var(--t1)]">
+              <h2 className="text-sn-base font-semibold tracking-tight text-[color:var(--t1)] [hyphens:none]">
                 Connected workspaces
               </h2>
-              <p className="text-sn-xs text-[color:var(--t2)]">
+              <p className="text-sn-xs leading-relaxed text-[color:var(--t2)] [hyphens:none]">
                 Live status for tools syncing into Company Information
               </p>
             </div>

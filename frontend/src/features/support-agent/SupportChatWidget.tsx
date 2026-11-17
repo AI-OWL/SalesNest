@@ -29,7 +29,10 @@ export function SupportChatWidget() {
   const clearBottomFooter =
     pathname.includes('/hatch/learn/modules/') ||
     pathname.includes('/hatch/rooms/') ||
-    (pathname.includes('/library/') && pathname.includes('/preview'))
+    pathname.includes('/hatch/admin/course/') ||
+    (pathname.includes('/modules/') && pathname.includes('/edit')) ||
+    (pathname.includes('/library/') &&
+      (pathname.includes('/preview') || pathname.includes('/edit')))
   const fabCompact = pathname === '/home' || pathname === '/hatch/admin'
   const [open, setOpen] = useState(false)
   const [input, setInput] = useState('')

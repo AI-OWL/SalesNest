@@ -77,12 +77,16 @@ export function WorkspaceKpiMetricStrip({
   metrics,
   variant = 'dense',
   caption,
+  cardDensity = 'default',
 }: {
   metrics: WorkspaceKpiMetric[];
   variant?: 'dense' | 'card';
   caption?: string;
+  /** `card` variant only — owner strips use compact to match admin overview row height. */
+  cardDensity?: 'default' | 'compact';
 }) {
   if (variant === 'card') {
+    const compactCards = cardDensity === 'compact';
     return (
       <section aria-label="Key metrics" className="w-full min-w-0 shrink-0">
         {caption ? (
@@ -90,7 +94,8 @@ export function WorkspaceKpiMetricStrip({
         ) : null}
         <div
           className={cn(
-            'grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 sm:gap-5',
+            'grid grid-cols-1 items-stretch sm:grid-cols-2',
+            compactCards ? 'gap-3 sm:gap-4' : 'gap-4 sm:gap-5',
             metrics.length === 3 ? 'lg:grid-cols-3' : metrics.length >= 5 ? 'lg:grid-cols-3 xl:grid-cols-5' : 'xl:grid-cols-4',
           )}
         >
@@ -99,7 +104,7 @@ export function WorkspaceKpiMetricStrip({
             return (
               <WorkspaceKpiStatisticCard
                 key={m.title}
-                size="tall"
+                density={cardDensity}
                 title={m.title}
                 valueDisplay={m.value}
                 deltaDisplay={display}

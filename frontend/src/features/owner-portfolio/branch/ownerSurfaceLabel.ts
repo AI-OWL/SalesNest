@@ -35,6 +35,9 @@ const DNA_SECTIONS: Record<string, string> = {
 export function ownerSurfaceLabel(pathname: string, section: string | null): string {
   const path = pathname.split('?')[0] ?? pathname;
 
+  if (path.startsWith('/owner/analytics')) {
+    return 'Portfolio analytics';
+  }
   if (path.startsWith('/owner/people')) {
     return PEOPLE_SECTIONS[section ?? 'distribution'] ?? 'People Readiness';
   }
@@ -46,6 +49,9 @@ export function ownerSurfaceLabel(pathname: string, section: string | null): str
   }
   if (path.startsWith('/owner/briefing')) {
     return BRIEFING_SECTIONS[section ?? 'digest'] ?? 'Agent Briefing';
+  }
+  if (path.startsWith('/owner/training')) {
+    return 'Training & content';
   }
   if (path.startsWith('/owner/training-dna')) {
     return DNA_SECTIONS[section ?? 'dna'] ?? 'Training & DNA';

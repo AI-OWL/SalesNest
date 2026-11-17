@@ -239,12 +239,15 @@ export function StoresSnapshotTab({
   regions,
   storeTypes,
   onOpenStore,
+  showHealthFilterPills = true,
 }: {
   stores: StoreSnapshot[];
   regions?: string[];
   storeTypes?: string[];
   asOf?: string;
   onOpenStore: (dealershipId: string) => void;
+  /** When false, toolbar matches portfolio catalog (search + sort only). */
+  showHealthFilterPills?: boolean;
 }) {
   const [sort, setSort] = useState<StoreSortKey>('health');
   const [filters, setFilters] = useState<SnapshotFilters>(EMPTY_SNAPSHOT_FILTERS);
@@ -346,23 +349,27 @@ export function StoresSnapshotTab({
 
   return (
     <div className="space-y-4">
-      <SnapshotHealthPills
-        filters={filters}
-        onChange={handleFiltersChange}
-        healthCounts={healthCounts}
-      />
-
-      <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
-        <SnapshotFiltersBar
+      {showHealthFilterPills ? (
+        <SnapshotHealthPills
           filters={filters}
           onChange={handleFiltersChange}
           healthCounts={healthCounts}
-          typeOptions={typeOptions}
-          regionOptions={regionOptions}
-          cityOptions={cityOptions}
-          flaggedCount={flaggedCount}
-          className="min-w-0 shrink-0"
         />
+      ) : null}
+
+      <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
+        {showHealthFilterPills ? (
+          <SnapshotFiltersBar
+            filters={filters}
+            onChange={handleFiltersChange}
+            healthCounts={healthCounts}
+            typeOptions={typeOptions}
+            regionOptions={regionOptions}
+            cityOptions={cityOptions}
+            flaggedCount={flaggedCount}
+            className="min-w-0 shrink-0"
+          />
+        ) : null}
 
         <label
           className={cn(
@@ -375,7 +382,7 @@ export function StoresSnapshotTab({
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search store, city, manager…"
+            placeholder={showHealthFilterPills ? 'Search store, city, manager…' : 'Find a store'}
             className="w-full bg-transparent text-sn-base text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]"
             aria-label="Search stores"
           />

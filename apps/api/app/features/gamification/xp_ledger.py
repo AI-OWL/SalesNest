@@ -27,6 +27,52 @@ def xp_from_overall_score(overall: object) -> int:
     return min(150, max(0, int(round(score * 0.75))))
 
 
+# Hatch module pass floor matches leaderboard heuristic (~100 XP / module).
+HATCH_MODULE_BASE_XP = 100
+_HATCH_DIFFICULTY_MULTIPLIER = {
+    "beginner": 1.0,
+    "easy": 1.0,
+    "intermediate": 1.15,
+    "medium": 1.15,
+    "advanced": 1.3,
+    "hard": 1.3,
+}
+
+
+def xp_from_hatch_module_pass(
+    *,
+    difficulty: object = None,
+    module_score: object = None,
+    base: int = HATCH_MODULE_BASE_XP,
+) -> int:
+    """XP for clearing a Hatch module (knowledge drills + voice cert).
+
+    Difficulty scales the base; a strong module_score adds a small bonus (cap +25).
+    """
+    key = str(difficulty or "intermediate").strip().lower()
+    mult = _HATCH_DIFFICULTY_MULTIPLIER.get(key, 1.15)
+    amount = float(base) * mult
+    try:
+        score = float(module_score) if module_score is not None else None
+    except (TypeError, ValueError):
+        score = None
+    if score is not None and score >= 80:
+        # 80 → +0, 100 → +25
+        amount += max(0.0, min(25.0, (score - 80.0) * 1.25))
+    return max(0, int(round(amount)))
+
+
+def xp_from_objections_overcome(overcome: object, *, per: int = 15, cap: int = 45) -> int:
+    """Bonus XP when the rep progresses past buyer objections (reward forward motion)."""
+    try:
+        n = int(overcome or 0)
+    except (TypeError, ValueError):
+        n = 0
+    if n <= 0:
+        return 0
+    return min(cap, max(0, n * per))
+
+
 def resolve_xp_total(
     *,
     ledger: int = 0,

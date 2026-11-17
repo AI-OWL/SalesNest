@@ -74,8 +74,9 @@ async def test_module_assessment_metadata_sets_real_prospect_name():
     assert prep["persona_voice"]["name"] == "Taylor"
     assert "Potential" not in prep["persona_display_name"]
     assert "Potential" not in (prep["persona_voice"].get("backstory") or "")
-    identity = (prep["persona_voice"].get("backstory") or "").split("\n", 1)[0]
-    assert identity.startswith("You are Taylor Reed")
+    backstory = prep["persona_voice"].get("backstory") or ""
+    assert "You are Taylor Reed" in backstory
+    assert "Prospective buyer" in backstory
 
 
 def test_apply_identity_overrides_potential_style_display():

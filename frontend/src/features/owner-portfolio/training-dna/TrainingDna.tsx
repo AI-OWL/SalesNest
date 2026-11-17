@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, BookOpen, Dna, Target } from 'lucide-react';
 import {
@@ -29,21 +30,75 @@ import { OwnerPageLoading } from '@/features/owner-portfolio/OwnerPageLoading';
 import { formatPct, TRAINING_DNA_KPI_EMPTY } from './shared';
 import { DnaManagerTab } from './dna/DnaManagerTab';
 import { ModuleLibraryTab } from './modules/ModuleLibraryTab';
-import { ObjectionBankTab } from './objections/ObjectionBankTab';
+import { normalizeOwnerTrainingView } from '@/lib/owner/ownerTrainingUrlState';
 
-type TabId = 'dna' | 'modules' | 'objections';
+type TabId = 'dna' | 'modules';
 
-const SECTION_TABS = [
+const SECTION_TABS_EMBEDDED = [
+  { id: 'dna' as const, label: 'Store alignment', icon: Dna },
+  { id: 'modules' as const, label: 'Module adoption', icon: BookOpen },
+] as const;
+
+const SECTION_TABS_STANDALONE = [
   { id: 'dna' as const, label: 'Company DNA', icon: Dna },
   { id: 'modules' as const, label: 'Modules', icon: BookOpen },
-  { id: 'objections' as const, label: 'Objections', icon: Target },
-];
+] as const;
+
+export type TrainingDnaProps = {
+  embedded?: boolean;
+  onOpenDnaEditor?: () => void;
+  onOpenCourseLibrary?: () => void;
+};
 
 /**
  * Owner Training & Company Information (same chrome as Benchmarking / Agent Briefing).
  */
-export function TrainingDna() {
-  const [tab, setTab] = useState<TabId>('dna');
+function parseViewParam(raw: string | null): TabId {
+  const v = normalizeOwnerTrainingView(raw);
+  return v;
+}
+
+export function TrainingDna({
+  embedded = false,
+  onOpenDnaEditor,
+  onOpenCourseLibrary,
+}: TrainingDnaProps = {}) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const sectionTabs = embedded ? SECTION_TABS_EMBEDDED : SECTION_TABS_STANDALONE;
+
+  const tabFromUrl = useMemo(() => {
+    if (!embedded) return null;
+    return parseViewParam(searchParams.get('view'));
+  }, [embedded, searchParams]);
+
+  const [tab, setTab] = useState<TabId>(() => tabFromUrl ?? 'modules');
+
+  useEffect(() => {
+    if (!embedded || tabFromUrl == null) return;
+    setTab((prev) => (prev === tabFromUrl ? prev : tabFromUrl));
+  }, [embedded, tabFromUrl]);
+
+  useEffect(() => {
+    if (!embedded) return;
+    if (searchParams.get('view') !== 'objections') return;
+    const params = new URLSearchParams(searchParams.toString());
+    params.set('view', 'modules');
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  }, [embedded, pathname, router, searchParams]);
+
+  const handleTabChange = useCallback(
+    (next: TabId) => {
+      setTab(next);
+      if (!embedded) return;
+      const params = new URLSearchParams(searchParams.toString());
+      params.set('area', 'portfolio');
+      params.set('view', next);
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    },
+    [embedded, pathname, router, searchParams],
+  );
   const [diff, setDiff] = useState<DnaDiff | null>(null);
   const kpi = useOwnerKpiDrawer<TrainingDnaKpiKind>();
   const qc = useQueryClient();
@@ -76,11 +131,13 @@ export function TrainingDna() {
     setDiff(res.data);
   };
 
-  if ((training.isPending || training.isFetching) && !training.data) return <OwnerPageLoading />;
+  if ((training.isPending || training.isFetching) && !training.data) {
+    return <OwnerPageLoading label="Loading training and DNA" />;
+  }
 
   if (training.error) {
     return (
-      <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
+      <div className={cn(!embedded && ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
         <div className={cn(ENTERPRISE_SURFACE_STATIC, 'p-8 text-center')}>
           <p className="text-sn-base font-semibold text-[color:var(--t1)]">
             Could not load Training & Company Information
@@ -93,7 +150,7 @@ export function TrainingDna() {
     );
   }
 
-  if (!training.data) return <OwnerPageLoading />;
+  if (!training.data) return <OwnerPageLoading label="Loading training and DNA" />;
 
   const data = training.data;
   const totals = computeTrainingDnaKpiTotals(data);
@@ -130,19 +187,23 @@ export function TrainingDna() {
   ].filter(Boolean);
 
   return (
-    <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
-      <OwnerPageHeader
-        eyebrow="Executive Suite"
-        title="Training & Company Information"
-        subtitle={`DNA, modules, and objections for ${data.group_name}.`}
-      />
+    <div className={cn(!embedded && ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
+      {embedded ? null : (
+        <OwnerPageHeader
+          eyebrow="Executive Suite"
+          title="Training & Company Information"
+          subtitle={`DNA and module adoption for ${data.group_name}.`}
+        />
+      )}
 
       <ViewMotion>
         <OwnerPageStack
-          tabBarClassName="border-0"
+          className={embedded ? 'space-y-7 sm:space-y-8' : undefined}
+          kpiSectionLabel="At a glance"
           kpis={
             <PeopleKpiRow
               singleRow
+              showCharts={false}
               metrics={[
                 {
                   title: 'DNA current',
@@ -217,9 +278,9 @@ export function TrainingDna() {
           }
           tabs={
             <PageSectionTabBar
-              tabs={SECTION_TABS}
+              tabs={sectionTabs}
               active={tab}
-              onChange={setTab}
+              onChange={handleTabChange}
               ariaLabel="Training & Company Information sections"
               className="overflow-x-auto"
             />
@@ -235,6 +296,7 @@ export function TrainingDna() {
               onDiff={(itemId, fromId, toId) => {
                 void loadDiff(itemId, fromId, toId);
               }}
+              onOpenDnaEditor={onOpenDnaEditor}
             />
           ) : null}
           {tab === 'modules' ? (
@@ -242,15 +304,7 @@ export function TrainingDna() {
               summary={data.modules.summary}
               items={data.modules.items}
               filterOptions={data.modules.filter_options}
-              onJumpObjection={() => setTab('objections')}
-            />
-          ) : null}
-          {tab === 'objections' ? (
-            <ObjectionBankTab
-              summary={data.objections.summary}
-              categories={data.objections.categories}
-              heatmap={data.objections.heatmap}
-              onJumpModule={() => setTab('modules')}
+              onOpenCourseLibrary={onOpenCourseLibrary}
             />
           ) : null}
         </OwnerPageStack>

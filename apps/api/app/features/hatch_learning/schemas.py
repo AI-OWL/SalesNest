@@ -194,6 +194,9 @@ class ModuleCompleteResponse(BaseModel):
     next_module_id: Optional[UUID] = None
     is_last_module: bool = False
     course_completed: bool = False
+    xp_awarded: int = 0
+    xp_total: Optional[int] = None
+    achievements_unlocked: list[str] = Field(default_factory=list)
 
 
 class EnrollmentModuleOutlineItem(BaseModel):
@@ -524,6 +527,9 @@ class SoWhatGradeResponse(BaseModel):
     feedback: str
     tip: str = ""
     dna_alignment: str = ""
+    # Film-room coaching when failed — what a strong answer sounds like + why.
+    model_answer: str = ""
+    why: str = ""
 
 
 # --- Sandbox spoken script (/mockcourse only) ---

@@ -93,7 +93,13 @@ interface HatchCourseRoomsState {
   completeModule: (
     moduleId: string
   ) => Promise<
-    | { ok: true; nextModuleId: string | null; courseCompleted: boolean }
+    | {
+        ok: true;
+        nextModuleId: string | null;
+        courseCompleted: boolean;
+        xpAwarded: number;
+        achievementsUnlocked: string[];
+      }
     | { ok: false; error: string; status?: number }
   >;
   setJustCompletedModuleId: (moduleId: string | null) => void;
@@ -276,6 +282,9 @@ export const useHatchCourseRoomsStore = create<HatchCourseRoomsState>(
           next_module_id: string | null;
           is_last_module: boolean;
           course_completed: boolean;
+          xp_awarded?: number;
+          xp_total?: number | null;
+          achievements_unlocked?: string[];
         }>(`/api/hatch/learn/modules/${moduleId}/complete`);
 
         if (result.error || !result.data) {
@@ -305,10 +314,26 @@ export const useHatchCourseRoomsStore = create<HatchCourseRoomsState>(
         }
         // Course map caches progress for several minutes; force a refresh on home.
         dispatchHatchEnrollmentsChanged();
+        const xpAwarded = Math.max(0, Number(result.data.xp_awarded) || 0);
+        const achievementsUnlocked = Array.isArray(result.data.achievements_unlocked)
+          ? result.data.achievements_unlocked.map(String)
+          : [];
+        try {
+          const { useGamificationStore } = await import('@/store/gamificationStore');
+          const g = useGamificationStore.getState();
+          await g.refresh();
+          if (xpAwarded > 0) {
+            g.addXPNotification(xpAwarded, 'Module cleared');
+          }
+        } catch {
+          // Portal XP refresh is best-effort; module complete already succeeded.
+        }
         return {
           ok: true as const,
           nextModuleId: result.data.next_module_id ?? null,
           courseCompleted: Boolean(result.data.course_completed),
+          xpAwarded,
+          achievementsUnlocked,
         };
       } catch (e) {
         return {

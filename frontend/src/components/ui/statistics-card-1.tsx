@@ -434,9 +434,19 @@ export function WorkspaceKpiStatisticCard({
     }
   };
 
-  const minH = compact ? 'min-h-[104px]' : tall ? 'min-h-[200px]' : 'min-h-[132px]';
+  const minH = compact
+    ? showChart
+      ? 'min-h-[116px]'
+      : 'min-h-[92px]'
+    : tall
+      ? 'min-h-[200px]'
+      : showChart
+        ? 'min-h-[148px]'
+        : 'min-h-[132px]';
   const pad = compact
-    ? 'min-h-[104px] gap-1.5 p-3.5'
+    ? showChart
+      ? 'min-h-[116px] gap-1.5 p-3'
+      : 'min-h-[92px] gap-1 p-3'
     : tall
       ? 'min-h-[200px] gap-3 p-4 sm:p-5'
       : 'min-h-[132px] gap-2 p-4';

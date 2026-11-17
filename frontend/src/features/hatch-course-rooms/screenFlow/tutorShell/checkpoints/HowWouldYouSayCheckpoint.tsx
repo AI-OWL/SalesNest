@@ -29,13 +29,8 @@ export function HowWouldYouSayCheckpoint({
     setTouched(true);
   }
 
-  if (variant === 'admin') {
-    return (
-      <p className="text-sm text-[color:var(--t2)]" style={{ fontFamily: fontApp }}>
-        Checkpoint (learner): {config.prompt}
-      </p>
-    );
-  }
+  const scenario = config.scenario?.trim();
+  const scenarioLabel = config.scenarioLabel?.trim() || 'Situation';
 
   return (
     <div style={{ fontFamily: fontApp }}>
@@ -45,18 +40,22 @@ export function HowWouldYouSayCheckpoint({
       <h3 className="mt-2 text-lg font-semibold tracking-tight text-[color:var(--t1)] sm:text-xl">
         {config.prompt}
       </h3>
-      <div
-        className={cn(
-          'mt-5 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-3',
-        )}
-      >
-        <p className="text-sn-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
-          {config.scenarioLabel}
+      {scenario ? (
+        <div
+          className={cn(
+            'mt-5 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-3',
+          )}
+        >
+          <p className="text-sn-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
+            {scenarioLabel}
+          </p>
+          <p className="mt-2 text-[1.05rem] leading-[1.65] text-[color:var(--t1)]">{scenario}</p>
+        </div>
+      ) : variant === 'admin' ? (
+        <p className="mt-4 text-sm leading-relaxed text-[color:var(--t3)]">
+          Add a situation in the editor to show what the learner responds to.
         </p>
-        <p className="mt-2 text-[1.05rem] leading-[1.65] text-[color:var(--t1)]">
-          {config.scenario}
-        </p>
-      </div>
+      ) : null}
       <form onSubmit={submit} className="mt-6 space-y-3">
         <label className="block text-sn-sm font-medium text-[color:var(--t2)]">
           Your line

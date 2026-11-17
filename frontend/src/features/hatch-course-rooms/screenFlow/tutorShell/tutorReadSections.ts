@@ -368,6 +368,84 @@ function cardsToSections(cards: unknown[]): TutorReadSection[] {
   return out;
 }
 
+/**
+ * Map 4-Anchor `blocks[]` into blog teaching + example pages.
+ * Keeps Hook / Core / steps / Steal-this on one article page when under budget.
+ */
+function blocksToSections(blocks: unknown[]): TutorReadSection[] {
+  const teaching: StandardReadMoment[] = [];
+  let goodBad: TutorReadSection['goodBad'] | undefined;
+
+  blocks.forEach((item, i) => {
+    const row = asRecord(item);
+    const type = str(row.type).toLowerCase();
+
+    if (type === 'paragraph') {
+      const content = str(row.content);
+      if (!content) return;
+      teaching.push({
+        kind: 'point',
+        ...(i === 0 ? { label: 'Why this matters' } : { label: 'The idea' }),
+        text: content,
+      });
+      return;
+    }
+
+    if (type === 'steps') {
+      const steps = asList(row.steps)
+        .map((s) => str(s))
+        .filter(Boolean);
+      if (!steps.length) return;
+      teaching.push({
+        kind: 'point',
+        label: 'Key points',
+        text: steps.map((s) => `• ${s.replace(/^\s*[•*-]\s+/, '')}`).join('\n'),
+      });
+      return;
+    }
+
+    if (type === 'rule') {
+      const content = str(row.content);
+      if (!content) return;
+      teaching.push({
+        kind: 'point',
+        label: str(row.ruleLabel) || 'Steal this',
+        text: content,
+      });
+      return;
+    }
+
+    if (type === 'example_pair') {
+      const good = str(row.good);
+      const bad = str(row.bad);
+      if (good || bad) {
+        goodBad = {
+          good: good || '',
+          ...(bad ? { bad } : {}),
+        };
+      }
+    }
+  });
+
+  const out: TutorReadSection[] = [];
+  if (teaching.length) {
+    out.push({
+      id: 'blocks-teach',
+      heading: undefined,
+      moments: teaching,
+    });
+  }
+  if (goodBad?.good?.trim() || goodBad?.bad?.trim()) {
+    out.push({
+      id: 'blocks-example',
+      heading: 'Example',
+      moments: [],
+      goodBad,
+    });
+  }
+  return out;
+}
+
 export function resolveTutorBlockTitle(
   payload: StandardReadPayload,
   rawContent: Record<string, unknown>,
@@ -427,7 +505,11 @@ export function resolveTutorReadSections(
   let sections: TutorReadSection[] = [];
   let path = 'none';
 
-  if (asList(raw.sections).length) {
+  // 4-Anchor `blocks[]` → one blog teaching page + example page (preferred).
+  if (asList(raw.blocks).length) {
+    path = 'blocks';
+    sections = blocksToSections(asList(raw.blocks));
+  } else if (asList(raw.sections).length) {
     path = 'sections';
     sections = listToSections(asList(raw.sections), 'sec');
   } else if (asList(raw.reading_sections).length) {
@@ -594,16 +676,16 @@ export function resolveTutorReadSections(
 }
 
 /**
- * Soft visual cap for one Continue-step teaching page (~3–6 sentences).
+ * Soft visual cap for one Continue-step teaching page (blog-style micro-article).
  * Long CMS bodies split here so a wall of text is not one screen.
  */
-const MAX_TEACHING_CHARS = 900;
+const MAX_TEACHING_CHARS = 1400;
 
 /**
  * Merge adjacent stub teaching pages until they reach this size
  * (even when headings differ), so Continue is not one sentence each.
  */
-const MIN_TEACHING_CHARS = 280;
+const MIN_TEACHING_CHARS = 520;
 
 /**
  * One clean coach teach beat (narration). Used when slicing spoken lines

@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useId, useMemo, useState, type CSSProperties } from 'react';
-import Link from 'next/link';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
 import { WorkspacePageHeader } from '@/components/workspace/WorkspacePageHeader';
 import { useAuthStore } from '@/store/authStore';
@@ -704,14 +703,6 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
       displayFirstName={firstName}
       company=""
       subtitle="Start with practice signals, then check your monthly goal."
-      actions={
-        <Link
-          href="/training#training-hub-practice"
-          className="inline-flex h-9 items-center justify-center rounded-lg bg-[color:var(--blue)] px-3.5 text-sn-sm font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
-        >
-          Start practice
-        </Link>
-      }
     />
   );
 

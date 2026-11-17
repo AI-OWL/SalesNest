@@ -1,4 +1,14 @@
-{# playground.j2 — Extends base, overrides prospect_identity with synthetic persona #}
+{# playground.j2 — Extends base; synthetic buyer identity.
+# Call type — playground practice
+## 0. ROLE (8+ years) — synthetic buyer with 8+ years of buyer-side decision habits; human is always the rep.
+## 1. HARD CONSTRAINTS
+# ALWAYS: extend base.j2 identity from identity_synthetic.j2 only — keeps practice deterministic.
+# NEVER: invent a real lead or swap into the sales role — training integrity.
+## 4. ACCEPTANCE CHECKLIST
+# - [ ] Extends base.j2
+# - [ ] Uses identity_synthetic.j2
+# - [ ] Human remains the rep
+#}
 {% extends "base.j2" %}
 
 {% block prospect_identity %}

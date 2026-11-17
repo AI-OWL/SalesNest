@@ -78,7 +78,8 @@ def test_explain_uses_search_and_model_then_caches():
     async def complete(system, user):
         calls["model"] += 1
         assert "zdnet.com" in user and "CIO" in user
-        assert "sales rep in B2B SaaS" in system
+        assert "B2B SaaS" in system
+        assert "market communications editor" in system.lower() or "explainer" in system.lower()
         return {"post": ["ServiceNow launched a factory."], "used_sources": [1, 2]}
 
     first = asyncio.run(explain_news(item, audience="B2B SaaS", search=search, complete=complete))

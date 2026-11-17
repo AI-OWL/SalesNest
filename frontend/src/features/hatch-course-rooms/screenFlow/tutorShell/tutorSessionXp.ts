@@ -12,7 +12,8 @@ export const XP_CORRECT = 10;
 export const XP_WRONG = 5;
 export const XP_COMBO_BONUS = 2;
 export const COMBO_STREAK_AT = 3;
-export const PRACTICE_PASS_PERCENT = 70;
+/** Aligns with server MODULE_PRACTICE_PASSING_SCORE / micro-check target (80%). */
+export const PRACTICE_PASS_PERCENT = 80;
 
 export type XpToastKind = 'xp' | 'combo' | 'miss';
 

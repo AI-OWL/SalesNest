@@ -64,8 +64,14 @@ def ground_text(text: str, corpus: str) -> str:
 
 
 def _lines(raw, limit: int, corpus: str) -> list[str]:
+    if isinstance(raw, str):
+        entries = [p.strip() for p in re.split(r"\n\s*\n", raw) if p.strip()] or [raw.strip()]
+    elif isinstance(raw, list):
+        entries = raw
+    else:
+        entries = []
     out: list[str] = []
-    for entry in raw if isinstance(raw, list) else []:
+    for entry in entries:
         if not isinstance(entry, str):
             continue
         text = ground_text(entry, corpus)

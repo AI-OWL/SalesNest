@@ -1777,13 +1777,10 @@ export function DnaOnboardingSteps({
 
   return (
     <>
-      <section id="company-dna-profile-checklist" className="mt-2">
-        <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+      <section id="company-dna-profile-checklist" className="mt-0">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
-              Your profile
-            </p>
-            <h2 className="mt-0.5 text-sn-base font-semibold tracking-tight text-[color:var(--t1)] [hyphens:none]">
+            <h2 className="text-sn-md font-semibold tracking-tight text-[color:var(--t1)] [hyphens:none]">
               Company profile
             </h2>
             <p className={cn('mt-1 text-sn-xs', DNA_CARD_MUTED)}>

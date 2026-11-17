@@ -12,6 +12,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from app.features.company_dna.crm_intelligence import format_wire_crm_supplement
 from app.features.company_dna.dna_generation_context import build_generation_context_from_wire
+from app.features.company_dna.library_course_grounding import SOURCE_PRIORITY as _DNA_PRIMARY
 from app.features.company_dna.rag_supplement import fetch_rag_context_for_course
 from app.features.company_dna.schemas import (
     CompanyDnaWire,
@@ -26,12 +27,18 @@ from app.features.hatch_courses.course_pedagogy import (
     normalize_library_format_pref,
 )
 from app.lib.human_copy import humanize_course_label
+from app.prompts.loader import render_prompt
 
 logger = logging.getLogger(__name__)
 
 _ALLOWED_LESSON_TYPES = frozenset({"voice_drill", "ai_scored", "reading"})
 _MAX_MODULES = 16
 _MAX_LESSONS_PER_MODULE = 6
+
+# Grounded outline temps (aligned with wizard improve/suggest; not high-creativity).
+_OUTLINE_ONE_SHOT_TEMP = 0.22
+_OUTLINE_SKELETON_TEMP = 0.25
+_OUTLINE_FILL_TEMP = 0.22
 
 
 def _parse_scope_from_brief(
@@ -68,13 +75,6 @@ def _resolve_scope(
     if dpl is not None:
         dpl = max(5, min(30, dpl))
     return nm, lpm, dpl
-
-
-_DNA_PRIMARY = (
-    "SOURCE PRIORITY: Company Information is the primary source of product, buyer, objections, "
-    "methodology, and examples. Wizard difficulty, length, format, and topics are multipliers only. "
-    "Do not replace Company Information with generic sales training."
-)
 
 
 def _difficulty_prompt_block(difficulty: str) -> str:
@@ -453,55 +453,44 @@ async def _llm_course_one_shot(
     *,
     scope_block: str = "",
 ) -> Dict[str, Any]:
-    """Single compact LLM call — faster than skeleton + fill for typical outlines."""
+    """Full outline in one call (latency path). Same descriptive prompt contract as two-phase."""
     module_rule = "3 to 6 MODULES"
     if meta.get("num_modules"):
         module_rule = f"EXACTLY {meta['num_modules']} MODULES"
     lesson_rule = "3 to 5 LESSON TOPICS (learning content only)"
     if meta.get("lessons_per_module"):
         lesson_rule = f"EXACTLY {meta['lessons_per_module']} LESSON TOPICS per module"
-    system = (
-        f"""You are a sales enablement curriculum designer. Return ONLY valid JSON (no markdown).
-Design a training COURSE with {module_rule}. Each module has {lesson_rule}."""
-        + _SENIOR_REP_OUTLINE_RULES
+    scope = (scope_block or "").strip()
+    system = render_prompt(
+        "hatch/generation/library_outline_one_shot.j2",
+        {
+            "module_rule": module_rule,
+            "lesson_rule": lesson_rule,
+            "scope_block": scope or "(no ADMIN SCOPE block — use default module/lesson ranges)",
+        },
     )
     wb = (wizard_brief or "").strip()
-    extra = f"\n--- WIZARD SUMMARY ---\n{wb[:6000]}\n" if wb else ""
-    scope = f"\n{scope_block}\n" if scope_block else ""
-    user_prompt = f"""Company / DNA (may be partial):
-{dna_block[:3500]}
+    user_prompt = f"""{_DNA_PRIMARY}
 
-Designer metadata: {json.dumps(meta)[:800]}
-{scope}{extra}
-Source material:
-{bundle[:22000]}
+COMPANY INFORMATION (primary):
+{dna_block[:8000]}
 
-Return JSON:
-{{
-  "course_title": "string",
-  "course_description": "string",
-  "modules": [
-    {{
-      "title": "string",
-      "description": "string",
-      "lessons": [
-        {{"title": "Lesson topic: specific skill", "type": "reading", "duration_minutes": 8, "order": 0}}
-      ]
-    }}
-  ]
-}}
+Designer metadata (JSON):
+{json.dumps(meta, ensure_ascii=False)[:1200]}
 
-Rules:
-- Follow the SOURCE PRIORITY, DIFFICULTY, ADMIN SCOPE, and FORMAT blocks exactly.
-- Company Information is primary. Difficulty sets depth, scope sets length, format sets the practice mix, topics set emphasis.
-- Honor ADMIN SCOPE length exactly when specified. Do not pad with generic modules.
-- FIRST module title MUST be "Company Information" or "Company Information: Overview" for onboarding audiences.
-- Each module: lesson topics (type "reading"); topics are learning objectives, not activities.
-- Guided practice, good/bad examples, and voice certification are added automatically — do NOT title lessons "quiz" or "certification".
-- 5–15 minutes per lesson (use admin duration when given).
-- Titles and descriptions MUST use specifics from Company Information and web sources — never generic placeholders.
-- Module descriptions: one plain sentence (12 to 22 words) with no hyphens, en dashes, or em dashes."""
-    parsed = await openai_chat_json(system, user_prompt, temperature=0.28, timeout=52.0)
+WIZARD SUMMARY (goal, outcomes, topics, format — multipliers only):
+{wb[:6000] if wb else "(none)"}
+
+SOURCE MATERIAL (uploads / pasted notes — secondary to Company Information):
+{bundle[:22000] if (bundle or "").strip() else "(none)"}
+
+Design the full course outline JSON now."""
+    parsed = await openai_chat_json(
+        system,
+        user_prompt,
+        temperature=_OUTLINE_ONE_SHOT_TEMP,
+        timeout=60.0,
+    )
     if not isinstance(parsed, dict):
         raise ValueError("Model returned non-object JSON")
     return parsed
@@ -518,42 +507,36 @@ async def _llm_course_skeleton(
     module_rule = "3 to 12 modules when the admin brief requests more (prefer 4–6 when unspecified)"
     if meta.get("num_modules"):
         module_rule = f"EXACTLY {meta['num_modules']} modules"
-    system = (
-        """You are a sales enablement curriculum designer. Return ONLY valid JSON (no markdown).
-Design a cohesive training COURSE outline: titles and module blurbs only — no lessons yet."""
-        + _SENIOR_REP_OUTLINE_RULES
+    scope = (scope_block or "").strip()
+    system = render_prompt(
+        "hatch/generation/library_outline_skeleton.j2",
+        {
+            "module_rule": module_rule,
+            "scope_block": scope or "(no ADMIN SCOPE block — use default module ranges)",
+        },
     )
     wb = (wizard_brief or "").strip()
-    extra = f"\n--- HATCH / UPLOAD WIZARD SUMMARY ---\n{wb[:8000]}\n" if wb else ""
-    scope = f"\n{scope_block}\n" if scope_block else ""
-    user_prompt = f"""Company / DNA context (may be partial):
-{dna_block}
+    user_prompt = f"""{_DNA_PRIMARY}
 
-Designer metadata (JSON): {json.dumps(meta)}
+COMPANY INFORMATION (primary):
+{dna_block[:9000]}
 
-Learner-facing source material:
-{bundle[:38000]}
-{scope}{extra}
+Designer metadata (JSON):
+{json.dumps(meta, ensure_ascii=False)[:1200]}
 
-Return JSON:
-{{
-  "course_title": "string",
-  "course_description": "string",
-  "modules": [
-    {{"title": "string", "description": "string"}}
-  ]
-}}
+WIZARD SUMMARY (multipliers only):
+{wb[:8000] if wb else "(none)"}
 
-Rules:
-- {module_rule}.
-- Follow the SOURCE PRIORITY, DIFFICULTY, ADMIN SCOPE, and FORMAT blocks exactly.
-- Company Information is primary. Difficulty sets depth, scope sets length, format sets the practice mix.
-- FIRST module MUST be titled "Company Information: Overview" when audience is new hires or onboarding.
-- Titles must be specific to the company/material (not generic placeholders).
-- Descriptions: one plain sentence each (12 to 22 words) on what reps practice; pull facts from DNA and web context.
-- Descriptions must not contain hyphens, en dashes, or em dashes; use commas or separate words instead."""
+SOURCE MATERIAL (secondary):
+{bundle[:38000] if (bundle or "").strip() else "(none)"}
 
-    parsed = await openai_chat_json(system, user_prompt, temperature=0.35, timeout=42.0)
+Return the module spine JSON now (no lessons)."""
+    parsed = await openai_chat_json(
+        system,
+        user_prompt,
+        temperature=_OUTLINE_SKELETON_TEMP,
+        timeout=48.0,
+    )
     if not isinstance(parsed, dict):
         raise ValueError("Model returned non-object JSON")
     return parsed
@@ -570,8 +553,6 @@ async def _llm_fill_lessons(
     *,
     scope_block: str = "",
 ) -> Dict[str, Any]:
-    system = """You are a sales enablement curriculum designer. Return ONLY valid JSON (no markdown).
-Add lesson rows to each module; keep module order and titles exactly as given."""
     sk_compact = json.dumps(
         {
             "course_title": course_title,
@@ -580,45 +561,41 @@ Add lesson rows to each module; keep module order and titles exactly as given.""
         },
         ensure_ascii=False,
     )
-    wb = (wizard_brief or "").strip()
-    coach = f"\n--- HATCH / WIZARD SUMMARY ---\n{wb[:6000]}\n" if wb else ""
-    scope = f"\n{scope_block}\n" if scope_block else ""
     lesson_rule = "3 to 5 lesson topics per module (prefer count from admin brief when given)"
     if meta.get("lessons_per_module"):
         lesson_rule = f"EXACTLY {meta['lessons_per_module']} lesson topics per module"
-    user_prompt = f"""Company / DNA (truncated):
-{dna_block[:4000]}
+    scope = (scope_block or "").strip()
+    system = render_prompt(
+        "hatch/generation/library_outline_fill_lessons.j2",
+        {
+            "lesson_rule": lesson_rule,
+            "scope_block": scope or "(no ADMIN SCOPE block — use default lesson ranges)",
+        },
+    )
+    wb = (wizard_brief or "").strip()
+    user_prompt = f"""{_DNA_PRIMARY}
 
-Designer metadata: {json.dumps(meta)[:900]}
-{scope}{coach}
-Source excerpt:
-{bundle[:14000]}
+COMPANY INFORMATION (primary):
+{dna_block[:6000]}
+
+Designer metadata: {json.dumps(meta, ensure_ascii=False)[:900]}
+
+WIZARD SUMMARY (multipliers only):
+{wb[:6000] if wb else "(none)"}
+
+SOURCE MATERIAL (secondary):
+{bundle[:14000] if (bundle or "").strip() else "(none)"}
 
 MODULE SKELETON — preserve titles and count; add lessons only:
 {sk_compact[:9000]}
 
-Return JSON with the SAME modules array length and same each "title", each object including "lessons":
-{{
-  "modules": [
-    {{
-      "title": "(same as input)",
-      "description": "(same as input)",
-      "lessons": [
-        {{"title": "string", "type": "voice_drill|ai_scored|reading", "duration_minutes": 8, "order": 0}}
-      ]
-    }}
-  ]
-}}
-
-Rules:
-- {lesson_rule}.
-- Follow the SOURCE PRIORITY, DIFFICULTY, ADMIN SCOPE, and FORMAT blocks exactly.
-- Company Information is primary. Difficulty sets depth. Format sets whether topics are recall, live calls, written responses, or a mix of all three.
-- Lesson titles = specific skills reps practice on calls (from Company Information), not "Lesson 1" placeholders.
-- type "reading" for learning topics; durations 5–15 minutes (use admin duration when given); orders 0..n-1.
-- Honor ADMIN SCOPE length exactly. Do not add lessons to cover everything."""
-
-    parsed = await openai_chat_json(system, user_prompt, temperature=0.3, timeout=48.0)
+Return the modules JSON with lessons filled."""
+    parsed = await openai_chat_json(
+        system,
+        user_prompt,
+        temperature=_OUTLINE_FILL_TEMP,
+        timeout=55.0,
+    )
     if not isinstance(parsed, dict):
         raise ValueError("Model returned non-object JSON")
     return parsed
@@ -668,14 +645,6 @@ def _audience_guidance_block(audience_type: str, team: str) -> str:
     if lines:
         return "\n".join(lines)
     return ""
-
-
-_SENIOR_REP_OUTLINE_RULES = """
-Write the course outline as a senior sales rep with 10+ years in the learner's industry (from Company Information).
-Company Information is the primary source. Difficulty, length, format, and topics only scale depth, size, practice mix, and emphasis.
-Each module must support: learning reads → good/bad examples → guided practice → voice certification.
-Lessons should teach skills reps use on live calls this week — not generic methodology filler.
-"""
 
 
 async def generate_library_course_outline(

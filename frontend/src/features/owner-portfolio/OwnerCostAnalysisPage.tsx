@@ -35,9 +35,11 @@ import {
   CostAnalysisReportDrawer,
   type CostAnalysisSelection,
 } from '@/features/owner-portfolio/cost-analysis/CostAnalysisReportDrawer';
-import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/PeopleTable';
+import type { PeopleKpi } from '@/features/owner-portfolio/people-readiness/PeopleTable';
+import { OwnerAnalyticsKpiSection } from '@/features/owner-portfolio/OwnerAnalyticsKpiSection';
 import { OwnerPageLoading } from '@/features/owner-portfolio/OwnerPageLoading';
 import { ViewMotion } from '@/components/analytics/analyticsUi';
+import { OWNER_ANALYTICS_TAB_BAR_CLASS } from '@/features/owner-portfolio/ownerAnalyticsChrome';
 import { cn } from '@/lib/utils';
 
 const SECTION_TABS = [
@@ -54,7 +56,11 @@ function parseSection(raw: string | null): SectionId {
   return 'plan';
 }
 
-export function OwnerCostAnalysisPage() {
+type OwnerCostAnalysisPageProps = {
+  embedded?: boolean;
+};
+
+export function OwnerCostAnalysisPage({ embedded = false }: OwnerCostAnalysisPageProps = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const section = parseSection(searchParams.get('section'));
@@ -100,11 +106,13 @@ export function OwnerCostAnalysisPage() {
     [model],
   );
 
-  if ((usage.isPending || usage.isFetching) && !model) return <OwnerPageLoading />;
+  if ((usage.isPending || usage.isFetching) && !model) {
+    return <OwnerPageLoading label="Loading cost analysis" />;
+  }
 
   if (usage.error) {
     return (
-      <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
+      <div className={cn(!embedded && ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
         <div className={cn(ENTERPRISE_SURFACE_STATIC, 'p-8 text-center')}>
           <p className="text-sn-base font-semibold text-[color:var(--t1)]">
             Could not load Cost Analysis
@@ -117,7 +125,7 @@ export function OwnerCostAnalysisPage() {
     );
   }
 
-  if (!model || !totals) return <OwnerPageLoading />;
+  if (!model || !totals) return <OwnerPageLoading label="Loading cost analysis" />;
 
   const openKpi = (kind: CostAnalysisKpiKind) => kpi.toggle(kind);
 
@@ -151,16 +159,18 @@ export function OwnerCostAnalysisPage() {
   ].filter(Boolean);
 
   return (
-    <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
-      <OwnerPageHeader
-        eyebrow="Analytics"
-        title="Cost Analysis"
-        subtitle={
-          model.branchId && model.branchName
-            ? `Plan usage and Training Hub consumption for ${model.branchName}.`
-            : 'Select a rooftop to see live plan usage and Training Hub consumption.'
-        }
-      />
+    <div className={cn(!embedded && ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
+      {embedded ? null : (
+        <OwnerPageHeader
+          eyebrow="Analytics"
+          title="Cost Analysis"
+          subtitle={
+            model.branchId && model.branchName
+              ? `Plan usage and Training Hub consumption for ${model.branchName}.`
+              : 'Select a rooftop to see live plan usage and Training Hub consumption.'
+          }
+        />
+      )}
 
       {!model.branchId ? (
         <div className="mt-5">
@@ -168,72 +178,74 @@ export function OwnerCostAnalysisPage() {
         </div>
       ) : (
         <>
-          <ViewMotion>
-            <OwnerPageStack
-              tabBarClassName="border-0"
-              kpis={
-                <PeopleKpiRow
-                  singleRow
-                  metrics={[
-                    {
-                      title: 'Minutes used',
-                      value: formatMinutes(totals.minutesUsed),
-                      caption: minutesCaptionParts.join(' · '),
-                      icon: Clock3,
-                      iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
-                      onClick: () => openKpi('minutes'),
-                      selected: kpi.kind === 'minutes',
-                    },
-                    {
-                      title: 'Seats',
-                      value: `${totals.seatsUsed}/${totals.seatsLimit}`,
-                      caption: seatsCaptionParts.join(' · '),
-                      icon: Users,
-                      iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
-                      onClick: () => openKpi('seats'),
-                      selected: kpi.kind === 'seats',
-                    },
-                    {
-                      title: 'Courses',
-                      value: String(totals.coursesUsed),
-                      caption: coursesCaptionParts.join(' · ') || `${model.enrollments} enrollments`,
-                      icon: BookOpen,
-                      iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
-                      onClick: () => openKpi('courses'),
-                      selected: kpi.kind === 'courses',
-                    },
-                    {
-                      title: 'Sessions',
-                      value: String(totals.trainingSessions),
-                      caption: sessionsCaptionParts.join(' · '),
-                      icon: GraduationCap,
-                      iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
-                      onClick: () => openKpi('sessions'),
-                      selected: kpi.kind === 'sessions',
-                    },
-                  ]}
-                />
-              }
-              tabs={
-                <PageSectionTabBar
-                  tabs={SECTION_TABS}
-                  active={section}
-                  onChange={handleSectionChange}
-                  ariaLabel="Cost analysis sections"
-                  className="overflow-x-auto"
-                />
-              }
-            >
-              {section === 'plan' ? (
-                <PlanUsageTab model={model} onSelect={setSelection} />
-              ) : null}
-              {section === 'trend' ? <ConsumptionTrendTab model={model} /> : null}
-              {section === 'library' ? (
-                <CourseLibraryTab model={model} onSelect={setSelection} />
-              ) : null}
-              {section === 'reps' ? <RepUsageTab model={model} onSelect={setSelection} /> : null}
-            </OwnerPageStack>
-          </ViewMotion>
+          {(() => {
+            const kpiMetrics: PeopleKpi[] = [
+              {
+                title: 'Minutes used',
+                value: formatMinutes(totals.minutesUsed),
+                caption: minutesCaptionParts.join(' · '),
+                icon: Clock3,
+                iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
+                onClick: () => openKpi('minutes'),
+                selected: kpi.kind === 'minutes',
+              },
+              {
+                title: 'Seats',
+                value: `${totals.seatsUsed}/${totals.seatsLimit}`,
+                caption: seatsCaptionParts.join(' · '),
+                icon: Users,
+                iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
+                onClick: () => openKpi('seats'),
+                selected: kpi.kind === 'seats',
+              },
+              {
+                title: 'Courses',
+                value: String(totals.coursesUsed),
+                caption: coursesCaptionParts.join(' · ') || `${model.enrollments} enrollments`,
+                icon: BookOpen,
+                iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
+                onClick: () => openKpi('courses'),
+                selected: kpi.kind === 'courses',
+              },
+              {
+                title: 'Sessions',
+                value: String(totals.trainingSessions),
+                caption: sessionsCaptionParts.join(' · '),
+                icon: GraduationCap,
+                iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
+                onClick: () => openKpi('sessions'),
+                selected: kpi.kind === 'sessions',
+              },
+            ];
+            const pageStack = (
+              <OwnerPageStack
+                embedded={embedded}
+                kpiSectionLabel={false}
+                tabsBeforeKpis={embedded}
+                kpis={<OwnerAnalyticsKpiSection metrics={kpiMetrics} />}
+                tabs={
+                  <PageSectionTabBar
+                    tabs={SECTION_TABS}
+                    active={section}
+                    onChange={handleSectionChange}
+                    ariaLabel="Cost analysis sections"
+                    className={OWNER_ANALYTICS_TAB_BAR_CLASS}
+                    selectedTone="blue"
+                  />
+                }
+              >
+                {section === 'plan' ? (
+                  <PlanUsageTab model={model} onSelect={setSelection} />
+                ) : null}
+                {section === 'trend' ? <ConsumptionTrendTab model={model} /> : null}
+                {section === 'library' ? (
+                  <CourseLibraryTab model={model} onSelect={setSelection} />
+                ) : null}
+                {section === 'reps' ? <RepUsageTab model={model} onSelect={setSelection} /> : null}
+              </OwnerPageStack>
+            );
+            return embedded ? pageStack : <ViewMotion>{pageStack}</ViewMotion>;
+          })()}
 
           <CostAnalysisKpiDrawer kind={kpi.kind} model={model} onClose={kpi.clear} />
           <CostAnalysisReportDrawer

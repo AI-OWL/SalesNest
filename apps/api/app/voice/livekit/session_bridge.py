@@ -82,8 +82,14 @@ async def build_agent_config_for_session(
     emotion_persona = resolve_physiological_persona(meta, voice_params)
     bind_dave = persona_binds_dave_identity(emotion_persona, meta)
     physiology = render_physiological_block(emotion_persona, bind_dave_identity=bind_dave)
-    # After the role lock so a long backstory cannot bury breath, pitch, and interruption rules.
-    system_prompt = f"{physiology}\n\n{system_prompt}\n\n{physiology}"
+    # Once at the top so a long backstory cannot bury speech rules (do not double-wrap —
+    # duplicating the block over-weights sighs/fillers and makes every turn theatrical).
+    system_prompt = f"{physiology}\n\n{system_prompt}"
+
+    from app.voice.ambient_setting import ambient_prompt_block, resolve_ambient_setting
+
+    ambient_setting = resolve_ambient_setting(meta)
+    system_prompt = f"{system_prompt}\n\n{ambient_prompt_block(ambient_setting)}"
     min_endpoint, max_endpoint = endpointing_budget(emotion_persona)
 
     opening = _resolve_livekit_opening_line(
@@ -101,6 +107,7 @@ async def build_agent_config_for_session(
         "persona_display_name": prep.get("persona_display_name"),
         "scenario_title": meta.get("scenario_title") or meta.get("title"),
         "scenario_id": meta.get("scenario_id"),
+        "ambient_setting": ambient_setting,
         "openai_voice": voice_params.get("openai_voice") or voice_settings.TTS_OPENAI_DEFAULT_VOICE,
         "voice_gender": voice_params.get("voice_gender") or "neutral",
         "llm_model": voice_settings.LLM_MODEL or "gpt-4o-mini",

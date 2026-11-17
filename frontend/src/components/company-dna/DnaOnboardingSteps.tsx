@@ -287,7 +287,7 @@ const STEPS: StepDef[] = [
     getStats: (draft) => {
       const b = isRecord(draft.icp_block) ? draft.icp_block : {}
       return [
-        String(b.primary_buyer_persona ?? '').trim() && `Buyer: ${b.primary_buyer_persona}`,
+        String(b.primary_buyer_persona ?? '').trim() && 'Buyer persona saved',
         String(b.pain_points           ?? '').trim() && 'Pain points captured',
         String(b.common_objections     ?? '').trim() && 'Objections mapped',
       ].filter(Boolean) as string[]
@@ -1652,7 +1652,12 @@ function StepCard({
           <span className="text-[clamp(1.5rem,2.8vw,1.875rem)] font-semibold tabular-nums leading-none text-[color:var(--t1)]">
             {displayProgressPct}%
           </span>
-          <span className={cn('text-sn-xs', DNA_CARD_MUTED)}>
+          <span
+            className={cn(
+              'min-w-0 max-w-[58%] text-right text-sn-xs leading-snug line-clamp-2 [overflow-wrap:anywhere]',
+              DNA_CARD_MUTED,
+            )}
+          >
             {status === 'empty'
               ? 'Tap to add'
               : stats[0]

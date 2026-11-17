@@ -245,9 +245,7 @@ def custom_team_member_ids(db, organization_id: UUID, team_id: str) -> Optional[
     from app.models.teams import Team, TeamMember
 
     team = (
-        db.query(Team)
-        .filter(Team.id == team_uuid, Team.organization_id == organization_id)
-        .first()
+        db.query(Team).filter(Team.id == team_uuid, Team.organization_id == organization_id).first()
     )
     if not team:
         return None
@@ -315,11 +313,7 @@ def filter_overview_reps_and_heatmap_by_team_scope(
     if members is not None:
         member_str = {str(uid) for uid in members}
         scoped_reps = [r for r in reps if str(getattr(r, "user_id", "") or "") in member_str]
-        scoped_heat = [
-            c
-            for c in heatmap
-            if str(getattr(c, "user_id", "") or "") in member_str
-        ]
+        scoped_heat = [c for c in heatmap if str(getattr(c, "user_id", "") or "") in member_str]
         return scoped_reps, scoped_heat
     scoped_reps = [r for r in reps if str(getattr(r, "course_id", "") or "") == team_id]
     scoped_heat = heatmap

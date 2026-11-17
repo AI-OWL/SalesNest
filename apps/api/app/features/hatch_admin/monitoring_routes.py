@@ -257,9 +257,7 @@ def get_team_results_route(
         if team_id and team_id != "all":
             from .monitoring_service import narrow_learner_ids_to_team_scope
 
-            scoped = narrow_learner_ids_to_team_scope(
-                db, auth.org_id, team_id, set(rep_ids)
-            )
+            scoped = narrow_learner_ids_to_team_scope(db, auth.org_id, team_id, set(rep_ids))
             rep_ids = [uid for uid in rep_ids if uid in scoped]
 
     admin = AdminAnalyticsService()

@@ -23,8 +23,20 @@ type InboxItem = {
   type?: string;
 };
 
-/** Bell with unread badge + dropdown (latest 20). Full inbox remains at /notifications. */
-export function GlobalNotificationButton({ className }: { className?: string }) {
+const BELL_BTN_CLASS = cn(
+  'relative flex size-9 shrink-0 items-center justify-center rounded-xl text-[color:var(--t2)]',
+  'transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] active:scale-[0.98]',
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35 focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--s2)]',
+);
+
+/** Bell with unread badge + dropdown (latest 20). Reps can use `linkToInbox` → `/notifications`. */
+export function GlobalNotificationButton({
+  className,
+  linkToInbox = false,
+}: {
+  className?: string;
+  linkToInbox?: boolean;
+}) {
   const unread = useUnreadNotificationCount();
   const [open, setOpen] = useState(false);
   const reduce = useReducedMotion();
@@ -81,6 +93,39 @@ export function GlobalNotificationButton({ className }: { className?: string }) 
       ? `Notifications, ${unread > 99 ? '99+' : unread} unread`
       : 'Notifications';
 
+  const badge =
+    unread > 0 ? (
+      <motion.span
+        key={unread}
+        initial={reduce || !badgePop ? false : { scale: 0.6 }}
+        animate={{ scale: 1 }}
+        transition={{ type: 'spring', stiffness: 500, damping: 22 }}
+        className={cn(
+          'absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full',
+          'bg-[color:var(--blue)] px-1 text-sn-xs font-bold leading-none tabular-nums text-white',
+          'ring-2 ring-[color:var(--s2)]',
+        )}
+        aria-hidden
+      >
+        {unread > 99 ? '99+' : unread}
+      </motion.span>
+    ) : null;
+
+  if (linkToInbox) {
+    return (
+      <Link
+        href="/notifications"
+        prefetch
+        data-tour-id="nav-notifications"
+        aria-label={label}
+        className={cn(BELL_BTN_CLASS, className)}
+      >
+        <Bell className="size-[17px]" strokeWidth={1.75} aria-hidden />
+        {badge}
+      </Link>
+    );
+  }
+
   return (
     <div ref={rootRef} className="relative">
       <button
@@ -90,30 +135,10 @@ export function GlobalNotificationButton({ className }: { className?: string }) 
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((v) => !v)}
-        className={cn(
-          'relative flex size-9 shrink-0 items-center justify-center rounded-xl text-[color:var(--t2)]',
-          'transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] active:scale-[0.98]',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35 focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--s2)]',
-          className,
-        )}
+        className={cn(BELL_BTN_CLASS, className)}
       >
         <Bell className="size-[17px]" strokeWidth={1.75} aria-hidden />
-        {unread > 0 ? (
-          <motion.span
-            key={unread}
-            initial={reduce || !badgePop ? false : { scale: 0.6 }}
-            animate={{ scale: 1 }}
-            transition={{ type: 'spring', stiffness: 500, damping: 22 }}
-            className={cn(
-              'absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full',
-              'bg-[color:var(--blue)] px-1 text-sn-xs font-bold leading-none tabular-nums text-white',
-              'ring-2 ring-[color:var(--s2)]',
-            )}
-            aria-hidden
-          >
-            {unread > 99 ? '99+' : unread}
-          </motion.span>
-        ) : null}
+        {badge}
       </button>
 
       <AnimatePresence>

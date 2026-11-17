@@ -1,12 +1,20 @@
 'use client';
 
 import Link from 'next/link';
-import { ChevronRight, Play, Users } from 'lucide-react';
+import { Brain, ChevronRight, Play, Shield, Users, Zap } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { TRAINING_DISC_CHIP_CLASS, type TrainingDiscKey } from '@/features/training/trainingHubUi';
 import { RepAnalyticsEmptyState, scoreTextTone } from './RepAnalyticsCards';
 import { REP_ANALYTICS_PRIMARY_BTN_CLASS } from './repAnalyticsUi';
 
-export type BuyerStylePersona = { name: string; score: number; label: string; disc?: string };
+export type BuyerStylePersona = {
+  name: string;
+  score: number;
+  label: string;
+  disc?: string;
+  session_count?: number;
+};
 
 const DISC_MATRIX = ['D', 'I', 'S', 'C'] as const;
 type DiscLetter = (typeof DISC_MATRIX)[number];
@@ -16,6 +24,32 @@ const DISC_HINT: Record<DiscLetter, string> = {
   I: 'Influential',
   S: 'Steady',
   C: 'Conscientious',
+};
+
+const DISC_META: Record<
+  DiscLetter,
+  { trait: string; emptyHint: string; Icon: LucideIcon }
+> = {
+  D: {
+    trait: 'Direct, fast-paced, outcome-focused',
+    emptyHint: 'Try a decisive D-style prospect.',
+    Icon: Zap,
+  },
+  I: {
+    trait: 'Social, optimistic, story-driven',
+    emptyHint: 'Practice an enthusiastic I-style buyer.',
+    Icon: Users,
+  },
+  S: {
+    trait: 'Calm, loyal, prefers steady proof',
+    emptyHint: 'Run a patient S-style discovery call.',
+    Icon: Shield,
+  },
+  C: {
+    trait: 'Precise, risk-aware, data-led',
+    emptyHint: 'Work through a detail-focused C-style eval.',
+    Icon: Brain,
+  },
 };
 
 /** "I — Influential" / "D - Dominant" → letter + title without punctuation after the letter. */
@@ -46,98 +80,150 @@ function scoreFill(score: number): string {
   return 'bg-[color:var(--blue)]';
 }
 
-/** Recessed canvas so DISC tiles read as floating above the parent card. */
-const DISC_MATRIX_SHELF_CLASS = cn(
-  'relative overflow-hidden rounded-2xl border border-[color:var(--line2)] p-3 sm:p-4',
-  'bg-[color:color-mix(in_oklab,var(--s3)_65%,var(--s2))]',
-  'shadow-[inset_0_2px_8px_rgba(15,23,42,0.06)]',
-  'dark:border-[color:var(--line)] dark:bg-[color:color-mix(in_oklab,var(--s2)_90%,var(--bg))]',
-  'dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04),inset_0_-12px_24px_rgba(0,0,0,0.22)]',
-);
+const DISC_TILE_CLASS =
+  'rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)]';
 
-const DISC_FLOAT_TILE_CLASS = cn(
-  'border border-[color:color-mix(in_oklab,var(--line2)_90%,var(--s1))] bg-[color:var(--s1)]',
-  'shadow-[0_8px_24px_-8px_rgba(15,23,42,0.16),0_2px_8px_-2px_rgba(15,23,42,0.08)]',
-  'dark:border-[color:rgba(255,255,255,0.09)] dark:bg-[color:var(--s1)]',
-  'dark:shadow-[0_14px_32px_-10px_rgba(0,0,0,0.55),0_0_0_1px_rgba(255,255,255,0.04)]',
-  'transition-[box-shadow,transform] duration-200',
-);
-
-const DISC_FLOAT_TILE_EMPTY_CLASS = cn(
-  DISC_FLOAT_TILE_CLASS,
-  'bg-[color:color-mix(in_oklab,var(--s1)_88%,var(--s3))]',
-  'shadow-[0_4px_16px_-8px_rgba(15,23,42,0.12)] dark:shadow-[0_10px_24px_-12px_rgba(0,0,0,0.45)]',
+const DISC_TILE_EMPTY_CLASS = cn(
+  DISC_TILE_CLASS,
+  'border-dashed bg-[color:color-mix(in_oklab,var(--s2)_55%,var(--s1))]',
 );
 
 type MatrixCell = {
   letter: DiscLetter;
-  title: string;
+  styleName: string;
   score: number | null;
+  scoreLabel: string | null;
+  sessionCount: number;
 };
 
+function discLetterFromPersona(persona: BuyerStylePersona): DiscLetter | null {
+  const fromDisc = persona.disc?.trim().toUpperCase().charAt(0);
+  if (fromDisc && DISC_MATRIX.includes(fromDisc as DiscLetter)) {
+    return fromDisc as DiscLetter;
+  }
+  const { letter } = parseBuyerStyleDisplay(persona);
+  return DISC_MATRIX.includes(letter as DiscLetter) ? (letter as DiscLetter) : null;
+}
+
 function buildDiscMatrix(personas: BuyerStylePersona[]): MatrixCell[] {
-  const best = new Map<DiscLetter, { title: string; score: number }>();
+  const byLetter = new Map<
+    DiscLetter,
+    { score: number; scoreLabel: string; sessionCount: number }
+  >();
   for (const persona of personas) {
-    const { letter, title } = parseBuyerStyleDisplay(persona);
-    if (!DISC_MATRIX.includes(letter as DiscLetter)) continue;
-    const key = letter as DiscLetter;
-    const prev = best.get(key);
+    const key = discLetterFromPersona(persona);
+    if (!key) continue;
+    const prev = byLetter.get(key);
+    const next = {
+      score: persona.score,
+      scoreLabel: persona.label?.trim() || '',
+      sessionCount: persona.session_count ?? 0,
+    };
     if (!prev || persona.score > prev.score) {
-      best.set(key, { title, score: persona.score });
+      byLetter.set(key, next);
     }
   }
   return DISC_MATRIX.map((letter) => {
-    const hit = best.get(letter);
+    const hit = byLetter.get(letter);
     return hit
-      ? { letter, title: hit.title, score: hit.score }
-      : { letter, title: DISC_HINT[letter], score: null };
+      ? {
+          letter,
+          styleName: DISC_HINT[letter],
+          score: hit.score,
+          scoreLabel: hit.scoreLabel || null,
+          sessionCount: hit.sessionCount,
+        }
+      : {
+          letter,
+          styleName: DISC_HINT[letter],
+          score: null,
+          scoreLabel: null,
+          sessionCount: 0,
+        };
   });
+}
+
+function scoreLabelTone(label: string): string {
+  const norm = label.trim().toLowerCase();
+  if (norm === 'strong') return 'text-[color:var(--g)]';
+  if (norm === 'good') return 'text-[color:var(--blue)]';
+  if (norm === 'average') return 'text-[color:var(--a)]';
+  return 'text-[color:var(--r)]';
 }
 
 function DiscMatrixCell({ cell }: { cell: MatrixCell }) {
   const score = cell.score;
   const filled = score != null;
   const pct = filled ? Math.min(100, Math.max(0, score)) : 0;
+  const meta = DISC_META[cell.letter];
+  const DiscIcon = meta.Icon;
+  const discKey = cell.letter as TrainingDiscKey;
 
   return (
     <div
       className={cn(
-        'flex min-h-[5.5rem] flex-col justify-between rounded-xl p-3.5 sm:p-4',
-        filled ? DISC_FLOAT_TILE_CLASS : DISC_FLOAT_TILE_EMPTY_CLASS,
+        'flex min-h-[9.5rem] flex-col rounded-xl p-3.5 sm:p-4',
+        filled ? DISC_TILE_CLASS : DISC_TILE_EMPTY_CLASS,
       )}
     >
       <div className="flex items-start justify-between gap-2">
-        <span
-          className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[color:var(--s2)] text-sn-sm font-bold text-[color:var(--t1)] ring-1 ring-inset ring-[color:var(--line2)]"
-          aria-hidden
-        >
-          {cell.letter}
-        </span>
-        <span
-          className={cn(
-            'text-lg font-semibold tabular-nums leading-none',
-            filled ? scoreTextTone(score) : 'text-[color:var(--t3)]',
-          )}
-        >
-          {filled ? score : '—'}
-        </span>
+        <div className="flex min-w-0 items-center gap-2">
+          <span
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sn-xs font-bold',
+              TRAINING_DISC_CHIP_CLASS[discKey],
+            )}
+          >
+            <DiscIcon className="size-3.5 shrink-0 opacity-90" strokeWidth={2.25} aria-hidden />
+            {cell.letter}
+          </span>
+          <span className="truncate text-sn-sm font-semibold text-[color:var(--t1)]">
+            {cell.styleName}
+          </span>
+        </div>
+        {filled && cell.scoreLabel ? (
+          <span
+            className={cn(
+              'shrink-0 rounded-md bg-[color:var(--s2)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide',
+              scoreLabelTone(cell.scoreLabel),
+            )}
+          >
+            {cell.scoreLabel}
+          </span>
+        ) : null}
       </div>
-      <p
-        className={cn(
-          'mt-2 line-clamp-2 text-sn-sm leading-snug',
-          filled ? 'font-medium text-[color:var(--t1)]' : 'text-[color:var(--t2)]',
-        )}
-      >
-        {cell.title}
-      </p>
+
+      <p className="mt-2 line-clamp-2 text-sn-xs leading-snug text-[color:var(--t2)]">{meta.trait}</p>
+
+      <div className="mt-3 flex items-baseline justify-between gap-2">
+        <div className="flex items-baseline gap-1">
+          <span
+            className={cn(
+              'text-2xl font-semibold tabular-nums leading-none',
+              filled ? scoreTextTone(score) : 'text-[color:var(--t3)]',
+            )}
+          >
+            {filled ? Math.round(score) : '—'}
+          </span>
+          {filled ? (
+            <span className="text-sn-xs font-medium text-[color:var(--t3)]">avg score</span>
+          ) : null}
+        </div>
+        {filled ? (
+          <span className="text-sn-xs tabular-nums text-[color:var(--t2)]">
+            {cell.sessionCount} call{cell.sessionCount === 1 ? '' : 's'}
+          </span>
+        ) : null}
+      </div>
+
       {filled ? (
         <div
-          className="mt-2.5 h-1 w-full overflow-hidden rounded-full bg-[color:var(--s4)]"
+          className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[color:var(--s4)]"
           role="progressbar"
           aria-valuenow={pct}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-label={`${cell.title}, score ${score}`}
+          aria-label={`${cell.styleName}, average score ${score}`}
         >
           <div
             className={cn('h-full rounded-full transition-[width]', scoreFill(score))}
@@ -145,7 +231,7 @@ function DiscMatrixCell({ cell }: { cell: MatrixCell }) {
           />
         </div>
       ) : (
-        <p className="mt-2 text-sn-xs text-[color:var(--t3)]">No practice yet</p>
+        <p className="mt-auto pt-3 text-sn-xs leading-snug text-[color:var(--t3)]">{meta.emptyHint}</p>
       )}
     </div>
   );
@@ -162,16 +248,10 @@ export function BuyerStylesScoreList({
   const cells = buildDiscMatrix(personas);
 
   return (
-    <div className={cn(DISC_MATRIX_SHELF_CLASS, className)} aria-label="DISC buyer styles">
-      <div
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_90%_70%_at_50%_30%,color-mix(in_oklab,var(--blue)_7%,transparent),transparent)] opacity-80 dark:opacity-50"
-        aria-hidden
-      />
-      <div className="relative grid grid-cols-2 gap-3 sm:gap-3.5">
-        {cells.map((cell) => (
-          <DiscMatrixCell key={cell.letter} cell={cell} />
-        ))}
-      </div>
+    <div className={cn('grid grid-cols-2 gap-3 sm:gap-3.5', className)} aria-label="DISC buyer styles">
+      {cells.map((cell) => (
+        <DiscMatrixCell key={cell.letter} cell={cell} />
+      ))}
     </div>
   );
 }

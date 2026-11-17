@@ -59,7 +59,7 @@ import { hatchLearnModuleHref } from '@/lib/hatch/hatchLearnModuleHref';
 import { REP_HOME_PROGRAMS_PATH } from '@/features/home/repHomeProgramsConstants';
 import { dispatchRepHomeEnrollmentChanged } from '@/features/home/repHomeEnrollmentSync';
 import { setStoredRepHomeEnrollmentId } from '@/features/home/repHomeQueries';
-import { orderedModules, pickResumeModule } from '@/features/home/repHomeResumeUtils';
+import { moduleBlockPct, orderedModules, pickResumeModule } from '@/features/home/repHomeResumeUtils';
 import { authFetch } from '@/lib/api/authFetch';
 import type { WorkBoardItem } from '@/features/work-board/api';
 import { useAuthStore } from '@/store/authStore';
@@ -78,7 +78,7 @@ const CONTINUE_STEP_WINDOW = 5;
 /** Shared height for “Your active training” and “Continue …” panels. */
 const COURSE_PROGRESS_MAIN_PANEL = cn(
   ENTERPRISE_SURFACE_PANEL,
-  'flex h-[23rem] min-h-[23rem] max-h-[23rem] flex-col overflow-hidden p-0',
+  'flex h-[27rem] min-h-[27rem] max-h-[27rem] flex-col overflow-hidden p-0',
 );
 
 /** “Recently completed” (left) matches “My Progress” promo (right). */
@@ -495,6 +495,17 @@ export function RepCourseProgressPage({ embedded = false }: RepCourseProgressPag
 
   const focusDue = focusWb?.due_date ?? null;
 
+  const focusModuleProgress = useMemo(() => {
+    if (!focusModules.length) return { done: 0, total: 0, pct: 0 };
+    const done = focusModules.filter(
+      (m) => (m.progress_status ?? '').toLowerCase() === 'completed',
+    ).length;
+    const total = focusModules.length;
+    return { done, total, pct: total > 0 ? Math.round((done / total) * 100) : 0 };
+  }, [focusModules]);
+
+  const resumeBlockPct = resumeMod ? moduleBlockPct(resumeMod) : 0;
+
   const stackClass = 'sn-dashboard-readable w-full space-y-8 pb-24';
 
   return (
@@ -873,96 +884,174 @@ export function RepCourseProgressPage({ embedded = false }: RepCourseProgressPag
                 </div>
 
                 <aside className="flex min-w-0 flex-col gap-6">
-                  <section
-                    className={cn(COURSE_PROGRESS_MAIN_PANEL, 'p-5 sm:p-6')}
-                    aria-label="Continue current course"
-                  >
+                  <section className={COURSE_PROGRESS_MAIN_PANEL} aria-label="Continue current course">
                     {!focusCourse || focusModules.length === 0 ? (
-                      <div className="flex h-full flex-col justify-center">
+                      <div className="flex h-full flex-col items-center justify-center px-6 text-center">
+                        <BookOpen className="mb-2 size-8 text-[color:var(--t3)]" aria-hidden />
                         <p className="text-sn-sm text-[color:var(--t2)]">
-                          Select an in-progress course to see your next steps.
+                          Select an in-progress course from the table to see modules on this path.
                         </p>
                       </div>
                     ) : (
-                      <div className="flex h-full min-h-0 flex-col">
-                        <h2 className="shrink-0 text-sn-base font-semibold leading-snug text-[color:var(--t1)]">
-                          Continue {focusCourse.course.title}
-                        </h2>
-                        <div className="mt-2 flex shrink-0 flex-wrap items-center gap-2">
-                          <span className="inline-flex rounded-full bg-[color:var(--blue)]/12 px-2.5 py-0.5 text-sn-xs font-semibold text-[color:var(--blue)]">
-                            In progress
-                          </span>
-                          {focusDue ? (
-                            <span className="text-sn-xs text-[color:var(--t2)]">
-                              Due {formatDueShort(focusDue)}
-                            </span>
-                          ) : null}
+                      <>
+                        <div className="shrink-0 border-b border-[color:var(--line2)] px-5 py-4 sm:px-6">
+                          <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">
+                            Course path
+                          </h2>
+                          <p className="mt-0.5 line-clamp-2 text-sn-xs text-[color:var(--t2)]">
+                            {focusCourse.course.title}
+                          </p>
                         </div>
-                        <p className="mt-4 shrink-0 text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
-                          Your steps
-                        </p>
-                        <ol className="mt-3 min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
-                          {visibleSteps.items.map((mod) => {
-                            const done = (mod.progress_status ?? '').toLowerCase() === 'completed';
-                            const active = resumeMod?.id === mod.id && !done;
-                            return (
-                              <li key={mod.id} className="flex items-center gap-2.5">
-                                {done ? (
-                                  <span
-                                    className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[color:var(--g)] text-white"
-                                    aria-label="Completed"
-                                  >
-                                    <Check className="size-3.5" strokeWidth={3} aria-hidden />
+
+                        <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-5 py-4 sm:px-6">
+                          <div className="flex shrink-0 items-end justify-between gap-4">
+                            <div>
+                              <p className="text-3xl font-semibold tabular-nums leading-none text-[color:var(--t1)]">
+                                {focusModuleProgress.pct}%
+                              </p>
+                              <p className="mt-1 text-sn-xs text-[color:var(--t2)]">
+                                {focusModuleProgress.done} of {focusModuleProgress.total} modules
+                                complete
+                              </p>
+                            </div>
+                            {focusDue ? (
+                              <p className="text-right text-sn-xs tabular-nums text-[color:var(--t2)]">
+                                Due {formatDueShort(focusDue)}
+                              </p>
+                            ) : null}
+                          </div>
+                          <div className="mt-3 h-1.5 w-full shrink-0 overflow-hidden rounded-full bg-[color:var(--s4)]">
+                            <div
+                              className={cn(
+                                'h-full rounded-full transition-[width] duration-300',
+                                focusModuleProgress.pct < 40
+                                  ? 'bg-[color:var(--r)]'
+                                  : focusModuleProgress.pct < 80
+                                    ? 'bg-[color:var(--a)]'
+                                    : 'bg-[color:var(--g)]',
+                              )}
+                              style={{ width: `${Math.min(100, focusModuleProgress.pct)}%` }}
+                            />
+                          </div>
+
+                          <p className="mt-5 shrink-0 text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
+                            Modules
+                          </p>
+                          <ol className="relative mt-3 min-h-0 flex-1 space-y-0 overflow-y-auto pr-1">
+                            {visibleSteps.items.map((mod, index) => {
+                              const done = (mod.progress_status ?? '').toLowerCase() === 'completed';
+                              const active = resumeMod?.id === mod.id && !done;
+                              const stepNum =
+                                focusModules.findIndex((m) => m.id === mod.id) + 1;
+                              const isLastVisible =
+                                index === visibleSteps.items.length - 1 &&
+                                visibleSteps.hiddenAfter === 0;
+                              const moduleHref = hatchLearnModuleHref(mod.id, {
+                                courseId: focusCourse.course.id,
+                                enrollmentId: focusCourse.enrollmentId,
+                              });
+                              return (
+                                <li key={mod.id} className="relative flex gap-3 pb-4 last:pb-0">
+                                  {!isLastVisible ? (
+                                    <span
+                                      className="absolute left-[11px] top-6 bottom-0 w-px bg-[color:var(--line2)]"
+                                      aria-hidden
+                                    />
+                                  ) : null}
+                                  <span className="relative z-10 mt-0.5 shrink-0">
+                                    {done ? (
+                                      <span
+                                        className="flex size-6 items-center justify-center rounded-full bg-[color:var(--g)] text-white"
+                                        aria-label="Completed"
+                                      >
+                                        <Check className="size-3.5" strokeWidth={3} aria-hidden />
+                                      </span>
+                                    ) : active ? (
+                                      <span className="flex size-6 items-center justify-center rounded-full border-2 border-[color:var(--blue)] bg-[color:var(--s1)]">
+                                        <span className="size-2 rounded-full bg-[color:var(--blue)]" />
+                                      </span>
+                                    ) : (
+                                      <span className="flex size-6 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)]">
+                                        <Circle
+                                          className="size-3 text-[color:var(--t3)]"
+                                          strokeWidth={1.5}
+                                          aria-hidden
+                                        />
+                                      </span>
+                                    )}
                                   </span>
-                                ) : active ? (
-                                  <Circle
-                                    className="size-4 shrink-0 text-[color:var(--blue)]"
-                                    strokeWidth={2}
-                                    aria-hidden
-                                  />
-                                ) : (
-                                  <Circle
-                                    className="size-4 shrink-0 text-[color:var(--t3)]"
-                                    strokeWidth={1.5}
-                                    aria-hidden
-                                  />
-                                )}
-                                <span
-                                  className={cn(
-                                    'line-clamp-2 text-sn-sm',
-                                    done
-                                      ? 'text-[color:var(--t2)]'
-                                      : active
-                                        ? 'font-semibold text-[color:var(--t1)]'
-                                        : 'text-[color:var(--t2)]',
-                                  )}
-                                >
-                                  {mod.title}
+                                  <div className="min-w-0 flex-1">
+                                    <p className="text-[10px] font-medium uppercase tracking-[0.04em] tabular-nums text-[color:var(--t3)]">
+                                      Module {String(stepNum).padStart(2, '0')}
+                                    </p>
+                                    {active ? (
+                                      <Link
+                                        href={moduleHref}
+                                        className="group mt-0.5 block rounded-lg py-0.5 pr-1 transition-colors hover:bg-[color:var(--s3)]/40"
+                                      >
+                                        <span className="line-clamp-2 text-sn-sm font-semibold leading-snug text-[color:var(--t1)] group-hover:text-[color:var(--blue)]">
+                                          {mod.title}
+                                        </span>
+                                        {resumeBlockPct > 0 ? (
+                                          <div className="mt-2 h-1 w-full max-w-[10rem] overflow-hidden rounded-full bg-[color:var(--s4)]">
+                                            <div
+                                              className="h-full rounded-full bg-[color:var(--blue)]"
+                                              style={{
+                                                width: `${Math.min(100, resumeBlockPct)}%`,
+                                              }}
+                                            />
+                                          </div>
+                                        ) : null}
+                                      </Link>
+                                    ) : (
+                                      <p
+                                        className={cn(
+                                          'mt-0.5 line-clamp-2 text-sn-sm leading-snug',
+                                          done ? 'text-[color:var(--t2)]' : 'text-[color:var(--t2)]',
+                                        )}
+                                      >
+                                        {mod.title}
+                                      </p>
+                                    )}
+                                  </div>
+                                  {active ? (
+                                    <Link
+                                      href={moduleHref}
+                                      className="mt-4 inline-flex h-8 shrink-0 items-center self-start rounded-lg bg-[color:var(--blue)] px-3 text-sn-xs font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
+                                    >
+                                      Resume
+                                    </Link>
+                                  ) : null}
+                                </li>
+                              );
+                            })}
+                            {visibleSteps.hiddenAfter > 0 ? (
+                              <li className="flex gap-3 pt-1 text-sn-xs text-[color:var(--t3)]">
+                                <Layers className="ml-0.5 size-5 shrink-0" aria-hidden />
+                                <span>
+                                  {visibleSteps.hiddenAfter} more module
+                                  {visibleSteps.hiddenAfter === 1 ? '' : 's'} after this
                                 </span>
                               </li>
-                            );
-                          })}
-                          {visibleSteps.hiddenAfter > 0 ? (
-                            <li className="pt-1 text-sn-xs text-[color:var(--t3)]">
-                              + {visibleSteps.hiddenAfter} more step
-                              {visibleSteps.hiddenAfter === 1 ? '' : 's'} after this
-                            </li>
-                          ) : null}
-                        </ol>
-                        <Link
-                          href={continueHref}
-                          className={cn(
-                            REP_HOME_PRIMARY_BTN,
-                            'mt-4 shrink-0 h-10 w-full justify-center px-4',
-                          )}
-                        >
-                          <Play className="size-3.5" aria-hidden />
-                          Continue learning
-                        </Link>
-                        <p className="mt-2 shrink-0 text-sn-xs leading-relaxed text-[color:var(--t2)]">
-                          Then review your feedback to finish this module.
-                        </p>
-                      </div>
+                            ) : null}
+                          </ol>
+                        </div>
+
+                        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[color:var(--line2)] px-5 py-2.5 sm:px-6">
+                          <span className="text-sn-xs text-[color:var(--t2)]">
+                            {resumeMod
+                              ? `Next: ${resumeMod.title.length > 36 ? `${resumeMod.title.slice(0, 36)}…` : resumeMod.title}`
+                              : 'All modules complete'}
+                          </span>
+                          <Link
+                            href={continueHref}
+                            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3.5 text-sn-xs font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
+                          >
+                            <Play className="size-3" aria-hidden />
+                            Continue
+                          </Link>
+                        </div>
+                      </>
                     )}
                   </section>
 

@@ -416,7 +416,7 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
     },
   })
 
-  const members = membersQuery.data ?? []
+  const members = useMemo(() => membersQuery.data ?? [], [membersQuery.data])
   const rosterReady = USE_MOCK_TEAM_TAB || membersQuery.isFetched
   const pageLoading = !rosterReady && (membersQuery.isPending || membersQuery.isFetching)
   useAppTopLoader(driveTopLoader && pageLoading)

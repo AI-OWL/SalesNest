@@ -61,7 +61,7 @@ export const ADMIN_ANALYTICS_SECTIONS: { id: AdminAnalyticsSection; label: strin
   ...ADMIN_ANALYTICS_SECONDARY_SECTIONS,
 ];
 
-/** `all` = org-wide; otherwise a Hatch course cohort id from GET /cohorts. */
+/** `all` = org-wide; otherwise a custom team id from GET /api/teams. */
 export const ALL_TEAMS_ID = 'all';
 
 /** Training tab: aggregate every enrolled program (all reps). */

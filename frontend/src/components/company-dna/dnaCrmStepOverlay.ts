@@ -354,7 +354,7 @@ export function effectiveStats(
   if (stepId === 'icp') {
     const stats: string[] = []
     if (values.primary_buyer_persona?.trim()) {
-      stats.push(`Buyer: ${values.primary_buyer_persona.split('\n')[0]}`)
+      stats.push('Buyer persona saved')
     }
     if (values.pain_points?.trim()) {
       stats.push(dnaFieldKeys.has('pain_points') ? 'Pain points from DNA' : 'Pain points captured')

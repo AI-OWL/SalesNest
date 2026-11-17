@@ -212,7 +212,7 @@ export default function TeamSkillsAnalyticsView({
     queryFn: async () => {
       const res = await fetchTeam(selectedTeam.id);
       if (res.error || !res.data) throw new Error(res.error || 'Failed to load team');
-      return new Set((res.data.members ?? []).map((m) => m.user_id));
+      return new Set((res.data.members ?? []).map((m) => String(m.user_id)));
     },
     enabled: selectedTeam.id !== orgTeamId,
     staleTime: 30_000,
@@ -242,7 +242,7 @@ export default function TeamSkillsAnalyticsView({
     if (selectedTeam.id === orgTeamId) return displayReps;
     const memberIds = customTeamMembersQuery.data;
     if (!memberIds) return displayReps;
-    return displayReps.filter((r) => r.user_id && memberIds.has(r.user_id));
+    return displayReps.filter((r) => r.user_id && memberIds.has(String(r.user_id)));
   }, [displayReps, selectedTeam.id, orgTeamId, customTeamMembersQuery.data]);
   const displayTeamFocus = buildTeamFocus(filteredReps);
 

@@ -25,12 +25,34 @@ from app.models import Profile, TeamInvitation
 # Staff roles for org roster SQL (owners + dealership admins, including legacy labels).
 _ORG_STAFF_ROLES = frozenset(LEGACY_OWNER_ROLES | LEGACY_ADMIN_ROLES)
 
+# SQL role token normalization (spaces / hyphen / underscore) — mirrors normalize_role().
+_COLLAPSED_ROLE = func.lower(
+    func.replace(
+        func.replace(func.replace(func.trim(Profile.role), " ", ""), "-", ""),
+        "_",
+        "",
+    )
+)
+_TRIMMED_ROLE = func.lower(func.trim(Profile.role))
+
+
+def org_sales_rep_role_clause():
+    """Sales-rep profiles in SQL, aligned with Members roster + normalize_role()."""
+    return or_(
+        _COLLAPSED_ROLE.in_(tuple(LEGACY_REP_ROLES)),
+        _TRIMMED_ROLE.in_(("sales rep",)),
+    )
+
+
+def org_sales_rep_clause(org_id: UUID):
+    return and_(Profile.organization_id == org_id, org_sales_rep_role_clause())
+
 
 def invited_accepted_rep_clause(org_id: UUID):
     """SQLAlchemy filter: salesrep in org with accepted invite or team onboarding markers."""
     return and_(
         Profile.organization_id == org_id,
-        func.lower(Profile.role).in_(LEGACY_REP_ROLES),
+        org_sales_rep_role_clause(),
         or_(
             exists().where(
                 and_(
@@ -51,8 +73,8 @@ def org_team_roster_clause(org_id: UUID):
     return and_(
         Profile.organization_id == org_id,
         or_(
-            func.lower(Profile.role).in_(_ORG_STAFF_ROLES),
-            func.lower(Profile.role).in_(LEGACY_REP_ROLES),
+            func.lower(func.trim(Profile.role)).in_(_ORG_STAFF_ROLES),
+            org_sales_rep_role_clause(),
         ),
     )
 

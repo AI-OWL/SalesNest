@@ -421,7 +421,9 @@ function TeamAnalyticsEmptyPanel({
 export type AdminTeamAnalyticsViewProps = {
   dateRange: AnalyticsDateRange;
   compareMode: AnalyticsCompareMode;
+  teamId: string;
   repIds: Set<string> | null;
+  teamScopeLoading?: boolean;
   coursesSectionData: CoursesSectionPayload | null;
   coursesLoading?: boolean;
   scopedReps: HatchRepProgressRow[];
@@ -435,7 +437,9 @@ export type AdminTeamAnalyticsViewProps = {
 export function AdminTeamAnalyticsView({
   dateRange,
   compareMode,
+  teamId,
   repIds,
+  teamScopeLoading = false,
   coursesSectionData,
   coursesLoading,
   scopedReps,
@@ -462,14 +466,14 @@ export function AdminTeamAnalyticsView({
       dateRange,
       compareMode,
       priorRange,
-      repIds ? [...repIds].sort().join(',') : 'all',
+      teamId,
     ],
     queryFn: async () => {
-      const current = await fetchTeamResults(dateRange);
+      const current = await fetchTeamResults(dateRange, teamId);
       if (current.error || !current.data) throw new Error(current.error ?? 'Failed to load team analytics');
       let prior = null;
       if (priorRange) {
-        const priorRes = await fetchTeamResults(priorRange);
+        const priorRes = await fetchTeamResults(priorRange, teamId);
         prior = priorRes.data ?? null;
       }
       return {
@@ -477,11 +481,13 @@ export function AdminTeamAnalyticsView({
         prior,
       };
     },
+    enabled: !teamScopeLoading,
     staleTime: 60_000,
     placeholderData: keepPreviousData,
   });
 
-  const loading = resultsQuery.isPending && !resultsQuery.data;
+  const loading =
+    teamScopeLoading || (resultsQuery.isPending && !resultsQuery.data);
   const payload = resultsQuery.data?.current;
   const priorPayload = resultsQuery.data?.prior;
 
@@ -582,9 +588,10 @@ export function AdminTeamAnalyticsView({
     [filtered?.trend.series],
   );
 
-  const rosterEmpty = repIds != null && scopedReps.length === 0;
+  const rosterEmpty = !teamScopeLoading && repIds != null && scopedReps.length === 0;
 
-  const refreshing = resultsQuery.isFetching && Boolean(resultsQuery.data);
+  const refreshing =
+    teamScopeLoading || (resultsQuery.isFetching && Boolean(resultsQuery.data));
 
   if (rosterEmpty && !loading) {
     return (
@@ -837,6 +844,7 @@ export function AdminTeamAnalyticsView({
       {tab === 'practice' && !showResultsSkeleton && !showResultsError ? (
         <AdminTeamPracticeTab
           dateRange={dateRange}
+          teamId={teamId}
           repIds={repIds}
           teamRosterSize={scopedReps.length}
           trend={filtered?.trend}

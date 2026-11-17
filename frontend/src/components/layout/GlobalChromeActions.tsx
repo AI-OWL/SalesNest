@@ -25,8 +25,9 @@ export function GlobalChromeActions({
 }) {
   const pathname = usePathname() ?? '';
   const onSettings = pathname === '/settings' || pathname.startsWith('/settings/');
-  const { signOut } = useAuthStore();
+  const { role, signOut } = useAuthStore();
   const lightOnly = useWorkspaceLightThemeOnly();
+  const repNotificationsPage = role === 'salesrep';
 
   return (
     <div
@@ -40,7 +41,7 @@ export function GlobalChromeActions({
         className,
       )}
     >
-      <GlobalNotificationButton />
+      <GlobalNotificationButton linkToInbox={repNotificationsPage} />
       {showAccountControls && !lightOnly ? (
         <ThemeToggleButton
           className="size-9 rounded-xl hover:bg-[color:var(--s3)]"

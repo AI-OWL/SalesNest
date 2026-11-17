@@ -198,6 +198,7 @@ function StackedModuleBar({ row }: { row: ModuleBreakdownRow }) {
 
 export type AdminTeamPracticeTabProps = {
   dateRange: AnalyticsDateRange;
+  teamId?: string;
   repIds: Set<string> | null;
   teamRosterSize: number;
   trend: TeamResultsTrendPayload | undefined;
@@ -211,6 +212,7 @@ export type AdminTeamPracticeTabProps = {
 
 export function AdminTeamPracticeTab({
   dateRange,
+  teamId,
   repIds,
   teamRosterSize,
   trend,
@@ -221,10 +223,11 @@ export function AdminTeamPracticeTab({
   heatmap,
   compareOff = false,
 }: AdminTeamPracticeTabProps) {
+  const voiceScopeId = teamId && teamId !== 'all' ? teamId : undefined;
   const voiceQuery = useQuery({
-    queryKey: ['admin-team-practice-voice', dateRange, repIds ? [...repIds].sort().join(',') : 'all'],
+    queryKey: ['admin-team-practice-voice', dateRange, teamId ?? 'all'],
     queryFn: async () => {
-      const res = await fetchVoiceLiveAnalytics(dateRange);
+      const res = await fetchVoiceLiveAnalytics(dateRange, voiceScopeId);
       if (res.error || !res.data) throw new Error(res.error ?? 'Failed to load practice volume');
       return res.data;
     },

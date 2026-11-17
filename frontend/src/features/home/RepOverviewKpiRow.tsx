@@ -24,8 +24,15 @@ import {
   type AnalyticsDateRange,
 } from '@/lib/analytics/analyticsDateRange';
 import { cn } from '@/lib/utils';
-import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
 import { REP_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
+import {
+  OverviewKpiGoalTicks,
+  OverviewKpiProgressTrack,
+  OverviewKpiScoreBars,
+  OverviewWeekGlanceCard,
+  overviewKpiBarHeights,
+  type OverviewKpiTone,
+} from '@/components/workspace/OverviewWeekGlanceKpi';
 
 /** Product default until org-level weekly practice targets exist. Count is always real. */
 export const DEFAULT_WEEKLY_PRACTICE_GOAL = 5;
@@ -50,10 +57,6 @@ function formatDueCaption(dueDate: string | null | undefined, remainingLessons: 
   return remainingLessons === 1 ? `1 lesson due ${day}` : `${remainingLessons} lessons · due ${day}`;
 }
 
-/**
- * Four overview KPIs — same clean chrome as Your Team (title, icon well, number, caption).
- * No embedded charts; loading uses the shared card skeleton + staggered entrance.
- */
 export function RepOverviewKpiRow({
   dateRange,
   className,
@@ -111,14 +114,15 @@ export function RepOverviewKpiRow({
       .filter((r): r is { score: number; ms: number } => r.score != null)
       .sort((a, b) => a.ms - b.ms);
     if (!scored.length) {
-      return { avg: null as number | null, delta: null as number | null, count: 0 };
+      return { avg: null as number | null, delta: null as number | null, count: 0, trend: [] as number[] };
     }
     const mean = (xs: number[]) => xs.reduce((s, n) => s + n, 0) / xs.length;
     const recent = scored.slice(-5).map((r) => r.score);
     const prior = scored.slice(-10, -5).map((r) => r.score);
     const avg = Math.round(mean(recent));
     const delta = prior.length ? Math.round(mean(recent) - mean(prior)) : null;
-    return { avg, delta, count: recent.length };
+    const trend = scored.slice(-8).map((r) => r.score);
+    return { avg, delta, count: recent.length, trend };
   }, [sessionsQuery.data]);
 
   const weeklyGoal = useMemo(() => {
@@ -143,6 +147,7 @@ export function RepOverviewKpiRow({
       done,
       total,
       caption: formatDueCaption(learn?.due_date, remaining),
+      pct: total > 0 ? Math.round((done / total) * 100) : 0,
     };
   }, [progressQuery.data]);
 
@@ -164,52 +169,47 @@ export function RepOverviewKpiRow({
           ? `Up ${practiceScore.delta} vs prior`
           : `Down ${Math.abs(practiceScore.delta)} vs prior`;
 
-  const cards = [
-    {
-      title: 'Practice score',
-      valueDisplay: practiceScore.avg != null ? `${practiceScore.avg}/100` : '—',
-      priorDisplay: practiceCaption,
-      headerIcon: TrendingUp,
-      headerIconShellClassName: REP_KPI_ICON_SHELL.emerald,
-      loading,
-    },
-    {
-      title: 'Weekly practice goal',
-      valueDisplay: `${weeklyGoal.rawCount} of ${weeklyGoal.goal}`,
-      priorDisplay:
-        weeklyGoal.remaining > 0
-          ? `${weeklyGoal.remaining} session${weeklyGoal.remaining === 1 ? '' : 's'} remaining`
-          : weeklyGoal.rawCount > 0
-            ? 'Weekly goal met'
-            : 'No practice this week yet',
-      headerIcon: Target,
-      headerIconShellClassName: REP_KPI_ICON_SHELL.sky,
-      loading,
-    },
-    {
-      title: 'Current focus',
-      valueDisplay: focus ? `${focus.value}/100` : '—',
-      priorDisplay: focus
-        ? focus.label
-        : skillQuery.isPending
-          ? 'Loading skills…'
-          : 'Practice to unlock skill focus',
-      headerIcon: Crosshair,
-      headerIconShellClassName: REP_KPI_ICON_SHELL.violet,
-      loading: focusLoading,
-    },
-    {
-      title: 'Training progress',
-      valueDisplay: training.total > 0 ? `${training.done} of ${training.total}` : '—',
-      priorDisplay: training.total > 0 ? training.caption : 'No active course yet',
-      headerIcon: BookOpen,
-      headerIconShellClassName: REP_KPI_ICON_SHELL.neutral,
-      loading,
-    },
-  ] as const;
+  const practiceScoreDelta =
+    practiceScore.avg != null && practiceScore.delta != null && practiceScore.delta !== 0
+      ? `${practiceScore.delta > 0 ? '+' : ''}${practiceScore.delta}`
+      : undefined;
+
+  const practiceScoreTone: OverviewKpiTone =
+    practiceScore.delta == null || practiceScore.delta === 0
+      ? 'neutral'
+      : practiceScore.delta > 0
+        ? 'up'
+        : 'down';
+
+  const practiceBarHeights = useMemo(
+    () => overviewKpiBarHeights(practiceScore.trend),
+    [practiceScore.trend],
+  );
+
+  const weeklyGoalTicks = Math.min(
+    5,
+    Math.max(0, Math.round((weeklyGoal.rawCount / weeklyGoal.goal) * 5)),
+  );
+
+  const weeklyCaption =
+    weeklyGoal.remaining > 0
+      ? `${weeklyGoal.remaining} session${weeklyGoal.remaining === 1 ? '' : 's'} remaining`
+      : weeklyGoal.rawCount > 0
+        ? 'Weekly goal met'
+        : 'No practice this week yet';
+
+  const focusCaption = focus
+    ? focus.label
+    : skillQuery.isPending
+      ? 'Loading skills…'
+      : 'Practice to unlock skill focus';
+
+  const trainingCaption = training.total > 0 ? training.caption : 'No active course yet';
+
+  const focusPct = focus?.value ?? 0;
 
   return (
-    <section aria-label="This week at a glance" className={cn('flex min-w-0 flex-col gap-3', className)}>
+    <section aria-label="This week at a glance" className={cn('flex min-w-0 flex-col gap-2.5', className)}>
       <div className="flex flex-wrap items-end justify-between gap-2">
         <p className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
           This week at a glance
@@ -218,19 +218,71 @@ export function RepOverviewKpiRow({
           {analyticsRangeMetricsCaption(dateRange)} · goal {DEFAULT_WEEKLY_PRACTICE_GOAL} sessions
         </p>
       </div>
-      <div className="grid min-w-0 grid-cols-1 items-stretch gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-4">
-        {cards.map((card, i) => (
-          <WorkspaceKpiStatisticCard
-            key={card.title}
-            title={card.title}
-            valueDisplay={card.valueDisplay}
-            priorDisplay={card.priorDisplay}
-            headerIcon={card.headerIcon}
-            headerIconShellClassName={card.headerIconShellClassName}
-            loading={card.loading}
-            motionDelayMs={70 + i * 75}
-          />
-        ))}
+      <div className="grid min-w-0 grid-cols-1 items-stretch gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <OverviewWeekGlanceCard
+          title="Practice score"
+          valueMain={practiceScore.avg != null && practiceScore.avg > 0 ? String(practiceScore.avg) : '0'}
+          valueSuffix="/100"
+          valueAriaLabel={
+            practiceScore.avg != null && practiceScore.avg > 0
+              ? `${practiceScore.avg} out of 100`
+              : '0 out of 100'
+          }
+          caption={practiceCaption}
+          deltaDisplay={practiceScoreDelta}
+          tone={practiceScoreTone}
+          explain={{
+            meaning: 'Your average score on recent scored practice sessions in the selected time range.',
+          }}
+          headerIcon={TrendingUp}
+          headerIconShellClassName={REP_KPI_ICON_SHELL.emerald}
+          loading={loading}
+          visual={<OverviewKpiScoreBars heights={practiceBarHeights} />}
+        />
+        <OverviewWeekGlanceCard
+          title="Weekly practice goal"
+          valueMain={String(weeklyGoal.rawCount)}
+          valueSuffix={`of ${weeklyGoal.goal}`}
+          valueAriaLabel={`${weeklyGoal.rawCount} of ${weeklyGoal.goal}`}
+          caption={weeklyCaption}
+          explain={{
+            meaning: `How many scored practice sessions you completed this week. The default goal is ${DEFAULT_WEEKLY_PRACTICE_GOAL} sessions.`,
+          }}
+          headerIcon={Target}
+          headerIconShellClassName={REP_KPI_ICON_SHELL.sky}
+          loading={loading}
+          visual={<OverviewKpiGoalTicks filled={weeklyGoalTicks} />}
+        />
+        <OverviewWeekGlanceCard
+          title="Current focus"
+          valueMain={String(focusPct)}
+          valueSuffix="/100"
+          valueAriaLabel={`${focusPct} out of 100 on your lowest skill`}
+          caption={focusCaption}
+          explain={{
+            meaning: 'The skill dimension that is currently lowest on your radar. Practice there for the fastest lift.',
+          }}
+          headerIcon={Crosshair}
+          headerIconShellClassName={REP_KPI_ICON_SHELL.violet}
+          loading={focusLoading}
+          visual={<OverviewKpiProgressTrack pct={focusPct} />}
+        />
+        <OverviewWeekGlanceCard
+          title="Training progress"
+          valueMain={training.total > 0 ? String(training.done) : '0'}
+          valueSuffix={training.total > 0 ? `of ${training.total}` : undefined}
+          valueAriaLabel={
+            training.total > 0 ? `${training.done} of ${training.total} modules` : '0 modules'
+          }
+          caption={trainingCaption}
+          explain={{
+            meaning: 'Modules you have completed in your active course versus the total assigned.',
+          }}
+          headerIcon={BookOpen}
+          headerIconShellClassName={REP_KPI_ICON_SHELL.neutral}
+          loading={loading}
+          visual={<OverviewKpiProgressTrack pct={training.pct} />}
+        />
       </div>
     </section>
   );

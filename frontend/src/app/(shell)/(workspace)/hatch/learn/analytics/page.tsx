@@ -80,7 +80,13 @@ const DAY_MS = 86_400_000;
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type PersonaCompatibilityItem = { name: string; score: number; label: string; disc?: string };
+type PersonaCompatibilityItem = {
+  name: string;
+  score: number;
+  label: string;
+  disc?: string;
+  session_count?: number;
+};
 type FrictionObjectionItem = { text: string; severity: 'hot' | 'warm' | 'cold'; frequency: number };
 type FrictionPayload = {
   objections: FrictionObjectionItem[];

@@ -1550,6 +1550,7 @@ def analytics_persona_compatibility(
                 "disc": letter,
                 "score": avg,
                 "label": _score_label(avg),
+                "session_count": len(scores),
             }
         )
     personas.sort(key=lambda x: x["score"], reverse=True)

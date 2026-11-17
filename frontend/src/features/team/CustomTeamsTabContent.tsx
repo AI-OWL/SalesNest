@@ -34,7 +34,7 @@ import {
   addMembers,
   archiveTeam,
   completeAssignment,
-  fetchPickerReps,
+  createTeam,
   fetchTeam,
   fetchTeamPerformance,
   fetchTeams,
@@ -48,6 +48,15 @@ import {
   type TeamPerformance,
 } from '@/features/teams/api'
 import { dashDate, dashNum } from '@/features/teams/format'
+import { adminTeamsListQueryKey } from '@/hooks/useAdminTeams'
+import { formatRoleLabel, isRepRole } from '@/features/team/teamMemberUtils'
+import {
+  loadTeamMembers,
+  teamMembersQueryKey,
+  teamMembersStaleMs,
+} from '@/features/team/teamMembersQuery'
+import { useWorkspaceSalesRepsForPicker } from '@/features/team/teamPickerReps'
+import type { TeamMember as SettingsTeamMember } from '@/features/settings/api'
 import { isStaffRole } from '@/lib/auth/roles'
 import { useAuthStore } from '@/store/authStore'
 import { cn } from '@/lib/utils'
@@ -67,13 +76,7 @@ function isAdminDetail(team: AdminTeamDetail | RepTeamDetail): team is AdminTeam
   return 'version' in team && typeof team.version === 'number'
 }
 
-function roleLabel(role: string) {
-  if (role === 'salesrep' || role === 'rep') return 'Rep'
-  if (role === 'admin') return 'Admin'
-  if (role === 'owner') return 'Owner'
-  if (role === 'manager') return 'Manager'
-  return role
-}
+const EMPTY_METRIC = 'None'
 
 function memberInitials(name: string) {
   const parts = name.trim().split(/\s+/).slice(0, 2)
@@ -157,7 +160,7 @@ function AdminCustomTeamsTabContent({ active = true }: { active?: boolean }) {
   }
 
   const listQuery = useQuery({
-    queryKey: ['teams', 'list'],
+    queryKey: adminTeamsListQueryKey,
     queryFn: async () => {
       const res = await fetchTeams()
       if (res.error) throw new Error(res.error || 'Failed to load teams')
@@ -167,6 +170,44 @@ function AdminCustomTeamsTabContent({ active = true }: { active?: boolean }) {
   })
 
   const teams = useMemo(() => listQuery.data || [], [listQuery.data])
+
+  const workspaceRosterQuery = useQuery({
+    queryKey: teamMembersQueryKey,
+    queryFn: loadTeamMembers,
+    enabled: active,
+    staleTime: teamMembersStaleMs,
+  })
+
+  const workspaceReps = useMemo(
+    () => (workspaceRosterQuery.data ?? []).filter((m) => isRepRole(m.role)),
+    [workspaceRosterQuery.data],
+  )
+
+  const bootstrapTeamMut = useMutation({
+    mutationFn: async () => {
+      if (workspaceReps.length === 0) {
+        throw new Error('Add sales reps on the Members tab first.')
+      }
+      const res = await createTeam(
+        {
+          name: 'My sales team',
+          description: 'Your workspace sales reps for coaching and assignments.',
+          member_ids: workspaceReps.map((r) => r.id),
+          added_source: 'manual',
+        },
+        crypto.randomUUID(),
+      )
+      if (res.error || !res.data) throw new Error(res.error || 'Could not create team')
+      return res.data
+    },
+    onSuccess: (data) => {
+      showToast(`Team created with ${workspaceReps.length} sales rep${workspaceReps.length === 1 ? '' : 's'}`, 'success')
+      setSelectedId(data.id)
+      setCreateMode(false)
+      void invalidate()
+    },
+    onError: (err: Error) => showToast(err.message, 'error'),
+  })
 
   const filteredTeams = useMemo(() => {
     const q = deferredSearch.trim().toLowerCase()
@@ -247,7 +288,7 @@ function AdminCustomTeamsTabContent({ active = true }: { active?: boolean }) {
       if (!adminTeam) fail('Team is still loading', 0)
       const name = draftName.trim()
       if (name.length < 2 || name.length > 60) {
-        fail('Team name must be 2–60 characters', 400)
+        fail('Team name must be 2 to 60 characters', 400)
       }
       const res = await patchTeam(adminTeam.id, {
         name,
@@ -453,10 +494,20 @@ function AdminCustomTeamsTabContent({ active = true }: { active?: boolean }) {
                     </p>
                     <p className="mt-1 text-sn-xs text-[color:var(--t3)]">
                       {teams.length === 0
-                        ? 'Create a team to group reps for coaching and assignments.'
+                        ? 'Teams group reps for assignments. Your Members list does not appear here until you create a team.'
                         : 'Try a different filter or search.'}
                     </p>
-                    {teams.length === 0 ? (
+                    {teams.length === 0 && workspaceReps.length > 0 ? (
+                      <button
+                        type="button"
+                        disabled={bootstrapTeamMut.isPending}
+                        onClick={() => bootstrapTeamMut.mutate()}
+                        className={cn(primaryButtonClass, 'mt-4')}
+                      >
+                        <Users className="size-4" aria-hidden />
+                        {bootstrapTeamMut.isPending ? 'Creating…' : `Set up with ${workspaceReps.length} rep${workspaceReps.length === 1 ? '' : 's'}`}
+                      </button>
+                    ) : teams.length === 0 ? (
                       <button
                         type="button"
                         onClick={() => setCreateMode(true)}
@@ -533,6 +584,14 @@ function AdminCustomTeamsTabContent({ active = true }: { active?: boolean }) {
                     setSelectedId(teamId)
                     setCreateMode(false)
                   }}
+                />
+              ) : !selectedId && teams.length === 0 && !creating ? (
+                <TeamsBootstrapPanel
+                  reps={workspaceReps}
+                  loading={workspaceRosterQuery.isLoading}
+                  bootstrapPending={bootstrapTeamMut.isPending}
+                  onBootstrap={() => bootstrapTeamMut.mutate()}
+                  onCreateCustom={() => setCreateMode(true)}
                 />
               ) : !selectedId ? (
                 <div className="flex h-full min-h-[20rem] flex-col items-center justify-center gap-3 px-6 text-center">
@@ -673,10 +732,16 @@ function AdminCustomTeamsTabContent({ active = true }: { active?: boolean }) {
                       </div>
                       <ul className="divide-y divide-[color:var(--line2)] overflow-hidden rounded-[12px] border border-[color:var(--line2)]">
                         {team.members.length === 0 ? (
-                          <li className="px-3 py-4 text-sn-sm text-[color:var(--t3)]">No members yet.</li>
+                          <TeamWorkspaceMembersEmpty
+                            canMutate={canMutate}
+                            existingIds={new Set((team.members || []).map((m) => m.user_id))}
+                            onAdd={(ids) => addMut.mutate(ids)}
+                            onOpenPicker={() => setAdding(true)}
+                            pending={addMut.isPending}
+                          />
                         ) : (
                           team.members.map((member) => {
-                            const name = member.full_name || '—'
+                            const name = member.full_name || EMPTY_METRIC
                             const memberPerf = perfQuery.data?.members.find((m) => m.user_id === member.user_id)
                             return (
                               <li
@@ -698,7 +763,7 @@ function AdminCustomTeamsTabContent({ active = true }: { active?: boolean }) {
                                       {name}
                                     </div>
                                     <div className="text-sn-xs text-[color:var(--t3)]">
-                                      {roleLabel(member.role)}
+                                      {formatRoleLabel(member.role)}
                                       {memberPerf?.last_practice_at
                                         ? ` · Last practice ${dashDate(memberPerf.last_practice_at)}`
                                         : ` · Joined ${dashDate(member.joined_team_at)}`}
@@ -828,7 +893,10 @@ function QuickAnalysis({
     return (
       <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3">
         <p className="text-sn-sm text-[color:var(--t2)]">Couldn’t load team agenda.</p>
-        <button type="button" onClick={onRetry} className="mt-1 text-sn-xs font-semibold text-[color:var(--blue)] hover:underline">
+        {error ? (
+          <p className="mt-1 text-sn-xs text-[color:var(--t3)]">{error}</p>
+        ) : null}
+        <button type="button" onClick={onRetry} className="mt-2 text-sn-xs font-semibold text-[color:var(--blue)] hover:underline">
           Retry
         </button>
       </div>
@@ -838,14 +906,17 @@ function QuickAnalysis({
   const cards = [
     {
       label: 'Team avg score',
-      value: perf?.team_avg_score != null ? `${Math.round(perf.team_avg_score)}` : '—',
+      value: perf?.team_avg_score != null ? `${Math.round(perf.team_avg_score)}` : EMPTY_METRIC,
       caption: perf?.skills_available ? 'From scored practice' : 'No scored practice yet',
       icon: TrendingUp,
       shell: WORKSPACE_KPI_ICON_SHELL.emerald,
     },
     {
       label: 'Assignments done',
-      value: perf?.assignment_completion_pct != null ? `${Math.round(perf.assignment_completion_pct)}%` : '—',
+      value:
+        perf?.assignment_completion_pct != null
+          ? `${Math.round(perf.assignment_completion_pct)}%`
+          : EMPTY_METRIC,
       caption:
         (perf?.overdue_count ?? 0) > 0
           ? `${perf!.overdue_count} overdue`
@@ -857,7 +928,7 @@ function QuickAnalysis({
     },
     {
       label: 'Members',
-      value: String(perf?.member_count ?? '—'),
+      value: String(perf?.member_count ?? EMPTY_METRIC),
       caption:
         perf && perf.weak_skills.length > 0
           ? `Focus: ${perf.weak_skills.slice(0, 2).join(', ')}`
@@ -998,6 +1069,160 @@ function QuickAnalysis({
   )
 }
 
+function TeamsBootstrapPanel({
+  reps,
+  loading,
+  bootstrapPending,
+  onBootstrap,
+  onCreateCustom,
+}: {
+  reps: SettingsTeamMember[]
+  loading: boolean
+  bootstrapPending: boolean
+  onBootstrap: () => void
+  onCreateCustom: () => void
+}) {
+  return (
+    <div className="flex min-h-[20rem] flex-col p-5 sm:p-6">
+      <p className="text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--blue)]">
+        Get started
+      </p>
+      <h2 className="mt-1 text-[1.15rem] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+        Turn your sales reps into a team
+      </h2>
+      <p className="mt-2 max-w-lg text-sn-sm leading-relaxed text-[color:var(--t2)]">
+        The <span className="font-medium text-[color:var(--t1)]">Members</span> tab is your full
+        workspace roster. <span className="font-medium text-[color:var(--t1)]">Teams</span> are
+        groups you create for coaching, agendas, and assignments. Create one to see your reps here.
+      </p>
+
+      <p className="mt-5 text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
+        Sales reps on your workspace
+      </p>
+      {loading ? (
+        <div className="mt-3 space-y-2" aria-busy>
+          {[0, 1].map((i) => (
+            <div key={i} className="h-12 sn-sk rounded-[10px]" />
+          ))}
+        </div>
+      ) : reps.length === 0 ? (
+        <p className="mt-3 text-sn-sm text-[color:var(--t3)]">
+          No sales reps yet. Invite people from the Members tab first.
+        </p>
+      ) : (
+        <ul className="mt-3 divide-y divide-[color:var(--line2)] overflow-hidden rounded-[12px] border border-[color:var(--line2)]">
+          {reps.map((rep) => (
+            <li
+              key={rep.id}
+              className="flex items-center gap-3 bg-[color:var(--s1)] px-3 py-2.5"
+            >
+              <span
+                className="flex size-9 shrink-0 items-center justify-center rounded-full text-sn-xs font-semibold"
+                style={{
+                  background: 'color-mix(in oklab, var(--blue) 15%, var(--s3))',
+                  color: 'var(--blue)',
+                }}
+              >
+                {memberInitials(rep.full_name || rep.email)}
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-sn-sm font-semibold text-[color:var(--t1)]">
+                  {rep.full_name || rep.email}
+                </span>
+                <span className="block truncate text-sn-xs text-[color:var(--t3)]">{rep.email}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="mt-6 flex flex-wrap gap-2">
+        {reps.length > 0 ? (
+          <button
+            type="button"
+            className={primaryButtonClass}
+            disabled={bootstrapPending}
+            onClick={onBootstrap}
+          >
+            <Users className="size-4" aria-hidden />
+            {bootstrapPending
+              ? 'Creating team…'
+              : `Create “My sales team” with ${reps.length} rep${reps.length === 1 ? '' : 's'}`}
+          </button>
+        ) : null}
+        <button type="button" className={quietButtonClass} onClick={onCreateCustom}>
+          <Plus className="size-4" aria-hidden />
+          Custom name & members
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function TeamWorkspaceMembersEmpty({
+  canMutate,
+  existingIds,
+  onAdd,
+  onOpenPicker,
+  pending,
+}: {
+  canMutate: boolean
+  existingIds: Set<string>
+  onAdd: (userIds: string[]) => void
+  onOpenPicker: () => void
+  pending: boolean
+}) {
+  const rosterQuery = useQuery({
+    queryKey: teamMembersQueryKey,
+    queryFn: loadTeamMembers,
+    staleTime: teamMembersStaleMs,
+  })
+
+  const workspaceReps = useMemo(
+  () =>
+      (rosterQuery.data ?? []).filter((m) => isRepRole(m.role) && !existingIds.has(m.id)),
+    [rosterQuery.data, existingIds],
+  )
+
+  if (rosterQuery.isLoading) {
+    return (
+      <li className="px-3 py-4">
+        <div className="h-10 sn-sk rounded-md" aria-busy />
+      </li>
+    )
+  }
+
+  return (
+    <li className="space-y-3 px-3 py-4">
+      <p className="text-sn-sm text-[color:var(--t2)]">
+        Custom teams don&apos;t copy your workspace roster automatically. Add people from your sales
+        reps list to coach and assign work together.
+      </p>
+      {workspaceReps.length > 0 && canMutate ? (
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className={primaryButtonClass}
+            disabled={pending}
+            onClick={() => onAdd(workspaceReps.map((r) => r.id))}
+          >
+            Add all {workspaceReps.length} sales rep{workspaceReps.length === 1 ? '' : 's'}
+          </button>
+          <button type="button" className={quietButtonClass} disabled={pending} onClick={onOpenPicker}>
+            Pick members
+          </button>
+        </div>
+      ) : canMutate ? (
+        <button type="button" className={primaryButtonClass} onClick={onOpenPicker}>
+          Add members
+        </button>
+      ) : (
+        <p className="text-sn-sm text-[color:var(--t3)]">No members on this team yet.</p>
+      )}
+    </li>
+  )
+}
+
 function AddMembersDialog({
   open,
   existingIds,
@@ -1021,23 +1246,17 @@ function AddMembersDialog({
     setSelected(new Set())
   }, [open])
 
-  const picker = useQuery({
-    queryKey: ['teams', 'picker', { search: deferredSearch, page: 1, page_size: 25 }],
-    queryFn: async () => {
-      const res = await fetchPickerReps({
-        search: deferredSearch || undefined,
-        page: 1,
-        page_size: 25,
-      })
-      if (res.error || !res.data) throw new Error(res.error || 'Failed to load reps')
-      return res.data
-    },
-    enabled: open,
-    placeholderData: keepPreviousData,
-  })
+  const { items: mergedReps, isLoading, workspaceRepCount, pickerError } = useWorkspaceSalesRepsForPicker(
+    deferredSearch,
+    open,
+  )
 
-  const choices = (picker.data?.items || []).filter((rep) => !existingIds.has(rep.user_id))
-  const total = picker.data?.total ?? 0
+  const choices = useMemo(
+    () => mergedReps.filter((rep) => !existingIds.has(rep.user_id)),
+    [mergedReps, existingIds],
+  )
+
+  const total = workspaceRepCount || choices.length
 
   function toggle(id: string) {
     setSelected((prev) => {
@@ -1060,7 +1279,7 @@ function AddMembersDialog({
         <DialogHeader>
           <DialogTitle className="text-[color:var(--t1)]">Add members</DialogTitle>
           <DialogDescription className="text-[color:var(--t2)]">
-            Search reps and add them to this team.
+            Same sales reps as the Members tab. Search and add them to this team.
           </DialogDescription>
         </DialogHeader>
         <input
@@ -1071,21 +1290,23 @@ function AddMembersDialog({
           className={fieldClass}
         />
         <div className="max-h-64 overflow-y-auto rounded-xl border border-[color:var(--line2)]">
-          {picker.isLoading ? (
+          {isLoading ? (
             <div className="space-y-2 p-3" aria-busy>
               {[0, 1, 2].map((i) => (
                 <div key={i} className="h-8 rounded-md sn-skeleton" />
               ))}
             </div>
           ) : null}
-          {picker.error ? (
-            <p className="px-3 py-4 text-sn-sm text-[color:var(--t2)]">Couldn’t load reps.</p>
+          {pickerError ? (
+            <p className="px-3 py-4 text-sn-sm text-[color:var(--t2)]">
+              Metrics picker unavailable; showing workspace roster.
+            </p>
           ) : null}
-          {!picker.isLoading && !picker.error && choices.length === 0 ? (
+          {!isLoading && choices.length === 0 ? (
             <p className="px-3 py-4 text-sn-sm text-[color:var(--t3)]">
               {search.trim()
                 ? 'No reps match this search, or they are already on the team.'
-                : 'No more reps to add.'}
+                : 'Everyone on your roster is already on this team, or invite more reps first.'}
             </p>
           ) : null}
           <ul>
@@ -1102,7 +1323,7 @@ function AddMembersDialog({
                     />
                     <span className="min-w-0">
                       <span className="block truncate text-sn-sm font-medium text-[color:var(--t1)]">{label}</span>
-                      <span className="block text-sn-xs text-[color:var(--t3)]">{roleLabel(rep.role)}</span>
+                      <span className="block text-sn-xs text-[color:var(--t3)]">{formatRoleLabel(rep.role)}</span>
                     </span>
                   </label>
                 </li>
@@ -1110,7 +1331,7 @@ function AddMembersDialog({
             })}
           </ul>
         </div>
-        {total > (picker.data?.items.length || 0) ? (
+        {total > choices.length ? (
           <p className="text-sn-xs text-[color:var(--t3)]">Showing the first 25. Refine the search to find others.</p>
         ) : null}
         <DialogFooter>

@@ -167,7 +167,8 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
     if (managerTab === 'teams') {
       return {
         title: 'Teams',
-        description: 'Pick a team on the left. Review members, agenda, and coaching signals on the right.',
+        description:
+          'Create a team group from your sales reps to assign training and track coaching together.',
       };
     }
     if (managerTab === 'rankings') {

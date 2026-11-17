@@ -31,7 +31,15 @@ import {
 } from '@/features/home/RepOverviewCardShell';
 import { AdminManageTargetsDrawer } from '@/components/workspace/AdminManageTargetsDrawer';
 import { ScrollPop } from '@/components/ui/scroll-pop';
-import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
+import {
+  OverviewKpiAttentionVisual,
+  OverviewKpiGoalTicks,
+  OverviewKpiProgressTrack,
+  OverviewKpiScoreBars,
+  OverviewWeekGlanceCard,
+  overviewKpiBarHeights,
+  type OverviewKpiTone,
+} from '@/components/workspace/OverviewWeekGlanceKpi';
 import {
   Select,
   SelectContent,
@@ -51,7 +59,7 @@ import {
 import { authFetch } from '@/lib/api/authFetch';
 import type { WorkBoardItem, WorkBoardSummary } from '@/features/work-board/api';
 import { DEFAULT_WEEKLY_PRACTICE_GOAL } from '@/features/home/RepOverviewKpiRow';
-import { useAdminTeams, type AdminTeam } from '@/hooks/useAdminTeams';
+import { teamMemberUserIdSet, useAdminTeams, type AdminTeam } from '@/hooks/useAdminTeams';
 import { greetingWithName } from '@/lib/timeGreeting';
 import { useAuthStore } from '@/store/authStore';
 import { cn } from '@/lib/utils';
@@ -169,7 +177,7 @@ export function AdminTeamOverview({
   dashboard,
   displayFirstName = 'there',
   cc,
-  teamAnalytics: _teamAnalytics,
+  teamAnalytics,
   enrolledProgressReps,
   dateRange: _dateRange,
 }: {
@@ -249,7 +257,8 @@ export function AdminTeamOverview({
     queryFn: async () => {
       const res = await fetchTeam(selectedTeam.id);
       if (res.error || !res.data) throw new Error(res.error || 'Failed to load team');
-      return new Set((res.data.members ?? []).map((m) => m.user_id));
+      const members = res.data.members ?? [];
+      return { ids: teamMemberUserIdSet(members), members };
     },
     enabled: selectedTeam.id !== orgTeamId,
     staleTime: 30_000,
@@ -257,30 +266,186 @@ export function AdminTeamOverview({
 
   const teamMemberIds = useMemo(() => {
     if (selectedTeam.id === orgTeamId) return null as Set<string> | null;
-    return customTeamMembersQuery.data ?? new Set<string>();
-  }, [selectedTeam.id, orgTeamId, customTeamMembersQuery.data]);
+    if (!customTeamMembersQuery.isFetched || customTeamMembersQuery.isError) return null;
+    return customTeamMembersQuery.data?.ids ?? new Set<string>();
+  }, [
+    selectedTeam.id,
+    orgTeamId,
+    customTeamMembersQuery.data,
+    customTeamMembersQuery.isFetched,
+    customTeamMembersQuery.isError,
+  ]);
+
+  const teamMembersLoading =
+    selectedTeam.id !== orgTeamId &&
+    (customTeamMembersQuery.isPending || !customTeamMembersQuery.isFetched);
 
   const reps = useMemo(() => {
     const all = cc.rep_details ?? [];
     if (!teamMemberIds) return all;
-    return all.filter((r) => r.user_id && teamMemberIds.has(r.user_id));
+    return all.filter((r) => r.user_id && teamMemberIds.has(String(r.user_id).toLowerCase()));
   }, [cc.rep_details, teamMemberIds]);
 
-  const eligible = Math.max(
-    reps.length,
-    teamMemberIds
-      ? teamMemberIds.size
-      : Math.max(enrolledProgressReps?.length ?? 0, dashboard.team_stats?.total_enrolled ?? 0),
+  const goalRowsScoped = useMemo(() => {
+    const rows = goalsQuery.data?.rows ?? [];
+    if (!teamMemberIds) return rows;
+    return rows.filter((r) => teamMemberIds.has(String(r.userId).toLowerCase()));
+  }, [goalsQuery.data, teamMemberIds]);
+
+  const overviewRepRows = useMemo(() => {
+    type Row = {
+      user_id: string;
+      name: string;
+      initials: string;
+      sessionsCount: number;
+      session_history: { label: string; score: number }[];
+      dimensions: Record<string, number>;
+    };
+    const byId = new Map<string, Row>();
+    const inScope = (uid: string) => !teamMemberIds || teamMemberIds.has(uid.toLowerCase());
+
+    for (const r of reps) {
+      if (!r.user_id || !inScope(r.user_id)) continue;
+      const uid = String(r.user_id).toLowerCase();
+      byId.set(uid, {
+        user_id: uid,
+        name: r.name,
+        initials: r.initials || initials(r.name),
+        sessionsCount: r.sessionsCount ?? 0,
+        session_history: r.session_history ?? [],
+        dimensions: r.dimensions ?? {},
+      });
+    }
+
+    for (const r of enrolledProgressReps ?? []) {
+      if (!r.user_id || !inScope(r.user_id)) continue;
+      const uid = String(r.user_id).toLowerCase();
+      if (byId.has(uid)) continue;
+      const name = r.full_name?.trim() || r.email || 'Rep';
+      byId.set(uid, {
+        user_id: uid,
+        name,
+        initials: initials(name),
+        sessionsCount: 0,
+        session_history: [],
+        dimensions: {},
+      });
+    }
+
+    for (const m of customTeamMembersQuery.data?.members ?? []) {
+      if (!inScope(m.user_id)) continue;
+      const uid = String(m.user_id).toLowerCase();
+      if (byId.has(uid)) continue;
+      const name = m.full_name?.trim() || 'Rep';
+      byId.set(uid, {
+        user_id: uid,
+        name,
+        initials: initials(name),
+        sessionsCount: 0,
+        session_history: [],
+        dimensions: {},
+      });
+    }
+
+    for (const g of goalRowsScoped) {
+      if (!inScope(g.userId)) continue;
+      const uid = String(g.userId).toLowerCase();
+      if (byId.has(uid)) continue;
+      const name = g.fullName?.trim() || g.email || 'Rep';
+      byId.set(uid, {
+        user_id: uid,
+        name,
+        initials: initials(name),
+        sessionsCount: 0,
+        session_history: [],
+        dimensions: {},
+      });
+    }
+
+    return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
+  }, [reps, enrolledProgressReps, goalRowsScoped, teamMemberIds, customTeamMembersQuery.data?.members]);
+
+  const scopedHeatmap = useMemo(() => {
+    const heat = teamAnalytics?.heatmap ?? [];
+    if (!teamMemberIds) return heat;
+    return heat.filter((c) => teamMemberIds.has(String(c.user_id).toLowerCase()));
+  }, [teamAnalytics?.heatmap, teamMemberIds]);
+
+  const heatmapSessionsByUser = useMemo(() => {
+    const map = new Map<string, number[]>();
+    for (const cell of scopedHeatmap) {
+      const uid = String(cell.user_id).toLowerCase();
+      if (typeof cell.score !== 'number' || !Number.isFinite(cell.score)) continue;
+      const bucket = map.get(uid) ?? [];
+      bucket.push(cell.score);
+      map.set(uid, bucket);
+    }
+    return map;
+  }, [scopedHeatmap]);
+
+  const enrolledScoped = useMemo(() => {
+    return (enrolledProgressReps ?? []).filter(
+      (r) => r.user_id && (!teamMemberIds || teamMemberIds.has(String(r.user_id).toLowerCase())),
+    );
+  }, [enrolledProgressReps, teamMemberIds]);
+
+  const practiceReps = useMemo(() => {
+    const repDetailById = new Map(
+      (cc.rep_details ?? [])
+        .filter((r) => r.user_id)
+        .map((r) => [String(r.user_id).toLowerCase(), r] as const),
+    );
+    return overviewRepRows.map((row) => {
+      const detail = repDetailById.get(row.user_id);
+      const heatScores = heatmapSessionsByUser.get(row.user_id) ?? [];
+      const histScores = (detail?.session_history ?? [])
+        .map((h) => h.score)
+        .filter((n) => Number.isFinite(n));
+      const scores = histScores.length ? histScores : heatScores;
+      const sessionsCount = Math.max(detail?.sessionsCount ?? 0, scores.length, row.sessionsCount);
+      const session_history =
+        (detail?.session_history?.length ?? 0) > 0
+          ? detail!.session_history!
+          : scores.map((score, i) => ({ label: `Session ${i + 1}`, score }));
+      return {
+        ...row,
+        sessionsCount,
+        session_history,
+        dimensions: detail?.dimensions ?? row.dimensions,
+      };
+    });
+  }, [overviewRepRows, cc.rep_details, heatmapSessionsByUser]);
+
+  const eligible = useMemo(
+    () =>
+      Math.max(
+        overviewRepRows.length,
+        goalRowsScoped.length,
+        goalsQuery.data?.repsTotal ?? 0,
+        dashboard.team_stats?.total_enrolled ?? 0,
+        teamAnalytics?.workspace_kpis?.enrolled ?? 0,
+        enrolledScoped.length,
+        teamMemberIds?.size ?? 0,
+      ),
+    [
+      overviewRepRows.length,
+      goalRowsScoped.length,
+      goalsQuery.data?.repsTotal,
+      dashboard.team_stats?.total_enrolled,
+      teamAnalytics?.workspace_kpis?.enrolled,
+      enrolledScoped.length,
+      teamMemberIds,
+    ],
   );
 
   const practiced = useMemo(() => {
     const goal = DEFAULT_WEEKLY_PRACTICE_GOAL;
-    const meeting = reps.filter((r) => (r.sessionsCount ?? 0) >= goal).length;
-    return { meeting, eligible: Math.max(eligible, reps.length), goal };
-  }, [reps, eligible]);
+    const meeting = practiceReps.filter((r) => r.sessionsCount >= goal).length;
+    return { meeting, eligible, goal };
+  }, [practiceReps, eligible]);
 
   const practiceScores = useMemo(() => {
-    const scores = reps
+    const scores = practiceReps
       .map((r) => {
         const hist = r.session_history ?? [];
         if (!hist.length) return null;
@@ -290,22 +455,30 @@ export function AdminTeamOverview({
       })
       .filter((n): n is number => n != null);
     if (!scores.length) {
-      const fromProgress = (enrolledProgressReps ?? [])
+      const fromProgress = enrolledScoped
         .map((r) => r.avg_score)
         .filter((n): n is number => typeof n === 'number' && Number.isFinite(n));
-      if (!fromProgress.length) {
+      const completion = teamAnalytics?.workspace_kpis?.avg_completion;
+      if (!fromProgress.length && !(typeof completion === 'number' && completion > 0)) {
         return { avg: null as number | null, delta: null as number | null, trend: undefined as number[] | undefined };
       }
+      if (fromProgress.length) {
+        return {
+          avg: Math.round(fromProgress.reduce((a, b) => a + b, 0) / fromProgress.length),
+          delta: teamAnalytics?.workspace_kpis?.avg_completion_delta ?? null,
+          trend: undefined,
+        };
+      }
       return {
-        avg: Math.round(fromProgress.reduce((a, b) => a + b, 0) / fromProgress.length),
-        delta: null,
+        avg: Math.round(completion!),
+        delta: teamAnalytics?.workspace_kpis?.avg_completion_delta ?? null,
         trend: undefined,
       };
     }
     const avg = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
     const prior: number[] = [];
     const recent: number[] = [];
-    for (const r of reps) {
+    for (const r of practiceReps) {
       const hist = (r.session_history ?? []).map((h) => h.score).filter((n) => Number.isFinite(n));
       if (hist.length >= 4) {
         const mid = Math.floor(hist.length / 2);
@@ -319,17 +492,16 @@ export function AdminTeamOverview({
             recent.reduce((a, b) => a + b, 0) / recent.length -
               prior.reduce((a, b) => a + b, 0) / prior.length,
           )
-        : null;
+        : teamAnalytics?.workspace_kpis?.sessions_delta ?? null;
 
-    // Team mean score at each shared history index (oldest → newest) — only real points.
     const maxLen = Math.max(
       0,
-      ...reps.map((r) => (r.session_history ?? []).filter((h) => Number.isFinite(h.score)).length),
+      ...practiceReps.map((r) => (r.session_history ?? []).filter((h) => Number.isFinite(h.score)).length),
     );
     const trend: number[] = [];
     for (let i = 0; i < Math.min(maxLen, 8); i += 1) {
       const bucket: number[] = [];
-      for (const r of reps) {
+      for (const r of practiceReps) {
         const hist = (r.session_history ?? [])
           .map((h) => h.score)
           .filter((n) => Number.isFinite(n));
@@ -346,7 +518,7 @@ export function AdminTeamOverview({
           : undefined;
 
     return { avg, delta, trend: trendSeries };
-  }, [reps, enrolledProgressReps]);
+  }, [practiceReps, enrolledScoped, teamAnalytics?.workspace_kpis]);
 
   const assignments = useMemo(() => {
     const items = boardItemsQuery.data ?? [];
@@ -374,10 +546,14 @@ export function AdminTeamOverview({
     }
 
     const rows: { id: string; name: string; initials: string; reasons: AttentionReason[] }[] = [];
-    for (const r of reps) {
+    for (const r of practiceReps) {
       const id = r.user_id ?? r.name;
       const reasons: AttentionReason[] = [];
-      const overdue = r.user_id ? overdueByUser.get(r.user_id) ?? 0 : 0;
+      const overdue = r.user_id
+        ? overdueByUser.get(r.user_id) ??
+          overdueByUser.get(String(r.user_id).toLowerCase()) ??
+          0
+        : 0;
       if (overdue > 0) {
         reasons.push({
           label: `${overdue} assignment${overdue === 1 ? '' : 's'} overdue`,
@@ -405,12 +581,14 @@ export function AdminTeamOverview({
     }
     rows.sort((a, b) => b.reasons.length - a.reasons.length);
     return rows;
-  }, [reps, boardItemsQuery.data]);
+  }, [practiceReps, boardItemsQuery.data]);
 
   /** Highest → lowest for display; lowest bar uses amber. */
   const skills = useMemo(() => {
     const radar = (cc.skill_radar_reps ?? []).filter((r) =>
-      teamMemberIds ? Boolean(r.user_id && teamMemberIds.has(r.user_id)) : true,
+      teamMemberIds
+        ? Boolean(r.user_id && teamMemberIds.has(String(r.user_id).toLowerCase()))
+        : true,
     );
     if (teamMemberIds) {
       return avgScores(radar).slice(0, 3);
@@ -427,7 +605,7 @@ export function AdminTeamOverview({
     const data = goalsQuery.data;
     if (!data) return undefined;
     if (!teamMemberIds) return data;
-    const rows = data.rows.filter((r) => teamMemberIds.has(r.userId));
+    const rows = data.rows.filter((r) => teamMemberIds.has(String(r.userId).toLowerCase()));
     const salesTotal = rows.reduce((s, r) => s + r.sales, 0);
     const targetTotal = rows.reduce((s, r) => s + r.target, 0);
     return {
@@ -492,8 +670,12 @@ export function AdminTeamOverview({
   });
 
   const tableRows = useMemo(() => {
-    const goalByUser = new Map((goals?.rows ?? []).map((r) => [r.userId, r]));
-    const progressByUser = new Map((enrolledProgressReps ?? []).map((r) => [r.user_id, r]));
+    const goalByUser = new Map(
+      (goals?.rows ?? []).map((r) => [String(r.userId).toLowerCase(), r] as const),
+    );
+    const progressByUser = new Map(
+      (enrolledProgressReps ?? []).map((r) => [String(r.user_id).toLowerCase(), r] as const),
+    );
     const overdueByUser = new Map<string, number>();
     for (const item of boardItemsQuery.data ?? []) {
       if (item.status === 'done' || !item.due_date) continue;
@@ -503,22 +685,7 @@ export function AdminTeamOverview({
       }
     }
 
-    const enrolledForTeam = (enrolledProgressReps ?? []).filter((r) =>
-      teamMemberIds ? teamMemberIds.has(r.user_id) : true,
-    );
-    const base =
-      reps.length > 0
-        ? reps
-        : enrolledForTeam.map((r) => ({
-            user_id: r.user_id,
-            name: r.full_name?.trim() || r.email || 'Rep',
-            initials: initials(r.full_name || r.email || 'R'),
-            sessionsCount: 0,
-            session_history: [] as { label: string; score: number }[],
-            dimensions: {} as Record<string, number>,
-          }));
-
-    return base
+    return overviewRepRows
       .map((r) => {
         const id = r.user_id ?? '';
         const goal = id ? goalByUser.get(id) : undefined;
@@ -554,7 +721,7 @@ export function AdminTeamOverview({
         ) {
           training = 'Below practice goal';
           trainingTone = 'warn';
-        } else if ((r.sessionsCount ?? 0) === 0 && reps.length > 0) {
+        } else if ((r.sessionsCount ?? 0) === 0) {
           training = 'No practice this week';
           trainingTone = 'warn';
         }
@@ -578,7 +745,7 @@ export function AdminTeamOverview({
         if (!q) return true;
         return r.name.toLowerCase().includes(q);
       });
-  }, [reps, goals, enrolledProgressReps, boardItemsQuery.data, repQuery, teamMemberIds]);
+  }, [overviewRepRows, goals, enrolledProgressReps, boardItemsQuery.data, repQuery]);
 
   const monthOptions = useMemo(() => {
     const opts: { year: number; month: number; label: string }[] = [];
@@ -603,14 +770,64 @@ export function AdminTeamOverview({
       ? Math.round((practiced.meeting / Math.max(practiced.eligible, 1)) * 100)
       : 0;
 
+  const workspacePracticeSessions = teamAnalytics?.workspace_kpis?.sessions ?? 0;
+
   const kpiLoading =
     teamsLoading ||
-    (Boolean(userId) && boardItemsQuery.isPending && boardItemsQuery.data === undefined);
+    teamMembersLoading ||
+    (Boolean(userId) && goalsQuery.isPending && !goalsQuery.data);
 
   const practiceScoreDelta =
     practiceScores.avg != null && practiceScores.delta != null && practiceScores.delta !== 0
       ? `${practiceScores.delta > 0 ? '+' : ''}${practiceScores.delta}`
       : undefined;
+
+  const practiceScoreTone: OverviewKpiTone =
+    practiceScores.delta == null || practiceScores.delta === 0
+      ? 'neutral'
+      : practiceScores.delta > 0
+        ? 'up'
+        : 'down';
+
+  const practiceScoreBarHeights = useMemo(
+    () => overviewKpiBarHeights(practiceScores.trend),
+    [practiceScores.trend],
+  );
+
+  const meetingGoalTickFilled =
+    practiced.eligible > 0
+      ? Math.min(5, Math.max(0, Math.round((practiced.meeting / practiced.eligible) * 5)))
+      : 0;
+
+  const practiceMeetingCaption =
+    practiced.eligible > 0
+      ? practiced.meeting === 0
+        ? workspacePracticeSessions > 0
+          ? `${workspacePracticeSessions} session${workspacePracticeSessions === 1 ? '' : 's'} in range · goal is ${DEFAULT_WEEKLY_PRACTICE_GOAL}+ each`
+          : `0% · goal is ${DEFAULT_WEEKLY_PRACTICE_GOAL}+ sessions per rep`
+        : `${practiceGoalPct}% of eligible reps`
+      : 'Invite or enroll reps to track this';
+
+  const practiceScoreCaption =
+    practiceScores.avg != null && practiceScores.avg > 0
+      ? practiceScores.delta != null
+        ? 'Vs previous period'
+        : enrolledScoped.length && heatmapSessionsByUser.size === 0
+          ? 'From course progress average'
+          : 'From recent scored sessions'
+      : 'No scored practice yet';
+
+  const assignmentsCaption =
+    assignments.dueSoon > 0
+      ? `${assignments.onTime} of ${assignments.dueSoon} due this week`
+      : 'Nothing due this week';
+
+  const attentionCaption =
+    attention.length > 0
+      ? attention.length === 1
+        ? '1 rep overdue or behind'
+        : `${attention.length} reps overdue or behind`
+      : 'Everyone on track this week';
 
   const focusSubtitle = useMemo(() => {
     if (attention.length > 0) {
@@ -764,61 +981,40 @@ export function AdminTeamOverview({
           </p>
         </div>
         <div className="grid min-w-0 grid-cols-1 items-stretch gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <WorkspaceKpiStatisticCard
+          <OverviewWeekGlanceCard
             title="Meeting practice goals"
-            valueDisplay={
-              practiced.eligible > 0 ? `${practiced.meeting} of ${practiced.eligible}` : '—'
-            }
-            priorDisplay={
+            valueMain={String(practiced.meeting)}
+            valueSuffix={practiced.eligible > 0 ? `of ${practiced.eligible}` : undefined}
+            valueAriaLabel={
               practiced.eligible > 0
-                ? practiced.meeting === 0
-                  ? `0% · goal is ${DEFAULT_WEEKLY_PRACTICE_GOAL}+ sessions`
-                  : `${practiceGoalPct}% of eligible reps`
-                : 'Invite or enroll reps to track this'
+                ? `${practiced.meeting} of ${practiced.eligible}`
+                : String(practiced.meeting)
             }
-            progress={practiced.eligible > 0 ? practiceGoalPct : undefined}
+            caption={practiceMeetingCaption}
             explain={{
               meaning: `Share of eligible reps who met the weekly practice goal (${DEFAULT_WEEKLY_PRACTICE_GOAL}+ scored sessions this week).`,
             }}
             headerIcon={Target}
             headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky}
             loading={kpiLoading}
-            motionDelayMs={70}
+            visual={<OverviewKpiGoalTicks filled={meetingGoalTickFilled} />}
           />
-          <WorkspaceKpiStatisticCard
+          <OverviewWeekGlanceCard
             title="Team practice score"
-            valueDisplay={
+            valueMain={
               practiceScores.avg != null && practiceScores.avg > 0
-                ? `${practiceScores.avg}/100`
-                : '—'
+                ? String(practiceScores.avg)
+                : '0'
             }
+            valueSuffix="/100"
+            valueAriaLabel={
+              practiceScores.avg != null && practiceScores.avg > 0
+                ? `${practiceScores.avg} out of 100`
+                : '0 out of 100'
+            }
+            caption={practiceScoreCaption}
             deltaDisplay={practiceScoreDelta}
-            tone={
-              practiceScores.delta == null || practiceScores.delta === 0
-                ? 'neutral'
-                : practiceScores.delta > 0
-                  ? 'up'
-                  : 'down'
-            }
-            priorDisplay={
-              practiceScores.avg != null && practiceScores.avg > 0
-                ? practiceScores.delta != null
-                  ? 'Vs previous period'
-                  : 'From recent scored sessions'
-                : 'No scored practice yet'
-            }
-            trend={
-              practiceScores.trend && practiceScores.trend.length >= 2
-                ? practiceScores.trend
-                : undefined
-            }
-            progress={
-              practiceScores.avg != null &&
-              practiceScores.avg > 0 &&
-              !(practiceScores.trend && practiceScores.trend.length >= 2)
-                ? practiceScores.avg
-                : undefined
-            }
+            tone={practiceScoreTone}
             explain={{
               meaning:
                 'Average of recent scored practice vs the prior half of each rep’s history in the selected team.',
@@ -826,17 +1022,16 @@ export function AdminTeamOverview({
             headerIcon={TrendingUp}
             headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.emerald}
             loading={kpiLoading}
-            motionDelayMs={145}
+            visual={<OverviewKpiScoreBars heights={practiceScoreBarHeights} />}
           />
-          <WorkspaceKpiStatisticCard
+          <OverviewWeekGlanceCard
             title="Assignments on time"
-            valueDisplay={assignments.pct != null ? `${assignments.pct}%` : '—'}
-            priorDisplay={
-              assignments.dueSoon > 0
-                ? `${assignments.onTime} of ${assignments.dueSoon} due this week`
-                : 'Nothing due this week'
+            valueMain={assignments.pct != null ? String(assignments.pct) : '0'}
+            valueSuffix="%"
+            valueAriaLabel={
+              assignments.pct != null ? `${assignments.pct} percent` : '0 percent'
             }
-            progress={assignments.dueSoon > 0 && assignments.pct != null ? assignments.pct : undefined}
+            caption={assignmentsCaption}
             explain={{
               meaning:
                 'Share of open assignments with due dates that are still on time this week.',
@@ -844,22 +1039,21 @@ export function AdminTeamOverview({
             headerIcon={CalendarDays}
             headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.blue}
             loading={kpiLoading}
-            motionDelayMs={220}
+            visual={
+              <OverviewKpiProgressTrack
+                pct={assignments.pct != null ? assignments.pct : 0}
+              />
+            }
           />
-          <WorkspaceKpiStatisticCard
+          <OverviewWeekGlanceCard
             title="Needs attention"
-            valueDisplay={String(attention.length)}
-            priorDisplay={
-              attention.length > 0
-                ? attention.length === 1
-                  ? '1 rep overdue or behind'
-                  : `${attention.length} reps overdue or behind`
-                : 'Everyone on track this week'
+            valueMain={String(attention.length)}
+            valueAriaLabel={
+              attention.length === 1 ? '1 rep' : `${attention.length} reps`
             }
+            caption={attentionCaption}
             tone={attention.length > 0 ? 'down' : 'neutral'}
-            valueClassName={
-              attention.length > 0 ? 'text-[color:var(--a)]' : undefined
-            }
+            valueClassName={attention.length > 0 ? 'text-[color:var(--a)]' : undefined}
             className={
               attention.length > 0
                 ? 'border-[color:color-mix(in_oklab,var(--a)_32%,var(--line2))] bg-[color:color-mix(in_oklab,var(--a)_6%,var(--s1))]'
@@ -872,10 +1066,20 @@ export function AdminTeamOverview({
             headerIcon={AlertTriangle}
             headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.amber}
             loading={kpiLoading}
-            motionDelayMs={295}
-            onClick={attention.length > 0 ? () => {
-              document.getElementById('overview-attention')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-            } : undefined}
+            visual={
+              <OverviewKpiAttentionVisual
+                preview={attention.length > 0 ? attentionPreview : []}
+              />
+            }
+            onClick={
+              attention.length > 0
+                ? () => {
+                    document
+                      .getElementById('overview-attention')
+                      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }
+                : undefined
+            }
             ariaLabel={attention.length > 0 ? 'Jump to reps needing attention' : undefined}
           />
         </div>

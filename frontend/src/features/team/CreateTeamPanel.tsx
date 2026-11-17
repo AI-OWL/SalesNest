@@ -2,9 +2,10 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Check, Search, UsersRound, X } from 'lucide-react';
-import { createTeam, fetchPickerReps, type PickerRep } from '@/features/teams/api';
+import { createTeam, type PickerRep } from '@/features/teams/api';
+import { formatRoleLabel } from '@/features/team/teamMemberUtils';
+import { useWorkspaceSalesRepsForPicker } from '@/features/team/teamPickerReps';
 import { cn } from '@/lib/utils';
 
 const FIELD =
@@ -41,22 +42,7 @@ export function CreateTeamPanel({
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const picker = useQuery({
-    queryKey: ['teams', 'create-panel-picker', search],
-    queryFn: async () => {
-      const res = await fetchPickerReps({
-        search: search.trim() || undefined,
-        page: 1,
-        page_size: 40,
-      })
-      if (res.error) throw new Error(res.error || 'Failed to load reps')
-      return res.data!
-    },
-    placeholderData: keepPreviousData,
-  })
-
-  const items = picker.data?.items ?? []
-  const emptyWorkspace = !picker.isLoading && (picker.data?.total ?? 0) === 0 && !search.trim()
+  const { items, emptyWorkspace, isLoading, rosterError } = useWorkspaceSalesRepsForPicker(search)
 
   const selectedCount = selected.size
 
@@ -98,10 +84,11 @@ export function CreateTeamPanel({
   }
 
   const helper = useMemo(() => {
+    if (rosterError) return 'Could not load your workspace roster. Try again in a moment.'
     if (emptyWorkspace) return 'Invite people first, then build your team.'
     if (selectedCount === 0) return 'Name the team and pick members on the right.'
     return `${selectedCount} selected · ready to create`
-  }, [emptyWorkspace, selectedCount])
+  }, [emptyWorkspace, selectedCount, rosterError])
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -155,6 +142,9 @@ export function CreateTeamPanel({
         <section className="overflow-hidden rounded-[12px] border border-[color:var(--line2)]">
           <div className="border-b border-[color:var(--line2)] bg-[color:var(--s2)]/50 px-3.5 py-3">
             <p className="text-sn-sm font-semibold text-[color:var(--t1)]">Add members</p>
+            <p className="mt-0.5 text-sn-xs text-[color:var(--t3)]">
+              Same people as the Members tab in your workspace.
+            </p>
             <div className="relative mt-2">
               <Search
                 className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t3)]"
@@ -170,21 +160,25 @@ export function CreateTeamPanel({
           </div>
 
           <div className="max-h-[22rem] min-h-[12rem] overflow-y-auto">
-            {picker.isLoading ? (
+            {isLoading ? (
               <div className="space-y-2 p-3" aria-busy>
                 <div className="h-12 sn-sk rounded-lg" />
                 <div className="h-12 sn-sk rounded-lg" />
               </div>
+            ) : rosterError ? (
+              <p className="px-4 py-8 text-center text-sn-sm text-[color:var(--r)]">
+                Could not load workspace members.
+              </p>
             ) : emptyWorkspace ? (
               <div className="flex flex-col items-center px-5 py-10 text-center">
                 <span className="mb-3 flex size-12 items-center justify-center rounded-2xl bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s1))] text-[color:var(--blue)]">
                   <UsersRound className="size-6" aria-hidden />
                 </span>
                 <p className="text-sn-sm font-semibold text-[color:var(--t1)]">
-                  No people in your workspace yet
+                  No sales reps in your workspace yet
                 </p>
                 <p className="mt-1 max-w-sm text-sn-xs text-[color:var(--t2)]">
-                  Invite reps first, then come back to put them on a team.
+                  Invite reps on the Members tab first, then add them to a team here.
                 </p>
                 <Link href="/team/invite" className={cn(PRIMARY, 'mt-4')}>
                   Invite members
@@ -229,7 +223,7 @@ export function CreateTeamPanel({
                             {nameLabel}
                           </span>
                           <span className="block truncate text-sn-xs text-[color:var(--t3)]">
-                            {r.email || r.role}
+                            {r.email || formatRoleLabel(r.role)}
                           </span>
                         </span>
                       </button>

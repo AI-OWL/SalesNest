@@ -43,6 +43,9 @@ ONBOARDING_PLACEHOLDER_ORG_ID = UUID("a0000000-0000-0000-0000-000000000001")
 ROLE_ALIASES = {
     "rep": "salesrep",
     "salesrep": "salesrep",
+    "sales_rep": "salesrep",
+    "sales-rep": "salesrep",
+    "learner": "salesrep",
     "manager": "admin",
     "admin": "admin",
     "owner": "admin",

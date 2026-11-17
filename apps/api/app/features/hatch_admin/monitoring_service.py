@@ -234,13 +234,36 @@ def _scoped_rep_user_ids(
     return {row[0] for row in rows if row[0]}
 
 
+def custom_team_member_ids(db, organization_id: UUID, team_id: str) -> Optional[set[UUID]]:
+    """Active members of a custom Team (`/api/teams`); None if id is not a team in this org."""
+    if not team_id or team_id == "all":
+        return None
+    try:
+        team_uuid = UUID(str(team_id))
+    except ValueError:
+        return None
+    from app.models.teams import Team, TeamMember
+
+    team = (
+        db.query(Team).filter(Team.id == team_uuid, Team.organization_id == organization_id).first()
+    )
+    if not team:
+        return None
+    rows = (
+        db.query(TeamMember.user_id)
+        .filter(TeamMember.team_id == team.id, TeamMember.removed_at.is_(None))
+        .all()
+    )
+    return {row[0] for row in rows if row[0]}
+
+
 def narrow_learner_ids_to_course(
     db,
     organization_id: UUID,
     course_id: str,
     learner_ids: set[UUID],
 ) -> set[UUID]:
-    """Restrict learner IDs to reps enrolled in a Hatch course (team cohort)."""
+    """Restrict learner IDs to reps enrolled in a Hatch course (legacy cohort id)."""
     if not course_id or course_id == "all" or not learner_ids:
         return learner_ids
     from app.models.hatch_enrollments import HatchEnrollment
@@ -259,6 +282,44 @@ def narrow_learner_ids_to_course(
         .all()
     )
     return {row[0] for row in rows if row[0]}
+
+
+def narrow_learner_ids_to_team_scope(
+    db,
+    organization_id: UUID,
+    scope_id: str,
+    learner_ids: set[UUID],
+) -> set[UUID]:
+    """Custom team from Team page, else legacy Hatch course cohort."""
+    if not scope_id or scope_id == "all" or not learner_ids:
+        return learner_ids
+    members = custom_team_member_ids(db, organization_id, scope_id)
+    if members is not None:
+        return learner_ids & members
+    return narrow_learner_ids_to_course(db, organization_id, scope_id, learner_ids)
+
+
+def filter_overview_reps_and_heatmap_by_team_scope(
+    db,
+    organization_id: UUID,
+    team_id: str,
+    reps: list,
+    heatmap: list,
+) -> tuple[list, list]:
+    """Scope monitoring overview rows to a custom team (by user) or legacy course cohort."""
+    if not team_id or team_id == "all":
+        return reps, heatmap
+    members = custom_team_member_ids(db, organization_id, team_id)
+    if members is not None:
+        member_str = {str(uid) for uid in members}
+        scoped_reps = [r for r in reps if str(getattr(r, "user_id", "") or "") in member_str]
+        scoped_heat = [c for c in heatmap if str(getattr(c, "user_id", "") or "") in member_str]
+        return scoped_reps, scoped_heat
+    scoped_reps = [r for r in reps if str(getattr(r, "course_id", "") or "") == team_id]
+    scoped_heat = heatmap
+    if any(getattr(c, "course_id", None) for c in heatmap):
+        scoped_heat = [c for c in heatmap if str(getattr(c, "course_id", "") or "") == team_id]
+    return scoped_reps, scoped_heat
 
 
 def resolve_monitored_learner_user_ids(

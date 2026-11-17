@@ -169,7 +169,7 @@ export function AdminManageTargetsDrawer({
     queryFn: async () => {
       const res = await fetchTeam(teamId);
       if (res.error || !res.data) throw new Error(res.error || 'Failed to load team');
-      return new Set((res.data.members ?? []).map((m) => m.user_id));
+      return new Set((res.data.members ?? []).map((m) => String(m.user_id)));
     },
     enabled: open && teamId !== orgTeamId,
     staleTime: 30_000,
@@ -206,7 +206,7 @@ export function AdminManageTargetsDrawer({
     if (teamId === orgTeamId) return list;
     const memberIds = teamMembersQuery.data;
     if (!memberIds) return list;
-    return list.filter((r) => memberIds.has(r.userId));
+    return list.filter((r) => memberIds.has(String(r.userId)));
   }, [goalsQuery.data?.rows, teamId, orgTeamId, teamMembersQuery.data]);
 
   const rows = useMemo(() => {

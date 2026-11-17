@@ -8,6 +8,8 @@ export type LiveKitTokenPayload = {
   persona_name?: string | null;
   call_direction?: string | null;
   training_case?: string | null;
+  scenario_title?: string | null;
+  ambient_setting?: string | null;
   defer_greeting?: boolean;
 };
 

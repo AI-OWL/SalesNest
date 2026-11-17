@@ -34,7 +34,9 @@ Return STRICT JSON:
   "score": int 0-100,
   "feedback": "1 short friendly sentence",
   "tip": "short rewrite hint if failed, else empty string",
-  "dna_alignment": "which DNA product/capability it maps to, or 'gibberish' / 'off-DNA'"
+  "dna_alignment": "which DNA product/capability it maps to, or 'gibberish' / 'off-DNA'",
+  "model_answer": "if failed: one strong example feature line from COMPANY_DNA; else empty",
+  "why": "if failed: one sentence why that example works; else empty"
 }}
 """
 
@@ -52,8 +54,13 @@ The rep named a product feature, then answers progressive "so what?" prompts:
 - Level 3 CORE: the outcome they'd pay for (ICP pain / value prop)
 
 Score 0-100 and decide pass/fail for THIS level only.
-Pass if the answer is concrete, buyer-centered, and grounded in COMPANY_DNA.
-Fail gibberish, keyboard mash, generic fluff, or feature restatements.
+Pass ONLY if ALL are true:
+1) concrete buyer outcome (not feature restatement)
+2) grounded in COMPANY_DNA (ICP, pain, value prop, or product language)
+3) score would be 75+
+Fail gibberish, keyboard mash, generic fluff ("helps them improve", "saves time"),
+feature restatements, or answers that ignore Company Information.
+When in doubt, FAIL and coach a tighter rewrite.
 
 Tone rules (critical):
 - Sound like Hatch Coach teaching beside them, not a rubric grading a paper.
@@ -67,6 +74,11 @@ Tone rules (critical):
 Good fail example:
   feedback: "Almost. Spell out what reps gain from this in real calls."
   tip: "Say how roleplay builds confidence before they talk to buyers."
+  model_answer: "Reps rehearse pricing objections in Hatch roleplay so they walk into live calls calm and ready."
+  why: "It names a daily buyer/rep win tied to your product, not a vague 'helps them improve'."
+
+On EVERY fail you MUST fill model_answer + why so the learner can see a winning line and the reason.
+model_answer must be grounded in COMPANY_DNA (product, ICP pain, or value prop). Never leave them empty on fail.
 
 Return STRICT JSON:
 {{
@@ -74,7 +86,9 @@ Return STRICT JSON:
   "score": int 0-100,
   "feedback": "1 short friendly coaching sentence",
   "tip": "one concrete rewrite hint if failed, else empty string",
-  "dna_alignment": "short phrase on which DNA angle it hits (or misses)"
+  "dna_alignment": "short phrase on which DNA angle it hits (or misses)",
+  "model_answer": "if failed: one strong sample answer for THIS level (1 sentence); else empty",
+  "why": "if failed: one sentence explaining why that sample works; else empty"
 }}
 """
 
@@ -91,6 +105,18 @@ _FRIENDLY_FAIL_BY_LEVEL = (
     "Almost. Make it clearer what people gain or avoid day to day.",
     "Go one step further. What can they do now that they couldn't before?",
     "Name the outcome they'd actually pay for.",
+)
+
+_MODEL_ANSWER_BY_LEVEL = (
+    "Buyers cut wasted live-call mistakes because reps rehearse tough objections in practice first.",
+    "Without this, managers keep burning pipeline on unready reps. With it, they only put ready voices on live deals.",
+    "They pay to protect revenue: faster ramp and fewer blown discovery calls against their ICP.",
+)
+
+_WHY_BY_LEVEL = (
+    "It names a concrete day-to-day gain tied to the feature, not generic 'improvement'.",
+    "It contrasts life with vs without the capability, which is the DEEPER so-what move.",
+    "It lands on the paycheck outcome a buyer would fund, grounded in ICP pain.",
 )
 
 
@@ -130,6 +156,19 @@ def looks_like_gibberish(text: str) -> bool:
     return False
 
 
+_PASS_SCORE_FLOOR = 75
+
+_GENERIC_FLUFF = re.compile(
+    r"\b("
+    r"helps? (them|buyers?|customers?|reps?) (improve|succeed|grow)|"
+    r"saves? time|better (results?|outcomes?)|more efficient|"
+    r"increases? (productivity|performance)|makes? (it|things) easier|"
+    r"good for (the )?business|adds? value"
+    r")\b",
+    re.I,
+)
+
+
 def _heuristic_grade(
     *,
     feature: str,
@@ -140,12 +179,12 @@ def _heuristic_grade(
     """Fallback when LLM is unavailable — lightweight DNA keyword + structure checks."""
     text = answer.strip().lower()
     words = re.findall(r"[a-z0-9']+", text)
-    score = 40
+    score = 35
     reasons: List[str] = []
 
-    if len(words) >= 8:
+    if len(words) >= 10:
         score += 15
-    elif len(words) >= 5:
+    elif len(words) >= 6:
         score += 8
     else:
         reasons.append("Add a fuller buyer-outcome sentence.")
@@ -153,8 +192,12 @@ def _heuristic_grade(
     feature_tokens = set(re.findall(r"[a-z0-9']+", feature.lower()))
     overlap = sum(1 for w in words if w in feature_tokens and len(w) > 3)
     if overlap >= max(2, len(words) // 2):
-        score -= 15
+        score -= 20
         reasons.append("Don't just restate the feature. Push to buyer value.")
+
+    if _GENERIC_FLUFF.search(text):
+        score -= 20
+        reasons.append("Too generic. Name a concrete gain tied to your Company Information.")
 
     buyer_cues = (
         "buyer",
@@ -177,30 +220,72 @@ def _heuristic_grade(
         "cost",
     )
     if any(c in text for c in buyer_cues):
-        score += 15
+        score += 12
     else:
         reasons.append("Center the answer on what the buyer gains or avoids.")
 
     dna_lower = (dna_snippet or "").lower()
     dna_hits = 0
+    # Prefer distinctive DNA tokens (skip ultra-common English).
+    stop = {
+        "about",
+        "after",
+        "their",
+        "there",
+        "these",
+        "those",
+        "which",
+        "where",
+        "while",
+        "would",
+        "could",
+        "should",
+        "company",
+        "product",
+        "sales",
+        "training",
+        "customer",
+        "customers",
+        "business",
+        "platform",
+    }
     for token in re.findall(r"[a-z]{5,}", dna_lower):
+        if token in stop:
+            continue
         if token in text:
             dna_hits += 1
             if dna_hits >= 2:
                 break
     if dna_hits:
-        score += 15
+        score += 20
     elif dna_snippet.strip():
+        score -= 15
         reasons.append("Tie it to your company's real ICP, pains, or value props.")
 
-    if level >= 2 and not any(
-        x in text for x in ("without", "if they", "can't", "cannot", "able to", "now they")
+    if level >= 1 and not any(
+        x in text
+        for x in (
+            "without",
+            "if they",
+            "can't",
+            "cannot",
+            "able to",
+            "now they",
+            "because",
+            "so they",
+            "lets them",
+            "let them",
+        )
     ):
-        score -= 5
+        score -= 8
         reasons.append("Go deeper. What becomes possible (or painful) without it?")
 
     score = max(0, min(100, score))
-    passed = score >= 60
+    # With DNA present, require at least one DNA keyword hit to pass.
+    dna_ok = (not dna_snippet.strip()) or dna_hits >= 1
+    passed = score >= _PASS_SCORE_FLOOR and dna_ok
+    if not dna_ok and not reasons:
+        reasons.append("Tie it to your company's real ICP, pains, or value props.")
     feedback = (
         "Nice. That lands as a real buyer outcome."
         if passed
@@ -215,12 +300,15 @@ def _heuristic_grade(
             else "Rewrite with a specific buyer win from your company."
         )
     )
+    lvl = max(0, min(2, level))
     return {
         "passed": passed,
         "score": score,
         "feedback": feedback,
         "tip": tip,
         "dna_alignment": "heuristic check vs Company Information keywords",
+        "model_answer": "" if passed else _MODEL_ANSWER_BY_LEVEL[lvl],
+        "why": "" if passed else _WHY_BY_LEVEL[lvl],
     }
 
 
@@ -268,10 +356,14 @@ def _normalize_result(
     except (TypeError, ValueError):
         score = 0
     score = max(0, min(100, score))
-    passed = bool(raw.get("passed")) if "passed" in raw else score >= 60
+    model_passed = bool(raw.get("passed")) if "passed" in raw else score >= _PASS_SCORE_FLOOR
+    # Hard floor: never advance on soft model passes or low scores.
+    passed = bool(model_passed) and score >= _PASS_SCORE_FLOOR
     feedback = str(raw.get("feedback") or "").strip() or (
         default_pass_feedback if passed else default_fail_feedback
     )
+    if model_passed and not passed and not feedback:
+        feedback = default_fail_feedback
     tip = str(raw.get("tip") or "").strip()
     feedback, tip = _soften_coach_copy(
         feedback=feedback,
@@ -287,41 +379,82 @@ def _normalize_result(
     feedback = strip_dash_punctuation(feedback)
     tip = strip_dash_punctuation(tip)
     dna_alignment = str(raw.get("dna_alignment") or "").strip()
+    model_answer = str(raw.get("model_answer") or "").strip()
+    why = str(raw.get("why") or "").strip()
+    if not passed:
+        lvl = max(0, min(2, level))
+        if not model_answer:
+            model_answer = _MODEL_ANSWER_BY_LEVEL[lvl]
+        if not why:
+            why = _WHY_BY_LEVEL[lvl]
+        model_answer = strip_dash_punctuation(model_answer)
+        why = strip_dash_punctuation(why)
+    else:
+        model_answer = ""
+        why = ""
     return {
         "passed": passed,
         "score": score,
         "feedback": feedback[:220],
         "tip": tip[:160] if not passed else "",
         "dna_alignment": dna_alignment[:160],
+        "model_answer": model_answer[:280] if not passed else "",
+        "why": why[:220] if not passed else "",
+    }
+
+
+def _fail_payload(
+    *,
+    score: int,
+    feedback: str,
+    tip: str,
+    dna_alignment: str,
+    model_answer: str,
+    why: str,
+) -> Dict[str, Any]:
+    return {
+        "passed": False,
+        "score": score,
+        "feedback": feedback,
+        "tip": tip,
+        "dna_alignment": dna_alignment,
+        "model_answer": model_answer,
+        "why": why,
     }
 
 
 def _heuristic_feature(feature: str, dna_snippet: str) -> Dict[str, Any]:
+    example = "AI voice roleplay for objection practice"
+    why = "It names a real capability buyers would recognize from how you sell."
     if looks_like_gibberish(feature):
-        return {
-            "passed": False,
-            "score": 5,
-            "feedback": "Write a real feature from your company, not random characters.",
-            "tip": "Name a capability you actually sell (e.g. voice practice, call scoring, analytics).",
-            "dna_alignment": "gibberish",
-        }
+        return _fail_payload(
+            score=5,
+            feedback="Write a real feature from your company, not random characters.",
+            tip="Name a capability you actually sell (e.g. voice practice, call scoring, analytics).",
+            dna_alignment="gibberish",
+            model_answer=example,
+            why=why,
+        )
     words = re.findall(r"[a-z0-9']+", feature.lower())
     dna_lower = (dna_snippet or "").lower()
     hits = sum(1 for w in words if len(w) >= 4 and w in dna_lower)
     if dna_snippet.strip() and hits == 0:
-        return {
-            "passed": False,
-            "score": 35,
-            "feedback": "Try writing a feature that matches how your company describes the product.",
-            "tip": "Use language from your product description, ICP, or value props.",
-            "dna_alignment": "off-DNA",
-        }
+        return _fail_payload(
+            score=35,
+            feedback="Try writing a feature that matches how your company describes the product.",
+            tip="Use language from your product description, ICP, or value props.",
+            dna_alignment="off-DNA",
+            model_answer=example,
+            why="Strong features echo your Company Information wording, not generic software words.",
+        )
     return {
         "passed": True,
         "score": 70 if hits else 62,
         "feedback": "Got it. We’ll push this feature through the So What ladder.",
         "tip": "",
         "dna_alignment": "feature accepted",
+        "model_answer": "",
+        "why": "",
     }
 
 
@@ -332,21 +465,23 @@ async def grade_so_what_feature(
 ) -> Dict[str, Any]:
     feature = (feature or "").strip()
     if len(feature) < 4:
-        return {
-            "passed": False,
-            "score": 0,
-            "feedback": "Name a real product feature first.",
-            "tip": "Use at least a short phrase (e.g. “AI call coaching”).",
-            "dna_alignment": "too short",
-        }
+        return _fail_payload(
+            score=0,
+            feedback="Name a real product feature first.",
+            tip="Use at least a short phrase (e.g. “AI call coaching”).",
+            dna_alignment="too short",
+            model_answer="AI call coaching",
+            why="A short, concrete capability beats a one-word stub.",
+        )
     if looks_like_gibberish(feature):
-        return {
-            "passed": False,
-            "score": 5,
-            "feedback": "Write a real feature from your company, not random characters.",
-            "tip": "Type a product capability in plain English (what you sell).",
-            "dna_alignment": "gibberish",
-        }
+        return _fail_payload(
+            score=5,
+            feedback="Write a real feature from your company, not random characters.",
+            tip="Type a product capability in plain English (what you sell).",
+            dna_alignment="gibberish",
+            model_answer="AI voice roleplay for objection practice",
+            why="It names a real capability buyers would recognize from how you sell.",
+        )
 
     dna_context = ""
     if organization_id is not None:
@@ -414,22 +549,24 @@ async def grade_so_what_answer(
             )
 
     if looks_like_gibberish(answer):
-        return {
-            "passed": False,
-            "score": 5,
-            "feedback": "Write this according to your company: a clear buyer outcome, not random text.",
-            "tip": "Say what the buyer can do, save, or avoid with your product.",
-            "dna_alignment": "gibberish",
-        }
+        return _fail_payload(
+            score=5,
+            feedback="Write this according to your company: a clear buyer outcome, not random text.",
+            tip="Say what the buyer can do, save, or avoid with your product.",
+            dna_alignment="gibberish",
+            model_answer=_MODEL_ANSWER_BY_LEVEL[level],
+            why=_WHY_BY_LEVEL[level],
+        )
 
     if not answer or len(answer) < 8:
-        return {
-            "passed": False,
-            "score": 0,
-            "feedback": "Give a real sentence about the buyer outcome.",
-            "tip": "Start with what the buyer can do, save, or avoid.",
-            "dna_alignment": "too short",
-        }
+        return _fail_payload(
+            score=0,
+            feedback="Give a real sentence about the buyer outcome.",
+            tip="Start with what the buyer can do, save, or avoid.",
+            dna_alignment="too short",
+            model_answer=_MODEL_ANSWER_BY_LEVEL[level],
+            why=_WHY_BY_LEVEL[level],
+        )
 
     if not dna_context.strip():
         # No DNA yet — still grade for buyer-centered depth so the drill isn't a free pass.
@@ -451,16 +588,35 @@ LEARNER_ANSWER: {answer}
 """
 
     try:
-        raw = await openai_chat_json(_SYSTEM, user_blob, temperature=0.25, timeout=45.0)
+        raw = await openai_chat_json(_SYSTEM, user_blob, temperature=0.15, timeout=45.0)
     except Exception:
         logger.exception("so_what_grade: LLM failed; using heuristic")
         return _heuristic_grade(
             feature=feature, answer=answer, level=level, dna_snippet=dna_context[:1500]
         )
 
-    return _normalize_result(
+    result = _normalize_result(
         raw,
         default_pass_feedback="Nice. That connects to how your buyers buy.",
         default_fail_feedback=_FRIENDLY_FAIL_BY_LEVEL[level],
         level=level,
     )
+    # Safety nets the model sometimes misses.
+    if looks_like_gibberish(answer):
+        result["passed"] = False
+        result["score"] = min(int(result["score"]), 10)
+        result["feedback"] = "Write a clear buyer outcome, not random text."
+        result["tip"] = "Say what the buyer can do, save, or avoid with your product."
+        result["dna_alignment"] = "gibberish"
+        result["model_answer"] = result.get("model_answer") or _MODEL_ANSWER_BY_LEVEL[level]
+        result["why"] = result.get("why") or _WHY_BY_LEVEL[level]
+        return result
+    if _GENERIC_FLUFF.search(answer) and int(result.get("score") or 0) < 85:
+        result["passed"] = False
+        result["score"] = min(int(result["score"]), 55)
+        result["feedback"] = "Too generic. Tie it to a concrete buyer win from Company Information."
+        result["tip"] = "Name a specific ICP pain, metric, or value prop from your company."
+        result["dna_alignment"] = "generic fluff"
+        result["model_answer"] = result.get("model_answer") or _MODEL_ANSWER_BY_LEVEL[level]
+        result["why"] = result.get("why") or _WHY_BY_LEVEL[level]
+    return result

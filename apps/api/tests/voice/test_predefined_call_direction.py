@@ -68,7 +68,7 @@ def test_certification_prompt_forbids_sales_talk_tracks():
         },
         "Lesson digest about discovery.",
     )
-    assert "YOU ARE THE BUYER" in text
+    assert "curious buyer" in text.lower() or "ONLY the customer" in text
     assert "never take their role" in text.lower()
     assert "invert" in text.lower()
     assert "voicemail" in text.lower()

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Check } from "lucide-react";
+import { Check, Clapperboard, RotateCcw } from "lucide-react";
 import Confetti from "@/components/ui/motion-confetti";
 import type { CompleteScreen as CompleteScreenType } from "../screenFlowTypes";
 import {
@@ -55,7 +55,7 @@ function useCountUp(target: number, enabled: boolean) {
 }
 
 /**
- * CompleteScreen — Module done celebration.
+ * CompleteScreen — Module celebration (pass) or Film Room coaching (fail).
  */
 export function CompleteScreen({ screen }: CompleteScreenProps) {
   const p = screen.payload ?? {};
@@ -66,10 +66,12 @@ export function CompleteScreen({ screen }: CompleteScreenProps) {
   const passedPractice = practiceMeetsMinimum(correctCount, wrongCount);
   const accuracy = sessionAccuracyPercent(correctCount, wrongCount);
   const reduceMotion = usePrefersReducedMotion();
-  const title = passedPractice ? (p.title ?? "Module complete") : "Not quite yet";
+  const title = passedPractice ? (p.title ?? "Module complete") : "Film Room";
   const subtitle = passedPractice
-    ? (p.subtitle ?? p.message ?? "You finished this module. Keep the momentum.")
-    : `Hit at least ${PRACTICE_PASS_PERCENT}% on quizzes and activities to pass. Retry the module, then come back.`;
+    ? (p.subtitle ??
+      p.message ??
+      "You cleared the drills. Portal XP is locked in. Keep the momentum.")
+    : `Missed the ${PRACTICE_PASS_PERCENT}% bar. No shame: this is game tape. Rematch re-runs the lessons, then gives you alternate check questions so you cannot memorize the last set.`;
 
   const shownScore = useCountUp(score, passedPractice && !reduceMotion);
   const shownXp = useCountUp(xp, passedPractice && !reduceMotion);
@@ -96,7 +98,7 @@ export function CompleteScreen({ screen }: CompleteScreenProps) {
         style={{
           background: passedPractice
             ? "radial-gradient(ellipse 70% 55% at 50% 38%, color-mix(in oklab, hsl(var(--success)) 18%, transparent), transparent 68%)"
-            : "radial-gradient(ellipse 70% 55% at 50% 38%, color-mix(in oklab, hsl(var(--blue)) 12%, transparent), transparent 68%)",
+            : "radial-gradient(ellipse 70% 55% at 50% 38%, color-mix(in oklab, var(--a) 14%, transparent), transparent 68%)",
         }}
       />
 
@@ -139,7 +141,7 @@ export function CompleteScreen({ screen }: CompleteScreenProps) {
           "relative mb-7 flex h-[5.5rem] w-[5.5rem] items-center justify-center rounded-full",
           passedPractice
             ? "bg-[color:color-mix(in_oklab,hsl(var(--success))_18%,var(--s2))] text-[color:hsl(var(--success))] shadow-[0_18px_40px_-18px_color-mix(in_oklab,hsl(var(--success))_55%,transparent)]"
-            : "bg-[color:var(--s2)] text-[color:var(--t2)]",
+            : "bg-[color:color-mix(in_oklab,var(--a)_14%,var(--s2))] text-[color:var(--a)]",
         )}
       >
         {passedPractice ? (
@@ -161,7 +163,7 @@ export function CompleteScreen({ screen }: CompleteScreenProps) {
             <Check className="h-10 w-10" strokeWidth={2.6} />
           </motion.span>
         ) : (
-          <span className="text-3xl font-bold leading-none">!</span>
+          <Clapperboard className="h-9 w-9" strokeWidth={2.2} aria-hidden />
         )}
       </motion.div>
 
@@ -174,7 +176,17 @@ export function CompleteScreen({ screen }: CompleteScreenProps) {
         >
           Module cleared
         </motion.div>
-      ) : null}
+      ) : (
+        <motion.div
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.22 }}
+          className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1 text-sn-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]"
+        >
+          <RotateCcw className="size-3" aria-hidden />
+          Instant rematch
+        </motion.div>
+      )}
 
       <motion.h1
         initial={{ opacity: 0, y: 14 }}
@@ -193,6 +205,28 @@ export function CompleteScreen({ screen }: CompleteScreenProps) {
       >
         {subtitle}
       </motion.p>
+
+      {!passedPractice ? (
+        <motion.ul
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.36, duration: 0.35 }}
+          className="mt-5 max-w-[26rem] space-y-2 text-left text-sn-sm leading-relaxed text-[color:var(--t2)]"
+        >
+          <li className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-3.5 py-2.5">
+            <span className="font-semibold text-[color:var(--t1)]">Deal-breaker moment.</span>{" "}
+            Find where the quiz or drill slipped. That is the call moment to fix.
+          </li>
+          <li className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-3.5 py-2.5">
+            <span className="font-semibold text-[color:var(--t1)]">30-second fix.</span>{" "}
+            Re-read the Steal-this rule on the lesson you missed. Say the winning line out loud once.
+          </li>
+          <li className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-3.5 py-2.5">
+            <span className="font-semibold text-[color:var(--t1)]">Rematch.</span>{" "}
+            Hit Rematch below. You re-do the lessons, then face alternate quiz questions (not the same ones).
+          </li>
+        </motion.ul>
+      ) : null}
 
       <motion.div
         initial={{ opacity: 0, y: 14 }}

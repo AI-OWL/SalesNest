@@ -1,10 +1,11 @@
 'use client';
 
 /**
- * Say this / Not this contrast — soft 2-column cards (stacked on narrow viewports).
+ * Say this / Not this contrast — calm equal-height cards for in-course reads.
  * Shared by tutor + static reads.
  */
 
+import { Check, Minus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { isMetaCaption, isStiffWhyCaption } from '../sanitizeReadCaptions';
 import { renderInlineMarkup, renderStyledBlock } from '../renderInlineMarkup';
@@ -41,7 +42,7 @@ export function SayThisNotThat({
   return (
     <div
       className={cn(
-        'grid gap-4',
+        'grid items-stretch gap-3 sm:gap-4',
         badText && goodText ? 'sm:grid-cols-2' : 'grid-cols-1',
         className,
       )}
@@ -81,40 +82,58 @@ function ExampleCard({
 }) {
   const isGood = tone === 'good';
   const why = learnerWhyCaption(caption);
+  const cleanLabel = label.replace(/:\s*$/, '').trim() || (isGood ? 'Say this' : 'Not this');
 
   return (
     <article
       className={cn(
-        'flex h-full flex-col rounded-[1.35rem] px-5 py-5 sm:px-6 sm:py-6',
+        'flex h-full min-h-0 flex-col rounded-[14px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-4 sm:px-5 sm:py-4',
         isGood
-          ? 'bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] ring-1 ring-inset ring-[color:color-mix(in_oklab,var(--blue)_20%,transparent)]'
-          : 'bg-[color:var(--s2)] ring-1 ring-inset ring-[color:var(--line2)]',
+          ? 'shadow-[0_1px_0_color-mix(in_oklab,var(--g)_18%,transparent)]'
+          : 'shadow-[0_1px_0_color-mix(in_oklab,var(--t3)_10%,transparent)]',
       )}
     >
-      <p
-        className={cn(
-          'text-sn-xs font-semibold uppercase tracking-[0.12em]',
-          isGood ? 'text-[color:var(--blue)]' : 'text-[color:var(--t3)]',
-        )}
-      >
-        {label.replace(/:\s*$/, '')}
-      </p>
+      <header className="flex items-center gap-2">
+        <span
+          className={cn(
+            'flex size-5 shrink-0 items-center justify-center rounded-full',
+            isGood
+              ? 'bg-[color:color-mix(in_oklab,var(--g)_16%,var(--s2))] text-[color:var(--g)]'
+              : 'bg-[color:var(--s2)] text-[color:var(--t3)]',
+          )}
+          aria-hidden
+        >
+          {isGood ? <Check className="size-3 stroke-[2.5]" /> : <Minus className="size-3 stroke-[2.5]" />}
+        </span>
+        <p
+          className={cn(
+            'text-sn-xs font-semibold tracking-[0.04em]',
+            isGood ? 'text-[color:var(--g)]' : 'text-[color:var(--t3)]',
+          )}
+        >
+          {cleanLabel}
+        </p>
+      </header>
+
       <div
         className={cn(
-          'mt-3 flex-1 text-[1.02rem] leading-[1.7] sm:text-[1.06rem] sm:leading-[1.72]',
+          'mt-3 flex-1 text-[0.98rem] leading-[1.65] sm:text-[1.02rem] sm:leading-[1.68]',
           isGood ? 'text-[color:var(--t1)]' : 'text-[color:var(--t2)]',
         )}
       >
+        <span className="sr-only">{isGood ? 'Preferred line: ' : 'Avoid saying: '}</span>
         {renderStyledBlock(text, {
           className: cn(
-            'text-[1.02rem] leading-[1.7] sm:text-[1.06rem] sm:leading-[1.72]',
+            'text-[0.98rem] leading-[1.65] sm:text-[1.02rem] sm:leading-[1.68]',
             isGood ? 'text-[color:var(--t1)]' : 'text-[color:var(--t2)]',
           ),
           style: { fontFamily: fontApp },
         })}
       </div>
+
       {why ? (
-        <p className="mt-4 border-t border-[color:color-mix(in_oklab,var(--line2)_70%,transparent)] pt-3 text-sn-sm leading-relaxed text-[color:var(--t2)]">
+        <p className="mt-3 text-sn-xs leading-relaxed text-[color:var(--t3)]">
+          <span className="font-medium text-[color:var(--t2)]">Why · </span>
           {renderInlineMarkup(why)}
         </p>
       ) : null}

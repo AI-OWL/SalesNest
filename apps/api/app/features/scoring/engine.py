@@ -231,9 +231,14 @@ class ScoringEngine:
             combined_metrics["audio"] = audio_analysis.get("metrics", {})
             combined_metrics["audio_scores"] = audio_analysis.get("scores", {})
 
-        # 6. Get objection analysis
-        objections = transcript_analysis.get(
-            "objections", {"total_raised": 0, "total_overcome": 0, "details": []}
+        # 6. Get objection analysis (recompute totals from details — LLM often
+        # leaves total_overcome=0 even when details[].overcome is true).
+        from app.features.scoring.normalization import normalize_objections
+
+        objections = normalize_objections(
+            transcript_analysis.get(
+                "objections", {"total_raised": 0, "total_overcome": 0, "details": []}
+            )
         )
 
         # Save scores to database

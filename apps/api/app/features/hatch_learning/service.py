@@ -1426,6 +1426,44 @@ class HatchLearningService:
             except Exception as e:
                 logger.warning("Admin module completion notification failed: %s", e)
 
+            _, _, _, module_score = self._extract_module_scores(progress)
+            difficulty = None
+            if isinstance(meta, dict):
+                difficulty = meta.get("difficulty") or meta.get("level")
+            if not difficulty:
+                content_diff = None
+                for block in getattr(module, "content_blocks", None) or []:
+                    if getattr(block, "block_type", None) != "module_assessment":
+                        continue
+                    content = getattr(block, "content", None)
+                    if isinstance(content, dict):
+                        content_diff = content.get("difficulty") or content.get("level")
+                    if content_diff:
+                        break
+                difficulty = content_diff
+
+            xp_awarded = 0
+            xp_total = None
+            achievements_unlocked: list[str] = []
+            try:
+                from app.features.gamification.engine import GamificationEngine
+
+                xp_result = GamificationEngine().award_hatch_module_xp(
+                    str(user_id),
+                    str(module_id),
+                    difficulty=str(difficulty) if difficulty else None,
+                    module_score=module_score,
+                    course_id=str(module.course_id) if getattr(module, "course_id", None) else None,
+                )
+                xp_awarded = int(xp_result.get("xp_awarded") or 0)
+                if xp_result.get("xp_total") is not None:
+                    xp_total = int(xp_result["xp_total"])
+                unlocked = xp_result.get("achievements_unlocked") or []
+                if isinstance(unlocked, list):
+                    achievements_unlocked = [str(c) for c in unlocked]
+            except Exception as e:
+                logger.warning("Hatch module XP award failed module=%s: %s", module_id, e)
+
             return ModuleCompleteResponse(
                 module_id=module_id,
                 module_title=module.title,
@@ -1433,6 +1471,9 @@ class HatchLearningService:
                 next_module_id=next_module.id if next_module else None,
                 is_last_module=is_last,
                 course_completed=course_completed,
+                xp_awarded=xp_awarded,
+                xp_total=xp_total,
+                achievements_unlocked=achievements_unlocked,
             )
 
     # --- Progress Overview ---

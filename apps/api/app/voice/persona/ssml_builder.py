@@ -17,13 +17,42 @@ from typing import Any, Dict
 # ── Plain text normalisation (all providers) ──────────────────────────────────
 
 
+# Stage directions the model sometimes writes; TTS must never speak these aloud.
+_BRACKET_CUE = re.compile(r"\[[^\]]{1,40}\]")
+_PAREN_STAGE = re.compile(
+    r"\((?:sighs?|sighing|breaths?|breathing|clears?\s+throat|gasps?|grunts?|"
+    r"laughs?|chuckles?|pauses?|exhales?|inhales?|coughs?)\)",
+    re.IGNORECASE,
+)
+_STANDALONE_CUE = re.compile(
+    r"(?i)(?<!\w)(?:\*+)?(sighs?|sighing|breaths?|breathing|clears?\s+throat|"
+    r"gasps?|grunts?|exhales?|inhales?)(?:\*+)?(?!\w)"
+)
+
+
+def strip_stage_directions(text: str) -> str:
+    """
+    Remove emotion / breath stage directions so TTS expresses tone in the voice,
+    not by speaking the word "breath" or "[sigh]".
+    """
+    if not text:
+        return ""
+    out = _BRACKET_CUE.sub(" ", text)
+    out = _PAREN_STAGE.sub(" ", out)
+    out = _STANDALONE_CUE.sub(" ", out)
+    out = re.sub(r"\s{2,}", " ", out)
+    return out.strip(" ,.-")
+
+
 def normalise_for_tts(text: str) -> str:
     """
     Clean LLM output so TTS renders it naturally.
+    - Strip stage directions ([sigh], breath, etc.) — never speak them
     - Strip markdown
     - Expand common abbreviations
     - Normalise whitespace
     """
+    text = strip_stage_directions(text)
     # Remove markdown bold/italic
     text = re.sub(r"\*{1,3}(.*?)\*{1,3}", r"\1", text)
     # Remove markdown headers

@@ -35,7 +35,7 @@ Faster pace, more dynamic intonation. Let your voice show genuine excitement.
     "frustrated": """
 SPEAKING STYLE: You're pressed for time or patience is wearing thin.
 Speak more quickly, get to the point. Use shorter sentences.
-Occasionally sigh or say "Look..." Stay professional but show impatience.
+You may occasionally say "Look..." — do not sigh on every line. Stay professional but show impatience.
 Slight edge in your tone, faster pace, less patience in your voice.
 """,
     "businesslike": """

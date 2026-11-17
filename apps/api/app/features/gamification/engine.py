@@ -4,15 +4,16 @@ Gamification Engine
 Rules:
 - Award XP on login (once per day) and maintain streak (daily)
 - Award XP on training scoring (idempotent per session_id)
+- Award XP on Hatch module pass (idempotent per user+module)
 - Compute level from total XP using a Duolingo-ish curve
-- Unlock achievements based on streak, sessions, and best score
+- Unlock achievements based on streak, sessions, hatch modules, and best score
 """
 
 from __future__ import annotations
 
 import logging
 from datetime import date, datetime, timedelta, timezone
-from typing import Dict, List, Set, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 
 from sqlalchemy import func
 
@@ -28,7 +29,13 @@ from app.models import (
 )
 
 from .data import GamificationData
-from .xp_ledger import coerce_user_uuid, xp_from_overall_score, xp_total_for_user
+from .xp_ledger import (
+    coerce_user_uuid,
+    xp_from_hatch_module_pass,
+    xp_from_objections_overcome,
+    xp_from_overall_score,
+    xp_total_for_user,
+)
 
 
 def _gamification_row(db, user_id: object) -> UserGamification:
@@ -308,8 +315,23 @@ class GamificationEngine:
 
             score = db.query(SessionScore).filter(SessionScore.session_id == session_id).first()
             overall = int(float(score.overall_score or 0)) if score else 0
+            overcome = 0
+            if score and isinstance(score.feedback, dict):
+                objections = score.feedback.get("objections") or {}
+                if isinstance(objections, dict):
+                    try:
+                        overcome = int(objections.get("total_overcome") or 0)
+                    except (TypeError, ValueError):
+                        overcome = 0
+                    details = objections.get("details")
+                    if isinstance(details, list) and details:
+                        overcome = sum(
+                            1 for d in details if isinstance(d, dict) and d.get("overcome")
+                        )
 
-        xp_amount = xp_from_overall_score(overall)
+        base_xp = xp_from_overall_score(overall)
+        objection_bonus = xp_from_objections_overcome(overcome)
+        xp_amount = base_xp + objection_bonus
 
         with get_db_session() as db:
             previous_xp_total = int(
@@ -326,7 +348,12 @@ class GamificationEngine:
             source_type="training_session",
             source_id=session_id,
             xp_amount=xp_amount,
-            metadata={"overall_score": overall},
+            metadata={
+                "overall_score": overall,
+                "objections_overcome": overcome,
+                "objection_bonus_xp": objection_bonus,
+                "base_xp": base_xp,
+            },
         )
 
         self.sync_voice_practice_streak(user_id)
@@ -382,6 +409,99 @@ class GamificationEngine:
 
         return result
 
+    def award_hatch_module_xp(
+        self,
+        user_id: str,
+        module_id: str,
+        *,
+        difficulty: Optional[str] = None,
+        module_score: Optional[float] = None,
+        course_id: Optional[str] = None,
+    ) -> Dict:
+        """Award portal XP when a Hatch module is passed. Idempotent per user+module."""
+        uid = coerce_user_uuid(user_id)
+        mid = str(module_id).strip()
+        if not mid:
+            return {"xp_awarded": 0, "reason": "missing_module_id"}
+
+        xp_amount = xp_from_hatch_module_pass(
+            difficulty=difficulty,
+            module_score=module_score,
+        )
+
+        with get_db_session() as db:
+            previous_xp_total = int(
+                db.query(func.coalesce(func.sum(XpEvent.xp_amount), 0))
+                .filter(XpEvent.user_id == uid)
+                .scalar()
+                or 0
+            )
+
+        created, _ = self.data.upsert_xp_event(
+            user_id=user_id,
+            event_key=f"hatch_module:{mid}",
+            event_type="hatch_module",
+            source_type="hatch_module",
+            source_id=mid,
+            xp_amount=xp_amount,
+            metadata={
+                "module_id": mid,
+                "course_id": course_id,
+                "difficulty": difficulty or "intermediate",
+                "module_score": module_score,
+            },
+        )
+
+        self.sync_voice_practice_streak(user_id)
+        self._recompute_and_persist_level(user_id)
+        unlocked = self.evaluate_achievements(user_id)
+        if unlocked:
+            self._recompute_and_persist_level(user_id)
+
+        with get_db_session() as db:
+            final_stats = db.query(UserGamification).filter(UserGamification.user_id == uid).first()
+            if not final_stats:
+                return {
+                    "xp_awarded": xp_amount if created else 0,
+                    "level": 1,
+                    "xp_total": previous_xp_total + (xp_amount if created else 0),
+                    "xp_in_level": 0,
+                    "xp_to_next": 100,
+                    "achievements_unlocked": unlocked,
+                }
+            result = {
+                "xp_awarded": xp_amount if created else 0,
+                "streak_current": int(final_stats.streak_current or 0),
+                "level": int(final_stats.level),
+                "xp_total": int(final_stats.xp_total),
+                "xp_in_level": int(final_stats.xp_in_level),
+                "xp_to_next": int(final_stats.xp_to_next),
+                "achievements_unlocked": unlocked,
+            }
+
+        try:
+            from hatch.notifications.rep_inbox import maybe_notify_gamification_side_effects
+
+            from app.models.profiles import Profile
+
+            with get_db_session() as db:
+                rep = db.query(Profile).filter(Profile.id == uid).first()
+                if rep:
+                    maybe_notify_gamification_side_effects(
+                        db,
+                        rep_profile=rep,
+                        previous_xp_total=previous_xp_total,
+                        new_xp_total=int(result["xp_total"]),
+                        streak_count=int(result.get("streak_current") or 0),
+                        achievements_unlocked=unlocked,
+                        batch_key=f"hatch_module:{mid}",
+                    )
+                    db.commit()
+        except Exception:
+            logger.exception("Hatch module gamification notifications failed user=%s", user_id)
+
+        return result
+
     def evaluate_achievements(self, user_id: str) -> List[str]:
         """
         Updates achievement progress and unlocks new achievements.
@@ -409,6 +529,12 @@ class GamificationEngine:
             login_count = (
                 db.query(func.count(XpEvent.id))
                 .filter(XpEvent.user_id == uid, XpEvent.event_type == "login")
+                .scalar()
+            ) or 0
+
+            hatch_modules_completed = (
+                db.query(func.count(XpEvent.id))
+                .filter(XpEvent.user_id == uid, XpEvent.event_type == "hatch_module")
                 .scalar()
             ) or 0
 
@@ -448,6 +574,17 @@ class GamificationEngine:
             elif crit_type == "training_sessions":
                 progress = min(total_sessions, threshold) if threshold else total_sessions
                 unlock = total_sessions >= threshold if threshold else total_sessions > 0
+            elif crit_type == "hatch_modules":
+                progress = (
+                    min(hatch_modules_completed, threshold)
+                    if threshold
+                    else hatch_modules_completed
+                )
+                unlock = (
+                    hatch_modules_completed >= threshold
+                    if threshold
+                    else hatch_modules_completed > 0
+                )
             elif crit_type == "best_score_at_least":
                 progress = min(best_score, threshold) if threshold else best_score
                 max_progress = threshold if threshold else 100

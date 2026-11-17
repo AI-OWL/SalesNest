@@ -20,12 +20,15 @@ export function PostReadCheckPopup({
   fromPlaceholder = false,
   moduleId,
   onPassed,
+  attemptSeed = 0,
 }: {
   open: boolean;
   session: PostReadCheck;
   fromPlaceholder?: boolean;
   moduleId?: string;
   onPassed: () => void;
+  /** Rematch nonce — rotates alternate question variants. */
+  attemptSeed?: number;
 }) {
   const titleId = useId();
   const awardedRef = useRef(false);
@@ -109,10 +112,12 @@ export function PostReadCheckPopup({
 
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-8 sm:px-10 sm:pb-10 lg:px-12">
               <SequentialCheckpointSessionView
+                key={`prc-session-${attemptSeed}`}
                 session={session}
                 fromPlaceholder={fromPlaceholder}
                 onPassed={handlePassed}
                 density="modal"
+                attemptSeed={attemptSeed}
               />
             </div>
           </motion.div>

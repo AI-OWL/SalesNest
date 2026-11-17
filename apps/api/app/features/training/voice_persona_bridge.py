@@ -557,9 +557,27 @@ async def resolve_voice_bundle_for_training_session(
                 call_direction=normalize_call_direction(session_metadata.get("call_direction")),
             )
     if session_metadata.get("mode") in ("scenario_practice", "hatch_module_assessment"):
+        # Prefer explicit persona gender for TTS; never let a mismatched preferred
+        # OpenAI voice name flip the LiveKit gender pool (male echo on a female buyer).
+        persona_gender = ""
+        if isinstance(persona, PersonaResponse) and persona.gender:
+            persona_gender = str(persona.gender).lower().replace(" ", "").replace("-", "")
+        if persona_gender in ("male", "female"):
+            voice_params["voice_gender"] = persona_gender
+        elif persona_gender in ("nonbinary", "non-binary"):
+            voice_params["voice_gender"] = "neutral"
+
         pvoice = session_metadata.get("preferred_openai_voice")
         if isinstance(pvoice, str) and pvoice.strip():
-            voice_params["openai_voice"] = pvoice.strip().lower()
+            preferred = pvoice.strip().lower()
+            _MALE_OPENAI = {"echo", "onyx", "fable"}
+            _FEMALE_OPENAI = {"nova", "shimmer", "coral", "sage"}
+            vg = str(voice_params.get("voice_gender") or "").lower()
+            conflicts = (vg == "female" and preferred in _MALE_OPENAI) or (
+                vg == "male" and preferred in _FEMALE_OPENAI
+            )
+            if not conflicts:
+                voice_params["openai_voice"] = preferred
         srm = session_metadata.get("speech_rate_modifier")
         if srm is not None:
             try:

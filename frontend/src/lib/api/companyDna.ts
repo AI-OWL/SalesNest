@@ -80,6 +80,106 @@ export async function fetchModuleSuggestions() {
   return authFetch<ModuleSuggestion[]>(`${BASE}/module-suggestions`)
 }
 
+export type LibraryCourseSuggestDetailsWire = {
+  goal: string
+  expectations: string
+  selling_situations: string[]
+  skill_focus: string[]
+}
+
+export async function postLibraryCourseSuggestDetails(body: {
+  course_name: string
+  audience?: string
+  difficulty?: string
+  fill_goal?: boolean
+  fill_expectations?: boolean
+}) {
+  return authFetch<LibraryCourseSuggestDetailsWire>(
+    `${BASE}/library-course-wizard/suggest-details`,
+    {
+      method: 'POST',
+      body: JSON.stringify(body),
+      timeoutMs: 45_000,
+    },
+  )
+}
+
+export type LibraryCourseImproveField = 'goal' | 'expectations' | 'notes'
+
+export async function postLibraryCourseImproveField(body: {
+  field: LibraryCourseImproveField
+  text: string
+  course_name?: string
+  audience?: string
+  difficulty?: string
+  practice_format?: string
+  selling_situations?: string[]
+  skill_focus?: string[]
+  topics?: string[]
+  sibling_goal?: string
+}) {
+  return authFetch<{ improved: string; field: LibraryCourseImproveField }>(
+    `${BASE}/library-course-wizard/improve-field`,
+    {
+      method: 'POST',
+      body: JSON.stringify(body),
+      timeoutMs: 60_000,
+    },
+  )
+}
+
+export type LibraryCoursePlanLessonWire = {
+  title: string
+  type?: string
+  duration_minutes?: number
+  order?: number
+}
+
+export type LibraryCoursePlanModuleWire = {
+  title: string
+  description?: string
+  lessons: LibraryCoursePlanLessonWire[]
+}
+
+export type LibraryCoursePlanOutlineWire = {
+  course_title: string
+  course_description: string
+  modules: LibraryCoursePlanModuleWire[]
+  course_count: number
+  module_count: number
+  lesson_count: number
+  quiz_count: number
+  cert_count: number
+  expectations_echo?: string
+}
+
+export async function postLibraryCoursePlanOutline(body: {
+  wizard_brief: string
+  course_title?: string
+  extract_goals?: string[]
+  audience?: string[]
+  outcome?: string
+  format?: string
+  audience_type?: string
+  team?: string
+  difficulty?: string
+  expectations?: string
+  pasted_text?: string
+  num_modules?: number
+  lessons_per_module?: number
+  duration_per_lesson?: number
+  rag_session_id?: string | null
+}) {
+  return authFetch<LibraryCoursePlanOutlineWire>(
+    `${BASE}/library-course-wizard/plan-outline`,
+    {
+      method: 'POST',
+      body: JSON.stringify(body),
+      timeoutMs: 120_000,
+    },
+  )
+}
+
 /** Multipart: starts async job — poll with {@link fetchLibraryCourseJob}. */
 export async function postStartLibraryCourseJob(formData: FormData) {
   return authFetch<{ job_id: string; course_id: string }>(

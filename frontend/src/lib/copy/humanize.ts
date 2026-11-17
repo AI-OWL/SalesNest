@@ -23,7 +23,12 @@ export function humanizeDisplayText(text: string | null | undefined): string {
   return stripDashPunctuation(String(text))
     // Slug-style ids: "objection_handling" → "objection handling"
     .replace(/[_]+/g, ' ')
+    // Slash compounds often lose spacing in LLM/UI copy: "Talk/listen" → "Talk / listen"
+    .replace(/(\w)\/(\w)/g, '$1 / $2')
     .replace(HYPHEN_BETWEEN_WORDS, '$1 $2')
+    // Fix glued words after punctuation strip left no space: "balance.Next" → "balance. Next"
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/([.!?])([A-Za-z])/g, '$1 $2')
     .replace(/\s+/g, ' ')
     .trim()
 }

@@ -42,6 +42,8 @@ export interface VoiceSessionState {
   frustrationCallLost: boolean;
   sessionCallDirection: 'inbound' | 'outbound' | null;
   sessionTrainingCase: 'worst_case' | 'typical' | 'best_case' | null;
+  scenarioTitle: string | null;
+  ambientSetting: string | null;
   liveUserEmotion: {
     primary: string;
     secondary: string | null;
@@ -94,6 +96,8 @@ const initialCallState = {
   frustrationCallLost: false,
   sessionCallDirection: null as VoiceSessionState['sessionCallDirection'],
   sessionTrainingCase: null as VoiceSessionState['sessionTrainingCase'],
+  scenarioTitle: null as string | null,
+  ambientSetting: null as string | null,
   liveUserEmotion: null,
   livePersonaEmotion: null,
 };
@@ -134,6 +138,8 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
                 personaName: p.persona_name ?? null,
                 sessionCallDirection,
                 sessionTrainingCase,
+                scenarioTitle: p.scenario_title ?? null,
+                ambientSetting: p.ambient_setting ?? null,
                 isWsReady: true,
                 isConnecting: true,
               });

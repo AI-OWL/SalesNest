@@ -2,6 +2,8 @@
 
 **Single place to tune prompts.** All runtime chains resolve files under this directory via `loader.py` and `registry.py`.
 
+**Authoring standard:** see [`PROMPTING_STANDARD.md`](./PROMPTING_STANDARD.md) — Role + Constraint (System-Style), Flavor A/B/C templates, NEVER/ALWAYS hard rules, empty/failure states, and verifiable checklists.
+
 ## Architecture
 
 ```mermaid

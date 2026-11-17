@@ -14,10 +14,10 @@ from typing import Any, Dict, List, Optional
 from app.lib.human_copy import humanize_display_text, humanize_nested_strings
 
 MAX_SECTIONS = 6
-# One teaching screen — 3–6 speakable sentences, not a wall of text.
-MAX_SECTION_BODY_CHARS = 900
-MAX_MOMENTS = 10
-MAX_GENERIC_BLOCKS = 8
+# Blog-style micro-article body (~120–220 words). Soft-cap only walls of text.
+MAX_SECTION_BODY_CHARS = 1600
+MAX_MOMENTS = 12
+MAX_GENERIC_BLOCKS = 10
 MAX_EXAMPLE_CARDS = 5
 MAX_SECTION_ITEMS = 8
 MAX_CAPTION_CHARS = 400

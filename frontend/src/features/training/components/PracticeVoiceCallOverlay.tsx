@@ -12,6 +12,8 @@ import { MeetStyleCallSurface } from '@/features/voice/components/MeetStyleCallS
 import { PracticeCenteredLoader } from '@/features/training/components/PracticePersonaCard';
 import { MicPermissionPrompt } from '@/features/training/components/MicPermissionPrompt';
 import { abandonTrainingSession } from '@/features/training/api';
+import { useScenarioAmbientBed } from '@/features/voice/ambient/useScenarioAmbientBed';
+import type { AmbientSetting } from '@/features/voice/ambient/scenarioAmbient';
 
 export type PracticeVoiceCallOverlayProps = {
   open: boolean;
@@ -75,12 +77,24 @@ export function PracticeVoiceCallOverlay({
     frustrationCallLost,
     sessionCallDirection,
     sessionTrainingCase,
+    scenarioTitle,
+    ambientSetting,
     hangUp,
     reset,
   } = useLiveKitVoiceCall({
     sessionId: open ? sessionId : null,
     enabled: open && micPermission === 'granted' && Boolean(token),
     onSessionSummary: navigateToResults,
+  });
+
+  const ambient = useScenarioAmbientBed({
+    enabled: open && micPermission === 'granted' && isConnected,
+    duck: isAISpeaking,
+    settingOverride: (ambientSetting as AmbientSetting | null) ?? null,
+    meta: {
+      ambient_setting: ambientSetting,
+      scenario_title: scenarioTitle,
+    },
   });
 
   useEffect(() => {
@@ -166,7 +180,11 @@ export function PracticeVoiceCallOverlay({
             sessionTime={sessionTime}
             sessionCallDirection={sessionCallDirection}
             sessionTrainingCase={sessionTrainingCase}
-            meetingLabel="Practice call"
+            meetingLabel={
+              ambient.setting !== 'quiet'
+                ? `Practice call · ${ambient.label}`
+                : 'Practice call'
+            }
             frustrationCallLost={frustrationCallLost}
             userSpeechActive={userSpeechActive}
             isAIThinking={isAIThinking}

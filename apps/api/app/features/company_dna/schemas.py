@@ -186,6 +186,69 @@ class LibraryCourseGenResponse(BaseModel):
     modules: List[LibraryCourseModuleOutline] = Field(default_factory=list)
 
 
+class LibraryCourseSuggestDetailsRequest(BaseModel):
+    course_name: str = Field(..., min_length=3, max_length=200)
+    audience: str = Field(default="", max_length=200)
+    difficulty: str = Field(default="standard", max_length=32)
+    fill_goal: bool = True
+    fill_expectations: bool = True
+
+
+class LibraryCourseSuggestDetailsResponse(BaseModel):
+    goal: str = ""
+    expectations: str = ""
+    selling_situations: List[str] = Field(default_factory=list)
+    skill_focus: List[str] = Field(default_factory=list)
+
+
+class LibraryCourseImproveFieldRequest(BaseModel):
+    field: Literal["goal", "expectations", "notes"]
+    text: str = Field(..., min_length=1, max_length=16000)
+    course_name: str = Field(default="", max_length=200)
+    audience: str = Field(default="", max_length=200)
+    difficulty: str = Field(default="standard", max_length=32)
+    practice_format: str = Field(default="", max_length=40)
+    selling_situations: List[str] = Field(default_factory=list, max_length=12)
+    skill_focus: List[str] = Field(default_factory=list, max_length=12)
+    topics: List[str] = Field(default_factory=list, max_length=8)
+    sibling_goal: str = Field(default="", max_length=2000)
+
+
+class LibraryCourseImproveFieldResponse(BaseModel):
+    improved: str
+    field: Literal["goal", "expectations", "notes"]
+
+
+class LibraryCoursePlanOutlineRequest(BaseModel):
+    wizard_brief: str = Field(default="", max_length=16000)
+    course_title: str = Field(default="", max_length=200)
+    extract_goals: List[str] = Field(default_factory=list, max_length=12)
+    audience: List[str] = Field(default_factory=list, max_length=4)
+    outcome: str = Field(default="", max_length=8000)
+    format: str = Field(default="mixed", max_length=40)
+    audience_type: str = Field(default="", max_length=200)
+    team: str = Field(default="", max_length=64)
+    difficulty: str = Field(default="standard", max_length=32)
+    expectations: str = Field(default="", max_length=8000)
+    pasted_text: str = Field(default="", max_length=24000)
+    num_modules: Optional[int] = Field(default=None, ge=1, le=16)
+    lessons_per_module: Optional[int] = Field(default=None, ge=1, le=6)
+    duration_per_lesson: Optional[int] = Field(default=None, ge=3, le=45)
+    rag_session_id: Optional[str] = Field(default=None, max_length=128)
+
+
+class LibraryCoursePlanOutlineResponse(BaseModel):
+    course_title: str
+    course_description: str = ""
+    modules: List[LibraryCourseModuleOutline] = Field(default_factory=list)
+    course_count: int = 1
+    module_count: int = 0
+    lesson_count: int = 0
+    quiz_count: int = 0
+    cert_count: int = 0
+    expectations_echo: str = ""
+
+
 class LibraryCourseJobStartResponse(BaseModel):
     job_id: str
     course_id: str

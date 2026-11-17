@@ -35,7 +35,10 @@ BLOCK_CATALOG = {
     },
     # ── READ ───────────────────────────────────────────────
     "read": {
-        "description": "Read screen with title and content blocks (paragraph, steps, rule, example_pair).",
+        "description": (
+            "Read screen with title and content blocks (paragraph, steps, rule, example_pair). "
+            "Uses the 4-Anchor adult-learning order: Hook → Core → example_pair → Steal-this rule."
+        ),
         "content_schema": {
             "title": "string — section title",
             "label": "string? — optional tag (e.g. 'Read', 'Key Concept')",
@@ -45,38 +48,87 @@ BLOCK_CATALOG = {
                 "\n  - content?: string (for paragraph and rule)"
                 "\n  - steps?: string[] (for steps)"
                 "\n  - good?: string, bad?: string (for example_pair)"
-                "\n  - ruleLabel?: string (for rule, e.g. 'Rule #1')"
+                "\n  - ruleLabel?: string (for rule, e.g. 'Steal this', 'Use this today')"
             ),
         },
         "generation_guidelines": (
-            "Write practical, actionable sales content. ONE idea per screen. "
-            "Use 1–3 short blocks (never a long essay). "
-            "Each paragraph/rule body is 1–2 speakable sentences. "
-            "Use paragraph for body text, steps for numbered processes, "
-            "example_pair for a single Say this / Not this contrast, rule for one takeaway. "
+            "Write a short blog-style teaching article using the 4-Anchor order. "
+            "ONE idea per screen (a 3–5 minute micro-module). Never a long essay AND never stub copy "
+            "(a title plus one thin paragraph is a failure). "
+            "Busy reps must leave with enough detail to brief a peer. Target 150–220 words of teaching "
+            "(Hook + Core + steps/rule; exclude example_pair). "
+            "REQUIRED block order when teaching:\n"
+            "1) paragraph — Hook (3–5 speakable sentences): why this matters on a live call or to their paycheck "
+            "(start with 'Why this matters' stakes, not a definition).\n"
+            "2) paragraph (4–6 sentences) AND steps (3–5) — Core concept in plain, jargon-free language. "
+            "Explain what it is, why buyers care, and how the rep uses it. "
+            "Put must-know keywords in a short rule mid-lesson only if needed.\n"
+            "3) example_pair — one Show-don't-tell contrast; each side 1–3 sentences of realistic dialogue or culture.\n"
+            "4) rule — Mental glue with ruleLabel 'Steal this' or 'Use this today' "
+            "(one line they can apply immediately). Optional trailing steps with 2–3 discovery questions.\n"
+            "Never abstract corporate slogans without Hook + example + takeaway. "
+            "For product/feature topics: Feature → Pain → Paycheck, buyer Nos + talk tracks, "
+            "Steal This Line questions, Competitor Trap without badmouthing. "
             "Prefer another read screen later over packing multiple concepts here. "
             "Make content specific to the company's product and market."
         ),
         "example": {
-            "title": "What you're selling",
+            "title": "Understanding our core values",
+            "label": "Why this matters",
             "blocks": [
                 {
                     "type": "paragraph",
-                    "content": "You need to know what you're selling inside and out.",
+                    "content": (
+                        "Why this matters: on a live discovery call with a sharp VP of Sales, "
+                        "you will not have time to read a script. Our values are your compass for "
+                        "how we build trust with buyers and how we support you internally when a deal "
+                        "gets messy. Buyers hear the difference between a rep who knows the culture "
+                        "and one who is winging it."
+                    ),
+                },
+                {
+                    "type": "paragraph",
+                    "content": (
+                        "Freedom to fail in a safe space means mistakes are data, not failures. "
+                        "You test new pitches and tough objections in training before you risk real pipeline. "
+                        "That is how we ramp without burning forecast: practice the hard moments here, "
+                        "then walk into the live call with a calm first move."
+                    ),
                 },
                 {
                     "type": "steps",
-                    "steps": ["One clear audience", "One clear outcome", "One differentiator"],
-                },
-                {
-                    "type": "rule",
-                    "ruleLabel": "Rule",
-                    "content": "One clear problem, one clear audience, one clear outcome.",
+                    "steps": [
+                        "Name the value in plain buyer language, not internal slogans.",
+                        "Tie it to a live-call moment (pricing pushback, stalled champion, board deadline).",
+                        "Rehearse one line you will actually say this week.",
+                    ],
                 },
                 {
                     "type": "example_pair",
-                    "good": "We help mid-market sales teams cut ramp time by 40%.",
-                    "bad": "We do sales training with AI.",
+                    "bad": (
+                        "A new rep freezes on 'your competitor is 30% cheaper,' loses the deal, "
+                        "and gets reprimanded in their 1-on-1."
+                    ),
+                    "good": (
+                        "You run that pricing objection five times in practice, test two rebuttals, "
+                        "get instant feedback, and walk into the next live call ready."
+                    ),
+                },
+                {
+                    "type": "rule",
+                    "ruleLabel": "Steal this",
+                    "content": (
+                        "Before your next live call, rehearse the toughest objection once in practice "
+                        "and say one calm pivot out loud."
+                    ),
+                },
+                {
+                    "type": "steps",
+                    "steps": [
+                        "How are you currently handling ramp without slowing your top reps?",
+                        "What does a missed forecast cost your team before board prep?",
+                        "Where does coaching break down between training and live calls?",
+                    ],
                 },
             ],
         },
@@ -330,26 +382,44 @@ BLOCK_CATALOG = {
         },
         "generation_guidelines": (
             "Cover the four personality types with observable cues: what they say, how they email, what their calendar looks like. "
+            "Use 4-Anchor order: Hook (why adapting personality protects the deal) → Core cues/steps → "
+            "one example_pair (wrong vs right adapt) → Steal-this rule. "
             "For each type: how to adapt opening, pacing, and objection handling. "
             "Key takeaway: you cannot handle every objection the same way. "
-            "Use 2–4 short blocks; mix paragraph, steps, and at most one example_pair. "
-            "Keep each block to 1–2 speakable sentences."
+            "Prefer another read over packing all four types into one wall of text. "
+            "Keep each block to 1–3 speakable sentences."
         ),
         "example": {
             "title": "Reading buyer personality",
             "blocks": [
                 {
                     "type": "paragraph",
-                    "content": "You adapt to how someone processes trust — not just what they say.",
+                    "content": (
+                        "Why this matters: if you pitch a Driver like an Expressive, they cut the call short "
+                        "and your deal stalls before discovery starts."
+                    ),
                 },
                 {
                     "type": "steps",
                     "steps": [
                         "Driver: time-boxed, outcome bullets, minimal small talk.",
                         "Expressive: story and meaning before mechanics; energy matched.",
-                        "Analytical: proof, definitions, async review — no hype.",
+                        "Analytical: proof, definitions, async review. No hype.",
                         "Amiable: safety, inclusion, no steamrolling; validate before you push.",
                     ],
+                },
+                {
+                    "type": "example_pair",
+                    "bad": "Hey, love your energy. Let me tell you our whole story first.",
+                    "good": "You have 12 minutes. Here is the outcome, the proof, and the ask.",
+                },
+                {
+                    "type": "rule",
+                    "ruleLabel": "Steal this",
+                    "content": (
+                        "Match their pace before you match your pitch. "
+                        "Wrong pace kills trust faster than wrong features."
+                    ),
                 },
             ],
         },

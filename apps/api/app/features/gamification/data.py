@@ -303,6 +303,26 @@ class GamificationData:
                 "criteria": {"type": "best_score_at_least", "threshold": 90},
                 "xp_reward": 200,
             },
+            {
+                "code": "first_hatch_module",
+                "title": "Module Cleared",
+                "description": "Pass your first Hatch training module.",
+                "rarity": "common",
+                "category": "training",
+                "icon": "BookOpen",
+                "criteria": {"type": "hatch_modules", "threshold": 1},
+                "xp_reward": 50,
+            },
+            {
+                "code": "hatch_modules_5",
+                "title": "Ramp Momentum",
+                "description": "Pass 5 Hatch training modules.",
+                "rarity": "rare",
+                "category": "training",
+                "icon": "GraduationCap",
+                "criteria": {"type": "hatch_modules", "threshold": 5},
+                "xp_reward": 150,
+            },
         ]
 
         with get_db_session() as db:

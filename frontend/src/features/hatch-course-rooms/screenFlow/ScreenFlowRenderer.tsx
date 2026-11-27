@@ -136,6 +136,10 @@ export interface ScreenFlowRendererProps {
   onLessonContentGenerated?: () => void | Promise<void>;
   /** When true, footer Continue is always enabled so blocks can be skimmed for UI review. */
   uiTestMode?: boolean;
+  /** MOCK_COURSE_TEMP: skip live voice on module_assessment; debrief uses preview UI. */
+  mockAssessmentPreview?: boolean;
+  /** MOCK_COURSE_TEMP: skip live voice on module_practice_call (brief UI only). */
+  mockPracticePreview?: boolean;
   /**
    * Block IDs already completed (API + local). Lets reps revisit finished lessons
    * without redoing the step before Continue unlocks.
@@ -177,6 +181,8 @@ export function ScreenFlowRenderer({
   backLabel,
   onLessonContentGenerated,
   uiTestMode = false,
+  mockAssessmentPreview = false,
+  mockPracticePreview = false,
   completedBlockIds,
   moduleCompleteLabel = "Next module",
   headerTitle,
@@ -219,8 +225,12 @@ export function ScreenFlowRenderer({
   );
   const [assessmentUiPhase, setAssessmentUiPhase] =
     useState<ModuleAssessmentUiPhase>("brief");
+  const [practiceUiPhase, setPracticeUiPhase] =
+    useState<import("./screens/ModulePracticeCall").ModulePracticeUiPhase>("brief");
   const assessmentStartCallRef = useRef<(() => void) | null>(null);
   const assessmentAbortRef = useRef<(() => void) | null>(null);
+  const practiceStartCallRef = useRef<(() => void) | null>(null);
+  const practiceAbortRef = useRef<(() => void) | null>(null);
   const tutorNavRef = useRef<{
     onContinue: () => "consumed" | "done";
     onBack: () => "consumed" | "done";
@@ -282,6 +292,20 @@ export function ScreenFlowRenderer({
   const registerAssessmentStartCall = useCallback((start: (() => void) | null) => {
     assessmentStartCallRef.current = start;
   }, []);
+
+  const registerPracticeStartCall = useCallback((start: (() => void) | null) => {
+    practiceStartCallRef.current = start;
+  }, []);
+
+  const registerPracticeAbort = useCallback((abort: (() => void) | null) => {
+    practiceAbortRef.current = abort;
+  }, []);
+
+  const handlePracticeCallFinished = useCallback(() => {
+    const leavingId = screens[currentIndex]?.id?.trim();
+    if (leavingId && onBlockComplete) onBlockComplete(leavingId);
+    setStepComplete(true);
+  }, [screens, currentIndex, onBlockComplete]);
 
   const registerAssessmentAbort = useCallback((abort: (() => void) | null) => {
     assessmentAbortRef.current = abort;
@@ -469,6 +493,7 @@ export function ScreenFlowRenderer({
   const isTutorWelcomeScreen = screen?.type === "tutor_welcome";
   const isArenaIntroScreen = screen?.type === "arena_intro";
   const isModuleAssessmentScreen = screen?.type === "module_assessment";
+  const isModulePracticeCallScreen = screen?.type === "module_practice_call";
   const isModuleAssessmentReportScreen = screen?.type === "module_assessment_report";
   const isArenaScreen =
     isArenaIntroScreen ||
@@ -508,15 +533,20 @@ export function ScreenFlowRenderer({
       ? "none"
       : isTutorWelcomeScreen ||
           (isIntroScreen && !isArenaIntroScreen) ||
-          (!uiTestMode && isModuleAssessmentScreen)
+          (!(uiTestMode || mockAssessmentPreview) && isModuleAssessmentScreen) ||
+          (!(uiTestMode || mockPracticePreview) && isModulePracticeCallScreen)
         ? true
         : false;
   /** Mic allow / live call: keep Back (wired to hangUp abort), hide Continue. */
   const assessmentLive =
     isModuleAssessmentScreen &&
     (assessmentUiPhase === "mic" || assessmentUiPhase === "session");
+  const practiceLive =
+    isModulePracticeCallScreen &&
+    (practiceUiPhase === "mic" || practiceUiPhase === "session");
+  const voiceCallLive = assessmentLive || practiceLive;
   const showContinue =
-    (uiTestMode || !isModuleAssessmentScreen || !assessmentLive) &&
+    (uiTestMode || !(isModuleAssessmentScreen || isModulePracticeCallScreen) || !voiceCallLive) &&
     !postReadGate &&
     // Pre-assessment: no footer Continue until every question is answered correctly.
     !((isKnowledgeCheckScreen || isPreAssessmentQuiz) && !stepComplete);
@@ -526,11 +556,19 @@ export function ScreenFlowRenderer({
       ? practiceOk
         ? moduleCompleteLabel
         : "Rematch"
-      : isModuleAssessmentScreen &&
-          assessmentUiPhase === "brief" &&
+      : isModulePracticeCallScreen &&
+          practiceUiPhase === "brief" &&
           !screenAlreadyCompleted
-        ? "Start assessment call"
-        : navContinueLabel ?? "Continue";
+        ? mockPracticePreview
+          ? "Continue (mock — no voice)"
+          : "Start practice call"
+        : isModuleAssessmentScreen &&
+            assessmentUiPhase === "brief" &&
+            !screenAlreadyCompleted
+          ? mockAssessmentPreview
+            ? "Continue (mock — no voice)"
+            : "Start assessment call"
+          : navContinueLabel ?? "Continue";
 
   useEffect(() => {
     if (!isModuleAssessmentScreen) {
@@ -538,7 +576,12 @@ export function ScreenFlowRenderer({
       assessmentStartCallRef.current = null;
       assessmentAbortRef.current = null;
     }
-  }, [isModuleAssessmentScreen, currentIndex]);
+    if (!isModulePracticeCallScreen) {
+      setPracticeUiPhase("brief");
+      practiceStartCallRef.current = null;
+      practiceAbortRef.current = null;
+    }
+  }, [isModuleAssessmentScreen, isModulePracticeCallScreen, currentIndex]);
 
   const handleStepComplete = useCallback(
     (passed?: boolean) => {
@@ -678,7 +721,11 @@ export function ScreenFlowRenderer({
 
     // Assessment briefing: start the call — unless this block was already completed
     // (back/revisit), or the call just finished (phase "complete" / URL done).
-    if (screens[currentIndex]?.type === "module_assessment" && !uiTestMode) {
+    if (
+      screens[currentIndex]?.type === "module_assessment" &&
+      !uiTestMode &&
+      !mockAssessmentPreview
+    ) {
       const assessmentId = screens[currentIndex]?.id?.trim();
       const assessmentAlreadyDone = Boolean(
         assessmentId && completedSet.has(assessmentId),
@@ -698,8 +745,30 @@ export function ScreenFlowRenderer({
       const sid = liveSid || persistedSid;
       if (sid) {
         if (!liveSid) setModuleAssessmentSessionId(sid);
-      } else {
+      } else if (assessmentUiPhase === "brief") {
         assessmentStartCallRef.current?.();
+        return;
+      }
+    }
+
+    if (
+      screens[currentIndex]?.type === "module_practice_call" &&
+      !uiTestMode &&
+      !mockPracticePreview
+    ) {
+      const practiceId = screens[currentIndex]?.id?.trim();
+      const practiceAlreadyDone = Boolean(
+        practiceId && completedSet.has(practiceId),
+      );
+      if (practiceUiPhase === "mic" || practiceUiPhase === "session") {
+        return;
+      }
+      if (practiceUiPhase === "brief" && !practiceAlreadyDone) {
+        practiceStartCallRef.current?.();
+        return;
+      }
+      if (practiceUiPhase === "complete" || practiceAlreadyDone) {
+        advancePastCurrentScreen();
         return;
       }
     }
@@ -745,6 +814,7 @@ export function ScreenFlowRenderer({
     screens,
     flow,
     uiTestMode,
+    mockAssessmentPreview,
     assessmentUiPhase,
     moduleAssessmentSessionId,
     advancePastCurrentScreen,
@@ -782,6 +852,13 @@ export function ScreenFlowRenderer({
       (assessmentUiPhase === "mic" || assessmentUiPhase === "session")
     ) {
       assessmentAbortRef.current?.();
+      return;
+    }
+    if (
+      screens[currentIndex]?.type === "module_practice_call" &&
+      (practiceUiPhase === "mic" || practiceUiPhase === "session")
+    ) {
+      practiceAbortRef.current?.();
       return;
     }
     if (currentIndex <= 0) return;
@@ -855,11 +932,11 @@ export function ScreenFlowRenderer({
       onBack={onBack}
       onContinue={handleContinue}
       onStepBack={
-        assessmentLive || currentIndex > 0 ? handleStepBack : undefined
+        voiceCallLive || currentIndex > 0 ? handleStepBack : undefined
       }
       continueDisabled={!canContinue}
       continueLabel={continueLabel}
-      showBackButton={assessmentLive || currentIndex > 0}
+      showBackButton={voiceCallLive || currentIndex > 0}
       hideFooter={hideFooter}
       flushMainPad={flushMainPad}
       showContinue={showContinue}
@@ -881,6 +958,7 @@ export function ScreenFlowRenderer({
           !isTutorWelcomeScreen &&
           !isCompleteScreen &&
           !isModuleAssessmentScreen &&
+          !isModulePracticeCallScreen &&
           !isModuleAssessmentReportScreen &&
           !isArenaScreen
         }
@@ -912,6 +990,12 @@ export function ScreenFlowRenderer({
                 onStepComplete={handleStepComplete}
                 onWrong={handleWrong}
                 onCorrect={handleCorrect}
+                preview={
+                  (mockAssessmentPreview &&
+                    (practiceScreen.type === "module_assessment" ||
+                      practiceScreen.type === "module_assessment_report")) ||
+                  (mockPracticePreview && practiceScreen.type === "module_practice_call")
+                }
                 moduleId={flow.moduleId}
                 courseId={flow.courseId}
                 onLessonContentGenerated={onLessonContentGenerated}
@@ -924,6 +1008,10 @@ export function ScreenFlowRenderer({
                 onRegisterAssessmentStartCall={registerAssessmentStartCall}
                 onRegisterAssessmentAbort={registerAssessmentAbort}
                 onAssessmentUiPhaseChange={setAssessmentUiPhase}
+                onPracticeCallFinished={handlePracticeCallFinished}
+                onRegisterPracticeStartCall={registerPracticeStartCall}
+                onRegisterPracticeAbort={registerPracticeAbort}
+                onPracticeUiPhaseChange={setPracticeUiPhase}
                 onBack={onBack}
                 backLabel={backLabel ?? "Back to course"}
                 moduleTitle={progressSource?.module.title ?? null}
@@ -961,6 +1049,7 @@ export function ScreenFlowRenderer({
                 ? "w-full min-h-0 flex flex-col flex-1"
                 : screen?.type === "arena_mentor" ||
                     isModuleAssessmentScreen ||
+                    isModulePracticeCallScreen ||
                     isModuleAssessmentReportScreen
                   ? "w-full min-h-0 flex flex-col flex-1"
                   : "w-full min-h-0 flex flex-col flex-1"
@@ -972,6 +1061,7 @@ export function ScreenFlowRenderer({
                 ? "w-full flex flex-col min-w-0"
                 : screen?.type === "arena_mentor" ||
                     isModuleAssessmentScreen ||
+                    isModulePracticeCallScreen ||
                     isModuleAssessmentReportScreen
                   ? "w-full flex-1 flex flex-col min-h-0"
                   : isIntroScreen
@@ -988,10 +1078,17 @@ export function ScreenFlowRenderer({
                 onStepComplete={handleStepComplete}
                 onWrong={handleWrong}
                 onCorrect={handleCorrect}
+                preview={
+                  (mockAssessmentPreview &&
+                    (screen.type === "module_assessment" ||
+                      screen.type === "module_assessment_report")) ||
+                  (mockPracticePreview && screen.type === "module_practice_call")
+                }
                 onEnterBuilding={isIntroScreen ? handleContinue : undefined}
                 onContinue={
                   isCompleteScreen ||
                   isModuleAssessmentScreen ||
+                  isModulePracticeCallScreen ||
                   isModuleAssessmentReportScreen ||
                   isTutorWelcomeScreen ||
                   screen?.type === "situation_brief" ||
@@ -1010,6 +1107,10 @@ export function ScreenFlowRenderer({
                 onRegisterAssessmentStartCall={registerAssessmentStartCall}
                 onRegisterAssessmentAbort={registerAssessmentAbort}
                 onAssessmentUiPhaseChange={setAssessmentUiPhase}
+                onPracticeCallFinished={handlePracticeCallFinished}
+                onRegisterPracticeStartCall={registerPracticeStartCall}
+                onRegisterPracticeAbort={registerPracticeAbort}
+                onPracticeUiPhaseChange={setPracticeUiPhase}
                 onBack={onBack}
                 backLabel={backLabel ?? "Back to course"}
                 moduleTitle={progressSource?.module.title ?? null}

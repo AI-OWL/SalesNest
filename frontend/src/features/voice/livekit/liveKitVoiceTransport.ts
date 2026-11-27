@@ -29,6 +29,7 @@ export type LiveKitVoiceCallbacks = {
   onAgentSpeaking?: (speaking: boolean) => void;
   onUserSpeaking?: (speaking: boolean) => void;
   onTranscript?: (role: 'user' | 'assistant', text: string) => void;
+  onCoachHint?: (turnIndex: number, content: string) => void;
 };
 
 let activeRoom: Room | null = null;
@@ -135,10 +136,21 @@ export async function connectLiveKitVoice(
   room.on(RoomEvent.DataReceived, (data) => {
     try {
       const text = new TextDecoder().decode(data);
-      const msg = JSON.parse(text) as { type?: string; role?: string; content?: string };
+      const msg = JSON.parse(text) as {
+        type?: string;
+        role?: string;
+        content?: string;
+        turn_index?: number;
+      };
       if (msg.type === 'transcript' && msg.content) {
         const role = msg.role === 'user' ? 'user' : 'assistant';
         callbacks.onTranscript?.(role, msg.content);
+      } else if (msg.type === 'coach_hint' && msg.content) {
+        const turnIndex =
+          typeof msg.turn_index === 'number' && Number.isFinite(msg.turn_index)
+            ? msg.turn_index
+            : 0;
+        callbacks.onCoachHint?.(turnIndex, msg.content);
       }
     } catch {
       /* optional agent data channel */

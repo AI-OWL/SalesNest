@@ -5,6 +5,7 @@ from app.features.hatch_courses.ai_content_generator import (
     _screen_context_section,
 )
 from app.features.hatch_courses.course_pedagogy import (
+    CUSTOM_ADD_MODULE_BLOCK_FLOW,
     admin_subject_text,
     attach_admin_authored_metadata,
     is_custom_add_module_shell,
@@ -34,15 +35,7 @@ def test_custom_seven_screen_shell_with_description_skips_dna_bundle():
     assert (
         is_custom_add_module_shell(
             description="Walk a CFO through TCO without discounting.",
-            block_flow=[
-                "intro",
-                "read",
-                "quiz",
-                "activity_so_what",
-                "module_assessment",
-                "module_assessment_report",
-                "complete",
-            ],
+            block_flow=list(CUSTOM_ADD_MODULE_BLOCK_FLOW),
         )
         is True
     )

@@ -20,6 +20,11 @@ function isPracticeActivity(type: string): boolean {
   return type.startsWith("activity_");
 }
 
+/** Copy-only supervised-practice placeholder before voice certification. */
+function isPracticeIntroType(type: string): boolean {
+  return type.endsWith("_practice_intro") || type === "module_practice_call";
+}
+
 function isTrailingPracticeType(type: string): boolean {
   // Backend: knowledge_check (Feature 2) | quiz / inline_quiz (legacy) | activity_*.
   // FE adapter remaps inline_quiz → quiz before screens reach this helper.
@@ -34,6 +39,7 @@ function trailingPracticeBeforeAssessment(screens: Screen[]): Screen[] {
   for (let i = assessIdx - 1; i >= 0; i--) {
     const t = screens[i].type;
     if (t.startsWith("checkpoint_")) continue;
+    if (isPracticeIntroType(t)) continue;
     if (isTrailingPracticeType(t)) {
       trail.push(screens[i]);
       continue;

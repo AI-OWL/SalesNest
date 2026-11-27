@@ -31,6 +31,7 @@ _ALLOWED = {
     "app/features/hatch_courses/routes.py:generate_content",
     "app/features/hatch_learning/routes.py:capstone_start_voice_session",
     "app/features/hatch_learning/routes.py:hatch_module_assessment_voice_session",
+    "app/features/hatch_learning/routes.py:hatch_module_practice_voice_session",
     "app/features/hatch_learning/routes.py:hatch_module_assessment_mentor_chat",
     "app/features/hatch_learning/routes.py:hatch_read_block_tutor_chat",
     "app/features/hatch_learning/routes.py:hatch_quiz_explain",

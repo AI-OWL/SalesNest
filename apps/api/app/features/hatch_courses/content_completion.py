@@ -153,6 +153,8 @@ def pedagogical_content_blocks(blocks: Sequence[Any]) -> list[Any]:
 def module_blocks_have_complete_content(
     blocks: Sequence[Any],
     block_flow: Optional[Sequence[str]],
+    *,
+    module_metadata: Any = None,
 ) -> bool:
     """In-memory completeness check (no DB) — used by serialize + tests.
 
@@ -192,6 +194,28 @@ def module_blocks_have_complete_content(
         block = sorted_rows[i]
         if not block_content_is_populated(getattr(block, "content", None)):
             return False
+
+    from app.features.hatch_courses.examples_block_gate import (
+        canonical_module_examples_satisfied,
+        should_enforce_examples_gate,
+    )
+
+    if should_enforce_examples_gate(module_metadata):
+        ex_idx = None
+        try:
+            from app.features.hatch_courses.course_pedagogy import (
+                find_examples_block_index,
+                is_examples_block_type,
+            )
+
+            ex_idx = find_examples_block_index(planned)
+            enforce_cards = ex_idx is not None and is_examples_block_type(planned[ex_idx])
+        except Exception:
+            enforce_cards = False
+        if enforce_cards:
+            ok, _err = canonical_module_examples_satisfied(sorted_rows, planned)
+            if not ok:
+                return False
     return True
 
 
@@ -224,4 +248,5 @@ def module_has_complete_content(
         )
         .all()
     )
-    return module_blocks_have_complete_content(blocks, flow)
+    meta = getattr(module, "module_metadata", None)
+    return module_blocks_have_complete_content(blocks, flow, module_metadata=meta)

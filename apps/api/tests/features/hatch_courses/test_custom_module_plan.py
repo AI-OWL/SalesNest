@@ -158,6 +158,8 @@ def test_pricing_teaching_uses_objection_activity_and_avoids_default_so_what_she
     assert planned.block_flow != list(CUSTOM_ADD_MODULE_BLOCK_FLOW)
     assert "activity_objection_autopsy" in planned.block_flow
     assert planned.block_flow.count("read") >= 2
+    assert "read_pitch_examples" in planned.block_flow or planned.block_flow.count("read") >= 2
+    assert "knowledge_check" in planned.block_flow
     assert "Discovery" in planned.rationale or "Pitch" in planned.rationale
 
 

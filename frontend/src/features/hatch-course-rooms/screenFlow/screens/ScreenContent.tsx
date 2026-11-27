@@ -25,6 +25,8 @@ import { ArenaMentor } from "./ArenaMentor";
 import { CompleteScreen } from "./CompleteScreen";
 import { ModuleAssessment } from "./ModuleAssessment";
 import type { ModuleAssessmentUiPhase } from "./ModuleAssessment";
+import { ModulePracticeCall } from "./ModulePracticeCall";
+import type { ModulePracticeUiPhase } from "./ModulePracticeCall";
 import { ModuleAssessmentReport } from "./ModuleAssessmentReport";
 import { renderActivityScreen } from "../renderActivityScreen";
 import { PracticeActivityHost } from "../PracticeActivityHost";
@@ -115,6 +117,10 @@ export interface ScreenContentProps {
   onRegisterAssessmentStartCall?: (start: (() => void) | null) => void;
   onRegisterAssessmentAbort?: (abort: (() => void) | null) => void;
   onAssessmentUiPhaseChange?: (phase: ModuleAssessmentUiPhase) => void;
+  onPracticeCallFinished?: () => void;
+  onRegisterPracticeStartCall?: (start: (() => void) | null) => void;
+  onRegisterPracticeAbort?: (abort: (() => void) | null) => void;
+  onPracticeUiPhaseChange?: (phase: ModulePracticeUiPhase) => void;
   /** Actual next flow screen type for coach close-beat honesty. */
   nextScreenType?: string | null;
   /** When remounting a paginated read after Back, open the last page. */
@@ -146,6 +152,10 @@ export function ScreenContent({
   onRegisterAssessmentStartCall,
   onRegisterAssessmentAbort,
   onAssessmentUiPhaseChange,
+  onPracticeCallFinished,
+  onRegisterPracticeStartCall,
+  onRegisterPracticeAbort,
+  onPracticeUiPhaseChange,
   onBack,
   backLabel,
   moduleIndex = null,
@@ -616,6 +626,21 @@ export function ScreenContent({
           onComplete={onStepComplete}
           moduleId={moduleId ?? ""}
           previewInteractive={previewInteractive}
+        />
+      );
+    case "module_practice_call":
+      return (
+        <ModulePracticeCall
+          screen={screen}
+          moduleId={moduleId}
+          preview={preview}
+          onRegisterStartCall={onRegisterPracticeStartCall}
+          onRegisterAbort={onRegisterPracticeAbort}
+          onUiPhaseChange={onPracticeUiPhaseChange}
+          onPracticeCallFinished={onPracticeCallFinished}
+          onComplete={() => {
+            onContinue?.();
+          }}
         />
       );
     case "module_assessment":

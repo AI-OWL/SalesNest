@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
+import asyncio
+import json
 import logging
 import os
 import time
-from typing import Any
+from typing import Any, Optional
 
 from livekit.agents import AgentSession, TurnHandlingOptions, inference
 from livekit.agents.inference import TurnDetector
 from livekit.agents.voice.events import ConversationItemAddedEvent
 from livekit.plugins import deepgram, openai, silero
 
+from salesnest_agent.practice_coach_gate import should_schedule_practice_coach_hint
 from salesnest_agent.tts_sanitize import strip_stage_directions
 from salesnest_agent.voice_pool import assign_voice
 
@@ -106,6 +109,10 @@ def build_agent_session(
 def attach_transcript_collector(
     session: AgentSession,
     transcript_entries: list[dict[str, str]],
+    *,
+    room: Optional[Any] = None,
+    session_id: str | None = None,
+    session_mode: str | None = None,
 ) -> None:
     """Persist user/assistant lines for POST .../complete on hang-up.
 
@@ -113,6 +120,7 @@ def attach_transcript_collector(
     as strings so older APIs that type the transcript as ``dict[str, str]`` accept it).
     The API lines these up with the browser recording for objection replay.
     """
+    coach_hints_enabled = should_schedule_practice_coach_hint(session_mode)
     speaking_since: dict[str, float | None] = {"user": None, "assistant": None}
 
     @session.on("user_state_changed")
@@ -143,14 +151,74 @@ def attach_transcript_collector(
         ended = time.time()
         started = speaking_since.get(str(role)) or ended
         speaking_since[str(role)] = None
-        transcript_entries.append(
-            {
-                "role": str(role),
-                "content": text,
-                "started_at_ms": str(int(min(started, ended) * 1000)),
-                "ended_at_ms": str(int(ended * 1000)),
-            }
-        )
+        entry = {
+            "role": str(role),
+            "content": text,
+            "started_at_ms": str(int(min(started, ended) * 1000)),
+            "ended_at_ms": str(int(ended * 1000)),
+        }
+        transcript_entries.append(entry)
+
+        if (
+            coach_hints_enabled
+            and room is not None
+            and session_id
+            and str(role) == "user"
+        ):
+            turn_index = sum(
+                1 for e in transcript_entries if str(e.get("role")) == "user"
+            ) - 1
+
+            async def _coach_hint() -> None:
+                from salesnest_agent.api_client import fetch_practice_coach_hint
+
+                try:
+                    data = await fetch_practice_coach_hint(
+                        session_id,
+                        rep_line=text,
+                        turn_index=max(0, turn_index),
+                        transcript=list(transcript_entries),
+                    )
+                except Exception:
+                    return
+                hint = ""
+                if isinstance(data, dict):
+                    hint = str(data.get("hint") or "").strip()
+                if not hint:
+                    return
+                payload_hint = json.dumps(
+                    {
+                        "type": "coach_hint",
+                        "turn_index": max(0, turn_index),
+                        "content": hint,
+                    }
+                ).encode("utf-8")
+
+                try:
+                    await room.local_participant.publish_data(payload_hint, reliable=True)
+                except Exception:
+                    logger.warning("livekit_coach_hint_publish_failed", exc_info=True)
+
+            try:
+                asyncio.get_running_loop().create_task(_coach_hint())
+            except RuntimeError:
+                pass
+
+        if room is not None:
+            payload = json.dumps(
+                {"type": "transcript", "role": str(role), "content": text}
+            ).encode("utf-8")
+
+            async def _publish() -> None:
+                try:
+                    await room.local_participant.publish_data(payload, reliable=True)
+                except Exception:
+                    logger.warning("livekit_transcript_publish_failed", exc_info=True)
+
+            try:
+                asyncio.get_running_loop().create_task(_publish())
+            except RuntimeError:
+                pass
 
 
 def attach_console_debug(session: AgentSession) -> None:

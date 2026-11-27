@@ -60,6 +60,8 @@ from app.features.hatch_admin import monitoring_routes as hatch_monitoring_route
 from app.features.hatch_admin import routes as hatch_admin_routes
 from app.features.hatch_ai import routes as hatch_ai_routes
 from app.features.hatch_courses import routes as hatch_courses_routes
+from app.features.hatch_courses.mock_course import router as mock_course_temp_router  # MOCK_COURSE_TEMP
+from app.features.hatch_dev import routes as hatch_dev_routes
 from app.features.hatch_leaderboard import routes as hatch_leaderboard_routes
 from app.features.hatch_learning import routes as hatch_learning_routes
 from app.features.hatch_placement import routes as hatch_placement_routes
@@ -364,6 +366,7 @@ app.include_router(
     tags=["Hatch Leaderboard"],
 )
 app.include_router(hatch_learning_routes.router, prefix="/api/hatch/learn", tags=["Hatch Learning"])
+app.include_router(mock_course_temp_router, prefix="/api/hatch", tags=["Hatch Mock Course"])  # MOCK_COURSE_TEMP
 app.include_router(
     hatch_monitoring_routes.router,
     prefix="/api/hatch/admin",
@@ -392,6 +395,11 @@ app.include_router(
     hatch_courses_routes.router,
     prefix="/api/hatch/courses",
     tags=["Hatch Courses"],
+)
+app.include_router(
+    hatch_dev_routes.router,
+    prefix="/api/hatch/dev",
+    tags=["Hatch Dev"],
 )
 # Browser calls /api/landing/* (same-origin). Prod ALB routes /api/* to this
 # service, so those paths must exist here — Next.js landing proxies are local-only.

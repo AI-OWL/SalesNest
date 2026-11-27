@@ -71,6 +71,7 @@ from .schemas import (
     ModuleAssessmentMentorChatResponse,
     ModuleAssessmentStatusResponse,
     ModuleAssessmentVoiceSessionResponse,
+    ModulePracticeVoiceSessionResponse,
     ModuleCompleteResponse,
     ModuleDetailResponse,
     ModulePracticeCompleteRequest,
@@ -1132,19 +1133,38 @@ async def hatch_module_assessment_voice_session(
                 detail="Module assessment block not found for this module",
             )
         raw_payload = assessment_block.content
-        payload = dict(raw_payload) if isinstance(raw_payload, dict) else {}
+        base_payload = dict(raw_payload) if isinstance(raw_payload, dict) else {}
 
         from hatch.module_assessment.certification import (
             build_certification_voice_instructions,
             default_opening_line,
         )
+        from hatch.module_assessment.variants import (
+            apply_variant_to_assessment_payload,
+            buyer_context_appendix,
+            select_variant,
+        )
         from hatch.module_assessment.voice_digest import build_module_lesson_digest
+
+        prior_attempts = (
+            db.query(TrainingSession.id)
+            .filter(TrainingSession.user_id == str(auth.user_id))
+            .filter(TrainingSession.status == "completed")
+            .filter(text("(training_sessions.metadata->>'mode') = 'hatch_module_assessment'"))
+            .filter(text("(training_sessions.metadata->>'module_id') = :mid").bindparams(
+                mid=str(module_id)
+            ))
+            .count()
+        )
+        attempt_number = prior_attempts + 1
+        variant, variant_index = select_variant(base_payload, attempt_number=attempt_number)
+        payload = apply_variant_to_assessment_payload(base_payload, variant)
 
         module_title = module.title
         scenario_title = str(payload.get("scenarioTitle") or "").strip() or (
             f"Hatch module assessment — {module_title}"
         )
-        objectives = payload.get("objectives") or []
+        objectives = base_payload.get("objectives") or []
         obj_lines: list[str] = []
         if isinstance(objectives, list):
             for o in objectives:
@@ -1157,26 +1177,37 @@ async def hatch_module_assessment_voice_session(
             digest_parts.append("What the rep studied in this module:\n" + lesson_digest)
         if obj_block:
             digest_parts.append("The rep should be able to:\n" + obj_block)
-        cert_extra = build_certification_voice_instructions(payload, lesson_digest)
+        cert_extra = build_certification_voice_instructions(base_payload, lesson_digest)
         if cert_extra:
             digest_parts.append(cert_extra)
+        variant_appendix = buyer_context_appendix(variant)
+        if variant_appendix:
+            digest_parts.append(variant_appendix)
         digest = "\n\n".join(digest_parts) if digest_parts else _module_assessment_digest(module)
 
         try:
-            passing = int(payload.get("passingScore") or MODULE_ASSESSMENT_PASSING_SCORE)
+            passing = int(base_payload.get("passingScore") or MODULE_ASSESSMENT_PASSING_SCORE)
         except (TypeError, ValueError):
             passing = MODULE_ASSESSMENT_PASSING_SCORE
         passing = max(MODULE_ASSESSMENT_PASSING_SCORE, passing)
 
         prospect_nm = str(payload.get("prospectName") or "").strip() or "Prospect"
         prospect_rl = sanitize_prospect_role(str(payload.get("prospectRole") or ""))
+        training_case = "typical"
+        raw_tcase = base_payload.get("trainingCase")
+        if isinstance(raw_tcase, str) and raw_tcase.strip():
+            from app.voice.training_call_case import normalize_training_case
+
+            training_case = normalize_training_case(raw_tcase)
 
         meta = {
             "mode": "hatch_module_assessment",
             "module_id": str(module_id),
             "module_title": module_title,
             "call_direction": "outbound",
-            "training_case": "typical",
+            "training_case": training_case,
+            "assessment_attempt_number": attempt_number,
+            "assessment_variant_index": variant_index if variant else None,
             "hatch_curriculum_digest": digest,
             "scenario_title": scenario_title,
             "capstone_passing_score": passing,
@@ -1194,8 +1225,11 @@ async def hatch_module_assessment_voice_session(
             ),
             "lesson_digest": lesson_digest[:8000] if lesson_digest else None,
             "scenario_brief": str(payload.get("scenarioBrief") or "").strip() or None,
-            "certification_questions": payload.get("certificationQuestions"),
+            "certification_questions": base_payload.get("certificationQuestions"),
         }
+        if variant:
+            meta["buyer_personality"] = variant.get("buyerPersonality")
+            meta["primary_objection"] = variant.get("primaryObjection")
 
     engine = TrainingEngine(token=token)
     created = await engine.create_session(
@@ -1213,6 +1247,109 @@ async def hatch_module_assessment_voice_session(
         session_id=str(created.id),
         module_title=module_title,
         passing_score=passing,
+    )
+
+
+@router.post(
+    "/modules/{module_id}/practice-voice-session",
+    response_model=ModulePracticeVoiceSessionResponse,
+)
+async def hatch_module_practice_voice_session(
+    module_id: UUID,
+    auth: AuthContext = Depends(get_auth_context),
+    token: str = Depends(get_token),
+):
+    """Start an unscored supervised practice call before module certification."""
+    with get_db_session() as db:
+        data = HatchLearningData(db)
+        module = data.get_module_by_id(module_id)
+        if not module:
+            raise HTTPException(status_code=404, detail="Module not found")
+        course = db.query(HatchCourse).filter(HatchCourse.id == module.course_id).first()
+        if not course:
+            raise HTTPException(status_code=404, detail="Module not found")
+        _resolve_module_learning_access(data, auth, module, course)
+        all_blocks = (
+            db.query(HatchModuleContentBlock)
+            .filter(HatchModuleContentBlock.module_id == module_id)
+            .order_by(HatchModuleContentBlock.order_index.asc())
+            .all()
+        )
+        practice_block = next(
+            (b for b in all_blocks if b.block_type == "module_practice_call"),
+            None,
+        )
+        if not practice_block or not practice_block.content:
+            raise HTTPException(
+                status_code=404,
+                detail="Supervised practice block not found for this module",
+            )
+        payload = dict(practice_block.content) if isinstance(practice_block.content, dict) else {}
+
+        from hatch.module_assessment.voice_digest import build_module_lesson_digest
+        from hatch.module_practice.practice_voice import build_supervised_practice_voice_instructions
+
+        module_title = module.title
+        scenario_title = str(payload.get("scenarioTitle") or "").strip() or (
+            f"Supervised practice — {module_title}"
+        )
+        pattern = payload.get("responsePattern") or []
+        pattern_lines: list[str] = []
+        if isinstance(pattern, list):
+            for line in pattern:
+                if isinstance(line, str) and line.strip():
+                    pattern_lines.append(line.strip())
+        lesson_digest = build_module_lesson_digest(all_blocks)
+        digest_parts: list[str] = []
+        if lesson_digest:
+            digest_parts.append("What the rep studied in this module:\n" + lesson_digest)
+        if pattern_lines:
+            digest_parts.append("Practice focus for this call:\n" + "\n".join(f"- {x}" for x in pattern_lines))
+        practice_extra = build_supervised_practice_voice_instructions(payload, lesson_digest)
+        if practice_extra:
+            digest_parts.append(practice_extra)
+        digest = "\n\n".join(digest_parts) if digest_parts else _module_assessment_digest(module)
+
+        prospect_nm = str(payload.get("prospectName") or "").strip() or "Prospect"
+        prospect_rl = sanitize_prospect_role(str(payload.get("prospectRole") or ""))
+
+        meta = {
+            "mode": "hatch_module_practice",
+            "module_id": str(module_id),
+            "block_id": str(practice_block.id),
+            "module_title": module_title,
+            "call_direction": "outbound",
+            "training_case": "best_case",
+            "hatch_curriculum_digest": digest,
+            "scenario_title": scenario_title,
+            "prospect_name": prospect_nm,
+            "prospect_role": prospect_rl,
+            "opening_line": (
+                "Hey — thanks for making time. I've been thinking about what we talked about — "
+                "got a minute?"
+            ),
+            "lesson_digest": lesson_digest[:8000] if lesson_digest else None,
+            "scenario_brief": str(payload.get("scenarioBrief") or "").strip() or None,
+            "practice_response_pattern": pattern_lines[:3],
+            "primary_objection": str(payload.get("primaryObjection") or "").strip() or None,
+            "skip_scoring": True,
+        }
+
+    engine = TrainingEngine(token=token)
+    created = await engine.create_session(
+        TrainingSessionCreate(
+            user_id=str(auth.user_id),
+            persona_id=None,
+            lead_id=None,
+            session_type="voice",
+            metadata=meta,
+        )
+    )
+    if not created:
+        raise HTTPException(status_code=500, detail="Could not create training session")
+    return ModulePracticeVoiceSessionResponse(
+        session_id=str(created.id),
+        module_title=module_title,
     )
 
 

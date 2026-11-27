@@ -145,6 +145,7 @@ const SCREEN_TYPES: ScreenType[] = [
   'situation_brief_2',
   'arena_call',
   'arena_mentor',
+  'module_practice_call',
   'module_assessment',
   'module_assessment_report',
   ...SALES_RAMP_READ_SCREEN_TYPES,

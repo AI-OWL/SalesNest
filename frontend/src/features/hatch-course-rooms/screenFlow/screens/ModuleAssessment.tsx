@@ -365,6 +365,16 @@ function ModuleAssessmentInner({
             {error}
           </div>
         )}
+        {preview ? (
+          <div
+            className="mt-8 rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-left text-sm leading-relaxed text-amber-950 dark:text-amber-100"
+            role="status"
+          >
+            {/* MOCK_COURSE_TEMP */}
+            Voice certification is disabled on the mock course. Use Continue to preview the
+            post-call debrief — no LiveKit session is started.
+          </div>
+        ) : null}
       </div>
     </motion.div>
   );

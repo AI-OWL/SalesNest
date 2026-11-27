@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     API_HOST: str = "0.0.0.0"
     API_PORT: int = 8000
     DEBUG: bool = True
+    # Dev-only POST/DELETE /api/hatch/dev/mock-course (admin + this flag). Default off.
+    ENABLE_MOCK_COURSE_SEED: bool = False
     # Console logging: DEBUG | INFO | WARNING | ERROR (see app/core/logging_config.py)
     LOG_LEVEL: str = "INFO"
     # If True, emit JSON lines to stdout instead of colored console (for log aggregators).

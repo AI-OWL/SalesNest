@@ -396,15 +396,29 @@ def preview_line_for_block(block_type: str, *, quiz_topics: Sequence[str], quiz_
     return _KIND_LABELS.get(block_type, block_type.replace("_", " "))
 
 
-def _ensure_suffix(flow: List[str], *, include_intro: bool = True) -> List[str]:
-    from app.features.hatch_courses.course_pedagogy import ensure_pre_assessment_practice
-
+def _ensure_suffix(
+    flow: List[str],
+    *,
+    include_intro: bool = True,
+    module_title: str = "",
+    module_description: str = "",
+    canonical: bool = True,
+) -> List[str]:
     core = [b for b in flow if b not in PEDAGOGY_SUFFIX and b != "intro"]
-    if not core:
-        core = ["quiz"]
     if include_intro:
-        core = ["intro", *core]
-    return ensure_pre_assessment_practice([*core, *PEDAGOGY_SUFFIX])
+        core = ["intro", *core] if core else ["intro"]
+    if not canonical:
+        from app.features.hatch_courses.course_pedagogy import ensure_pre_assessment_practice
+
+        return ensure_pre_assessment_practice([*core, *PEDAGOGY_SUFFIX])
+
+    from app.features.hatch_courses.course_pedagogy import ensure_canonical_custom_module_flow
+
+    return ensure_canonical_custom_module_flow(
+        core,
+        module_title=module_title,
+        module_description=module_description,
+    )
 
 
 def _quiz_topics_from_siblings(sibling_titles: Sequence[str], quiz_count: int) -> List[str]:
@@ -467,7 +481,13 @@ def plan_custom_module_structure(
             inner = ["quiz"] * quiz_n
             if "activit" in desc.lower():
                 inner.append(activity)
-            flow = _ensure_suffix(inner, include_intro=include_intro)
+            flow = _ensure_suffix(
+                inner,
+                include_intro=include_intro,
+                module_title=title_s,
+                module_description=desc,
+                canonical=False,
+            )
             preview = []
             qi = 0
             for b in flow:
@@ -506,7 +526,13 @@ def plan_custom_module_structure(
                     else "activity_push_or_pause"
                 )
             inner.append(second)
-        flow = _ensure_suffix(inner, include_intro=include_intro)
+        flow = _ensure_suffix(
+            inner,
+            include_intro=include_intro,
+            module_title=title_s,
+            module_description=desc,
+            canonical=False,
+        )
         preview = []
         qi = 0
         for b in flow:
@@ -529,9 +555,16 @@ def plan_custom_module_structure(
             quiz_topics=quiz_topics,
         )
 
-    # Teaching module: two focused reads (concept + examples), quiz, description-aware activity.
-    inner = ["read", "read", "quiz", activity]
-    flow = _ensure_suffix(inner, include_intro=include_intro)
+    from app.features.hatch_courses.course_pedagogy import build_module_block_flow
+
+    flow = build_module_block_flow(
+        2,
+        activity=activity,
+        module_title=title_s,
+        module_description=desc,
+    )
+    if not include_intro and flow and flow[0] == "intro":
+        flow = flow[1:]
     preview = []
     for i, b in enumerate(flow):
         if b == "read" and flow[: i + 1].count("read") == 1:

@@ -17,6 +17,7 @@ logger = logging.getLogger(__name__)
 class CoachHintLLMOut(BaseModel):
     hint: str = Field(..., max_length=160)
 
+
 COACH_HINT_TIMEOUT_SEC = 2.0
 COACH_HINT_MAX_WORDS = 20
 

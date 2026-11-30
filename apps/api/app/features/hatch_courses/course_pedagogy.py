@@ -55,7 +55,11 @@ def is_lesson_read_block(block_type: str) -> bool:
     if bt == "read":
         return True
     if bt.startswith("read_"):
-        if is_examples_block_type(bt) or is_practice_intro_block(bt) or is_module_practice_call_block(bt):
+        if (
+            is_examples_block_type(bt)
+            or is_practice_intro_block(bt)
+            or is_module_practice_call_block(bt)
+        ):
             return False
         return True
     return False
@@ -111,9 +115,7 @@ def find_examples_block_index(block_flow: Sequence[str]) -> Optional[int]:
         (i for i, bt in enumerate(block_flow) if bt in ("module_assessment", "knowledge_check")),
         len(block_flow),
     )
-    read_indices = [
-        i for i, bt in enumerate(block_flow[:assess]) if bt == "read" and i > 0
-    ]
+    read_indices = [i for i, bt in enumerate(block_flow[:assess]) if bt == "read" and i > 0]
     if len(read_indices) >= 2:
         return read_indices[-1]
     return None
@@ -237,12 +239,8 @@ def validate_canonical_custom_tail(block_flow: Sequence[str], module_title: str 
             f"Module {module_title!r}: must end with "
             "module_assessment → module_assessment_report → complete"
         )
-    if not (
-        is_module_practice_call_block(ct[-4]) or is_practice_intro_block(ct[-4])
-    ):
-        raise ValueError(
-            f"Module {module_title!r}: missing module_practice_call before assessment"
-        )
+    if not (is_module_practice_call_block(ct[-4]) or is_practice_intro_block(ct[-4])):
+        raise ValueError(f"Module {module_title!r}: missing module_practice_call before assessment")
     if not (is_knowledge_check_block(ct[-5]) or is_quiz_block(ct[-5])):
         raise ValueError(f"Module {module_title!r}: missing knowledge_check before practice slot")
     if find_examples_block_index(ct) is None:
@@ -589,11 +587,7 @@ def classify_read_screen(
     bt = block_flow[block_index] if block_index < len(block_flow) else ""
     if is_examples_block_type(bt):
         return "examples"
-    read_indices = [
-        i
-        for i, b in enumerate(block_flow)
-        if is_lesson_read_block(b) or (b == "read")
-    ]
+    read_indices = [i for i, b in enumerate(block_flow) if is_lesson_read_block(b) or (b == "read")]
     if block_index not in read_indices and bt != "read":
         return "other"
     if block_index not in read_indices:

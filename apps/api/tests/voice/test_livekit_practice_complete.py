@@ -17,7 +17,10 @@ from app.voice.livekit.schemas import LiveKitCompleteRequest
 async def test_practice_complete_skips_scoring():
     sid = uuid4()
     body = LiveKitCompleteRequest(
-        transcript=[{"role": "user", "content": "Hi there"}, {"role": "assistant", "content": "Hello"}],
+        transcript=[
+            {"role": "user", "content": "Hi there"},
+            {"role": "assistant", "content": "Hello"},
+        ],
         duration_sec=42.0,
     )
 
@@ -66,12 +69,8 @@ async def test_assessment_complete_still_schedules_scoring():
     with (
         patch("app.voice.livekit.routes.TrainingEngine", return_value=engine),
         patch("app.voice.livekit.routes.run_in_threadpool", new=AsyncMock()),
-        patch(
-            "app.features.scoring.background.schedule_score_session"
-        ) as score_mock,
-        patch(
-            "app.features.feedback.background.schedule_report_card_generation"
-        ) as report_mock,
+        patch("app.features.scoring.background.schedule_score_session") as score_mock,
+        patch("app.features.feedback.background.schedule_report_card_generation") as report_mock,
     ):
         await internal_session_complete(sid, body, None)
 

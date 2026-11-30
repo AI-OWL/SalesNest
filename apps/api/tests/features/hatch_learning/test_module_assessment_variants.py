@@ -20,7 +20,11 @@ def _base_payload() -> dict:
         "prospectName": "Dana Shaw",
         "prospectRole": "Homeowner",
         "scenarioBrief": "You are calling Dana about a solar quote; she thinks the price is too high.",
-        "objectives": ["Acknowledge cost concern", "Tie payment to bill savings", "Confirm next step"],
+        "objectives": [
+            "Acknowledge cost concern",
+            "Tie payment to bill savings",
+            "Confirm next step",
+        ],
         "passingScore": 65,
         "certificationQuestions": ["Why is this worth it?", "What if I wait?"],
     }
@@ -98,7 +102,10 @@ def test_apply_variant_preserves_rubric_fields():
     assert effective["objectives"] == base["objectives"]
     assert effective["passingScore"] == base["passingScore"]
     assert effective["certificationQuestions"] == base["certificationQuestions"]
-    assert effective["prospectName"] != base["prospectName"] or effective["scenarioBrief"] != base["scenarioBrief"]
+    assert (
+        effective["prospectName"] != base["prospectName"]
+        or effective["scenarioBrief"] != base["scenarioBrief"]
+    )
 
 
 def test_apply_variant_unchanged_without_variants():

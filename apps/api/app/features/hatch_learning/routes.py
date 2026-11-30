@@ -71,11 +71,11 @@ from .schemas import (
     ModuleAssessmentMentorChatResponse,
     ModuleAssessmentStatusResponse,
     ModuleAssessmentVoiceSessionResponse,
-    ModulePracticeVoiceSessionResponse,
     ModuleCompleteResponse,
     ModuleDetailResponse,
     ModulePracticeCompleteRequest,
     ModulePracticeCompleteResponse,
+    ModulePracticeVoiceSessionResponse,
     PracticeReactRequest,
     PracticeReactResponse,
     ProgressOverviewResponse,
@@ -1151,9 +1151,11 @@ async def hatch_module_assessment_voice_session(
             .filter(TrainingSession.user_id == str(auth.user_id))
             .filter(TrainingSession.status == "completed")
             .filter(text("(training_sessions.metadata->>'mode') = 'hatch_module_assessment'"))
-            .filter(text("(training_sessions.metadata->>'module_id') = :mid").bindparams(
-                mid=str(module_id)
-            ))
+            .filter(
+                text("(training_sessions.metadata->>'module_id') = :mid").bindparams(
+                    mid=str(module_id)
+                )
+            )
             .count()
         )
         attempt_number = prior_attempts + 1
@@ -1287,7 +1289,9 @@ async def hatch_module_practice_voice_session(
         payload = dict(practice_block.content) if isinstance(practice_block.content, dict) else {}
 
         from hatch.module_assessment.voice_digest import build_module_lesson_digest
-        from hatch.module_practice.practice_voice import build_supervised_practice_voice_instructions
+        from hatch.module_practice.practice_voice import (
+            build_supervised_practice_voice_instructions,
+        )
 
         module_title = module.title
         scenario_title = str(payload.get("scenarioTitle") or "").strip() or (
@@ -1304,7 +1308,9 @@ async def hatch_module_practice_voice_session(
         if lesson_digest:
             digest_parts.append("What the rep studied in this module:\n" + lesson_digest)
         if pattern_lines:
-            digest_parts.append("Practice focus for this call:\n" + "\n".join(f"- {x}" for x in pattern_lines))
+            digest_parts.append(
+                "Practice focus for this call:\n" + "\n".join(f"- {x}" for x in pattern_lines)
+            )
         practice_extra = build_supervised_practice_voice_instructions(payload, lesson_digest)
         if practice_extra:
             digest_parts.append(practice_extra)

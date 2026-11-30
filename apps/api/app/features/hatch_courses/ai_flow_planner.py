@@ -429,7 +429,8 @@ Rules for EVERY non-arena module's content_types array:
                     _validate_intro_complete_boundaries(content_types, manifest_mod["title"])
                     validate_new_hire_module_flow(
                         content_types,
-                        order_index=order_index_for_new_hire_title(manifest_mod["title"] or "") or 0,
+                        order_index=order_index_for_new_hire_title(manifest_mod["title"] or "")
+                        or 0,
                         module_title=manifest_mod.get("title") or "",
                     )
                 else:
@@ -449,9 +450,7 @@ Rules for EVERY non-arena module's content_types array:
                 "[FlowPlanner] Module %r — invalid/missing content_types; using default flow",
                 manifest_mod["title"],
             )
-            content_types = _default_flow_for_module(
-                manifest_mod, course_profile=course_profile
-            )
+            content_types = _default_flow_for_module(manifest_mod, course_profile=course_profile)
 
         # Feature 1: do not auto-insert mid-module checkpoint_* screens.
         content_types = ensure_checkpoints_in_content_types(

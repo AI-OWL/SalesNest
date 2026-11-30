@@ -1143,7 +1143,9 @@ class HatchCourseService:
                 difficulty = str(scaffolding.get("difficulty") or "standard")[:32]
                 expectations = str(scaffolding.get("expectations") or "")[:4000]
 
-                course_is_new_hire = str(getattr(course, "library_audience", None) or "").strip() == "new_hire"
+                course_is_new_hire = (
+                    str(getattr(course, "library_audience", None) or "").strip() == "new_hire"
+                )
 
                 for idx, mod_data in enumerate(scaffolding.get("modules", [])):
                     block_flow = mod_data.get("content_types")

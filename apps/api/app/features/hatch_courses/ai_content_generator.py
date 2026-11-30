@@ -2254,7 +2254,9 @@ class ContentGenerator:
                 prepared_snaps.append(snap)
                 continue
             snap = dict(snap)
-            meta = snap.get("module_metadata") if isinstance(snap.get("module_metadata"), dict) else {}
+            meta = (
+                snap.get("module_metadata") if isinstance(snap.get("module_metadata"), dict) else {}
+            )
             if should_enforce_examples_gate(meta):
                 snap["block_flow"] = ensure_canonical_custom_module_flow(
                     flow,
@@ -2585,9 +2587,7 @@ class ContentGenerator:
                 continue
             ex_idx = find_examples_block_index(block_flow)
             if ex_idx is None:
-                examples_gate_failures.append(
-                    examples_gate_error_message(plan.title or "module")
-                )
+                examples_gate_failures.append(examples_gate_error_message(plan.title or "module"))
                 examples_fail_plan_ids.add(plan.id)
                 continue
             await _ensure_examples_at_index(

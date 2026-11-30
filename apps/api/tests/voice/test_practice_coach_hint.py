@@ -25,6 +25,7 @@ def _load_voice_agent_module(relative: str, module_name: str):
     spec.loader.exec_module(mod)
     return mod
 
+
 from app.features.hatch_learning.module_practice_coach import (
     generate_practice_coach_hint,
     truncate_hint,
@@ -34,7 +35,11 @@ from app.voice.livekit.schemas import PracticeCoachHintRequest
 
 
 def test_coach_hint_data_channel_payload_shape():
-    payload = {"type": "coach_hint", "turn_index": 2, "content": "Ask what she compares the payment to."}
+    payload = {
+        "type": "coach_hint",
+        "turn_index": 2,
+        "content": "Ask what she compares the payment to.",
+    }
     raw = json.dumps(payload)
     parsed = json.loads(raw)
     assert parsed["type"] == "coach_hint"
@@ -131,9 +136,9 @@ def test_assessment_mode_does_not_schedule_coach_hint():
     assert gate.should_schedule_practice_coach_hint("") is False
     assert gate.should_schedule_practice_coach_hint("hatch_module_practice") is True
 
-    pipeline_source = (
-        _VOICE_AGENT_ROOT / "salesnest_agent" / "pipeline.py"
-    ).read_text(encoding="utf-8")
+    pipeline_source = (_VOICE_AGENT_ROOT / "salesnest_agent" / "pipeline.py").read_text(
+        encoding="utf-8"
+    )
     assert "should_schedule_practice_coach_hint" in pipeline_source
     assert "coach_hints_enabled" in pipeline_source
     assert "create_task(_coach_hint" in pipeline_source

@@ -122,10 +122,10 @@ export default function MockCoursePage() {
     };
   }, []);
 
-  const module = course?.modules[moduleIndex] ?? null;
+  const activeModule = course?.modules[moduleIndex] ?? null;
 
   const flow = useModuleFlow(
-    module ?? {
+    activeModule ?? {
       id: 'mock-empty',
       title: '',
       description: '',
@@ -140,23 +140,23 @@ export default function MockCoursePage() {
   );
 
   const completedBlockIds = useMemo(() => {
-    if (!course || !module) return [];
-    return Array.from(getCompletedBlocks(course.id, module.id));
-  }, [course, module]);
+    if (!course || !activeModule) return [];
+    return Array.from(getCompletedBlocks(course.id, activeModule.id));
+  }, [course, activeModule]);
 
   const headerTitle = useMemo(() => {
-    if (!module) return 'Mock course';
-    return formatModuleHeaderTitle(module.title, moduleIndex + 1);
-  }, [module, moduleIndex]);
+    if (!activeModule) return 'Mock course';
+    return formatModuleHeaderTitle(activeModule.title, moduleIndex + 1);
+  }, [activeModule, moduleIndex]);
 
   const handleBlockComplete = useCallback(
     (blockId: string) => {
-      if (!course || !module) return;
+      if (!course || !activeModule) return;
       const id = blockId?.trim();
       if (!id) return;
-      setBlockCompleted(course.id, module.id, id, true);
+      setBlockCompleted(course.id, activeModule.id, id, true);
     },
-    [course, module],
+    [course, activeModule],
   );
 
   const handleCompleteModule = useCallback(() => {
@@ -184,7 +184,7 @@ export default function MockCoursePage() {
     );
   }
 
-  if (error || !course || !module) {
+  if (error || !course || !activeModule) {
     return (
       <div className="mx-auto max-w-lg px-6 py-16 text-center">
         <p className="text-sm text-destructive">{error ?? 'Mock course unavailable'}</p>
@@ -221,7 +221,7 @@ export default function MockCoursePage() {
         </div>
       </div>
       <ScreenFlowRenderer
-        key={`${module.id}-${moduleIndex}`}
+        key={`${activeModule.id}-${moduleIndex}`}
         flow={{
           ...flow,
           courseId: course.id,
@@ -236,11 +236,11 @@ export default function MockCoursePage() {
         moduleCompleteLabel={
           moduleIndex < course.modules.length - 1 ? 'Next module' : 'Finish mock course'
         }
-        progressSource={{ courseId: course.id, course, module }}
+        progressSource={{ courseId: course.id, course, module: activeModule }}
         moduleIndex={moduleIndex + 1}
         totalModules={course.modules.length}
-        mockAssessmentPreview={module.block_flow?.includes('module_assessment') ?? false}
-        mockPracticePreview={module.block_flow?.includes('module_practice_call') ?? false}
+        mockAssessmentPreview={activeModule.block_flow?.includes('module_assessment') ?? false}
+        mockPracticePreview={activeModule.block_flow?.includes('module_practice_call') ?? false}
       />
     </div>
   );

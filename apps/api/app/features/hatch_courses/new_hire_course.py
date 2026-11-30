@@ -94,14 +94,16 @@ def new_hire_canonical_tail(
     practice_intro_block: Optional[str] = None,
 ) -> List[str]:
     """
-  For pilot new-hire modules, normalize the pre-cert tail to:
-  … → activities* → quiz (recall) → read_*_practice_intro → module_practice_call → cert tail.
-  Non-pilot modules: return flow unchanged (no DB writes).
+    For pilot new-hire modules, normalize the pre-cert tail to:
+    … → activities* → quiz (recall) → read_*_practice_intro → module_practice_call → cert tail.
+    Non-pilot modules: return flow unchanged (no DB writes).
     """
     if order_index not in NEW_HIRE_CANONICAL_TAIL_PILOT_ORDERS:
         return list(content_types)
 
-    practice_intro = (practice_intro_block or _PRACTICE_INTRO_BY_ORDER.get(order_index) or "").strip()
+    practice_intro = (
+        practice_intro_block or _PRACTICE_INTRO_BY_ORDER.get(order_index) or ""
+    ).strip()
     if not practice_intro:
         return list(content_types)
 

@@ -10,6 +10,7 @@ import {
   isValidHatchCourseId,
 } from '@/components/library/libraryCourseSearch'
 import { invalidateLibraryCoursesListCache } from '@/lib/library/hatchCoursesForLibrary'
+import { LIBRARY_DELETE_TIMEOUT_MS } from '@/lib/library/libraryApiTimeouts'
 
 type BulkDeleteCoursesModalProps = {
   courses: LibraryCourse[]
@@ -53,8 +54,8 @@ export function BulkDeleteCoursesModal({ courses, onClose, onConfirmed }: BulkDe
       const results = await Promise.all(
         targets.map(async ({ course, id }) => {
           const res = await authFetch<{ message?: string }>(
-            `/api/hatch/courses/${encodeURIComponent(id)}`,
-            { method: 'DELETE' },
+            `/api/library/courses/${encodeURIComponent(id)}`,
+            { method: 'DELETE', timeoutMs: LIBRARY_DELETE_TIMEOUT_MS },
           )
           return { course, id, res }
         }),

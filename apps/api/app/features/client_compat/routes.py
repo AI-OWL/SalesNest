@@ -508,10 +508,8 @@ def notifications_unread_count(current_user=Depends(get_current_user)):
         if nf.maybe_compact_pushed_items(profile):
             db.commit()
             nf.invalidate_notification_feed_cache(uid)
-        raw = nf.build_notifications_cached(db, uid, profile)
-        raw = nf.filter_notifications_for_profile(raw, profile)
-        all_sorted = sorted(raw, key=lambda x: x.get("created_at") or "", reverse=True)
-        return {"count": nf.count_unread(all_sorted)}
+        count = nf.unread_count_for_badge(db, uid, profile)
+        return {"count": count}
 
 
 @router.get("/notifications")

@@ -12,6 +12,7 @@ from .shared import (
     sections_lesson,
     standard_assessment,
     standard_quiz,
+    supervised_practice_call,
 )
 
 
@@ -145,6 +146,20 @@ def discovery_bundle(name: str) -> Dict[str, Any]:
                 "Close on the first call",
             ],
         ),
+        "module_practice_call": supervised_practice_call(
+            "Discovery",
+            (
+                "You're calling a buyer who agreed to a short conversation. They have real "
+                "problems but will only open up if you ask strong questions. This supervised "
+                "practice is not scored — apply discovery before you pitch."
+            ),
+            [
+                "Ask an open-ended question",
+                "Listen and reflect what you heard",
+                "Connect pain before presenting",
+            ],
+            primary_objection="We're pretty busy — why spend time on discovery?",
+        ),
         "module_assessment": standard_assessment(
             "Discovery",
             (
@@ -258,6 +273,19 @@ def solutions_bundle(name: str) -> Dict[str, Any]:
                 "Skip discovery and present pricing",
             ],
         ),
+        "module_practice_call": supervised_practice_call(
+            "Presenting Solutions",
+            (
+                "You're following up with a buyer who already shared pains in discovery. "
+                "Present a tailored solution in plain language — supervised practice, not scored."
+            ),
+            [
+                "Reference pains they shared",
+                "Map pain to a clear outcome",
+                "Confirm understanding before going deeper",
+            ],
+            primary_objection="Remind me what problem you think I have — then how you help.",
+        ),
         "module_assessment": standard_assessment(
             "Presenting Solutions",
             "You're following up with a buyer who already shared their pains. Present a "
@@ -360,6 +388,19 @@ def objection_bundle(name: str) -> Dict[str, Any]:
                 "Change subject",
             ],
         ),
+        "module_practice_call": supervised_practice_call(
+            "Objection Handling",
+            (
+                "A buyer pushes back on price and timing. Clarify what they mean, stay calm, "
+                "and respond with credibility. Supervised practice — not scored."
+            ),
+            [
+                "Pause and acknowledge the concern",
+                "Ask one clarifying question",
+                "Respond with a credible next step",
+            ],
+            primary_objection="This seems expensive compared to what we pay now.",
+        ),
         "module_assessment": standard_assessment(
             "Objection Handling",
             "You're on a call with a buyer who has layered concerns about price, timing, "
@@ -444,6 +485,19 @@ def close_bundle(name: str) -> Dict[str, Any]:
                 "Hang up quickly",
             ],
         ),
+        "module_practice_call": supervised_practice_call(
+            "Your Close",
+            (
+                "A buyer is almost ready but has last-minute hesitation. Recognize signals, "
+                "ask for commitment calmly, and handle stall without pressure. Supervised — not scored."
+            ),
+            [
+                "Notice buying signals in what they say",
+                "Ask for a specific mutual next step",
+                "Handle hesitation with calm curiosity",
+            ],
+            primary_objection="I'm almost ready but still hesitant — what are you asking me to do next?",
+        ),
         "module_assessment": standard_assessment(
             "Your Close",
             "You're speaking with a buyer who is almost ready to move forward but has "
@@ -520,6 +574,19 @@ def voicemail_bundle(name: str) -> Dict[str, Any]:
                 "Read website URL slowly",
             ],
             0,
+        ),
+        "module_practice_call": supervised_practice_call(
+            "Leaving a Voicemail",
+            (
+                "The buyer didn't pick up. Leave a concise live voicemail: who you are, why "
+                "you're calling, one value hook, and a clear callback ask — under 30 seconds."
+            ),
+            [
+                "State who you are and why you're calling",
+                "Deliver one value hook in buyer language",
+                "Close with a clear callback ask",
+            ],
+            primary_objection="Keep it under 30 seconds — would I actually call you back?",
         ),
         "module_assessment": standard_assessment(
             "Leaving a Voicemail",
@@ -616,6 +683,19 @@ def followup_bundle(name: str) -> Dict[str, Any]:
             ],
             0,
         ),
+        "module_practice_call": supervised_practice_call(
+            "Follow-up",
+            (
+                "You're following up after yesterday's call. Reference the conversation, add "
+                "value, and propose one clear next step — no hollow checking-in filler."
+            ),
+            [
+                "Summarize what you heard from them",
+                "Add one piece of relevant value",
+                "Propose a single specific next step",
+            ],
+            primary_objection="You said you'd follow up — what are you bringing that's useful?",
+        ),
         "module_assessment": standard_assessment(
             "Follow-up",
             "You're following up after yesterday's call. Reference what you discussed, "
@@ -702,6 +782,19 @@ def mindset_bundle(name: str) -> Dict[str, Any]:
                 "Blame the lead",
             ],
             0,
+        ),
+        "module_practice_call": supervised_practice_call(
+            "Mindset & Performance",
+            (
+                "A buyer pushes back hard and sounds skeptical. Stay composed, keep a "
+                "professional tone, and treat pushback as data — supervised practice."
+            ),
+            [
+                "Pause and stay composed",
+                "Acknowledge pushback professionally",
+                "Ask what would have made it a fit",
+            ],
+            primary_objection="I'm going to push back hard — stay professional with me.",
         ),
         "module_assessment": standard_assessment(
             "Mindset & Performance",
@@ -792,6 +885,19 @@ def advanced_bundle(name: str) -> Dict[str, Any]:
                 "Discount first",
             ],
             0,
+        ),
+        "module_practice_call": supervised_practice_call(
+            "Advanced Sales Conversations",
+            (
+                "Complex B2B call with layered concerns and multiple stakeholders in play. "
+                "Map who matters, address concerns credibly, and advance one step."
+            ),
+            [
+                "Map stakeholders and what each cares about",
+                "Address the layered concern directly",
+                "Propose a mutual next step with owners",
+            ],
+            primary_objection="Legal needs to review — what does your process look like?",
         ),
         "module_assessment": standard_assessment(
             "Advanced Sales Conversations",
@@ -891,6 +997,19 @@ def live_readiness_bundle(name: str) -> Dict[str, Any]:
                 "Skip objections",
                 "Avoid asking for next steps",
             ],
+        ),
+        "module_practice_call": supervised_practice_call(
+            "Live Readiness",
+            (
+                "Warm-up supervised call before certification: run discovery before solution, "
+                "handle one objection, and land a clear next step — not scored."
+            ),
+            [
+                "Open with buyer context and a clear agenda",
+                "Run discovery before presenting solution",
+                "Close with a specific mutual next step",
+            ],
+            primary_objection="If I push back on price, how do you handle it before we close?",
         ),
         "module_assessment": standard_assessment(
             "Live Readiness",

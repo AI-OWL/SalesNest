@@ -66,18 +66,25 @@ def test_examples_payload_gate_accepts_cards():
 
 
 def test_new_hire_order_index_flows_report_only():
-    """New-hire modules are frozen — documents deviation vs canonical (informational)."""
-    from app.features.hatch_courses.new_hire_course import NEW_HIRE_MODULE_SPECS
+    """Pilot modules use module_practice_call; other new-hire modules remain on legacy tail."""
+    from app.features.hatch_courses.new_hire_course import (
+        NEW_HIRE_CANONICAL_TAIL_PILOT_ORDERS,
+        NEW_HIRE_MODULE_SPECS,
+    )
 
-    deviations = []
+    pilots = []
+    legacy = []
     for spec in NEW_HIRE_MODULE_SPECS:
         flow = spec.get("default_content_types") or []
-        if not flow:
+        order = spec.get("order_index")
+        if order in NEW_HIRE_CANONICAL_TAIL_PILOT_ORDERS:
+            assert "module_practice_call" in flow
+            pilots.append(spec["title"])
             continue
         has_typed_examples = any(str(b).endswith("_examples") for b in flow)
         has_kc = "knowledge_check" in flow
         has_practice_intro = any(str(b).endswith("_practice_intro") for b in flow)
         if not (has_typed_examples and has_kc and has_practice_intro):
-            deviations.append((spec.get("title"), flow))
-    # Informational: new-hire intentionally not migrated in this change.
-    assert deviations, "expected some new-hire modules to differ from canonical (frozen)"
+            legacy.append(spec.get("title"))
+    assert len(pilots) == len(NEW_HIRE_CANONICAL_TAIL_PILOT_ORDERS)
+    assert legacy, "expected non-pilot new-hire modules to differ from full canonical tail"

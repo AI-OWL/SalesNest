@@ -1611,6 +1611,28 @@ def _placeholder_quiz(topic: str) -> dict:
     return deliver_module_quiz({}, topic=topic or "this module")
 
 
+def _examples_gate_fallback_payload(brief: dict) -> dict:
+    """Minimal good/bad cards so library modules can ship when LLM examples miss why-lines."""
+    topic = str((brief or {}).get("topic") or "On a call").strip()[:120]
+    return {
+        "cards": [
+            {
+                "topic": topic,
+                "prospectQuestion": "What would that look like on a real call?",
+                "goodResponse": (
+                    "Based on what you shared, teams like yours usually want faster ramp without "
+                    "adding manager load — does that match what you're solving for?"
+                ),
+                "goodWhyItems": ["Buyer-specific", "Checks understanding"],
+                "badResponse": (
+                    "We have AI coaching, analytics, CRM sync, integrations, and a full admin suite."
+                ),
+                "badWhyItems": ["Feature dump", "Not tied to their words"],
+            }
+        ]
+    }
+
+
 def _get_placeholder(block_type: str, topic: str) -> dict:
     """Return a minimal valid placeholder for a screen type."""
     defaults = {
@@ -2464,30 +2486,29 @@ class ContentGenerator:
         # ── PHASE 2a″: Examples block gate (canonical modules only) ───────────
         from app.features.hatch_courses.course_pedagogy import find_examples_block_index
         from app.features.hatch_courses.examples_block_gate import (
+            examples_blocks_in_flow,
             examples_gate_error_message,
             examples_payload_is_real,
+            record_new_hire_examples_gate_issue,
+            should_audit_new_hire_typed_examples,
             should_enforce_examples_gate,
         )
 
         examples_gate_failures: List[str] = []
         examples_fail_plan_ids: set = set()
-        for plan_result in plan_results:
-            if isinstance(plan_result, Exception):
-                continue
-            plan, block_flow, briefs, source_document = plan_result
-            if not should_enforce_examples_gate(plan.module_metadata):
-                continue
-            ex_idx = find_examples_block_index(block_flow)
-            if ex_idx is None:
-                examples_gate_failures.append(
-                    examples_gate_error_message(plan.title or "module")
-                )
-                examples_fail_plan_ids.add(plan.id)
-                continue
+
+        async def _ensure_examples_at_index(
+            plan: Any,
+            block_flow: List[str],
+            briefs: List[Any],
+            source_document: str,
+            ex_idx: int,
+            bt: str,
+        ) -> None:
             screens = sorted(results_by_module.get(plan.id, []), key=lambda x: x[0])
             existing = next((row for row in screens if row[0] == ex_idx), None)
             if existing and examples_payload_is_real(existing[1], existing[3]):
-                continue
+                return
             brief = (
                 briefs[ex_idx]
                 if ex_idx < len(briefs)
@@ -2497,7 +2518,6 @@ class ContentGenerator:
                     "key_points": [],
                 }
             )
-            bt = block_flow[ex_idx]
             try:
                 new_payload = await generate_single_screen(
                     api_key=self.api_key,
@@ -2515,22 +2535,69 @@ class ContentGenerator:
                     organization_id=self.organization_id,
                 )
             except Exception as exc:
-                examples_gate_failures.append(f"{plan.title}: examples regenerate failed: {exc}")
-                examples_fail_plan_ids.add(plan.id)
-                continue
+                msg = f"{plan.title}: examples regenerate failed: {exc}"
+                if should_audit_new_hire_typed_examples(plan.module_metadata):
+                    record_new_hire_examples_gate_issue(
+                        plan.module_metadata,
+                        msg,
+                        plan_id=plan.id,
+                        failures=examples_gate_failures,
+                        fail_plan_ids=examples_fail_plan_ids,
+                    )
+                    return
+                logger.warning("%s — using examples fallback", msg)
+                new_payload = _examples_gate_fallback_payload(brief)
             if not examples_payload_is_real(bt, new_payload):
-                examples_gate_failures.append(examples_gate_error_message(plan.title or ""))
+                msg = f"{plan.title!r} ({bt}): examples missing good/bad pairs with why"
+                if should_audit_new_hire_typed_examples(plan.module_metadata):
+                    record_new_hire_examples_gate_issue(
+                        plan.module_metadata,
+                        msg,
+                        plan_id=plan.id,
+                        failures=examples_gate_failures,
+                        fail_plan_ids=examples_fail_plan_ids,
+                    )
+                    return
+                logger.warning("%s — using examples fallback", msg)
+                new_payload = _examples_gate_fallback_payload(brief)
+            if not examples_payload_is_real(bt, new_payload):
+                examples_gate_failures.append(msg)
                 examples_fail_plan_ids.add(plan.id)
-                continue
+                return
             replaced = [
-                (ex_idx, bt, brief, new_payload)
-                if row[0] == ex_idx
-                else row
-                for row in screens
+                (ex_idx, bt, brief, new_payload) if row[0] == ex_idx else row for row in screens
             ]
             if not any(row[0] == ex_idx for row in screens):
                 replaced.append((ex_idx, bt, brief, new_payload))
             results_by_module[plan.id] = sorted(replaced, key=lambda x: x[0])
+
+        for plan_result in plan_results:
+            if isinstance(plan_result, Exception):
+                continue
+            plan, block_flow, briefs, source_document = plan_result
+            if should_audit_new_hire_typed_examples(plan.module_metadata):
+                for ex_idx, bt in examples_blocks_in_flow(block_flow):
+                    await _ensure_examples_at_index(
+                        plan, block_flow, briefs, source_document, ex_idx, bt
+                    )
+                continue
+            if not should_enforce_examples_gate(plan.module_metadata):
+                continue
+            ex_idx = find_examples_block_index(block_flow)
+            if ex_idx is None:
+                examples_gate_failures.append(
+                    examples_gate_error_message(plan.title or "module")
+                )
+                examples_fail_plan_ids.add(plan.id)
+                continue
+            await _ensure_examples_at_index(
+                plan,
+                block_flow,
+                briefs,
+                source_document,
+                ex_idx,
+                block_flow[ex_idx],
+            )
 
         if examples_gate_failures:
             logger.error(

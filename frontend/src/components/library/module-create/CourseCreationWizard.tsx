@@ -55,6 +55,7 @@ import { audienceAutofillSeed } from '@/lib/library/audienceWizardAutofill'
 import type { LibraryCourseJobStatusWire } from '@/types/companyDna'
 import {
   ProgressLoadingState,
+  formatEtaFromJobProgress,
   formatEtaSeconds,
   useEtaCountdown,
   useSimulatedProgress,
@@ -1107,7 +1108,11 @@ export function CourseCreationWizard({
   )
 
   const genEtaEstimateSec = Math.min(240, Math.max(75, state.numModules * 18))
-  const genEtaRemaining = useEtaCountdown(building && !completedCourseId, genEtaEstimateSec)
+  const genEtaCountdown = useEtaCountdown(building && !completedCourseId && buildPct < 10, genEtaEstimateSec)
+  const genEtaLabel =
+    building && buildPct > 0
+      ? formatEtaFromJobProgress(buildPct, genEtaEstimateSec)
+      : formatEtaSeconds(genEtaCountdown)
 
   const skipDraftRestore = useMemo(() => {
     const cohort = searchParams.get('cohort') ?? searchParams.get('audience') ?? initialAudience
@@ -1426,7 +1431,12 @@ export function CourseCreationWizard({
       failedPlanFpRef.current = fp
       setPlanOutline(null)
       setPlanFingerprint(null)
-      setPlanError(e instanceof Error ? e.message : 'Could not plan course structure')
+      const raw = e instanceof Error ? e.message : 'Could not plan course structure'
+      setPlanError(
+        /timed out|cancelled/i.test(raw)
+          ? 'Planning took too long while the server was busy. Wait a moment, then try again.'
+          : raw,
+      )
     } finally {
       planInFlightRef.current = false
       setPlanning(false)
@@ -1978,7 +1988,7 @@ export function CourseCreationWizard({
           title={buildingTitle}
           checklistMode={buildChecklistMode}
           activeChecklistIndex={buildChecklistIndex}
-          etaLabel={formatEtaSeconds(genEtaRemaining)}
+          etaLabel={genEtaLabel}
         />
       )
     }

@@ -23,6 +23,7 @@ import {
   countHiddenEmptyDraftShells,
   fetchHatchCoursesForLibraryWithMeta,
   filterCatalogLibraryCourses,
+  removeCoursesFromLibraryListCache,
 } from '@/lib/library/hatchCoursesForLibrary'
 import { clearLibraryCourseJobForCourse } from '@/lib/library/libraryCourseGenerationJob'
 import { restoreHatchCourseToDraft } from '@/lib/library/courseAdminApi'
@@ -187,12 +188,17 @@ export function LibraryCoursesSection({
 
   const applyCourseRemoval = useCallback(
     (removedIds: string[]) => {
-      const removed = new Set(removedIds.map((id) => id.trim()).filter(Boolean))
+      const removed = new Set(
+        removedIds.map((id) => id.trim().toLowerCase()).filter(Boolean),
+      )
       if (removed.size === 0) return
-      for (const id of removed) {
-        clearLibraryCourseJobForCourse(id)
+      for (const id of removedIds) {
+        clearLibraryCourseJobForCourse(id.trim())
       }
-      onCoursesChange?.(courses.filter((c) => !removed.has(c.id)))
+      removeCoursesFromLibraryListCache(removedIds)
+      onCoursesChange?.(
+        courses.filter((c) => !removed.has((c.id || '').trim().toLowerCase())),
+      )
     },
     [courses, onCoursesChange],
   )
@@ -719,6 +725,7 @@ export function LibraryCoursesSection({
               return next
             })
             applyCourseRemoval([removedId])
+            void refresh()
           }}
           onFailed={(message) => {
             setDeleteError(message)
@@ -747,6 +754,7 @@ export function LibraryCoursesSection({
               return next
             })
             applyCourseRemoval(removedIds)
+            void refresh()
           }}
         />
       ) : null}

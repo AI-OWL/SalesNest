@@ -1274,4 +1274,27 @@ def _flock_items(db: Session, user_id: Any) -> List[Dict[str, Any]]:
 
 
 def invalidate_notification_feed_cache(user_id: Any) -> None:
-    _feed_cache.pop(str(_as_uuid(user_id)), None)
+    key = str(_as_uuid(user_id))
+    _feed_cache.pop(key, None)
+    _unread_badge_cache.pop(key, None)
+
+
+_UNREAD_BADGE_TTL_SEC = 20.0
+_unread_badge_cache: dict[str, tuple[float, int, str]] = {}
+
+
+def unread_count_for_badge(db: Session, user_id: Any, profile: Optional[Profile]) -> int:
+    """Bell badge — reuses feed TTL cache; skips full-list sort."""
+    uid = _as_uuid(user_id)
+    key = str(uid)
+    stamp = _inbox_stamp(profile)
+    now = time.monotonic()
+    badge_hit = _unread_badge_cache.get(key)
+    if badge_hit and (now - badge_hit[0]) < _UNREAD_BADGE_TTL_SEC and badge_hit[2] == stamp:
+        return badge_hit[1]
+
+    raw = build_notifications_cached(db, uid, profile)
+    raw = filter_notifications_for_profile(raw, profile)
+    count = count_unread(raw)
+    _unread_badge_cache[key] = (now, count, stamp)
+    return count

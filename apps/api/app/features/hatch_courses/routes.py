@@ -243,6 +243,19 @@ def _content_generation_running(course_id: UUID) -> bool:
     )
 
 
+def cancel_course_content_generation(course_id: UUID) -> None:
+    """Cancel in-process AI generation so course DELETE is not blocked on row locks."""
+    needle = f"hatch-gen-{course_id}"
+    for task in list(_GENERATION_TASKS):
+        if task.done():
+            continue
+        name = str(task.get_name() or "")
+        if not name.startswith(needle):
+            continue
+        task.cancel()
+        logger.info("[generate_content] Cancelled in-flight generation for course %s", course_id)
+
+
 def schedule_course_content_generation(
     background_tasks: BackgroundTasks,
     course_id: UUID,
@@ -542,6 +555,7 @@ def delete_course(
 ):
     service = HatchCourseService()
     cid = _require_uuid(course_id, "course_id")
+    cancel_course_content_generation(cid)
     try:
         service.delete_course(cid, auth.org_id)
         return {"message": "Course deleted successfully"}

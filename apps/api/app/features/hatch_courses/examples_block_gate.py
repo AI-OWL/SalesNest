@@ -2,13 +2,25 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any, List, Optional, Sequence, Tuple
+
+logger = logging.getLogger(__name__)
 
 from app.features.hatch_courses.course_pedagogy import (
     find_examples_block_index,
     is_examples_block_type,
     is_lesson_read_block,
 )
+
+
+def examples_blocks_in_flow(block_flow: Sequence[str]) -> List[Tuple[int, str]]:
+    """All typed examples slots in a module flow (new-hire may have more than one)."""
+    out: List[Tuple[int, str]] = []
+    for i, bt in enumerate(block_flow):
+        if is_examples_block_type(str(bt)):
+            out.append((i, str(bt)))
+    return out
 
 
 def _str(v: Any) -> str:
@@ -105,12 +117,69 @@ def canonical_module_examples_satisfied(
     return False, "Examples block content is empty or missing good/bad pairs with why text."
 
 
+def new_hire_module_order_from_metadata(module_metadata: Any) -> Optional[int]:
+    if not isinstance(module_metadata, dict):
+        return None
+    raw = module_metadata.get("new_hire_module_order")
+    if raw is None:
+        return None
+    try:
+        return int(raw)
+    except (TypeError, ValueError):
+        return None
+
+
+def should_audit_new_hire_typed_examples(module_metadata: Any) -> bool:
+    """Run good/bad+why checks on each read_*_examples block during new-hire generation."""
+    if not isinstance(module_metadata, dict):
+        return False
+    if module_metadata.get("library_audience") == "new_hire":
+        return True
+    return new_hire_module_order_from_metadata(module_metadata) is not None
+
+
+def should_block_new_hire_typed_examples(module_metadata: Any) -> bool:
+    """
+    Only canonical-tail pilot modules block generation when examples fail.
+    Follows NEW_HIRE_CANONICAL_TAIL_PILOT_ORDERS so rollout is per-module.
+    """
+    if not should_audit_new_hire_typed_examples(module_metadata):
+        return False
+    from app.features.hatch_courses.new_hire_course import NEW_HIRE_CANONICAL_TAIL_PILOT_ORDERS
+
+    order = new_hire_module_order_from_metadata(module_metadata)
+    return order is not None and order in NEW_HIRE_CANONICAL_TAIL_PILOT_ORDERS
+
+
+def record_new_hire_examples_gate_issue(
+    module_metadata: Any,
+    message: str,
+    *,
+    plan_id: Any,
+    failures: List[str],
+    fail_plan_ids: set,
+) -> None:
+    """Pilot modules fail the write path; other new-hire modules log and continue."""
+    if should_block_new_hire_typed_examples(module_metadata):
+        failures.append(message)
+        fail_plan_ids.add(plan_id)
+        return
+    logger.warning(
+        "new_hire_examples_audit (non-blocking) order=%s: %s",
+        new_hire_module_order_from_metadata(module_metadata),
+        message,
+    )
+
+
+def should_enforce_new_hire_typed_examples(module_metadata: Any) -> bool:
+    """Deprecated alias — use should_block_new_hire_typed_examples."""
+    return should_block_new_hire_typed_examples(module_metadata)
+
+
 def should_enforce_examples_gate(module_metadata: Any) -> bool:
-    """New custom/library pedagogy modules — not fixed new-hire templates."""
+    """Custom/library Driver's Ed modules — not new-hire typed templates."""
     if not isinstance(module_metadata, dict):
         return True
-    if module_metadata.get("library_audience") == "new_hire":
-        return False
-    if module_metadata.get("new_hire_module_order") is not None:
+    if should_audit_new_hire_typed_examples(module_metadata):
         return False
     return True

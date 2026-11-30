@@ -1,11 +1,14 @@
 """New-hire onboarding course template."""
 
 from app.features.hatch_courses.new_hire_course import (
+    NEW_HIRE_CANONICAL_TAIL_PILOT_ORDERS,
     NEW_HIRE_MODULE_SPECS,
     default_content_types_for_title,
+    new_hire_canonical_tail,
     new_hire_module_manifest,
     new_hire_static_course_template,
     resolve_course_profile,
+    validate_new_hire_module_flow,
 )
 
 
@@ -21,6 +24,10 @@ def test_each_module_has_assessment_flow():
         flow = spec["default_content_types"]
         assert flow[0] == "intro"
         assert flow[-3:] == ["module_assessment", "module_assessment_report", "complete"]
+        order = spec["order_index"]
+        if order in NEW_HIRE_CANONICAL_TAIL_PILOT_ORDERS:
+            assert "module_practice_call" in flow
+            validate_new_hire_module_flow(flow, order_index=order, module_title=spec["title"])
         has_learning = "read" in flow or any(
             b.startswith("read_company_")
             or b.startswith("read_role_")

@@ -90,6 +90,29 @@ def standard_quiz(question: str, options: List[str], correct: int = 0) -> Dict[s
     }
 
 
+def supervised_practice_call(
+    module_title: str,
+    scenario_brief: str,
+    response_pattern: List[str],
+    *,
+    prospect_name: str = "Jordan Lee",
+    prospect_role: str = "Curious buyer",
+    primary_objection: str = "",
+    duration_seconds: int = 300,
+) -> Dict[str, Any]:
+    """Unscored supervised LiveKit practice — paired with read_*_practice_intro briefing."""
+    return {
+        "moduleTitle": module_title,
+        "scenarioTitle": f"Supervised practice: {module_title}",
+        "prospectName": prospect_name,
+        "prospectRole": prospect_role,
+        "scenarioBrief": scenario_brief,
+        "responsePattern": [str(x).strip() for x in response_pattern if str(x).strip()][:3],
+        "primaryObjection": primary_objection or "Help me understand why this matters for us.",
+        "durationSeconds": duration_seconds,
+    }
+
+
 def standard_assessment(
     module_title: str,
     scenario_brief: str,

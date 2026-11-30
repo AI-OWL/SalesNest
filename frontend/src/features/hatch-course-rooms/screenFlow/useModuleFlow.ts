@@ -20,7 +20,10 @@ function isPracticeActivity(type: string): boolean {
   return type.startsWith("activity_");
 }
 
-/** Copy-only supervised-practice placeholder before voice certification. */
+/**
+ * Briefing + LiveKit supervised slot before certification.
+ * Excluded from trailing quiz/activity window so intro + practice_call do not double-count.
+ */
 function isPracticeIntroType(type: string): boolean {
   return type.endsWith("_practice_intro") || type === "module_practice_call";
 }

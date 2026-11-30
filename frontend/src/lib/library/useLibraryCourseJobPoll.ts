@@ -51,7 +51,11 @@ export function useLibraryCourseJobPoll(
       inFlight = true
       try {
         const r = await fetchLibraryCourseJob(jobId)
-        if (cancelled || r.error || !r.data) return
+        if (cancelled) return
+        if (r.error || !r.data) {
+          schedule()
+          return
+        }
         const j = r.data
         onTickRef.current(j)
 

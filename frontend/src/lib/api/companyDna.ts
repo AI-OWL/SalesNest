@@ -1,4 +1,8 @@
 import { authFetch } from '@/lib/api/authFetch'
+import {
+  LIBRARY_COURSE_JOB_START_TIMEOUT_MS,
+  LIBRARY_PLAN_OUTLINE_TIMEOUT_MS,
+} from '@/lib/library/libraryApiTimeouts'
 import { sanitizeLibraryCourseJobFormData } from '@/lib/library/sanitizeCourseGenerationInput'
 import type {
   CompanyDnaWire,
@@ -170,14 +174,19 @@ export async function postLibraryCoursePlanOutline(body: {
   duration_per_lesson?: number
   rag_session_id?: string | null
 }) {
-  return authFetch<LibraryCoursePlanOutlineWire>(
-    `${BASE}/library-course-wizard/plan-outline`,
-    {
+  const call = () =>
+    authFetch<LibraryCoursePlanOutlineWire>(`${BASE}/library-course-wizard/plan-outline`, {
       method: 'POST',
       body: JSON.stringify(body),
-      timeoutMs: 120_000,
-    },
-  )
+      timeoutMs: LIBRARY_PLAN_OUTLINE_TIMEOUT_MS,
+    })
+
+  let res = await call()
+  if (res.error && /timed out|cancelled/i.test(res.error)) {
+    await new Promise((r) => setTimeout(r, 2000))
+    res = await call()
+  }
+  return res
 }
 
 /** Multipart: starts async job — poll with {@link fetchLibraryCourseJob}. */
@@ -187,6 +196,7 @@ export async function postStartLibraryCourseJob(formData: FormData) {
     {
       method: 'POST',
       body: sanitizeLibraryCourseJobFormData(formData),
+      timeoutMs: LIBRARY_COURSE_JOB_START_TIMEOUT_MS,
     },
   )
 }
@@ -194,6 +204,7 @@ export async function postStartLibraryCourseJob(formData: FormData) {
 export async function fetchLibraryCourseJob(jobId: string) {
   return authFetch<LibraryCourseJobStatusWire>(
     `${BASE}/generate-library-course/jobs/${encodeURIComponent(jobId)}`,
+    { timeoutMs: 90_000 },
   )
 }
 

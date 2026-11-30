@@ -23,7 +23,7 @@ function _proxyUpstreamFailure(err: unknown): NextResponse {
 export async function proxyBackendAuthRequest(
   req: NextRequest,
   path: string,
-  init?: { method?: string; body?: BodyInit | null },
+  init?: { method?: string; body?: BodyInit | null; timeoutMs?: number },
 ): Promise<NextResponse> {
   const auth = req.headers.get('authorization')
   if (!auth) {
@@ -47,13 +47,20 @@ export async function proxyBackendAuthRequest(
     body = init?.body !== undefined ? (init.body ?? undefined) : await req.text()
   }
 
+  const upstreamTimeoutMs =
+    typeof init?.timeoutMs === 'number' && init.timeoutMs > 0
+      ? init.timeoutMs
+      : method === 'DELETE'
+        ? 120_000
+        : 60_000
+
   try {
     const r = await fetch(target, {
       method,
       headers,
       ...(body !== undefined ? { body } : {}),
       cache: 'no-store',
-      signal: AbortSignal.timeout(30_000),
+      signal: AbortSignal.timeout(upstreamTimeoutMs),
     })
 
     const text = await r.text()

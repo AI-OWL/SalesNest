@@ -23,7 +23,10 @@ from .new_hire_course import (
     CourseProfile,
     default_content_types_for_title,
     ensure_checkpoints_in_content_types,
+    new_hire_canonical_tail,
     new_hire_static_course_template,
+    order_index_for_new_hire_title,
+    validate_new_hire_module_flow,
 )
 from .wizard_flow_signals import format_wizard_signals_for_prompt
 
@@ -51,7 +54,9 @@ def _default_flow_for_module(manifest_mod: dict, *, course_profile: CourseProfil
     if course_profile == "new_hire":
         defaults = default_content_types_for_title(title)
         if defaults:
-            return _ensure_module_assessment_before_complete(list(defaults))
+            order_idx = order_index_for_new_hire_title(title) or 0
+            flow = new_hire_canonical_tail(list(defaults), order_index=order_idx)
+            return _ensure_module_assessment_before_complete(flow)
         blocks: List[str] = ["intro", "read", "read", "quiz"]
         blocks.extend(list(manifest_mod.get("activities") or []))
         return _ensure_module_assessment_before_complete(blocks)
@@ -408,6 +413,8 @@ Rules for EVERY non-arena module's content_types array:
 
             content_types = [str(x) for x in content_types_raw]
             if course_profile == "new_hire":
+                order_idx = order_index_for_new_hire_title(manifest_mod.get("title") or "") or 0
+                content_types = new_hire_canonical_tail(content_types, order_index=order_idx)
                 content_types = _ensure_module_assessment_before_complete(content_types)
             else:
                 activities = list(manifest_mod.get("activities") or [])
@@ -420,6 +427,11 @@ Rules for EVERY non-arena module's content_types array:
             try:
                 if course_profile == "new_hire":
                     _validate_intro_complete_boundaries(content_types, manifest_mod["title"])
+                    validate_new_hire_module_flow(
+                        content_types,
+                        order_index=order_index_for_new_hire_title(manifest_mod["title"] or "") or 0,
+                        module_title=manifest_mod.get("title") or "",
+                    )
                 else:
                     validate_canonical_custom_tail(content_types, manifest_mod["title"])
                 _warn_invalid_block_types(content_types, manifest_mod["title"])

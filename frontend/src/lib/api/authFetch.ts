@@ -167,6 +167,10 @@ export async function authFetch<T = unknown>(
      * (see `app/api/notifications/*`) so the inbox uses the real DB-backed feed from the backend.
      */
     if (typeof window !== 'undefined' && path.startsWith('/api/notifications')) {
+      // Bell poll — hit Python API directly (avoids Next proxy 504 when API is busy).
+      if (path === '/api/notifications/unread-count' || path.startsWith('/api/notifications/unread-count?')) {
+        return `${API_URL}${path}`
+      }
       return `${window.location.origin}${path}`
     }
     /**
@@ -175,7 +179,13 @@ export async function authFetch<T = unknown>(
      * Next `/api/library/courses` proxy routes are never reached.
      */
     if (path.startsWith('/api/library/courses')) {
-      const method = String(fetchOptions.method || 'GET')
+      const method = String(fetchOptions.method || 'GET').toUpperCase()
+      if (typeof window !== 'undefined' && method === 'DELETE') {
+        const qIdx = path.indexOf('?')
+        const pathname = qIdx >= 0 ? path.slice(0, qIdx) : path
+        const query = qIdx >= 0 ? path.slice(qIdx) : ''
+        return `${window.location.origin}${pathname}${query}`
+      }
       return `${API_URL}${rewriteLibraryCoursesApiPath(path, method)}`
     }
     /** Hatch learn (progress, modules, enrollments) — proxied for consistent auth in the browser. */

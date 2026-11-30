@@ -815,7 +815,9 @@ export function ScreenFlowRenderer({
     flow,
     uiTestMode,
     mockAssessmentPreview,
+    mockPracticePreview,
     assessmentUiPhase,
+    practiceUiPhase,
     moduleAssessmentSessionId,
     advancePastCurrentScreen,
     isPostReadCheckAlreadySatisfied,
@@ -870,7 +872,7 @@ export function ScreenFlowRenderer({
     setResumeReadAtLastPage(true);
     setCurrentIndex((i) => i - 1);
     setStepComplete(false);
-  }, [currentIndex, screens, assessmentUiPhase, flow, clearTutorNav, postReadGate]);
+  }, [currentIndex, screens, assessmentUiPhase, practiceUiPhase, flow, clearTutorNav, postReadGate]);
 
   const screenTitle = getScreenTitle(screen);
   const topTitle = headerTitle ?? screenTitle;

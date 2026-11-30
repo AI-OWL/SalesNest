@@ -188,8 +188,11 @@ export async function authFetch<T = unknown>(
       }
       return `${API_URL}${rewriteLibraryCoursesApiPath(path, method)}`
     }
-    /** Hatch learn (progress, modules, enrollments) — proxied for consistent auth in the browser. */
-    if (typeof window !== 'undefined' && path.startsWith('/api/hatch/learn')) {
+    /** Hatch learn + voice (progress, modules, LiveKit) — proxied for consistent auth in the browser. */
+    if (
+      typeof window !== 'undefined' &&
+      (path.startsWith('/api/hatch/learn') || path.startsWith('/api/voice/'))
+    ) {
       return `${window.location.origin}${path}`
     }
     /** Public invite validation — same-origin proxy avoids cross-origin latency on cold invite links. */

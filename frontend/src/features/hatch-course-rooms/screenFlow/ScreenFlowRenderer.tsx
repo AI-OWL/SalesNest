@@ -136,10 +136,6 @@ export interface ScreenFlowRendererProps {
   onLessonContentGenerated?: () => void | Promise<void>;
   /** When true, footer Continue is always enabled so blocks can be skimmed for UI review. */
   uiTestMode?: boolean;
-  /** MOCK_COURSE_TEMP: skip live voice on module_assessment; debrief uses preview UI. */
-  mockAssessmentPreview?: boolean;
-  /** MOCK_COURSE_TEMP: skip live voice on module_practice_call (brief UI only). */
-  mockPracticePreview?: boolean;
   /**
    * Block IDs already completed (API + local). Lets reps revisit finished lessons
    * without redoing the step before Continue unlocks.
@@ -158,6 +154,8 @@ export interface ScreenFlowRendererProps {
   /** Module position in the course (1-based) for the intro overview. */
   moduleIndex?: number | null;
   totalModules?: number | null;
+  /** Library / admin review: show fallback warnings, do not treat as production learner UX. */
+  contentReviewMode?: boolean;
 }
 
 function UiTestSkipButton({ onClick }: { onClick: () => void }) {
@@ -181,15 +179,15 @@ export function ScreenFlowRenderer({
   backLabel,
   onLessonContentGenerated,
   uiTestMode = false,
-  mockAssessmentPreview = false,
-  mockPracticePreview = false,
   completedBlockIds,
   moduleCompleteLabel = "Next module",
   headerTitle,
   progressSource,
   moduleIndex = null,
   totalModules = null,
+  contentReviewMode = false,
 }: ScreenFlowRendererProps) {
+  const screenVariant = contentReviewMode ? "admin" : "learner";
   const router = useRouter();
   const searchParams = useSearchParams();
   const coachEnabled = useHatchLearnerPreferencesStore((s) => s.narrationEnabled);
@@ -533,8 +531,8 @@ export function ScreenFlowRenderer({
       ? "none"
       : isTutorWelcomeScreen ||
           (isIntroScreen && !isArenaIntroScreen) ||
-          (!(uiTestMode || mockAssessmentPreview) && isModuleAssessmentScreen) ||
-          (!(uiTestMode || mockPracticePreview) && isModulePracticeCallScreen)
+          (!uiTestMode && isModuleAssessmentScreen) ||
+          (!uiTestMode && isModulePracticeCallScreen)
         ? true
         : false;
   /** Mic allow / live call: keep Back (wired to hangUp abort), hide Continue. */
@@ -559,15 +557,11 @@ export function ScreenFlowRenderer({
       : isModulePracticeCallScreen &&
           practiceUiPhase === "brief" &&
           !screenAlreadyCompleted
-        ? mockPracticePreview
-          ? "Continue (mock — no voice)"
-          : "Start practice call"
+        ? "Start practice call"
         : isModuleAssessmentScreen &&
             assessmentUiPhase === "brief" &&
             !screenAlreadyCompleted
-          ? mockAssessmentPreview
-            ? "Continue (mock — no voice)"
-            : "Start assessment call"
+          ? "Start assessment call"
           : navContinueLabel ?? "Continue";
 
   useEffect(() => {
@@ -723,8 +717,7 @@ export function ScreenFlowRenderer({
     // (back/revisit), or the call just finished (phase "complete" / URL done).
     if (
       screens[currentIndex]?.type === "module_assessment" &&
-      !uiTestMode &&
-      !mockAssessmentPreview
+      !uiTestMode
     ) {
       const assessmentId = screens[currentIndex]?.id?.trim();
       const assessmentAlreadyDone = Boolean(
@@ -753,8 +746,7 @@ export function ScreenFlowRenderer({
 
     if (
       screens[currentIndex]?.type === "module_practice_call" &&
-      !uiTestMode &&
-      !mockPracticePreview
+      !uiTestMode
     ) {
       const practiceId = screens[currentIndex]?.id?.trim();
       const practiceAlreadyDone = Boolean(
@@ -796,6 +788,10 @@ export function ScreenFlowRenderer({
       const { check, fromPlaceholder } = resolvePostReadCheck(payload);
       if (fromPlaceholder) {
         // Catalog dummy pack is the same after every read. Do not replay it.
+        console.warn("[hatch-check] post_read_check_unprepared", {
+          moduleId: flow.moduleId,
+          screenId: leavingId,
+        });
         advancePastCurrentScreen();
         return;
       }
@@ -814,8 +810,6 @@ export function ScreenFlowRenderer({
     screens,
     flow,
     uiTestMode,
-    mockAssessmentPreview,
-    mockPracticePreview,
     assessmentUiPhase,
     practiceUiPhase,
     moduleAssessmentSessionId,
@@ -992,12 +986,6 @@ export function ScreenFlowRenderer({
                 onStepComplete={handleStepComplete}
                 onWrong={handleWrong}
                 onCorrect={handleCorrect}
-                preview={
-                  (mockAssessmentPreview &&
-                    (practiceScreen.type === "module_assessment" ||
-                      practiceScreen.type === "module_assessment_report")) ||
-                  (mockPracticePreview && practiceScreen.type === "module_practice_call")
-                }
                 moduleId={flow.moduleId}
                 courseId={flow.courseId}
                 onLessonContentGenerated={onLessonContentGenerated}
@@ -1005,6 +993,8 @@ export function ScreenFlowRenderer({
                 resumeReadAtLastPage={false}
                 reviewLocked={locked}
                 rematchNonce={rematchNonce}
+                variant={screenVariant}
+                preview={contentReviewMode}
                 moduleAssessmentSessionId={moduleAssessmentSessionId}
                 onModuleAssessmentCallFinished={handleAssessmentCallFinished}
                 onRegisterAssessmentStartCall={registerAssessmentStartCall}
@@ -1080,12 +1070,6 @@ export function ScreenFlowRenderer({
                 onStepComplete={handleStepComplete}
                 onWrong={handleWrong}
                 onCorrect={handleCorrect}
-                preview={
-                  (mockAssessmentPreview &&
-                    (screen.type === "module_assessment" ||
-                      screen.type === "module_assessment_report")) ||
-                  (mockPracticePreview && screen.type === "module_practice_call")
-                }
                 onEnterBuilding={isIntroScreen ? handleContinue : undefined}
                 onContinue={
                   isCompleteScreen ||
@@ -1104,6 +1088,8 @@ export function ScreenFlowRenderer({
                 onRegisterTutorNav={registerTutorNav}
                 resumeReadAtLastPage={resumeReadAtLastPage}
                 rematchNonce={rematchNonce}
+                variant={screenVariant}
+                preview={contentReviewMode}
                 moduleAssessmentSessionId={moduleAssessmentSessionId}
                 onModuleAssessmentCallFinished={handleAssessmentCallFinished}
                 onRegisterAssessmentStartCall={registerAssessmentStartCall}
@@ -1145,6 +1131,7 @@ export function ScreenFlowRenderer({
           open
           session={postReadGate.check}
           fromPlaceholder={postReadGate.fromPlaceholder}
+          showAdminFallbackWarning={contentReviewMode && postReadGate.fromPlaceholder}
           moduleId={flow.moduleId}
           onPassed={handlePostReadPassed}
           attemptSeed={rematchNonce}

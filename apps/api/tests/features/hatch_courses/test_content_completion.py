@@ -18,6 +18,24 @@ from app.features.hatch_courses.content_completion import (
 from app.features.hatch_courses.module_status import normalize_hatch_module_status
 
 
+def _minimal_checkpoint_items(count: int = 3) -> list[dict]:
+    return [
+        {
+            "id": f"chk-real-{i}",
+            "type": "checkpoint_mcq",
+            "taughtPoint": f"Lesson point {i}",
+            "primary": {
+                "question": "Which is better?",
+                "options": ["Clarify first", "Pitch features"],
+                "correctIndex": 0,
+                "explanation": "Discovery before pitch.",
+            },
+            "alternates": [],
+        }
+        for i in range(count)
+    ]
+
+
 def test_expected_block_count_ignores_empty_strings():
     assert expected_block_count(["intro", "", "read"]) == 2
 
@@ -100,7 +118,11 @@ def _blocks_with_content(n: int, *, empty_at: int | None = None, placeholder_at:
                 ],
             }
         else:
-            content = {"title": f"Lesson {i}", "body": "Content here."}
+            content = {
+                "title": f"Lesson {i}",
+                "body": "Content here.",
+                "postReadCheck": {"version": 1, "items": _minimal_checkpoint_items(3)},
+            }
         rows.append(SimpleNamespace(order_index=i, content=content, block_type="read"))
     return rows
 
@@ -191,7 +213,11 @@ def test_module_has_complete_content_ignores_missing_lesson_videos():
             SimpleNamespace(
                 order_index=order_index,
                 block_type=flow[order_index],
-                content={"title": f"Lesson {n}", "moments": [{"text": f"Body {n}"}]},
+                content={
+                    "title": f"Lesson {n}",
+                    "moments": [{"text": f"Body {n}"}],
+                    "postReadCheck": {"version": 1, "items": _minimal_checkpoint_items(3)},
+                },
             )
         )
     db.query.return_value.filter.return_value.all.return_value = blocks
@@ -218,7 +244,14 @@ def test_module_blocks_have_complete_content_skips_lesson_video_rows():
     blocks = [
         SimpleNamespace(order_index=0, block_type="intro", content={"body": "Hi"}),
         SimpleNamespace(order_index=1, block_type="lesson_video", content={}),
-        SimpleNamespace(order_index=2, block_type="read", content={"moments": [{"text": "x"}]}),
+        SimpleNamespace(
+            order_index=2,
+            block_type="read",
+            content={
+                "moments": [{"text": "x"}],
+                "postReadCheck": {"version": 1, "items": _minimal_checkpoint_items(3)},
+            },
+        ),
         SimpleNamespace(order_index=3, block_type="quiz", content={"question": "q"}),
         SimpleNamespace(order_index=4, block_type="complete", content={"body": "done"}),
     ]
@@ -240,16 +273,62 @@ def test_module_has_complete_content_accepts_one_based_order_index():
     ]
     module = SimpleNamespace(id=uuid4(), block_flow=flow, status="draft")
     db = MagicMock()
-    blocks = [
-        SimpleNamespace(
-            order_index=i + 1,
-            block_type=bt,
-            content={"title": bt, "body": f"Content for {bt}"},
+    blocks = []
+    for i, bt in enumerate(flow):
+        content: dict = {"title": bt, "body": f"Content for {bt}"}
+        if bt == "read":
+            content["postReadCheck"] = {"version": 1, "items": _minimal_checkpoint_items(3)}
+        if bt == "knowledge_check":
+            content = {"version": 1, "title": "Knowledge check", "items": _minimal_checkpoint_items(5)}
+        blocks.append(
+            SimpleNamespace(order_index=i + 1, block_type=bt, content=content),
         )
-        for i, bt in enumerate(flow)
-    ]
     db.query.return_value.filter.return_value.all.return_value = blocks
     assert module_has_complete_content(db, module) is True
+
+
+def test_module_blocks_reject_placeholder_knowledge_check():
+    from app.features.hatch_courses.pre_assessment_session_generation import (
+        build_placeholder_pre_assessment_session,
+    )
+
+    flow = ["intro", "read", "knowledge_check", "complete"]
+    read_content = {
+        "moments": [{"text": "Lesson body"}],
+        "postReadCheck": {"version": 1, "items": _minimal_checkpoint_items(3)},
+    }
+    blocks = [
+        SimpleNamespace(order_index=1, block_type="intro", content={"body": "Hi"}),
+        SimpleNamespace(order_index=2, block_type="read", content=read_content),
+        SimpleNamespace(
+            order_index=3,
+            block_type="knowledge_check",
+            content=build_placeholder_pre_assessment_session(),
+        ),
+        SimpleNamespace(order_index=4, block_type="complete", content={"body": "Done"}),
+    ]
+    assert module_blocks_have_complete_content(blocks, flow) is False
+
+
+def test_module_blocks_reject_placeholder_post_read_check():
+    from app.features.hatch_courses.post_read_check_generation import (
+        build_placeholder_post_read_check,
+    )
+
+    flow = ["intro", "read", "complete"]
+    blocks = [
+        SimpleNamespace(order_index=1, block_type="intro", content={"body": "Hi"}),
+        SimpleNamespace(
+            order_index=2,
+            block_type="read",
+            content={
+                "moments": [{"text": "Body"}],
+                "postReadCheck": build_placeholder_post_read_check(),
+            },
+        ),
+        SimpleNamespace(order_index=3, block_type="complete", content={"body": "Done"}),
+    ]
+    assert module_blocks_have_complete_content(blocks, flow) is False
 
 
 @pytest.mark.parametrize("status", ["ready", "published", " READY "])

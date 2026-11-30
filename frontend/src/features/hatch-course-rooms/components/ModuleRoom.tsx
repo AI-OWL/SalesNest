@@ -34,6 +34,8 @@ export interface ModuleRoomProps {
    * When false, "Finish course". When omitted, inferred from course modules in the store.
    */
   hasNextModule?: boolean;
+  /** Library admin review: show fallback warnings on checkpoints / activities. */
+  contentReviewMode?: boolean;
 }
 
 export function ModuleRoom({
@@ -45,6 +47,7 @@ export function ModuleRoom({
   initialBlockId = null,
   backLabel,
   hasNextModule: hasNextModuleProp,
+  contentReviewMode = false,
 }: ModuleRoomProps) {
   const { setHideNav } = useHatchLearnTheme();
   const completeBlock = useHatchCourseRoomsStore((s) => s.completeBlock);
@@ -220,6 +223,7 @@ export function ModuleRoom({
         progressSource={{ courseId, course, module }}
         moduleIndex={moduleOrder}
         totalModules={course?.modules?.length ?? null}
+        contentReviewMode={contentReviewMode}
       />
       {practiceGate}
     </>

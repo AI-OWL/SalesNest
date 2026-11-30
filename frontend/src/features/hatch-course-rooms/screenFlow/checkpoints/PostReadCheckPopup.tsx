@@ -18,6 +18,7 @@ export function PostReadCheckPopup({
   open,
   session,
   fromPlaceholder = false,
+  showAdminFallbackWarning = false,
   moduleId,
   onPassed,
   attemptSeed = 0,
@@ -25,6 +26,7 @@ export function PostReadCheckPopup({
   open: boolean;
   session: PostReadCheck;
   fromPlaceholder?: boolean;
+  showAdminFallbackWarning?: boolean;
   moduleId?: string;
   onPassed: () => void;
   /** Rematch nonce — rotates alternate question variants. */
@@ -108,13 +110,18 @@ export function PostReadCheckPopup({
               <p className="mt-2 text-sn-base font-normal leading-relaxed text-[color:var(--t2)]">
                 Answer 3 questions to keep going.
               </p>
+              {showAdminFallbackWarning ? (
+                <p className="mt-3 text-sm text-[color:var(--a)]" role="status">
+                  This read uses catalog fallback post-read checks — regenerate lesson content.
+                </p>
+              ) : null}
             </header>
 
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-8 sm:px-10 sm:pb-10 lg:px-12">
               <SequentialCheckpointSessionView
                 key={`prc-session-${attemptSeed}`}
                 session={session}
-                fromPlaceholder={fromPlaceholder}
+                showAdminFallbackWarning={showAdminFallbackWarning}
                 onPassed={handlePassed}
                 density="modal"
                 attemptSeed={attemptSeed}

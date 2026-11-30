@@ -81,7 +81,13 @@ export function ModulePracticeCall({
         { method: "POST" },
       );
       if (r.error || !r.data?.session_id) {
-        throw new Error(r.error || "Could not start practice session");
+        const msg = (r.error || "").trim();
+        if (r.status === 404 && (!msg || msg === "Not Found")) {
+          throw new Error(
+            "Supervised practice is not available yet for this module. Ask an admin to finish generating the practice call block.",
+          );
+        }
+        throw new Error(msg || "Could not start practice session");
       }
       const sid = r.data.session_id.trim();
       voiceSessionIdRef.current = sid;

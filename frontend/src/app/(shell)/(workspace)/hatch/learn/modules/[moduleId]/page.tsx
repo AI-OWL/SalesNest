@@ -301,6 +301,7 @@ function ModuleLearningInner() {
         initialBlockId={initialBlockId}
         backLabel={preview.isLibraryPreview ? 'Back to course' : undefined}
         hasNextModule={hasNextModule}
+        contentReviewMode={preview.isLibraryPreview || role !== 'salesrep'}
       />
     </div>
   );

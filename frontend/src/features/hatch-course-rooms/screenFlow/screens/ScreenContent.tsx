@@ -45,6 +45,7 @@ import {
   TrueFalseCheckpoint,
   TypeAnswerCheckpoint,
   KnowledgeCheckScreenView,
+  AdminContentFallbackStrip,
 } from "../checkpoints";
 import type {
   FillBlankScreen,
@@ -171,6 +172,7 @@ export function ScreenContent({
 }: ScreenContentProps) {
   void tutorReadShellEnabled;
   void interactiveReadEnabled;
+  const contentReviewMode = variant === "admin" || preview;
   if (isReadScreenType(screen.type)) {
     const rawContent =
       screen.payload && typeof screen.payload === "object" && !Array.isArray(screen.payload)
@@ -181,7 +183,9 @@ export function ScreenContent({
         ? rawContent.__blockTitle
         : null;
     return (
-      <TutorReadShell
+      <>
+        {contentReviewMode ? <AdminContentFallbackStrip payload={rawContent} /> : null}
+        <TutorReadShell
         key={screen.id}
         payload={normalizeReadPayload(screen.type, rawContent, {
           blockTitle,
@@ -199,6 +203,7 @@ export function ScreenContent({
         nextScreenType={nextScreenType}
         resumeAtLastPage={resumeReadAtLastPage}
       />
+      </>
     );
   }
 
@@ -236,6 +241,7 @@ export function ScreenContent({
         <PracticeActivityHost
           screen={screen}
           variant={variant}
+          contentReviewMode={contentReviewMode}
           moduleId={moduleId}
           onStepComplete={() => onStepComplete()}
           reviewLocked={reviewLocked}
@@ -256,6 +262,7 @@ export function ScreenContent({
         <PracticeActivityHost
           screen={screen}
           variant={variant}
+          contentReviewMode={contentReviewMode}
           moduleId={moduleId}
           onStepComplete={() => onStepComplete()}
           reviewLocked={reviewLocked}
@@ -275,6 +282,7 @@ export function ScreenContent({
         <PracticeActivityHost
           screen={screen}
           variant={variant}
+          contentReviewMode={contentReviewMode}
           moduleId={moduleId}
           onStepComplete={() => onStepComplete()}
           reviewLocked={reviewLocked}
@@ -304,6 +312,7 @@ export function ScreenContent({
         <PracticeActivityHost
           screen={screen}
           variant={variant}
+          contentReviewMode={contentReviewMode}
           moduleId={moduleId}
           onStepComplete={() => onStepComplete()}
           reviewLocked={reviewLocked}
@@ -312,6 +321,9 @@ export function ScreenContent({
             <KnowledgeCheckScreenView
               screen={screen}
               rematchNonce={rematchNonce}
+              variant={variant}
+              preview={preview}
+              moduleId={moduleId}
               onComplete={() => {
                 coach.onCorrect?.();
                 coach.onComplete();

@@ -216,6 +216,14 @@ def module_blocks_have_complete_content(
             ok, _err = canonical_module_examples_satisfied(sorted_rows, planned)
             if not ok:
                 return False
+
+    from app.features.hatch_courses.checkpoint_content_gate import (
+        module_checkpoint_content_satisfied,
+    )
+
+    ok, _err = module_checkpoint_content_satisfied(sorted_rows, planned)
+    if not ok:
+        return False
     return True
 
 

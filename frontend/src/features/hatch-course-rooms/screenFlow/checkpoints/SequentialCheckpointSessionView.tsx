@@ -51,7 +51,7 @@ function initialSlot(
 export function SequentialCheckpointSessionView({
   session,
   onPassed,
-  fromPlaceholder = false,
+  showAdminFallbackWarning = false,
   className,
   maxItems,
   density = 'page',
@@ -61,7 +61,8 @@ export function SequentialCheckpointSessionView({
 }: {
   session: PostReadCheck;
   onPassed: () => void;
-  fromPlaceholder?: boolean;
+  /** Admin preview only — marks catalog fallback items in the session chrome. */
+  showAdminFallbackWarning?: boolean;
   className?: string;
   /** Cap items (Feature 1 post-read = 3; Feature 2 knowledge check = 5–7). */
   maxItems?: number;
@@ -176,8 +177,8 @@ export function SequentialCheckpointSessionView({
         <p className="text-sn-sm font-semibold tabular-nums text-[color:var(--t2)]">
           {slot.itemIndex + 1} of {items.length}
         </p>
-        {fromPlaceholder ? (
-          <p className="text-sn-xs font-medium text-[color:var(--a)]">Practice questions</p>
+        {showAdminFallbackWarning ? (
+          <p className="text-sn-xs font-medium text-[color:var(--a)]">Fallback content</p>
         ) : null}
       </div>
 

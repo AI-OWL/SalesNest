@@ -279,7 +279,11 @@ def test_module_has_complete_content_accepts_one_based_order_index():
         if bt == "read":
             content["postReadCheck"] = {"version": 1, "items": _minimal_checkpoint_items(3)}
         if bt == "knowledge_check":
-            content = {"version": 1, "title": "Knowledge check", "items": _minimal_checkpoint_items(5)}
+            content = {
+                "version": 1,
+                "title": "Knowledge check",
+                "items": _minimal_checkpoint_items(5),
+            }
         blocks.append(
             SimpleNamespace(order_index=i + 1, block_type=bt, content=content),
         )

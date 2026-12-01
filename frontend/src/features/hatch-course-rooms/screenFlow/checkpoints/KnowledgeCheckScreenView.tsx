@@ -1,13 +1,18 @@
 'use client';
 
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { cn } from '@/lib/utils';
 import type { KnowledgeCheckScreen } from '../screenFlowTypes';
 import { SequentialCheckpointSessionView } from './SequentialCheckpointSessionView';
+import { CheckpointUnpreparedView } from './CheckpointUnpreparedView';
 import {
   catalogExampleVariant,
   isValidPostReadCheck,
 } from './postReadCheck';
+import {
+  checkpointSessionUsesFallback,
+  payloadMarksContentFallback,
+} from './checkpointPlaceholder';
 import {
   isCheckpointQuestionItem,
   type CheckpointQuestionItem,
@@ -49,12 +54,21 @@ function buildPlaceholderKnowledgeCheck(): SequentialCheckpointSession {
 function resolveKnowledgeCheckSession(
   payload: KnowledgeCheckScreen['payload'] | null | undefined,
 ): { session: SequentialCheckpointSession; fromPlaceholder: boolean } {
+  const payloadRow = (payload && typeof payload === 'object'
+    ? (payload as Record<string, unknown>)
+  : null);
+
+  if (payloadMarksContentFallback(payloadRow)) {
+    return { session: { version: 1, items: [] }, fromPlaceholder: true };
+  }
+
   if (!payload || typeof payload !== 'object') {
     return { session: buildPlaceholderKnowledgeCheck(), fromPlaceholder: true };
   }
   if (payload.version !== 1 || !Array.isArray(payload.items)) {
     if (isValidPostReadCheck(payload)) {
-      return { session: payload, fromPlaceholder: false };
+      const usesFallback = checkpointSessionUsesFallback(payload);
+      return { session: payload, fromPlaceholder: usesFallback };
     }
     return { session: buildPlaceholderKnowledgeCheck(), fromPlaceholder: true };
   }
@@ -63,14 +77,15 @@ function resolveKnowledgeCheckSession(
       isCheckpointQuestionItem(it) &&
       isCheckpointBlockType((it as CheckpointQuestionItem).type),
   );
+  const session: SequentialCheckpointSession = { version: 1, items: items.slice(0, MAX_ITEMS) };
+  if (checkpointSessionUsesFallback(session)) {
+    return { session, fromPlaceholder: true };
+  }
   if (items.length >= MIN_ITEMS && items.length <= MAX_ITEMS) {
-    return { session: { version: 1, items }, fromPlaceholder: false };
+    return { session, fromPlaceholder: false };
   }
   if (items.length >= 3) {
-    return {
-      session: { version: 1, items: items.slice(0, MAX_ITEMS) },
-      fromPlaceholder: false,
-    };
+    return { session: { version: 1, items: items.slice(0, MAX_ITEMS) }, fromPlaceholder: false };
   }
   return { session: buildPlaceholderKnowledgeCheck(), fromPlaceholder: true };
 }
@@ -98,19 +113,51 @@ export function KnowledgeCheckScreenView({
   screen,
   onComplete,
   rematchNonce = 0,
+  variant = 'learner',
+  preview = false,
+  moduleId,
 }: {
   screen: KnowledgeCheckScreen;
   onComplete: () => void;
   rematchNonce?: number;
+  variant?: 'learner' | 'admin';
+  preview?: boolean;
+  moduleId?: string;
 }) {
+  const showAdminFallbackUi = variant === 'admin' || preview;
   const { session, fromPlaceholder } = useMemo(
     () => resolveKnowledgeCheckSession(screen.payload),
     [screen.payload],
   );
 
+  useEffect(() => {
+    if (!fromPlaceholder || variant !== 'learner') return;
+    console.warn('[hatch-check] knowledge_check_unprepared', {
+      moduleId: moduleId ?? null,
+      blockId: screen.id,
+    });
+  }, [fromPlaceholder, moduleId, screen.id, variant]);
+
   const handlePassed = useCallback(() => {
     onComplete();
   }, [onComplete]);
+
+  const title = friendlyTitle(screen.payload?.title);
+
+  const displaySession = useMemo(() => {
+    if (session.items.length > 0) return session;
+    if (fromPlaceholder && showAdminFallbackUi) return buildPlaceholderKnowledgeCheck();
+    return session;
+  }, [fromPlaceholder, session, showAdminFallbackUi]);
+
+  if (fromPlaceholder && !showAdminFallbackUi) {
+    return (
+      <CheckpointUnpreparedView
+        title={title}
+        onContinue={handlePassed}
+      />
+    );
+  }
 
   return (
     <div
@@ -120,36 +167,56 @@ export function KnowledgeCheckScreenView({
       )}
       style={{ fontFamily: fontApp }}
     >
+      {fromPlaceholder && showAdminFallbackUi ? (
+        <p
+          className="mb-5 rounded-xl border border-[color:color-mix(in_oklab,var(--a)_35%,var(--line2))] bg-[color:color-mix(in_oklab,var(--a)_8%,var(--s1))] px-4 py-3 text-sm text-[color:var(--a)]"
+          role="status"
+        >
+          This block is using catalog fallback questions — regenerate the knowledge check for this
+          module.
+        </p>
+      ) : null}
+
       <header className="mb-7">
         <p className="text-sn-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--t2)]">
           Checkpoint
         </p>
         <h2 className="mt-2 text-[1.65rem] font-semibold leading-snug tracking-tight text-[color:var(--t1)] sm:text-[1.85rem]">
-          {friendlyTitle(screen.payload?.title)}
+          {title}
         </h2>
-        <p className="mt-2 text-sn-base leading-relaxed text-[color:var(--t2)]">
-          Five questions on what you just learned — answer each one correctly before you continue to the voice check.
-          {rematchNonce > 0
-            ? ' Rematch mode: these are alternate questions from the same lesson points.'
-            : ''}
-        </p>
-        {fromPlaceholder ? (
-          <p className="mt-2 text-sm text-[color:var(--a)]">
-            Practice questions — lesson-specific checks are still generating.
+        {!fromPlaceholder ? (
+          <p className="mt-2 text-sn-base leading-relaxed text-[color:var(--t2)]">
+            Five questions on what you just learned — answer each one correctly before you continue to
+            the voice check.
+            {rematchNonce > 0
+              ? ' Rematch mode: these are alternate questions from the same lesson points.'
+              : ''}
           </p>
         ) : null}
       </header>
 
-      <SequentialCheckpointSessionView
-        key={`kc-session-${rematchNonce}`}
-        session={session}
-        onPassed={handlePassed}
-        fromPlaceholder={fromPlaceholder}
-        maxItems={MIN_ITEMS}
-        density="page"
-        timed
-        attemptSeed={rematchNonce}
-      />
+      {!fromPlaceholder ? (
+        <SequentialCheckpointSessionView
+          key={`kc-session-${rematchNonce}`}
+          session={displaySession}
+          onPassed={handlePassed}
+          maxItems={MIN_ITEMS}
+          density="page"
+          timed
+          attemptSeed={rematchNonce}
+        />
+      ) : showAdminFallbackUi ? (
+        <SequentialCheckpointSessionView
+          key={`kc-session-admin-${rematchNonce}`}
+          session={displaySession}
+          onPassed={handlePassed}
+          showAdminFallbackWarning
+          maxItems={MIN_ITEMS}
+          density="page"
+          timed
+          attemptSeed={rematchNonce}
+        />
+      ) : null}
     </div>
   );
 }

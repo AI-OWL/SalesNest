@@ -17,7 +17,7 @@ export function useResumeLibraryCourseJob(onCoursesChanged: () => void) {
     setGeneratingCourseId(stored.courseId)
 
     let cancelled = false
-    let delayMs = 1400
+    let delayMs = 4000
     const poll = async () => {
       const r = await fetchLibraryCourseJob(stored.jobId)
       if (cancelled) return
@@ -40,7 +40,7 @@ export function useResumeLibraryCourseJob(onCoursesChanged: () => void) {
         )
         return
       }
-      delayMs = Math.min(delayMs + 250, 3200)
+      delayMs = Math.min(delayMs + 500, 12_000)
       window.setTimeout(poll, delayMs)
     }
     void poll()

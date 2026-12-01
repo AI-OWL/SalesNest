@@ -20,6 +20,12 @@ export interface TranscriptEntry {
   timestamp: string;
 }
 
+export interface CoachHintEntry {
+  turn_index: number;
+  content: string;
+  receivedAt: string;
+}
+
 export interface VoiceSessionState {
   isConnected: boolean;
   isConnecting: boolean;
@@ -34,6 +40,7 @@ export interface VoiceSessionState {
   isAISpeaking: boolean;
   userSpeechActive: boolean;
   transcript: TranscriptEntry[];
+  coachHints: CoachHintEntry[];
   sessionSummary: Record<string, unknown> | null;
   prospectHungUp: boolean;
   frustrationLevel: number;
@@ -69,6 +76,8 @@ export interface VoiceSessionState {
   sendPing: () => void;
   addTranscriptEntry: (entry: TranscriptEntry) => void;
   clearTranscript: () => void;
+  addCoachHint: (hint: Omit<CoachHintEntry, 'receivedAt'> & { receivedAt?: string }) => void;
+  clearCoachHints: () => void;
   setAIThinking: (thinking: boolean) => void;
   setAISpeaking: (speaking: boolean) => void;
   setPersonaName: (name: string) => void;
@@ -88,6 +97,7 @@ const initialCallState = {
   isAISpeaking: false,
   userSpeechActive: false,
   transcript: [] as TranscriptEntry[],
+  coachHints: [] as CoachHintEntry[],
   sessionSummary: null as Record<string, unknown> | null,
   prospectHungUp: false,
   frustrationLevel: 0,
@@ -191,6 +201,12 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
               });
               if (role === 'user') set({ isAIThinking: true });
             },
+            onCoachHint: (turnIndex, content) => {
+              get().addCoachHint({
+                turn_index: turnIndex,
+                content,
+              });
+            },
           });
           return;
         } catch (err) {
@@ -256,6 +272,20 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   },
 
   clearTranscript: () => set({ transcript: [] }),
+
+  addCoachHint: (hint) =>
+    set((state) => ({
+      coachHints: [
+        ...state.coachHints,
+        {
+          turn_index: hint.turn_index,
+          content: hint.content,
+          receivedAt: hint.receivedAt ?? new Date().toISOString(),
+        },
+      ],
+    })),
+
+  clearCoachHints: () => set({ coachHints: [] }),
 
   setAIThinking: (thinking) => set({ isAIThinking: thinking }),
 

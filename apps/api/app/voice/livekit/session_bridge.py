@@ -119,6 +119,7 @@ async def build_agent_config_for_session(
         "max_endpointing_delay": max_endpoint,
         "deepgram_endpointing_ms": DEEPGRAM_ENDPOINTING_MS,
         "vad_min_silence_seconds": VAD_MIN_SILENCE_SECONDS,
+        "session_mode": str(meta.get("mode") or "").strip(),
     }
 
 

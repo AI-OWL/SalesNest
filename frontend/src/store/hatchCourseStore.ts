@@ -12,6 +12,7 @@
 
 import { create } from 'zustand';
 import { api, authSSE } from '@/lib/api/authFetch';
+import { LIBRARY_DELETE_TIMEOUT_MS } from '@/lib/library/libraryApiTimeouts';
 import { hatchGenerateLog, summarizeLessonContent } from '@/lib/hatch/hatchGenerateDebug';
 
 // Generation counter to prevent stale SSE stream callbacks from clobbering state
@@ -455,7 +456,9 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
   deleteCourse: async (courseId) => {
     set({ saving: true, error: null });
     try {
-      const result = await api.delete(`/api/hatch/courses/${courseId}`);
+      const result = await api.delete(`/api/library/courses/${courseId}`, {
+        timeoutMs: LIBRARY_DELETE_TIMEOUT_MS,
+      });
       if (result.error) { set({ error: result.error, saving: false }); return false; }
       const { course } = get();
       await get().fetchAllCourses();

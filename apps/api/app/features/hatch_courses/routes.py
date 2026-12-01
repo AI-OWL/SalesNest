@@ -243,6 +243,19 @@ def _content_generation_running(course_id: UUID) -> bool:
     )
 
 
+def cancel_course_content_generation(course_id: UUID) -> None:
+    """Cancel in-process AI generation so course DELETE is not blocked on row locks."""
+    needle = f"hatch-gen-{course_id}"
+    for task in list(_GENERATION_TASKS):
+        if task.done():
+            continue
+        name = str(task.get_name() or "")
+        if not name.startswith(needle):
+            continue
+        task.cancel()
+        logger.info("[generate_content] Cancelled in-flight generation for course %s", course_id)
+
+
 def schedule_course_content_generation(
     background_tasks: BackgroundTasks,
     course_id: UUID,
@@ -490,6 +503,18 @@ def list_courses(
     return courses
 
 
+@router.get("/{course_id}/exists")
+def course_exists(
+    course_id: str,
+    auth: AuthContext = Depends(require_course_read_access),
+):
+    """Lightweight existence probe — used while async library generation is still writing."""
+    service = HatchCourseService()
+    if not service.course_exists_for_org(_require_uuid(course_id, "course_id"), auth.org_id):
+        raise HTTPException(status_code=404, detail="Course not found")
+    return {"id": course_id}
+
+
 @router.get("/{course_id}", response_model=CourseResponse)
 def get_course(
     course_id: str,
@@ -540,8 +565,12 @@ def delete_course(
     course_id: str,
     auth: AuthContext = Depends(require_admin()),
 ):
+    from app.features.company_dna.library_course_jobs import cancel_library_course_generation
+
     service = HatchCourseService()
     cid = _require_uuid(course_id, "course_id")
+    cancel_library_course_generation(cid)
+    cancel_course_content_generation(cid)
     try:
         service.delete_course(cid, auth.org_id)
         return {"message": "Course deleted successfully"}

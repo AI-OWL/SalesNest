@@ -1,11 +1,14 @@
 import { authFetch } from '@/lib/api/authFetch'
 
-/** Default Hatch block shell for a new custom module (quiz satisfies trailing practice before voice cert). */
+/** Canonical Driver's Ed shell for new custom modules (matches backend CUSTOM_ADD_MODULE_BLOCK_FLOW). */
 export const DEFAULT_MODULE_BLOCK_FLOW = [
   'intro',
   'read',
-  'quiz',
+  'read',
+  'read_pitch_examples',
   'activity_so_what',
+  'knowledge_check',
+  'module_practice_call',
   'module_assessment',
   'module_assessment_report',
   'complete',

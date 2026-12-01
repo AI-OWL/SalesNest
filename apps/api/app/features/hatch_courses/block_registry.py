@@ -1281,6 +1281,28 @@ BLOCK_CATALOG = {
             "instruction": "Run a discovery call. Your goal: uncover their top pain points, understand their timeline, and identify other stakeholders.",
         },
     },
+    # ── SUPERVISED MODULE PRACTICE (before certification) ─────────
+    "module_practice_call": {
+        "description": (
+            "Supervised voice practice before certification: cooperative buyer scenario grounded in "
+            "this module's skills (unscored; rep may retry unlimited times)."
+        ),
+        "content_schema": {
+            "moduleTitle": "string",
+            "scenarioTitle": "string",
+            "prospectName": "string",
+            "prospectRole": "string",
+            "scenarioBrief": "string — trainee-facing 'you' brief for the practice call",
+            "responsePattern": "string[] — exactly 3 short skill steps the coach will reference",
+            "primaryObjection": "string — optional buyer pushback tied to the module",
+            "durationSeconds": "number — optional, default 300",
+        },
+        "generation_guidelines": (
+            "Ground scenario, buyer, objection, and responsePattern in this module and company DNA. "
+            "Use a different buyer posture than the certification scenario when possible, but test the "
+            "same module skills. responsePattern must be three concrete rep behaviors (not generic 'listen well')."
+        ),
+    },
     # ── MODULE VOICE ASSESSMENT (before complete) ─────────
     "module_assessment": {
         "description": (
@@ -1304,6 +1326,11 @@ BLOCK_CATALOG = {
             ),
             "passingScore": "number — always 65",
             "durationSeconds": "number — always 180",
+            "assessment_variants": (
+                "array (optional, 3 items when present) — retry buyers for certification; "
+                "each: buyerPersonality, primaryObjection, difficulty (always standard; ignored at runtime), "
+                "brief (one line), optional prospectName, prospectRole, scenarioTitle, scenarioBrief"
+            ),
         },
         "generation_guidelines": (
             "The scenario, prospect role, scenarioBrief, and objectives MUST be grounded in this specific "

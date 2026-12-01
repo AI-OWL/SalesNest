@@ -13,6 +13,7 @@ from app.features.auth import AuthContext, get_auth_context
 from app.features.auth.routes import get_token
 from app.features.training.engine import TrainingEngine
 from app.features.training.voice_persona_bridge import (
+    coerce_training_session_metadata,
     persist_voice_transcript_to_db,
     prepare_human_agent_session,
 )
@@ -21,6 +22,8 @@ from app.voice.livekit.schemas import (
     LiveKitCompleteRequest,
     LiveKitCompleteResponse,
     LiveKitTokenResponse,
+    PracticeCoachHintRequest,
+    PracticeCoachHintResponse,
 )
 from app.voice.livekit.session_bridge import build_agent_config_for_session
 from app.voice.livekit.token_service import create_participant_token, room_name_for_session
@@ -99,6 +102,79 @@ async def internal_agent_config(
 
 
 @router.post(
+    "/internal/sessions/{session_id}/practice-coach-hint",
+    response_model=PracticeCoachHintResponse,
+)
+async def internal_practice_coach_hint(
+    session_id: UUID,
+    body: PracticeCoachHintRequest,
+    _: None = Depends(_require_agent_secret),
+):
+    """Worker-only: unscored coach hint after a rep turn (hatch_module_practice only)."""
+    sid = str(session_id)
+    rep_line = (body.rep_line or "").strip()
+    if not rep_line:
+        return PracticeCoachHintResponse(hint=None, turn_index=body.turn_index)
+
+    engine = TrainingEngine(token=None)
+    try:
+        session_row = await engine.get_session(sid)
+    except Exception as exc:
+        log.warning("practice_coach.session_load_skip session_id=%s error=%s", sid, exc)
+        return PracticeCoachHintResponse(hint=None, turn_index=body.turn_index)
+
+    if not session_row:
+        return PracticeCoachHintResponse(hint=None, turn_index=body.turn_index)
+
+    meta = coerce_training_session_metadata(session_row)
+    if str(meta.get("mode") or "") != "hatch_module_practice":
+        return PracticeCoachHintResponse(hint=None, turn_index=body.turn_index)
+
+    pattern = meta.get("practice_response_pattern") or []
+    if not isinstance(pattern, list):
+        pattern = []
+    pattern = [str(x).strip() for x in pattern if str(x).strip()]
+
+    from app.features.hatch_learning.module_practice_coach import (
+        fallback_practice_coach_hint,
+        generate_practice_coach_hint,
+    )
+
+    try:
+        hint = await generate_practice_coach_hint(
+            rep_line=rep_line,
+            transcript=body.transcript or [],
+            response_pattern=pattern,
+            module_title=str(meta.get("module_title") or ""),
+            scenario_brief=str(meta.get("scenario_brief") or ""),
+            turn_index=body.turn_index,
+        )
+    except Exception as exc:
+        log.warning("practice_coach.generate_skip session_id=%s error=%s", sid, exc)
+        hint = ""
+
+    if not hint:
+        hint = fallback_practice_coach_hint(
+            turn_index=body.turn_index,
+            response_pattern=pattern,
+        )
+    if not hint:
+        return PracticeCoachHintResponse(hint=None, turn_index=body.turn_index)
+
+    try:
+        from app.features.training.data import TrainingData
+
+        prior = meta.get("practice_coach_hints")
+        rows = list(prior) if isinstance(prior, list) else []
+        rows.append({"turn_index": body.turn_index, "content": hint})
+        TrainingData.merge_session_metadata(sid, {"practice_coach_hints": rows[-24:]})
+    except Exception as exc:
+        log.warning("practice_coach.metadata_skip session_id=%s error=%s", sid, exc)
+
+    return PracticeCoachHintResponse(hint=hint, turn_index=body.turn_index)
+
+
+@router.post(
     "/internal/sessions/{session_id}/complete",
     response_model=LiveKitCompleteResponse,
 )
@@ -133,6 +209,35 @@ async def internal_session_complete(
         log.warning("session.abandon_check_skip session_id=%s error=%s", sid, exc)
 
     await run_in_threadpool(persist_voice_transcript_to_db, sid, entries)
+
+    session_mode = ""
+    try:
+        session_row = await engine.get_session(sid)
+        if session_row:
+            session_mode = str(coerce_training_session_metadata(session_row).get("mode") or "")
+    except Exception as exc:
+        log.warning("session.mode_read_skip session_id=%s error=%s", sid, exc)
+
+    if session_mode == "hatch_module_practice":
+        try:
+            await engine.complete_session(
+                sid,
+                duration_seconds=body.duration_sec,
+            )
+        except Exception as exc:
+            log.warning("session.complete_skip session_id=%s error=%s", sid, exc)
+        turn_count = sum(
+            1 for e in entries if isinstance(e, dict) and (e.get("role") or "").strip() == "user"
+        )
+        return LiveKitCompleteResponse(
+            ok=True,
+            session_id=sid,
+            summary={
+                "duration_sec": body.duration_sec,
+                "practice_only": True,
+                "turn_count": turn_count,
+            },
+        )
 
     try:
         from app.features.feedback.background import schedule_report_card_generation

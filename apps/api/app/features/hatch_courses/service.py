@@ -234,6 +234,19 @@ class HatchCourseService:
                 raise PermissionError("Course does not belong to this organization")
             return self._serialize_course(course)
 
+    def course_exists_for_org(self, course_id: UUID, organization_id: UUID) -> bool:
+        """Cheap org-scoped existence check (no modules / content_blocks)."""
+        with get_db_session() as db:
+            row = (
+                db.query(HatchCourse.id)
+                .filter(
+                    HatchCourse.id == course_id,
+                    HatchCourse.organization_id == organization_id,
+                )
+                .first()
+            )
+            return row is not None
+
     def get_active_course(self, organization_id: UUID) -> Optional[dict]:
         with get_db_session() as db:
             course = (
@@ -271,15 +284,20 @@ class HatchCourseService:
         with get_db_session() as db:
             courses = (
                 db.query(HatchCourse)
-                .options(selectinload(HatchCourse.modules).selectinload(HatchModule.content_blocks))
+                # Modules only — loading every content_block body here made /list take minutes.
+                .options(selectinload(HatchCourse.modules))
                 .filter(HatchCourse.organization_id == organization_id)
                 .order_by(HatchCourse.created_at.desc())
                 .all()
             )
-            return [self._serialize_course_summary(c) for c in courses]
+            return [
+                self._serialize_course_summary(c, scan_lesson_completeness=False) for c in courses
+            ]
 
     @staticmethod
-    def _serialize_course_summary(course: HatchCourse) -> dict:
+    def _serialize_course_summary(
+        course: HatchCourse, *, scan_lesson_completeness: bool = True
+    ) -> dict:
         """Lightweight serialization: module ids + titles for library / admin lists."""
         from app.features.hatch_courses.content_completion import module_needs_lessons_for_library
 
@@ -294,7 +312,7 @@ class HatchCourseService:
             dna_stale = isinstance(meta, dict) and meta.get("dna_stale") is True
             if dna_stale:
                 stale_count += 1
-            if module_needs_lessons_for_library(m):
+            if scan_lesson_completeness and module_needs_lessons_for_library(m):
                 incomplete_count += 1
             module_outline.append(
                 {
@@ -377,6 +395,10 @@ class HatchCourseService:
                 raise ValueError("Course not found")
             if row.status == "published":
                 raise ValueError("Cannot delete a published course")
+
+            # Library course generation jobs reference course_id with ON DELETE CASCADE.
+            # Do not load/update job rows here: a bulk course DELETE removes those rows, and
+            # flushing dirty job instances afterward raises StaleDataError (0 rows matched).
 
             # SQL DELETE + DB FK cascades — avoids ORM loading every module/block.
             deleted = (
@@ -1124,12 +1146,21 @@ class HatchCourseService:
                 difficulty = str(scaffolding.get("difficulty") or "standard")[:32]
                 expectations = str(scaffolding.get("expectations") or "")[:4000]
 
+                course_is_new_hire = (
+                    str(getattr(course, "library_audience", None) or "").strip() == "new_hire"
+                )
+
                 for idx, mod_data in enumerate(scaffolding.get("modules", [])):
                     block_flow = mod_data.get("content_types")
                     if block_flow is not None and not isinstance(block_flow, list):
                         block_flow = None
                     archetype = mod_data.get("archetype")
                     meta_shell: dict = {}
+                    if course_is_new_hire:
+                        meta_shell["library_audience"] = "new_hire"
+                        meta_shell["new_hire_module_order"] = int(
+                            mod_data.get("order_index") or idx + 1
+                        )
                     mod_title = str(mod_data["title"])[:255]
                     lesson_topics = lesson_titles_from_module(mod_data)
                     if not lesson_topics:

@@ -452,16 +452,18 @@ export function resolveTutorBlockTitle(
   blockTitle?: string | null,
 ): string {
   const raw = digRoot(rawContent);
-  return (
+  const fromContent =
     str(payload.title) ||
     str(raw.title) ||
     str(raw.screenTitle) ||
     str(raw.screen_title) ||
     str(raw.lesson_title) ||
-    str(raw.topic) ||
-    str(blockTitle) ||
-    'Read'
-  );
+    str(raw.topic);
+  const fromDb = str(blockTitle);
+  if ((!fromContent || fromContent === 'Read') && fromDb && fromDb !== 'Read') {
+    return fromDb;
+  }
+  return fromContent || fromDb || 'Read';
 }
 
 /**

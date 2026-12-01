@@ -18,6 +18,9 @@ export function friendlyHatchCourseDeleteError(raw: string | null, status: numbe
     return 'Published courses cannot be deleted. Unpublish or archive first.'
   }
   if (status === 403) return 'You do not have permission to delete this course.'
+  if (/timed out|cancelled/i.test(t)) {
+    return 'Delete timed out — generation may still be running on this course. Wait a moment and try again.'
+  }
   if (t && t !== 'Not Found') return t
   return 'Could not delete this course. Try again.'
 }

@@ -261,6 +261,71 @@ def _guard_module_assessment_payload(
     return lock_assessment_payload_to_company(out, module_title, company_name)
 
 
+async def _attach_assessment_variants(
+    module_title: str,
+    payload: Any,
+    *,
+    company_context: str,
+    api_key: str,
+    semaphore,
+    lesson_excerpt: str = "",
+) -> Any:
+    """Add assessment_variants[] to module_assessment content when missing (no DB migration)."""
+    if not isinstance(payload, dict):
+        return payload
+    from hatch.module_assessment.scope_guard import company_name_from_generation_context
+    from hatch.module_assessment.variants import (
+        ASSESSMENT_VARIANT_COUNT,
+        build_deterministic_variants,
+        has_valid_variants,
+        parse_variants_llm_response,
+        variants_generation_prompt,
+    )
+
+    if has_valid_variants(payload):
+        return payload
+
+    company_name = company_name_from_generation_context(company_context)
+    user_prompt = variants_generation_prompt(
+        module_title=module_title,
+        base_payload=payload,
+        company_context=company_context,
+        lesson_excerpt=lesson_excerpt,
+    )
+    variants: list[dict] = []
+    try:
+        raw = await _call_llm(
+            api_key=api_key,
+            messages=[
+                {
+                    "role": "system",
+                    "content": (
+                        "You author retry scenarios for sales certification calls. "
+                        "Return strict JSON only."
+                    ),
+                },
+                {"role": "user", "content": user_prompt},
+            ],
+            semaphore=semaphore,
+            model="gpt-4o-mini",
+            temperature=0.45,
+        )
+        variants = parse_variants_llm_response(raw)
+    except Exception as exc:
+        logger.warning("assessment_variants LLM failed for %s: %s", module_title, exc)
+
+    if len(variants) < ASSESSMENT_VARIANT_COUNT:
+        variants = build_deterministic_variants(payload, module_title, company_name=company_name)
+
+    from hatch.module_assessment.variants import normalize_variants_list
+
+    canonical = normalize_variants_list(variants)
+
+    out = dict(payload)
+    out["assessment_variants"] = canonical[:ASSESSMENT_VARIANT_COUNT]
+    return out
+
+
 def _activity_payload_valid(block_type: str, payload: Dict[str, Any]) -> bool:
     coerced = (
         coerce_activity_payload(block_type, payload)
@@ -1227,6 +1292,13 @@ async def _generate_single_screen_raw(
                         out = _guard_module_assessment_payload(
                             module_title, out, company_context=company_context
                         )
+                        out = await _attach_assessment_variants(
+                            module_title,
+                            out,
+                            company_context=company_context,
+                            api_key=api_key,
+                            semaphore=semaphore,
+                        )
                     return out
 
         from hatch.new_hire_bundles.registry import is_dna_backed_module, payload_for_module_block
@@ -1260,6 +1332,13 @@ async def _generate_single_screen_raw(
                     if block_type == "module_assessment":
                         out = _guard_module_assessment_payload(
                             module_title, out, company_context=company_context
+                        )
+                        out = await _attach_assessment_variants(
+                            module_title,
+                            out,
+                            company_context=company_context,
+                            api_key=api_key,
+                            semaphore=semaphore,
                         )
                     if block_type == "quiz":
                         from app.llm_guardrails import GuardrailFailure, deliver_module_quiz
@@ -1417,6 +1496,13 @@ KEY POINTS TO COVER:
             out = _guard_module_assessment_payload(
                 module_title, out, company_context=company_context
             )
+            out = await _attach_assessment_variants(
+                module_title,
+                out,
+                company_context=company_context,
+                api_key=api_key,
+                semaphore=semaphore,
+            )
         if block_type == "quiz":
             from app.llm_guardrails import GuardrailFailure, deliver_module_quiz
 
@@ -1525,6 +1611,28 @@ def _placeholder_quiz(topic: str) -> dict:
     return deliver_module_quiz({}, topic=topic or "this module")
 
 
+def _examples_gate_fallback_payload(brief: dict) -> dict:
+    """Minimal good/bad cards so library modules can ship when LLM examples miss why-lines."""
+    topic = str((brief or {}).get("topic") or "On a call").strip()[:120]
+    return {
+        "cards": [
+            {
+                "topic": topic,
+                "prospectQuestion": "What would that look like on a real call?",
+                "goodResponse": (
+                    "Based on what you shared, teams like yours usually want faster ramp without "
+                    "adding manager load — does that match what you're solving for?"
+                ),
+                "goodWhyItems": ["Buyer-specific", "Checks understanding"],
+                "badResponse": (
+                    "We have AI coaching, analytics, CRM sync, integrations, and a full admin suite."
+                ),
+                "badWhyItems": ["Feature dump", "Not tied to their words"],
+            }
+        ]
+    }
+
+
 def _get_placeholder(block_type: str, topic: str) -> dict:
     """Return a minimal valid placeholder for a screen type."""
     defaults = {
@@ -1558,6 +1666,23 @@ def _get_placeholder(block_type: str, topic: str) -> dict:
             "version": 1,
             "title": "Knowledge check",
             "items": [],
+        },
+        "module_practice_call": {
+            "moduleTitle": topic,
+            "scenarioTitle": f"Supervised practice: {topic}",
+            "prospectName": "Jordan Lee",
+            "prospectRole": "Curious buyer",
+            "scenarioBrief": (
+                f"You are calling a buyer to practice {topic}. They are open but need "
+                "clear, module-specific answers — this call is not scored."
+            ),
+            "responsePattern": [
+                "Acknowledge their situation",
+                "Apply the module technique",
+                "Confirm understanding or next step",
+            ],
+            "primaryObjection": "Help me understand why this matters for us.",
+            "durationSeconds": 300,
         },
         "module_assessment": {
             "moduleTitle": topic,
@@ -2113,9 +2238,11 @@ class ContentGenerator:
 
         # ── Ensure trailing quiz *slot* early (grounding deferred to Phase 2b) ─
         from app.features.hatch_courses.course_pedagogy import (
+            ensure_canonical_custom_module_flow,
             ensure_pre_assessment_practice,
             trailing_knowledge_check_quiz_index,
         )
+        from app.features.hatch_courses.examples_block_gate import should_enforce_examples_gate
 
         prepared_snaps: List[Dict[str, Any]] = []
         for snap in module_snapshots:
@@ -2127,7 +2254,17 @@ class ContentGenerator:
                 prepared_snaps.append(snap)
                 continue
             snap = dict(snap)
-            snap["block_flow"] = ensure_pre_assessment_practice(flow)
+            meta = (
+                snap.get("module_metadata") if isinstance(snap.get("module_metadata"), dict) else {}
+            )
+            if should_enforce_examples_gate(meta):
+                snap["block_flow"] = ensure_canonical_custom_module_flow(
+                    flow,
+                    module_title=str(snap.get("title") or ""),
+                    module_description=str(snap.get("description") or ""),
+                )
+            else:
+                snap["block_flow"] = ensure_pre_assessment_practice(flow)
             logger.info(
                 "[generate_content] pre-assessment quiz slot module=%r tail=%s",
                 snap.get("title"),
@@ -2348,6 +2485,127 @@ class ContentGenerator:
                     raise
         logger.info("[Phase 2a′] Done — postReadCheck packs attached to reads")
 
+        # ── PHASE 2a″: Examples block gate (canonical modules only) ───────────
+        from app.features.hatch_courses.course_pedagogy import find_examples_block_index
+        from app.features.hatch_courses.examples_block_gate import (
+            examples_blocks_in_flow,
+            examples_gate_error_message,
+            examples_payload_is_real,
+            record_new_hire_examples_gate_issue,
+            should_audit_new_hire_typed_examples,
+            should_enforce_examples_gate,
+        )
+
+        examples_gate_failures: List[str] = []
+        examples_fail_plan_ids: set = set()
+
+        async def _ensure_examples_at_index(
+            plan: Any,
+            block_flow: List[str],
+            briefs: List[Any],
+            source_document: str,
+            ex_idx: int,
+            bt: str,
+        ) -> None:
+            screens = sorted(results_by_module.get(plan.id, []), key=lambda x: x[0])
+            existing = next((row for row in screens if row[0] == ex_idx), None)
+            if existing and examples_payload_is_real(existing[1], existing[3]):
+                return
+            brief = (
+                briefs[ex_idx]
+                if ex_idx < len(briefs)
+                else {
+                    "block_type": block_flow[ex_idx],
+                    "topic": "Strong vs weak call examples",
+                    "key_points": [],
+                }
+            )
+            try:
+                new_payload = await generate_single_screen(
+                    api_key=self.api_key,
+                    block_type=bt,
+                    brief=brief,
+                    company_context=company_context,
+                    module_title=plan.title,
+                    module_description=plan.description,
+                    block_flow=block_flow,
+                    block_index=ex_idx,
+                    module_metadata=plan.module_metadata,
+                    preceding_context="",
+                    semaphore=global_semaphore,
+                    source_document=source_document,
+                    organization_id=self.organization_id,
+                )
+            except Exception as exc:
+                msg = f"{plan.title}: examples regenerate failed: {exc}"
+                if should_audit_new_hire_typed_examples(plan.module_metadata):
+                    record_new_hire_examples_gate_issue(
+                        plan.module_metadata,
+                        msg,
+                        plan_id=plan.id,
+                        failures=examples_gate_failures,
+                        fail_plan_ids=examples_fail_plan_ids,
+                    )
+                    return
+                logger.warning("%s — using examples fallback", msg)
+                new_payload = _examples_gate_fallback_payload(brief)
+            if not examples_payload_is_real(bt, new_payload):
+                msg = f"{plan.title!r} ({bt}): examples missing good/bad pairs with why"
+                if should_audit_new_hire_typed_examples(plan.module_metadata):
+                    record_new_hire_examples_gate_issue(
+                        plan.module_metadata,
+                        msg,
+                        plan_id=plan.id,
+                        failures=examples_gate_failures,
+                        fail_plan_ids=examples_fail_plan_ids,
+                    )
+                    return
+                logger.warning("%s — using examples fallback", msg)
+                new_payload = _examples_gate_fallback_payload(brief)
+            if not examples_payload_is_real(bt, new_payload):
+                examples_gate_failures.append(msg)
+                examples_fail_plan_ids.add(plan.id)
+                return
+            replaced = [
+                (ex_idx, bt, brief, new_payload) if row[0] == ex_idx else row for row in screens
+            ]
+            if not any(row[0] == ex_idx for row in screens):
+                replaced.append((ex_idx, bt, brief, new_payload))
+            results_by_module[plan.id] = sorted(replaced, key=lambda x: x[0])
+
+        for plan_result in plan_results:
+            if isinstance(plan_result, Exception):
+                continue
+            plan, block_flow, briefs, source_document = plan_result
+            if should_audit_new_hire_typed_examples(plan.module_metadata):
+                for ex_idx, bt in examples_blocks_in_flow(block_flow):
+                    await _ensure_examples_at_index(
+                        plan, block_flow, briefs, source_document, ex_idx, bt
+                    )
+                continue
+            if not should_enforce_examples_gate(plan.module_metadata):
+                continue
+            ex_idx = find_examples_block_index(block_flow)
+            if ex_idx is None:
+                examples_gate_failures.append(examples_gate_error_message(plan.title or "module"))
+                examples_fail_plan_ids.add(plan.id)
+                continue
+            await _ensure_examples_at_index(
+                plan,
+                block_flow,
+                briefs,
+                source_document,
+                ex_idx,
+                block_flow[ex_idx],
+            )
+
+        if examples_gate_failures:
+            logger.error(
+                "[Phase 2a″] Examples gate failed for %s module(s): %s",
+                len(examples_gate_failures),
+                "; ".join(examples_gate_failures[:5]),
+            )
+
         # ── PHASE 2b: Ground + generate trailing knowledge-check sessions ─────
         from app.features.hatch_courses.course_pedagogy import is_knowledge_check_block
         from app.features.hatch_courses.pre_assessment_knowledge_check import (
@@ -2536,12 +2794,16 @@ class ContentGenerator:
 
         # ── PHASE 3a: Fill any missing screens + extras (no DB session held) ───
         logger.info(f"[Phase 3] Preparing writes for {len(plan_results)} modules...")
+        write_failures: List[str] = []
         write_payloads: List[tuple] = []
 
         for plan_result in plan_results:
             if isinstance(plan_result, Exception):
                 continue
             plan, block_flow, briefs, source_document = plan_result
+            if plan.id in examples_fail_plan_ids:
+                write_failures.append(examples_gate_error_message(plan.title or ""))
+                continue
 
             screens = sorted(results_by_module.get(plan.id, []), key=lambda x: x[0])
             generated_indices = {idx for idx, _, _, _ in screens}
@@ -2667,7 +2929,6 @@ class ContentGenerator:
 
         generated_modules = []
         written_module_ids: List[UUID] = []
-        write_failures: List[str] = []
         _phase3_attempts = 3
 
         for (

@@ -501,6 +501,11 @@ class ModuleAssessmentVoiceSessionResponse(BaseModel):
     passing_score: int = 80
 
 
+class ModulePracticeVoiceSessionResponse(BaseModel):
+    session_id: str
+    module_title: str
+
+
 class ModuleAssessmentStatusResponse(BaseModel):
     completed: bool
     best_score: Optional[int] = None

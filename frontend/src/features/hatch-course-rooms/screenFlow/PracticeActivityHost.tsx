@@ -8,6 +8,7 @@ import {
 } from './tutorShell/coach';
 import { parentBlockIdOfScreen } from './expandReadLessons';
 import { useTutorSessionXpStore } from './tutorShell/tutorSessionXp';
+import { AdminContentFallbackStrip } from './checkpoints/AdminContentFallbackStrip';
 
 /**
  * Wraps an activity so the coach frames the task and praises completion.
@@ -20,10 +21,12 @@ export function PracticeActivityHost({
   moduleId,
   onStepComplete,
   reviewLocked = false,
+  contentReviewMode = false,
   children,
 }: {
   screen: Screen;
   variant?: 'learner' | 'admin';
+  contentReviewMode?: boolean;
   moduleId?: string;
   onStepComplete: () => void;
   reviewLocked?: boolean;
@@ -79,6 +82,8 @@ export function PracticeActivityHost({
     bumpReaction('correct');
   }, [awardCorrect, bumpReaction, reviewLocked]);
 
+  const showReviewStrip = contentReviewMode || variant === 'admin';
+
   return (
     <CoachPracticeChrome
       variant={variant}
@@ -90,6 +95,7 @@ export function PracticeActivityHost({
       reactionKey={reactionKey}
       choice={choice}
     >
+      {showReviewStrip ? <AdminContentFallbackStrip payload={payload} /> : null}
       {children({ onComplete, onWrong, onCorrect })}
     </CoachPracticeChrome>
   );

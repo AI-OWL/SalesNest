@@ -565,7 +565,9 @@ def build_placeholder_post_read_check() -> Dict[str, Any]:
                 "alternates": [alt],
             }
         )
-    return {"version": 1, "items": items}
+    from app.features.hatch_courses.checkpoint_content_gate import CONTENT_FALLBACK_FLAG
+
+    return {CONTENT_FALLBACK_FLAG: True, "version": 1, "items": items}
 
 
 def normalize_post_read_check(

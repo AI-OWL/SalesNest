@@ -184,7 +184,13 @@ async def entrypoint(ctx: JobContext) -> None:
     started = time.monotonic()
     transcript_entries: list[dict[str, str]] = []
     session = build_agent_session(config, console=is_console)
-    attach_transcript_collector(session, transcript_entries)
+    attach_transcript_collector(
+        session,
+        transcript_entries,
+        room=ctx.room,
+        session_id=session_id or None,
+        session_mode=str(config.get("session_mode") or ""),
+    )
     if is_console:
         logger.info(
             "console_mode: allow mic for Terminal/Cursor in System Settings → Privacy → Microphone"

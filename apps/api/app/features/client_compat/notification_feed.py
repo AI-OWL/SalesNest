@@ -1012,17 +1012,27 @@ def build_notifications(
 
     if profile and profile.organization_id and is_admin_role(profile.role):
         coaching_cutoff = datetime.now(timezone.utc) - timedelta(days=14)
-        coaching_rows = (
-            db.query(WorkspaceCoachingAlert)
-            .filter(
-                WorkspaceCoachingAlert.organization_id == profile.organization_id,
-                WorkspaceCoachingAlert.status.in_(("pending", "approved", "course_generated")),
-                WorkspaceCoachingAlert.created_at >= coaching_cutoff,
+        coaching_rows: list = []
+        try:
+            with db.begin_nested():
+                coaching_rows = (
+                    db.query(WorkspaceCoachingAlert)
+                    .filter(
+                        WorkspaceCoachingAlert.organization_id == profile.organization_id,
+                        WorkspaceCoachingAlert.status.in_(
+                            ("pending", "approved", "course_generated")
+                        ),
+                        WorkspaceCoachingAlert.created_at >= coaching_cutoff,
+                    )
+                    .order_by(WorkspaceCoachingAlert.created_at.desc())
+                    .limit(20)
+                    .all()
+                )
+        except Exception:
+            logging.getLogger(__name__).warning(
+                "coaching alerts unavailable for notification feed", exc_info=True
             )
-            .order_by(WorkspaceCoachingAlert.created_at.desc())
-            .limit(20)
-            .all()
-        )
+            coaching_rows = []
         for alert in coaching_rows:
             if alert.status in ("pending", "approved"):
                 nid = f"coaching_alert_{alert.id}"
@@ -1274,4 +1284,27 @@ def _flock_items(db: Session, user_id: Any) -> List[Dict[str, Any]]:
 
 
 def invalidate_notification_feed_cache(user_id: Any) -> None:
-    _feed_cache.pop(str(_as_uuid(user_id)), None)
+    key = str(_as_uuid(user_id))
+    _feed_cache.pop(key, None)
+    _unread_badge_cache.pop(key, None)
+
+
+_UNREAD_BADGE_TTL_SEC = 20.0
+_unread_badge_cache: dict[str, tuple[float, int, str]] = {}
+
+
+def unread_count_for_badge(db: Session, user_id: Any, profile: Optional[Profile]) -> int:
+    """Bell badge — reuses feed TTL cache; skips full-list sort."""
+    uid = _as_uuid(user_id)
+    key = str(uid)
+    stamp = _inbox_stamp(profile)
+    now = time.monotonic()
+    badge_hit = _unread_badge_cache.get(key)
+    if badge_hit and (now - badge_hit[0]) < _UNREAD_BADGE_TTL_SEC and badge_hit[2] == stamp:
+        return badge_hit[1]
+
+    raw = build_notifications_cached(db, uid, profile)
+    raw = filter_notifications_for_profile(raw, profile)
+    count = count_unread(raw)
+    _unread_badge_cache[key] = (now, count, stamp)
+    return count

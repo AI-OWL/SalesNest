@@ -4,6 +4,12 @@ export { CheckpointChrome } from './CheckpointChrome';
 export { CheckpointQuestionPlayer } from './CheckpointQuestionPlayer';
 export { SequentialCheckpointSessionView } from './SequentialCheckpointSessionView';
 export { KnowledgeCheckScreenView } from './KnowledgeCheckScreenView';
+export { AdminContentFallbackStrip } from './AdminContentFallbackStrip';
+export {
+  CONTENT_FALLBACK_FLAG,
+  checkpointSessionUsesFallback,
+  payloadMarksContentFallback,
+} from './checkpointPlaceholder';
 export { PostReadCheckPopup } from './PostReadCheckPopup';
 export { FillInTheBlankCheckpoint } from './FillInTheBlankCheckpoint';
 export { PredictThenRevealCheckpoint } from './PredictThenRevealCheckpoint';

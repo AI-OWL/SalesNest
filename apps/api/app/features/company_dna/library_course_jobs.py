@@ -33,6 +33,17 @@ _svc = CompanyDnaSalesnestService()
 _CONTENT_MODULE_ATTEMPTS = 3
 _CONTENT_RETRY_SLEEP_SEC = 2.0
 
+# In-process cancel when admin deletes a draft while library generation is running.
+_cancelled_library_course_ids: set[str] = set()
+
+
+def cancel_library_course_generation(course_id: UUID) -> None:
+    _cancelled_library_course_ids.add(str(course_id))
+
+
+def library_course_generation_cancelled(course_id: UUID) -> bool:
+    return str(course_id) in _cancelled_library_course_ids
+
 
 def _utcnow():
     return datetime.now(timezone.utc)
@@ -152,10 +163,27 @@ def list_course_generation_overlays(organization_id: UUID) -> Dict[str, Dict[str
         return out
 
 
+_STALE_RUNNING_JOB = timedelta(minutes=18)
+
+
 def _job_to_dict(job: HatchLibraryCourseGenerationJob) -> Dict[str, Any]:
+    warning = job.content_warning
+    status = job.status
+    if status in ("queued", "running"):
+        updated = job.updated_at
+        if updated is not None:
+            if updated.tzinfo is None:
+                updated = updated.replace(tzinfo=timezone.utc)
+            if (_utcnow() - updated) > _STALE_RUNNING_JOB:
+                warning = (
+                    warning
+                    or "Generation may have stopped (no progress in 18+ minutes). "
+                    "If the API restarted or your machine slept, open Library — your draft course "
+                    "is usually still there; use Generate on empty modules or start a new course."
+                )
     return {
         "job_id": str(job.id),
-        "status": job.status,
+        "status": status,
         "progress_pct": int(job.progress_pct or 0),
         "current_step": int(job.current_step or 0),
         "step_label": job.step_label,
@@ -163,7 +191,7 @@ def _job_to_dict(job: HatchLibraryCourseGenerationJob) -> Dict[str, Any]:
         "course_id": str(job.course_id) if job.course_id else None,
         "module_count": job.module_count,
         "modules_with_lessons": job.modules_with_lessons,
-        "content_warning": job.content_warning,
+        "content_warning": warning,
     }
 
 
@@ -377,6 +405,18 @@ async def run_library_course_job(
             return
         course_uuid = job_row.course_id
 
+    def _stop_if_cancelled() -> bool:
+        if not library_course_generation_cancelled(course_uuid):
+            return False
+        _patch_job(
+            jid,
+            status="failed",
+            error_detail="Course deleted.",
+            step_label="Cancelled",
+        )
+        _cancelled_library_course_ids.discard(str(course_uuid))
+        return True
+
     def _fail(msg: str) -> None:
         _patch_job(
             jid,
@@ -386,6 +426,8 @@ async def run_library_course_job(
         )
 
     try:
+        if _stop_if_cancelled():
+            return
         _patch_job(
             jid,
             status="running",
@@ -394,6 +436,8 @@ async def run_library_course_job(
             step_label="Loading Company Information",
         )
         wire = await run_in_threadpool(_svc.get_or_create, organization_id)
+        if _stop_if_cancelled():
+            return
 
         _patch_job(
             jid,
@@ -431,6 +475,8 @@ async def run_library_course_job(
                 current_step=2,
                 step_label="Using approved course structure",
             )
+        if _stop_if_cancelled():
+            return
 
         _patch_job(
             jid,
@@ -463,6 +509,8 @@ async def run_library_course_job(
             )
 
         result = await run_in_threadpool(_persist)
+        if _stop_if_cancelled():
+            return
         module_count = int(result.get("module_count") or 0)
         if module_count == 0:
             _fail(
@@ -483,6 +531,9 @@ async def run_library_course_job(
 
         content_warning: Optional[str] = None
         modules_ready = 0
+
+        if _stop_if_cancelled():
+            return
 
         _patch_job(
             jid,

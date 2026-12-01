@@ -27,6 +27,7 @@ def _load_voice_agent_module(relative: str, module_name: str):
 
 
 from app.features.hatch_learning.module_practice_coach import (
+    fallback_practice_coach_hint,
     generate_practice_coach_hint,
     truncate_hint,
 )
@@ -114,7 +115,7 @@ async def test_practice_mode_returns_hint_when_generator_succeeds():
 
 
 @pytest.mark.asyncio
-async def test_generate_hint_timeout_returns_empty():
+async def test_generate_hint_timeout_returns_pattern_fallback():
     with patch(
         "app.features.hatch_learning.module_practice_coach.openai_chat_json",
         new=AsyncMock(side_effect=asyncio.TimeoutError()),
@@ -122,9 +123,12 @@ async def test_generate_hint_timeout_returns_empty():
         hint = await generate_practice_coach_hint(
             rep_line="We can map this to your utility bill.",
             transcript=[],
-            response_pattern=["A", "B", "C"],
+            response_pattern=["Acknowledge", "Ask", "Reframe"],
+            turn_index=1,
         )
-    assert hint == ""
+    assert hint == fallback_practice_coach_hint(
+        turn_index=1, response_pattern=["Acknowledge", "Ask", "Reframe"]
+    )
 
 
 def test_assessment_mode_does_not_schedule_coach_hint():

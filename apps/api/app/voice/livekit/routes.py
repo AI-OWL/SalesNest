@@ -135,7 +135,10 @@ async def internal_practice_coach_hint(
         pattern = []
     pattern = [str(x).strip() for x in pattern if str(x).strip()]
 
-    from app.features.hatch_learning.module_practice_coach import generate_practice_coach_hint
+    from app.features.hatch_learning.module_practice_coach import (
+        fallback_practice_coach_hint,
+        generate_practice_coach_hint,
+    )
 
     try:
         hint = await generate_practice_coach_hint(
@@ -144,11 +147,17 @@ async def internal_practice_coach_hint(
             response_pattern=pattern,
             module_title=str(meta.get("module_title") or ""),
             scenario_brief=str(meta.get("scenario_brief") or ""),
+            turn_index=body.turn_index,
         )
     except Exception as exc:
         log.warning("practice_coach.generate_skip session_id=%s error=%s", sid, exc)
-        return PracticeCoachHintResponse(hint=None, turn_index=body.turn_index)
+        hint = ""
 
+    if not hint:
+        hint = fallback_practice_coach_hint(
+            turn_index=body.turn_index,
+            response_pattern=pattern,
+        )
     if not hint:
         return PracticeCoachHintResponse(hint=None, turn_index=body.turn_index)
 

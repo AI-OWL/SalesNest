@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
 import { authFetch } from "@/lib/api/authFetch";
-import { resolveHatchModuleId } from "@/lib/hatch/resolveHatchModuleId";
 import { cn } from "@/lib/utils";
 import type { ModulePracticeCallScreen } from "../screenFlowTypes";
 import { ModulePracticeVoiceSession } from "./ModulePracticeVoiceSession";
@@ -32,6 +31,29 @@ export interface ModulePracticeCallProps {
 
 function cleanCopy(text: string): string {
   return text.replace(/\s+/g, " ").trim();
+}
+
+function AmbientBg() {
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none absolute inset-0 overflow-hidden"
+      style={{
+        background: `
+          radial-gradient(ellipse 80% 55% at 50% -5%, color-mix(in oklab, var(--blue) 10%, transparent) 0%, transparent 55%),
+          radial-gradient(ellipse 70% 45% at 80% 100%, color-mix(in oklab, var(--blue) 6%, transparent) 0%, transparent 50%),
+          hsl(var(--background))
+        `,
+      }}
+    />
+  );
+}
+
+function prospectInitials(name: string): string {
+  const p = name.trim().split(/\s+/).filter(Boolean);
+  if (p.length === 0) return "?";
+  if (p.length === 1) return p[0].slice(0, 2).toUpperCase();
+  return `${p[0][0] ?? ""}${p[p.length - 1][0] ?? ""}`.toUpperCase() || "?";
 }
 
 export function ModulePracticeCall({
@@ -140,7 +162,10 @@ export function ModulePracticeCall({
 
   if (voicePhase === "voice" && voiceSessionId && !preview) {
     return (
-      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden" style={{ fontFamily: fontApp }}>
+      <div
+        className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden"
+        style={{ fontFamily: fontApp, minHeight: "min(72vh, 640px)" }}
+      >
         <ModulePracticeVoiceSession
           sessionId={voiceSessionId}
           onSessionFinished={handleVoiceSessionFinished}
@@ -161,13 +186,16 @@ export function ModulePracticeCall({
         className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
         style={{ fontFamily: fontApp }}
       >
-        <div className="mx-auto flex w-full max-w-lg flex-col items-center px-4 py-12 text-center sm:px-6">
+        <AmbientBg />
+        <div className="relative z-10 mx-auto flex w-full max-w-lg flex-col items-center px-4 py-12 text-center sm:px-6">
           <CheckCircle2 className="h-14 w-14 text-emerald-400" />
-          <h1 className="mt-6 text-2xl font-black tracking-tight text-foreground">Practice complete</h1>
+          <h1 className="mt-6 text-2xl font-black tracking-tight text-foreground sm:text-3xl">
+            Practice complete
+          </h1>
           <p className="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">
             {userTurns > 0
-              ? `You had ${userTurns} speaking turn${userTurns === 1 ? "" : "s"}. Coaching hints land in the next phase; certification is next when you are ready.`
-              : "Call ended. Continue to module certification when you are ready."}
+              ? `You had ${userTurns} speaking turn${userTurns === 1 ? "" : "s"}. Continue when you are ready for your scored certification call.`
+              : "Call ended. Continue to your module certification when you are ready."}
           </p>
         </div>
       </motion.div>
@@ -178,55 +206,90 @@ export function ModulePracticeCall({
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
       className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
       style={{ fontFamily: fontApp }}
     >
-      <div className="mx-auto flex w-full max-w-lg flex-1 flex-col overflow-y-auto px-5 py-10 sm:px-6 sm:py-12">
-        <p className="text-sn-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--blue)]">
-          Supervised practice
-        </p>
-        <h1 className="mt-2 text-2xl font-black tracking-tight text-foreground">{scenarioTitle}</h1>
-        {preview ? (
-          <>
-            <p className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-900 dark:text-amber-100">
-              Preview — voice disabled. Continue to skim the flow.
+      <AmbientBg />
+      <div className="relative z-10 mx-auto flex w-full max-w-lg flex-1 flex-col overflow-y-auto px-5 py-10 sm:px-6 sm:py-12">
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.05, duration: 0.35 }}
+        >
+          <p className="text-sn-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--blue)]">
+            Supervised practice
+          </p>
+          <h1 className="mt-2.5 text-[1.35rem] font-bold leading-[1.25] tracking-tight text-foreground sm:text-[1.6rem]">
+            {scenarioTitle}
+          </h1>
+          {preview ? (
+            <p className="mt-4 text-sn-sm text-[color:var(--t3)]">
+              Editor preview — voice starts from Review as learner, not here.
             </p>
-            <div className="mt-4 rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-4">
-              <p className="text-xs font-semibold uppercase tracking-wide text-[color:var(--blue)]">
-                Sample coach hints
-              </p>
-              <ul className="mt-3 space-y-2 text-sm text-[color:var(--t1)]">
-                <li className="rounded-lg border border-[color:var(--blue)]/35 bg-[color:var(--blue)]/8 px-3 py-2 font-medium">
-                  Good — you acknowledged her bill worry before pitching.
-                </li>
-                <li className="rounded-lg border border-[color:var(--line2)] px-3 py-2 text-[color:var(--t2)]">
-                  Try asking what monthly number she compares this to.
-                </li>
-              </ul>
-            </div>
-          </>
-        ) : null}
-        <div className="mt-6 rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-5 text-left shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-wide text-[color:var(--t2)]">Buyer</p>
-          <p className="mt-1 text-lg font-bold text-[color:var(--t1)]">{prospectName}</p>
-          {prospectRole ? (
-            <p className="text-sm text-[color:var(--t2)]">{prospectRole}</p>
           ) : null}
-        </div>
-        <p className="mt-6 text-sm leading-relaxed text-[color:var(--t1)]">{scenarioBrief}</p>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.12, duration: 0.35 }}
+          className="mt-8 flex items-center gap-3.5"
+        >
+          <div
+            className={cn(
+              "flex h-12 w-12 shrink-0 items-center justify-center rounded-full",
+              "bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s2))] text-sm font-bold tracking-wide",
+              "text-[color:var(--blue)]",
+            )}
+          >
+            {prospectInitials(prospectName)}
+          </div>
+          <div className="min-w-0 flex-1 text-left">
+            <div className="truncate text-sn-base font-semibold text-foreground">{prospectName}</div>
+            {prospectRole ? (
+              <div className="truncate text-sn-sm text-[color:var(--t2)]">{prospectRole}</div>
+            ) : null}
+          </div>
+          <span className="shrink-0 text-sn-xs font-medium text-[color:var(--blue)]">Coach on</span>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.18, duration: 0.35 }}
+          className="mt-8 text-left"
+        >
+          <p className="text-sn-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">
+            Situation
+          </p>
+          <p className="mt-3 text-sn-base leading-[1.7] text-[color:var(--t1)]">{scenarioBrief}</p>
+        </motion.div>
+
         {Array.isArray(p.responsePattern) && p.responsePattern.length > 0 ? (
-          <ul className="mt-4 space-y-2 text-sm text-[color:var(--t2)]">
+          <motion.ul
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.22, duration: 0.35 }}
+            className="mt-6 space-y-2 text-sn-sm text-[color:var(--t2)]"
+          >
             {p.responsePattern.map((line) => (
               <li key={line} className="flex gap-2">
                 <span className="text-[color:var(--blue)]">•</span>
                 <span>{line}</span>
               </li>
             ))}
-          </ul>
+          </motion.ul>
         ) : null}
-        {error ? <p className="mt-4 text-sm text-red-500">{error}</p> : null}
-        {!preview && (
-          <div className="mt-8">
+
+        {error ? (
+          <div className="mt-6 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            {error}
+          </div>
+        ) : null}
+
+        {!preview ? (
+          <div className="mt-8 lg:hidden">
             <button
               type="button"
               disabled={posting}
@@ -246,7 +309,7 @@ export function ModulePracticeCall({
               )}
             </button>
           </div>
-        )}
+        ) : null}
       </div>
     </motion.div>
   );

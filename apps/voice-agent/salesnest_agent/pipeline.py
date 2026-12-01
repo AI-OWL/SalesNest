@@ -185,7 +185,12 @@ def attach_transcript_collector(
                 if isinstance(data, dict):
                     hint = str(data.get("hint") or "").strip()
                 if not hint:
-                    return
+                    steps = (
+                        "Acknowledge what they said.",
+                        "Ask one short clarifying question.",
+                        "Tie your next point to what they care about.",
+                    )
+                    hint = steps[min(max(0, turn_index), len(steps) - 1)]
                 payload_hint = json.dumps(
                     {
                         "type": "coach_hint",

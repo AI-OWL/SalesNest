@@ -14,10 +14,10 @@ logger = logging.getLogger("salesnest-voice")
 API_URL = (os.getenv("SALESNEST_API_URL") or "http://localhost:8000").rstrip("/")
 AGENT_SECRET = (os.getenv("VOICE_AGENT_INTERNAL_SECRET") or "").strip()
 
-# Keep well under the frontend agent-join wait (45s) so a slow API can still recover.
-_CONFIG_ATTEMPTS = 3
-_CONFIG_TIMEOUT_SEC = 12.0
-_CONFIG_RETRY_BACKOFF_SEC = (0.4, 1.0)
+# Keep under the frontend agent-join wait (~45s) so a slow API can still recover.
+_CONFIG_ATTEMPTS = 4
+_CONFIG_TIMEOUT_SEC = 22.0
+_CONFIG_RETRY_BACKOFF_SEC = (0.5, 1.2, 2.0)
 
 
 def _headers() -> dict[str, str]:
@@ -73,7 +73,7 @@ async def fetch_agent_config(
     raise last_exc
 
 
-_COACH_HINT_TIMEOUT_SEC = 2.5
+_COACH_HINT_TIMEOUT_SEC = 12.0
 
 
 async def fetch_practice_coach_hint(

@@ -156,6 +156,8 @@ export interface ScreenFlowRendererProps {
   totalModules?: number | null;
   /** Library / admin review: show fallback warnings, do not treat as production learner UX. */
   contentReviewMode?: boolean;
+  /** Library “Review as learner”: full learner chrome; keep contentReviewMode only for fallback strips. */
+  forceLearnerUi?: boolean;
 }
 
 function UiTestSkipButton({ onClick }: { onClick: () => void }) {
@@ -186,8 +188,12 @@ export function ScreenFlowRenderer({
   moduleIndex = null,
   totalModules = null,
   contentReviewMode = false,
+  forceLearnerUi = false,
 }: ScreenFlowRendererProps) {
-  const screenVariant = contentReviewMode ? "admin" : "learner";
+  const screenVariant =
+    contentReviewMode && !forceLearnerUi ? "admin" : "learner";
+  /** Amber strips + voice-off preview — not shown in library “Review as learner”. */
+  const adminContentPreview = contentReviewMode && !forceLearnerUi;
   const router = useRouter();
   const searchParams = useSearchParams();
   const coachEnabled = useHatchLearnerPreferencesStore((s) => s.narrationEnabled);
@@ -437,10 +443,14 @@ export function ScreenFlowRenderer({
     activityType: timeActivity,
     enrollmentId: searchParams.get("enrollment_id"),
   });
-  const screenAlreadyCompleted = Boolean(
-    (screen?.id?.trim() && completedSet.has(screen.id.trim())) ||
-      (parentBlockId && completedSet.has(parentBlockId)),
-  );
+  const isVoiceCertScreen =
+    screen?.type === "module_practice_call" || screen?.type === "module_assessment";
+  const screenAlreadyCompleted = isVoiceCertScreen
+    ? false
+    : Boolean(
+        (screen?.id?.trim() && completedSet.has(screen.id.trim())) ||
+          (parentBlockId && completedSet.has(parentBlockId)),
+      );
 
   useEffect(() => {
     const id = screen?.id?.trim();
@@ -468,6 +478,7 @@ export function ScreenFlowRenderer({
   useEffect(() => {
     const t = screens[currentIndex]?.type;
     if (t === "knowledge_check" || t === "quiz") return;
+    if (t === "module_practice_call" || t === "module_assessment") return;
     const id = screens[currentIndex]?.id?.trim();
     const parent = parentBlockIdOfScreen(screens[currentIndex]);
     if ((id && completedSet.has(id)) || (parent && completedSet.has(parent))) {
@@ -510,7 +521,9 @@ export function ScreenFlowRenderer({
     (isReadScreen && tutorReadShellActive && !tutorContinueDisabled) ||
     // Briefing: Continue starts the call (same as Start assessment).
     (isModuleAssessmentScreen &&
-      (assessmentUiPhase === "brief" || assessmentUiPhase === "complete"));
+      (assessmentUiPhase === "brief" || assessmentUiPhase === "complete")) ||
+    (isModulePracticeCallScreen &&
+      (practiceUiPhase === "brief" || practiceUiPhase === "complete"));
   const canContinue =
     uiTestMode ||
     isCompleteScreen ||
@@ -719,27 +732,15 @@ export function ScreenFlowRenderer({
       screens[currentIndex]?.type === "module_assessment" &&
       !uiTestMode
     ) {
-      const assessmentId = screens[currentIndex]?.id?.trim();
-      const assessmentAlreadyDone = Boolean(
-        assessmentId && completedSet.has(assessmentId),
-      );
       if (assessmentUiPhase === "mic" || assessmentUiPhase === "session") {
         return;
       }
-      if (
-        assessmentUiPhase === "brief" &&
-        !assessmentAlreadyDone
-      ) {
+      if (assessmentUiPhase === "brief") {
         assessmentStartCallRef.current?.();
         return;
       }
-      const liveSid = moduleAssessmentSessionId?.trim() || "";
-      const persistedSid = getModuleAssessmentSessionId(flow.moduleId)?.trim() || "";
-      const sid = liveSid || persistedSid;
-      if (sid) {
-        if (!liveSid) setModuleAssessmentSessionId(sid);
-      } else if (assessmentUiPhase === "brief") {
-        assessmentStartCallRef.current?.();
+      if (assessmentUiPhase === "complete") {
+        advancePastCurrentScreen();
         return;
       }
     }
@@ -748,18 +749,14 @@ export function ScreenFlowRenderer({
       screens[currentIndex]?.type === "module_practice_call" &&
       !uiTestMode
     ) {
-      const practiceId = screens[currentIndex]?.id?.trim();
-      const practiceAlreadyDone = Boolean(
-        practiceId && completedSet.has(practiceId),
-      );
       if (practiceUiPhase === "mic" || practiceUiPhase === "session") {
         return;
       }
-      if (practiceUiPhase === "brief" && !practiceAlreadyDone) {
+      if (practiceUiPhase === "brief") {
         practiceStartCallRef.current?.();
         return;
       }
-      if (practiceUiPhase === "complete" || practiceAlreadyDone) {
+      if (practiceUiPhase === "complete") {
         advancePastCurrentScreen();
         return;
       }
@@ -994,7 +991,7 @@ export function ScreenFlowRenderer({
                 reviewLocked={locked}
                 rematchNonce={rematchNonce}
                 variant={screenVariant}
-                preview={contentReviewMode}
+                preview={adminContentPreview}
                 moduleAssessmentSessionId={moduleAssessmentSessionId}
                 onModuleAssessmentCallFinished={handleAssessmentCallFinished}
                 onRegisterAssessmentStartCall={registerAssessmentStartCall}
@@ -1089,7 +1086,7 @@ export function ScreenFlowRenderer({
                 resumeReadAtLastPage={resumeReadAtLastPage}
                 rematchNonce={rematchNonce}
                 variant={screenVariant}
-                preview={contentReviewMode}
+                preview={adminContentPreview}
                 moduleAssessmentSessionId={moduleAssessmentSessionId}
                 onModuleAssessmentCallFinished={handleAssessmentCallFinished}
                 onRegisterAssessmentStartCall={registerAssessmentStartCall}
@@ -1131,7 +1128,7 @@ export function ScreenFlowRenderer({
           open
           session={postReadGate.check}
           fromPlaceholder={postReadGate.fromPlaceholder}
-          showAdminFallbackWarning={contentReviewMode && postReadGate.fromPlaceholder}
+          showAdminFallbackWarning={adminContentPreview && postReadGate.fromPlaceholder}
           moduleId={flow.moduleId}
           onPassed={handlePostReadPassed}
           attemptSeed={rematchNonce}

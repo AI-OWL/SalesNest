@@ -18,8 +18,14 @@ class CoachHintLLMOut(BaseModel):
     hint: str = Field(..., max_length=160)
 
 
-COACH_HINT_TIMEOUT_SEC = 2.0
+COACH_HINT_TIMEOUT_SEC = 5.0
 COACH_HINT_MAX_WORDS = 20
+
+_DEFAULT_PATTERN = (
+    "Acknowledge their concern",
+    "Ask one clarifying question",
+    "Connect your point to what they care about",
+)
 
 _SYSTEM = """You are Hatch Coach beside a supervised practice call.
 The sales rep just spoke. Compare their line to the module's three-step skill pattern.
@@ -52,6 +58,18 @@ def _format_transcript(rows: Sequence[dict[str, Any]], *, limit: int = 12) -> st
     return "\n".join(lines) if lines else "(no transcript yet)"
 
 
+def fallback_practice_coach_hint(
+    *,
+    turn_index: int,
+    response_pattern: Sequence[str],
+) -> str:
+    pattern = [str(p).strip() for p in response_pattern if str(p).strip()]
+    if not pattern:
+        pattern = list(_DEFAULT_PATTERN)
+    step = pattern[min(max(0, turn_index), len(pattern) - 1)]
+    return truncate_hint(f"Next, try: {step}", max_words=COACH_HINT_MAX_WORDS)
+
+
 def build_coach_user_prompt(
     *,
     rep_line: str,
@@ -79,10 +97,16 @@ async def generate_practice_coach_hint(
     response_pattern: Sequence[str],
     module_title: str = "",
     scenario_brief: str = "",
+    turn_index: int | None = None,
 ) -> str:
     line = (rep_line or "").strip()
     if not line or len(line) < 3:
         return ""
+    resolved_turn = (
+        int(turn_index)
+        if turn_index is not None and turn_index >= 0
+        else _turn_index_from_transcript(transcript)
+    )
     user = build_coach_user_prompt(
         rep_line=line,
         transcript=transcript,
@@ -105,10 +129,16 @@ async def generate_practice_coach_hint(
         )
     except asyncio.TimeoutError:
         logger.info("practice_coach_hint_timeout")
-        return ""
+        return fallback_practice_coach_hint(
+            turn_index=resolved_turn,
+            response_pattern=response_pattern,
+        )
     except Exception as exc:
         logger.warning("practice_coach_hint_failed error=%s", exc)
-        return ""
+        return fallback_practice_coach_hint(
+            turn_index=resolved_turn,
+            response_pattern=response_pattern,
+        )
 
     hint = ""
     if isinstance(raw, dict):
@@ -116,7 +146,14 @@ async def generate_practice_coach_hint(
     elif isinstance(raw, str):
         hint = raw.strip()
     if not hint:
-        return ""
+        return fallback_practice_coach_hint(
+            turn_index=resolved_turn,
+            response_pattern=response_pattern,
+        )
     if _word_count(hint) > COACH_HINT_MAX_WORDS:
         hint = truncate_hint(hint)
     return hint
+
+
+def _turn_index_from_transcript(transcript: Sequence[dict[str, Any]]) -> int:
+    return max(0, sum(1 for row in transcript if str(row.get("role") or "").strip() == "user") - 1)

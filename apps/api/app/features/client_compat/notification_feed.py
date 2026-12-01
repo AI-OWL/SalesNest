@@ -1012,17 +1012,27 @@ def build_notifications(
 
     if profile and profile.organization_id and is_admin_role(profile.role):
         coaching_cutoff = datetime.now(timezone.utc) - timedelta(days=14)
-        coaching_rows = (
-            db.query(WorkspaceCoachingAlert)
-            .filter(
-                WorkspaceCoachingAlert.organization_id == profile.organization_id,
-                WorkspaceCoachingAlert.status.in_(("pending", "approved", "course_generated")),
-                WorkspaceCoachingAlert.created_at >= coaching_cutoff,
+        coaching_rows: list = []
+        try:
+            with db.begin_nested():
+                coaching_rows = (
+                    db.query(WorkspaceCoachingAlert)
+                    .filter(
+                        WorkspaceCoachingAlert.organization_id == profile.organization_id,
+                        WorkspaceCoachingAlert.status.in_(
+                            ("pending", "approved", "course_generated")
+                        ),
+                        WorkspaceCoachingAlert.created_at >= coaching_cutoff,
+                    )
+                    .order_by(WorkspaceCoachingAlert.created_at.desc())
+                    .limit(20)
+                    .all()
+                )
+        except Exception:
+            logging.getLogger(__name__).warning(
+                "coaching alerts unavailable for notification feed", exc_info=True
             )
-            .order_by(WorkspaceCoachingAlert.created_at.desc())
-            .limit(20)
-            .all()
-        )
+            coaching_rows = []
         for alert in coaching_rows:
             if alert.status in ("pending", "approved"):
                 nid = f"coaching_alert_{alert.id}"

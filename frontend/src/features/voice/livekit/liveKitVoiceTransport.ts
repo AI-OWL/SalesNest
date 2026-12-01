@@ -133,9 +133,11 @@ export async function connectLiveKitVoice(
     callbacks.onAgentSpeaking?.(agentSpeaking);
   });
 
-  room.on(RoomEvent.DataReceived, (data) => {
+  room.on(RoomEvent.DataReceived, (payload: Uint8Array) => {
     try {
-      const text = new TextDecoder().decode(data);
+      const bytes = payload?.byteLength ? payload : null;
+      if (!bytes) return;
+      const text = new TextDecoder().decode(bytes);
       const msg = JSON.parse(text) as {
         type?: string;
         role?: string;
@@ -152,8 +154,8 @@ export async function connectLiveKitVoice(
             : 0;
         callbacks.onCoachHint?.(turnIndex, msg.content);
       }
-    } catch {
-      /* optional agent data channel */
+    } catch (err) {
+      log.warn('livekit_data_received_skip', withError(err));
     }
   });
 

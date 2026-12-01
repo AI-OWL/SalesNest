@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 
 from app.config import settings
@@ -25,7 +26,7 @@ async def fetch_rag_context_for_course(
     if not sid or not getattr(settings, "ONBOARDING_RAG_ENABLED", False):
         return ""
 
-    try:
+    async def _load() -> str:
         from app.features.onboarding_rag.embeddings import embed_query
         from app.features.onboarding_rag.vector_store import search
 
@@ -47,6 +48,12 @@ async def fetch_rag_context_for_course(
         if not body.strip():
             return ""
         return "--- RAG RETRIEVED CONTEXT (uploaded onboarding documents) ---\n" + body[:18_000]
+
+    try:
+        return await asyncio.wait_for(_load(), timeout=12.0)
+    except asyncio.TimeoutError:
+        logger.warning("library course RAG supplement timed out (session=%s)", sid[:8])
+        return ""
     except Exception as exc:
         logger.warning("library course RAG supplement skipped: %s", exc)
         return ""

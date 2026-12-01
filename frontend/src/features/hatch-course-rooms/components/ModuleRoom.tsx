@@ -36,6 +36,10 @@ export interface ModuleRoomProps {
   hasNextModule?: boolean;
   /** Library admin review: show fallback warnings on checkpoints / activities. */
   contentReviewMode?: boolean;
+  /** Library learner preview: render learner overview and lesson chrome (not admin intro). */
+  forceLearnerUi?: boolean;
+  /** Review as learner: do not treat localStorage block completion as done (voice must run). */
+  ignoreLocalProgress?: boolean;
 }
 
 export function ModuleRoom({
@@ -48,6 +52,8 @@ export function ModuleRoom({
   backLabel,
   hasNextModule: hasNextModuleProp,
   contentReviewMode = false,
+  forceLearnerUi = false,
+  ignoreLocalProgress = false,
 }: ModuleRoomProps) {
   const { setHideNav } = useHatchLearnTheme();
   const completeBlock = useHatchCourseRoomsStore((s) => s.completeBlock);
@@ -84,10 +90,10 @@ export function ModuleRoom({
   }, [hasNextModuleProp, course?.modules, module.id]);
 
   const completedBlockIds = useMemo(() => {
-    const merged = new Set<string>([
-      ...(module.blocksCompleted ?? []),
-      ...getCompletedBlocks(courseId, module.id),
-    ]);
+    const merged = new Set<string>([...(module.blocksCompleted ?? [])]);
+    if (!ignoreLocalProgress) {
+      for (const id of getCompletedBlocks(courseId, module.id)) merged.add(id);
+    }
     if ((module.progressStatus ?? "").toLowerCase() === "completed") {
       for (const block of module.blocks) {
         const id = block.id?.trim();
@@ -104,6 +110,7 @@ export function ModuleRoom({
     module.id,
     module.progressStatus,
     localCompletionTick,
+    ignoreLocalProgress,
   ]);
 
   const handleBlockComplete = useCallback(
@@ -224,6 +231,7 @@ export function ModuleRoom({
         moduleIndex={moduleOrder}
         totalModules={course?.modules?.length ?? null}
         contentReviewMode={contentReviewMode}
+        forceLearnerUi={forceLearnerUi}
       />
       {practiceGate}
     </>

@@ -234,6 +234,19 @@ class HatchCourseService:
                 raise PermissionError("Course does not belong to this organization")
             return self._serialize_course(course)
 
+    def course_exists_for_org(self, course_id: UUID, organization_id: UUID) -> bool:
+        """Cheap org-scoped existence check (no modules / content_blocks)."""
+        with get_db_session() as db:
+            row = (
+                db.query(HatchCourse.id)
+                .filter(
+                    HatchCourse.id == course_id,
+                    HatchCourse.organization_id == organization_id,
+                )
+                .first()
+            )
+            return row is not None
+
     def get_active_course(self, organization_id: UUID) -> Optional[dict]:
         with get_db_session() as db:
             course = (
@@ -383,19 +396,9 @@ class HatchCourseService:
             if row.status == "published":
                 raise ValueError("Cannot delete a published course")
 
-            active_jobs = (
-                db.query(HatchLibraryCourseGenerationJob)
-                .filter(
-                    HatchLibraryCourseGenerationJob.course_id == course_id,
-                    HatchLibraryCourseGenerationJob.organization_id == organization_id,
-                    HatchLibraryCourseGenerationJob.status.in_(("queued", "running")),
-                )
-                .all()
-            )
-            for job in active_jobs:
-                job.status = "failed"
-                job.error_detail = "Course deleted."
-                job.step_label = "Cancelled"
+            # Library course generation jobs reference course_id with ON DELETE CASCADE.
+            # Do not load/update job rows here: a bulk course DELETE removes those rows, and
+            # flushing dirty job instances afterward raises StaleDataError (0 rows matched).
 
             # SQL DELETE + DB FK cascades — avoids ORM loading every module/block.
             deleted = (

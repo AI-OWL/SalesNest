@@ -475,6 +475,8 @@ function BuildingOverlay({
   checklistMode,
   activeChecklistIndex,
   etaLabel,
+  connectionHint,
+  stallHint,
 }: {
   pct: number
   label: string
@@ -482,18 +484,32 @@ function BuildingOverlay({
   checklistMode: CourseBuildChecklistMode
   activeChecklistIndex: number
   etaLabel?: string | null
+  connectionHint?: string | null
+  stallHint?: string | null
 }) {
   return (
-    <ProgressLoadingState
-      title={title}
-      label={label}
-      pct={pct}
-      className="flex-1 py-16 sm:py-24"
-      centerIcon={Layers}
-      checklistSteps={stepsForBuildMode(checklistMode)}
-      activeChecklistIndex={activeChecklistIndex}
-      etaLabel={etaLabel}
-    />
+    <div className="flex flex-1 flex-col">
+      <ProgressLoadingState
+        title={title}
+        label={label}
+        pct={pct}
+        className="flex-1 py-16 sm:py-24"
+        centerIcon={Layers}
+        checklistSteps={stepsForBuildMode(checklistMode)}
+        activeChecklistIndex={activeChecklistIndex}
+        etaLabel={etaLabel}
+      />
+      {connectionHint ? (
+        <p className="mx-auto max-w-md px-4 pb-8 text-center text-sn-sm text-[color:var(--a)]">
+          {connectionHint}
+        </p>
+      ) : null}
+      {stallHint ? (
+        <p className="mx-auto max-w-md px-4 pb-8 text-center text-sn-sm text-[color:var(--t2)]">
+          {stallHint}
+        </p>
+      ) : null}
+    </div>
   )
 }
 
@@ -1068,6 +1084,8 @@ export function CourseCreationWizard({
   const [building, setBuilding] = useState(false)
   const [buildPct, setBuildPct] = useState(0)
   const [buildLabel, setBuildLabel] = useState('Starting…')
+  const [pollConnectionLost, setPollConnectionLost] = useState(false)
+  const [buildStallHint, setBuildStallHint] = useState<string | null>(null)
   const [buildChecklistMode, setBuildChecklistMode] = useState<CourseBuildChecklistMode>('library')
   const [buildChecklistIndex, setBuildChecklistIndex] = useState(0)
   const [error, setError] = useState<string | null>(null)
@@ -1568,6 +1586,9 @@ export function CourseCreationWizard({
       setBuildChecklistIndex(
         libraryJobActiveStepIndex(j.current_step ?? 0, j.status),
       )
+      if (j.content_warning?.trim()) {
+        setBuildStallHint(j.content_warning.trim())
+      }
       if (j.status === 'complete' && j.course_id?.trim()) {
         setContentWarning(j.content_warning ?? null)
       }
@@ -1609,6 +1630,7 @@ export function CourseCreationWizard({
       setFatalGenerationError(friendly)
       setError(friendly)
     }, []),
+    setPollConnectionLost,
   )
 
   const openCompletedCourse = useCallback(async () => {
@@ -1989,6 +2011,12 @@ export function CourseCreationWizard({
           checklistMode={buildChecklistMode}
           activeChecklistIndex={buildChecklistIndex}
           etaLabel={genEtaLabel}
+          connectionHint={
+            pollConnectionLost
+              ? 'Connection to the API was interrupted (sleep, reload, or API restart). Keep this tab open, run make dev, then we will resume checking progress — or open Library for your draft course.'
+              : null
+          }
+          stallHint={buildStallHint}
         />
       )
     }

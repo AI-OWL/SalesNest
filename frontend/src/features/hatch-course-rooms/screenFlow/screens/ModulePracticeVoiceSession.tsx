@@ -14,7 +14,6 @@ import {
 } from "@/features/training/components/MicPermissionPrompt";
 import { MeetStyleCallSurface } from "@/features/voice/components/MeetStyleCallSurface";
 import { useVoiceSessionStore, type CoachHintEntry } from "@/store/voiceSessionStore";
-import { cn } from "@/lib/utils";
 
 export interface ModulePracticeVoiceSessionProps {
   sessionId: string;
@@ -28,16 +27,18 @@ function CoachHintsPanel({
   hints,
   coachSpeakEnabled,
   onToggleCoachSpeak,
+  waitingForHint,
 }: {
   hints: CoachHintEntry[];
   coachSpeakEnabled: boolean;
   onToggleCoachSpeak: () => void;
+  waitingForHint: boolean;
 }) {
   const latest = hints.length ? hints[hints.length - 1] : null;
   const older = hints.length > 1 ? hints.slice(0, -1).reverse() : [];
 
   return (
-    <aside className="hidden w-[min(100%,280px)] shrink-0 flex-col border-l border-[color:var(--line2)] bg-[color:var(--s1)] lg:flex">
+    <aside className="flex w-full shrink-0 flex-col border-t border-[color:var(--line2)] bg-[color:var(--s1)] lg:w-[min(100%,280px)] lg:border-l lg:border-t-0">
       <div className="border-b border-[color:var(--line2)] px-4 py-3">
         <p className="text-xs font-semibold uppercase tracking-wide text-[color:var(--blue)]">
           Coach
@@ -56,6 +57,8 @@ function CoachHintsPanel({
           <div className="rounded-xl border border-[color:var(--blue)]/35 bg-[color:var(--blue)]/8 px-3 py-2.5">
             <p className="text-sm font-medium leading-snug text-[color:var(--t1)]">{latest.content}</p>
           </div>
+        ) : waitingForHint ? (
+          <p className="text-sm text-[color:var(--t2)]">Generating hint…</p>
         ) : (
           <p className="text-sm text-[color:var(--t2)]">Hints appear after you speak.</p>
         )}
@@ -85,6 +88,9 @@ export function ModulePracticeVoiceSession({
 }: ModulePracticeVoiceSessionProps) {
   const { getToken } = useAuthStore();
   const coachHints = useVoiceSessionStore((s) => s.coachHints);
+  const userTurnCount = useVoiceSessionStore(
+    (s) => s.transcript.filter((e) => e.role === "user").length,
+  );
   const clearCoachHints = useVoiceSessionStore((s) => s.clearCoachHints);
   const [coachSpeakEnabled, setCoachSpeakEnabled] = useState(false);
   const lastSpokenRef = useRef<string | null>(null);
@@ -250,24 +256,42 @@ export function ModulePracticeVoiceSession({
   }
 
   if (!connectionError && (!isConnected || !isWsReady)) {
-    return <VoiceSessionConnecting label="Connecting…" />;
+    const phaseLabel =
+      !isConnected && isConnecting
+        ? "Connecting…"
+        : isConnected && !isWsReady
+          ? "Almost ready…"
+          : "Waiting for buyer to join…";
+    return <VoiceSessionConnecting label={phaseLabel} />;
   }
 
   if (connectionError) {
     return (
       <div className="flex min-h-[50vh] flex-1 flex-col items-center justify-center bg-background px-4">
-        <p className="text-sm text-muted-foreground">{connectionError}</p>
-        <Button className="mt-4" onClick={handleExit}>
-          Back to briefing
-        </Button>
+        <div className="w-full max-w-[340px] rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-5 py-6 text-center">
+          <h1 className="text-sn-md font-semibold text-foreground">Connection failed</h1>
+          <p className="mt-1.5 text-sn-sm text-muted-foreground">{connectionError}</p>
+          <p className="mt-3 text-sn-xs text-[color:var(--t3)]">
+            Ensure the voice worker is running ({`make -C apps/voice-agent dev`}) and{" "}
+            <code className="font-mono text-[11px]">VOICE_AGENT_INTERNAL_SECRET</code> matches API
+            and voice-agent.
+          </p>
+          <Button
+            className="mt-5 w-full bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)]"
+            onClick={handleExit}
+          >
+            Back to briefing
+          </Button>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-row overflow-hidden">
-      <div className="min-w-0 flex-1">
+    <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-background lg:min-h-[420px] lg:flex-row">
+      <div className="relative flex min-h-[min(56vh,520px)] min-w-0 flex-1 flex-col lg:min-h-0">
         <MeetStyleCallSurface
+          className="h-full min-h-[inherit] w-full"
           personaName={personaName ?? "Prospect"}
           sessionTime={sessionTime}
           sessionCallDirection={sessionCallDirection}
@@ -290,18 +314,8 @@ export function ModulePracticeVoiceSession({
         hints={coachHints}
         coachSpeakEnabled={coachSpeakEnabled}
         onToggleCoachSpeak={() => setCoachSpeakEnabled((v) => !v)}
+        waitingForHint={userTurnCount > coachHints.length}
       />
-      {coachHints.length > 0 ? (
-        <div
-          className={cn(
-            "border-t border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2 lg:hidden",
-            "absolute bottom-0 left-0 right-0",
-          )}
-        >
-          <p className="text-xs font-semibold text-[color:var(--blue)]">Coach</p>
-          <p className="text-sm text-[color:var(--t1)]">{latestHint?.content}</p>
-        </div>
-      ) : null}
     </div>
   );
 }

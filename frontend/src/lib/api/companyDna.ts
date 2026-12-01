@@ -181,9 +181,19 @@ export async function postLibraryCoursePlanOutline(body: {
       timeoutMs: LIBRARY_PLAN_OUTLINE_TIMEOUT_MS,
     })
 
+  const retryable = (err: string | null | undefined, status: number) =>
+    Boolean(
+      err &&
+        (/timed out|cancelled/i.test(err) ||
+          status === 502 ||
+          status === 503 ||
+          status === 504 ||
+          /failed with status 5\d\d/i.test(err)),
+    )
+
   let res = await call()
-  if (res.error && /timed out|cancelled/i.test(res.error)) {
-    await new Promise((r) => setTimeout(r, 2000))
+  for (let attempt = 0; attempt < 2 && retryable(res.error, res.status); attempt++) {
+    await new Promise((r) => setTimeout(r, 3000 * (attempt + 1)))
     res = await call()
   }
   return res
@@ -204,7 +214,7 @@ export async function postStartLibraryCourseJob(formData: FormData) {
 export async function fetchLibraryCourseJob(jobId: string) {
   return authFetch<LibraryCourseJobStatusWire>(
     `${BASE}/generate-library-course/jobs/${encodeURIComponent(jobId)}`,
-    { timeoutMs: 90_000 },
+    { timeoutMs: 25_000 },
   )
 }
 

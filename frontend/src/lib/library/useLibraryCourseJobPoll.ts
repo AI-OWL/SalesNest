@@ -6,8 +6,14 @@ import { clearLibraryCourseJob } from '@/lib/library/libraryCourseGenerationJob'
 import { verifyLibraryCourseExists } from '@/lib/library/fetchLibraryCourseById'
 import type { LibraryCourseJobStatusWire } from '@/types/companyDna'
 
-const POLL_MS_MIN = 1400
-const POLL_MS_MAX = 3200
+/** Slower while step 4 runs — each poll hits DB; tight intervals starve content generation. */
+const POLL_MS_MIN = 3500
+const POLL_MS_MAX = 10_000
+
+function isTransientNetworkError(error: string | null | undefined, status: number): boolean {
+  if (status !== 0 || !error) return false
+  return /failed to fetch|network|suspended|load failed|timed out|cancelled/i.test(error)
+}
 
 export function useLibraryCourseJobPoll(
   jobId: string | null,
@@ -15,13 +21,16 @@ export function useLibraryCourseJobPoll(
   onTick: (j: LibraryCourseJobStatusWire) => void,
   onComplete: (j: LibraryCourseJobStatusWire) => void,
   onFailed: (message?: string) => void,
+  onConnectionIssue?: (lost: boolean) => void,
 ) {
   const onTickRef = useRef(onTick)
   const onCompleteRef = useRef(onComplete)
   const onFailedRef = useRef(onFailed)
+  const onConnectionIssueRef = useRef(onConnectionIssue)
   onTickRef.current = onTick
   onCompleteRef.current = onComplete
   onFailedRef.current = onFailed
+  onConnectionIssueRef.current = onConnectionIssue
 
   useEffect(() => {
     if (!jobId || !active) return
@@ -29,6 +38,7 @@ export function useLibraryCourseJobPoll(
     let timeoutId: ReturnType<typeof setTimeout> | null = null
     let delayMs = POLL_MS_MIN
     let inFlight = false
+    let networkFailStreak = 0
 
     const stop = () => {
       if (timeoutId != null) {
@@ -53,9 +63,15 @@ export function useLibraryCourseJobPoll(
         const r = await fetchLibraryCourseJob(jobId)
         if (cancelled) return
         if (r.error || !r.data) {
+          if (isTransientNetworkError(r.error, r.status)) {
+            networkFailStreak += 1
+            onConnectionIssueRef.current?.(networkFailStreak >= 2)
+          }
           schedule()
           return
         }
+        networkFailStreak = 0
+        onConnectionIssueRef.current?.(false)
         const j = r.data
         onTickRef.current(j)
 
@@ -98,10 +114,23 @@ export function useLibraryCourseJobPoll(
       }
     }
 
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible' || cancelled) return
+      delayMs = POLL_MS_MIN
+      stop()
+      if (!inFlight) void poll()
+    }
+
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('online', onVisible)
+
     void poll()
     return () => {
       cancelled = true
       stop()
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('online', onVisible)
+      onConnectionIssueRef.current?.(false)
     }
   }, [jobId, active])
 }

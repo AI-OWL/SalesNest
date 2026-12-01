@@ -6,11 +6,13 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api/authFetch';
 import { NOTIFICATION_POLL_EVENT } from '@/lib/notifications/inboxEvents';
 import { useAuthReadyForApi } from '@/lib/auth/useAuthReadyForApi';
+import { loadLibraryCourseJob } from '@/lib/library/libraryCourseGenerationJob';
 
 /** React Query cache key — invalidate or setData when inbox changes. */
 export const notificationsUnreadCountQueryKey = ['notifications', 'unread-count'] as const;
 
 const POLL_MS = 30_000;
+const POLL_MS_DURING_LIBRARY_GEN = 120_000;
 
 export function useNotificationsUnreadCountQuery(enabled = true) {
   const authReady = useAuthReadyForApi();
@@ -25,7 +27,9 @@ export function useNotificationsUnreadCountQuery(enabled = true) {
     },
     enabled: queryEnabled,
     staleTime: 30_000,
-    refetchInterval: queryEnabled ? POLL_MS : false,
+    refetchInterval: queryEnabled
+      ? () => (loadLibraryCourseJob() ? POLL_MS_DURING_LIBRARY_GEN : POLL_MS)
+      : false,
     refetchOnWindowFocus: queryEnabled,
   });
 

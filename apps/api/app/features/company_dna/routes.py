@@ -419,7 +419,8 @@ async def post_library_course_plan_outline(
     """Plan curriculum structure (modules/lessons) without generating lesson content."""
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="No organization")
-    wire = await run_in_threadpool(_service.get_or_create, auth.org_id)
+    # Read-only DNA load — get_or_create can block on CRM backfill while Supabase is busy.
+    wire = await run_in_threadpool(_service.get_wire_readonly, auth.org_id)
     clean = sanitize_library_course_start_inputs(
         pasted_text=body.pasted_text or "",
         wizard_brief=body.wizard_brief or "",

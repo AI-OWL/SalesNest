@@ -390,8 +390,13 @@ export async function authFetch<T = unknown>(
     const name = error instanceof Error ? error.name : ''
     const msg = error instanceof Error ? error.message : 'Network error'
     const isAbort = name === 'AbortError' || msg.includes('aborted')
-    if (!isAbort) {
+    const isNetwork =
+      name === 'TypeError' &&
+      /failed to fetch|network|load failed|suspended/i.test(msg)
+    if (!isAbort && !isNetwork) {
       log.error('fetch_exception', { endpoint, ...withError(error) })
+    } else if (isNetwork) {
+      log.warn('fetch_network', { endpoint, ...withError(error) })
     }
     return {
       data: null,

@@ -7,8 +7,8 @@ export const LIBRARY_COURSE_DETAIL_TIMEOUT_MS = 60_000
 /** DELETE can wait on DB cascades if generation was recently cancelled. */
 export const LIBRARY_DELETE_TIMEOUT_MS = 120_000
 
-/** LLM curriculum plan — often 30–60s; can queue behind generation when API is busy. */
-export const LIBRARY_PLAN_OUTLINE_TIMEOUT_MS = 240_000
+/** LLM curriculum plan — up to 3 LLM calls when one-shot fails; queues behind a busy API + DB. */
+export const LIBRARY_PLAN_OUTLINE_TIMEOUT_MS = 360_000
 
 /** Starts async library job (draft reuse + DB writes can queue on a hot API). */
 export const LIBRARY_COURSE_JOB_START_TIMEOUT_MS = 180_000

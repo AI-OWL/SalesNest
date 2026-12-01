@@ -503,6 +503,18 @@ def list_courses(
     return courses
 
 
+@router.get("/{course_id}/exists")
+def course_exists(
+    course_id: str,
+    auth: AuthContext = Depends(require_course_read_access),
+):
+    """Lightweight existence probe — used while async library generation is still writing."""
+    service = HatchCourseService()
+    if not service.course_exists_for_org(_require_uuid(course_id, "course_id"), auth.org_id):
+        raise HTTPException(status_code=404, detail="Course not found")
+    return {"id": course_id}
+
+
 @router.get("/{course_id}", response_model=CourseResponse)
 def get_course(
     course_id: str,
@@ -553,8 +565,11 @@ def delete_course(
     course_id: str,
     auth: AuthContext = Depends(require_admin()),
 ):
+    from app.features.company_dna.library_course_jobs import cancel_library_course_generation
+
     service = HatchCourseService()
     cid = _require_uuid(course_id, "course_id")
+    cancel_library_course_generation(cid)
     cancel_course_content_generation(cid)
     try:
         service.delete_course(cid, auth.org_id)

@@ -809,11 +809,9 @@ export function ScreenFlowRenderer({
     uiTestMode,
     assessmentUiPhase,
     practiceUiPhase,
-    moduleAssessmentSessionId,
     advancePastCurrentScreen,
     isPostReadCheckAlreadySatisfied,
     stepComplete,
-    completedSet,
   ]);
 
   const handlePostReadPassed = useCallback(() => {

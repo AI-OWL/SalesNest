@@ -503,15 +503,17 @@ class NotificationPreferencesPatchPayload(BaseModel):
 @router.get("/notifications/unread-count")
 def notifications_unread_count(current_user=Depends(get_current_user)):
     uid = nf._as_uuid(current_user.id)
-    with get_db_session() as db:
-        profile = profile_for_user(db, uid)
-        if nf.maybe_compact_pushed_items(profile):
-            db.commit()
-            nf.invalidate_notification_feed_cache(uid)
-        raw = nf.build_notifications_cached(db, uid, profile)
-        raw = nf.filter_notifications_for_profile(raw, profile)
-        all_sorted = sorted(raw, key=lambda x: x.get("created_at") or "", reverse=True)
-        return {"count": nf.count_unread(all_sorted)}
+    try:
+        with get_db_session() as db:
+            profile = profile_for_user(db, uid)
+            if nf.maybe_compact_pushed_items(profile):
+                nf.invalidate_notification_feed_cache(uid)
+            count = nf.unread_count_for_badge(db, uid, profile)
+            return {"count": count}
+    except Exception:
+        logger.warning("unread-count failed; returning 0", exc_info=True)
+        nf.invalidate_notification_feed_cache(uid)
+        return {"count": 0}
 
 
 @router.get("/notifications")

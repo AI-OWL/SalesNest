@@ -179,11 +179,17 @@ function isArticleSubheadLabel(label: string): boolean {
 function PointMomentBlock({
   moment,
   large,
+  articleTitle,
 }: {
   moment: StandardReadMoment;
   large?: boolean;
+  articleTitle?: string;
 }) {
   const label = moment.label?.trim();
+  const hideLabel =
+    !!label &&
+    !!articleTitle?.trim() &&
+    label.toLowerCase() === articleTitle.trim().toLowerCase();
   const caption = moment.caption?.trim();
   const showCaption =
     !!caption && !/^(key\s*point|note|tip|focus on)/i.test(caption);
@@ -191,7 +197,7 @@ function PointMomentBlock({
 
   return (
     <div className={cn(large ? 'space-y-3.5' : 'space-y-2')}>
-      {label ? (
+      {label && !hideLabel ? (
         articleSubhead ? (
           <h2
             className="text-[1.05rem] font-semibold tracking-[-0.015em] text-[color:var(--t1)] sm:text-[1.125rem]"
@@ -224,6 +230,7 @@ function PointMomentBlock({
 function TutorSectionBody({
   section,
   large,
+  articleTitle,
 }: {
   section: {
     heading?: string;
@@ -236,6 +243,7 @@ function TutorSectionBody({
     };
   };
   large?: boolean;
+  articleTitle?: string;
 }) {
   const points = section.moments.filter((m) => m.kind === 'point');
   const avoids = section.moments.filter((m) => m.kind === 'avoid');
@@ -246,10 +254,12 @@ function TutorSectionBody({
   const labeledPoints = hasOwnLabels
     ? points
     : withFilledSectionLabels(points, pageHeading);
+  const article = articleTitle?.trim();
   const showPageHeading =
     !!pageHeading &&
     pageHeading.toLowerCase() !== 'example' &&
-    hasOwnLabels;
+    hasOwnLabels &&
+    (!article || pageHeading.toLowerCase() !== article.toLowerCase());
 
   return (
     <div className={cn('space-y-8', large && 'space-y-10')}>
@@ -265,7 +275,7 @@ function TutorSectionBody({
         <div className={cn(large ? 'space-y-8' : 'space-y-6')}>
           {labeledPoints.map((m, j) => (
             <div key={`p-${j}`}>
-              <PointMomentBlock moment={m} large={large} />
+              <PointMomentBlock moment={m} large={large} articleTitle={articleTitle} />
             </div>
           ))}
         </div>
@@ -888,7 +898,7 @@ export function TutorReadShell({
                       variant={variant}
                     />
                   ) : (
-                    <TutorSectionBody section={section} large />
+                    <TutorSectionBody section={section} large articleTitle={displayHeading} />
                   )}
                 </section>
               ) : null}
@@ -1077,7 +1087,7 @@ export function TutorReadShell({
                       variant={variant}
                     />
                   ) : (
-                    <TutorSectionBody section={section} />
+                    <TutorSectionBody section={section} articleTitle={displayHeading} />
                   )}
                 </section>
               ) : null}

@@ -272,10 +272,13 @@ def build_placeholder_pre_assessment_session(
                 "alternates": [alt],
             }
         )
+    from app.features.hatch_courses.checkpoint_content_gate import CONTENT_FALLBACK_FLAG
+
     return {
         "version": 1,
         "title": "Knowledge check",
         "items": items,
+        CONTENT_FALLBACK_FLAG: True,
     }
 
 

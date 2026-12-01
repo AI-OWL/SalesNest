@@ -5,6 +5,10 @@
 
 import { isCheckpointBlockType, type CheckpointBlockType } from './checkpointTypes';
 import {
+  checkpointSessionUsesFallback,
+  payloadMarksContentFallback,
+} from './checkpointPlaceholder';
+import {
   isCheckpointQuestionItem,
   type CheckpointQuestionItem,
   type CheckpointQuestionVariantByType,
@@ -223,18 +227,30 @@ function extractPostReadCheck(payload: Record<string, unknown> | null | undefine
 export function resolvePostReadCheck(
   payload: Record<string, unknown> | null | undefined,
 ): { check: PostReadCheck; fromPlaceholder: boolean } {
+  if (payloadMarksContentFallback(payload)) {
+    return { check: buildPlaceholderPostReadCheck(), fromPlaceholder: true };
+  }
   const raw = extractPostReadCheck(payload);
   if (isValidPostReadCheck(raw)) {
-    return { check: raw, fromPlaceholder: false };
+    const usesFallback = checkpointSessionUsesFallback(raw);
+    return { check: raw, fromPlaceholder: usesFallback };
   }
   if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
-    const items = Array.isArray((raw as { items?: unknown }).items)
-      ? (raw as { items: unknown[] }).items.filter((item) => isCheckpointQuestionItem(item))
+    const row = raw as Record<string, unknown>;
+    if (payloadMarksContentFallback(row) || checkpointSessionUsesFallback(row as PostReadCheck)) {
+      return { check: buildPlaceholderPostReadCheck(), fromPlaceholder: true };
+    }
+    const items = Array.isArray(row.items)
+      ? row.items.filter((item) => isCheckpointQuestionItem(item))
       : [];
     if (items.length > 0) {
+      const check: PostReadCheck = {
+        version: 1,
+        items: items.slice(0, POST_READ_CHECK_ITEM_COUNT),
+      };
       return {
-        check: { version: 1, items: items.slice(0, POST_READ_CHECK_ITEM_COUNT) },
-        fromPlaceholder: false,
+        check,
+        fromPlaceholder: checkpointSessionUsesFallback(check),
       };
     }
   }

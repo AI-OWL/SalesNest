@@ -5,6 +5,7 @@ import { AlertTriangle, Loader2 } from 'lucide-react'
 import { authFetch } from '@/lib/api/authFetch'
 import { friendlyHatchCourseDeleteError, isValidHatchCourseId } from '@/components/library/libraryCourseSearch'
 import { invalidateLibraryCoursesListCache } from '@/lib/library/hatchCoursesForLibrary'
+import { LIBRARY_DELETE_TIMEOUT_MS } from '@/lib/library/libraryApiTimeouts'
 
 type DeleteConfirmModalProps =
   | {
@@ -55,18 +56,19 @@ export function DeleteConfirmModal(props: DeleteConfirmModalProps) {
           setError('This course cannot be deleted from the library (invalid id). Refresh and try again.')
           return
         }
-        invalidateLibraryCoursesListCache()
-        onConfirmed()
 
         const res = await authFetch<{ message?: string }>(
-          `/api/hatch/courses/${encodeURIComponent(courseId)}`,
-          { method: 'DELETE' },
+          `/api/library/courses/${encodeURIComponent(courseId)}`,
+          { method: 'DELETE', timeoutMs: LIBRARY_DELETE_TIMEOUT_MS },
         )
         if (res.error) {
           const message = friendlyHatchCourseDeleteError(res.error, res.status)
+          setError(message)
           props.onFailed?.(message)
-          window.dispatchEvent(new CustomEvent('library-modules-changed'))
+          return
         }
+        invalidateLibraryCoursesListCache()
+        onConfirmed()
         return
       }
       const res = await fetch(`/api/modules/${props.moduleId}`, { method: 'DELETE' })

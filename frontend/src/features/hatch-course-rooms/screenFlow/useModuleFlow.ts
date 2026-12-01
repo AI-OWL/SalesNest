@@ -20,6 +20,14 @@ function isPracticeActivity(type: string): boolean {
   return type.startsWith("activity_");
 }
 
+/**
+ * Briefing + LiveKit supervised slot before certification.
+ * Excluded from trailing quiz/activity window so intro + practice_call do not double-count.
+ */
+function isPracticeIntroType(type: string): boolean {
+  return type.endsWith("_practice_intro") || type === "module_practice_call";
+}
+
 function isTrailingPracticeType(type: string): boolean {
   // Backend: knowledge_check (Feature 2) | quiz / inline_quiz (legacy) | activity_*.
   // FE adapter remaps inline_quiz → quiz before screens reach this helper.
@@ -34,6 +42,7 @@ function trailingPracticeBeforeAssessment(screens: Screen[]): Screen[] {
   for (let i = assessIdx - 1; i >= 0; i--) {
     const t = screens[i].type;
     if (t.startsWith("checkpoint_")) continue;
+    if (isPracticeIntroType(t)) continue;
     if (isTrailingPracticeType(t)) {
       trail.push(screens[i]);
       continue;

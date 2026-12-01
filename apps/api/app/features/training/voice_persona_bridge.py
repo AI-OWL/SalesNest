@@ -65,7 +65,12 @@ def _apply_prospect_identity_from_session_metadata(
     pn = session_metadata.get("prospect_name")
     mode = str(session_metadata.get("mode") or "")
     if not isinstance(pn, str) or not pn.strip():
-        if mode not in ("hatch_module_assessment", "hatch_capstone", "scenario_practice"):
+        if mode not in (
+            "hatch_module_assessment",
+            "hatch_module_practice",
+            "hatch_capstone",
+            "scenario_practice",
+        ):
             return display_name
         # Training Hub catalog scenarios embed the full prompt on the persona — keep it.
         if mode == "scenario_practice":
@@ -83,7 +88,12 @@ def _apply_prospect_identity_from_session_metadata(
     if role_line:
         persona_voice["role"] = role_line
 
-    if mode in ("hatch_module_assessment", "hatch_capstone", "scenario_practice"):
+    if mode in (
+        "hatch_module_assessment",
+        "hatch_module_practice",
+        "hatch_capstone",
+        "scenario_practice",
+    ):
         persona_voice["backstory"] = render_prompt(
             "voice/prospect_backstory.j2",
             {
@@ -123,7 +133,12 @@ def resolve_scenario_opening_line_override(session_metadata: Dict[str, Any]) -> 
     Outbound: trainee called persona — use generated callee pickup (no catalog monologue).
     """
     mode = session_metadata.get("mode")
-    if mode not in ("scenario_practice", "hatch_module_assessment", "open_house"):
+    if mode not in (
+        "scenario_practice",
+        "hatch_module_assessment",
+        "hatch_module_practice",
+        "open_house",
+    ):
         return None
     if normalize_call_direction(session_metadata.get("call_direction")) != "inbound":
         return None
@@ -543,6 +558,7 @@ async def resolve_voice_bundle_for_training_session(
     if opening_line_override is None and session_metadata.get("mode") in (
         "scenario_practice",
         "hatch_module_assessment",
+        "hatch_module_practice",
     ):
         raw_ol = session_metadata.get("opening_line")
         if (
@@ -556,7 +572,11 @@ async def resolve_voice_bundle_for_training_session(
                 max=_MAX_SCENARIO_TTS_OPENING_CHARS,
                 call_direction=normalize_call_direction(session_metadata.get("call_direction")),
             )
-    if session_metadata.get("mode") in ("scenario_practice", "hatch_module_assessment"):
+    if session_metadata.get("mode") in (
+        "scenario_practice",
+        "hatch_module_assessment",
+        "hatch_module_practice",
+    ):
         # Prefer explicit persona gender for TTS; never let a mismatched preferred
         # OpenAI voice name flip the LiveKit gender pool (male echo on a female buyer).
         persona_gender = ""

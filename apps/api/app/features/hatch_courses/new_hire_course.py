@@ -64,6 +64,102 @@ def _flow(*blocks: str) -> List[str]:
     return ["intro", *blocks, *_FRAMEWORK_SUFFIX]
 
 
+# Pilot: canonical supervised-practice tail (quiz recall → practice intro → LiveKit practice → cert).
+NEW_HIRE_CANONICAL_TAIL_PILOT_ORDERS = frozenset({5, 6, 7, 8, 9, 10, 11, 12, 13})
+
+_PRACTICE_INTRO_BY_ORDER: Dict[int, str] = {
+    5: "read_discovery_practice_intro",
+    6: "read_solutions_practice_intro",
+    7: "read_objection_practice_intro",
+    8: "read_close_practice_intro",
+    9: "read_voicemail_practice_intro",
+    10: "read_followup_practice_intro",
+    11: "read_mindset_practice_intro",
+    12: "read_advanced_practice_intro",
+    13: "read_live_practice_intro",
+}
+
+
+def _strip_framework_suffix(flow: List[str]) -> List[str]:
+    tail = list(flow)
+    while tail and tail[-1] in ("complete", "module_assessment_report", "module_assessment"):
+        tail.pop()
+    return tail
+
+
+def new_hire_canonical_tail(
+    content_types: List[str],
+    *,
+    order_index: int,
+    practice_intro_block: Optional[str] = None,
+) -> List[str]:
+    """
+    For pilot new-hire modules, normalize the pre-cert tail to:
+    … → activities* → quiz (recall) → read_*_practice_intro → module_practice_call → cert tail.
+    Non-pilot modules: return flow unchanged (no DB writes).
+    """
+    if order_index not in NEW_HIRE_CANONICAL_TAIL_PILOT_ORDERS:
+        return list(content_types)
+
+    practice_intro = (
+        practice_intro_block or _PRACTICE_INTRO_BY_ORDER.get(order_index) or ""
+    ).strip()
+    if not practice_intro:
+        return list(content_types)
+
+    raw = [str(x).strip() for x in content_types if str(x).strip()]
+    raw = [x for x in raw if not x.startswith("checkpoint_")]
+    body = _strip_framework_suffix(raw)
+
+    body = [x for x in body if x != "module_practice_call" and x != practice_intro]
+    activities = [x for x in body if str(x).startswith("activity_")]
+    quizzes = [x for x in body if x in ("quiz", "inline_quiz")]
+    prefix = [x for x in body if x not in activities and x not in quizzes]
+
+    return [
+        *prefix,
+        *activities,
+        *quizzes,
+        practice_intro,
+        "module_practice_call",
+        *_FRAMEWORK_SUFFIX,
+    ]
+
+
+def _spec_flow(order_index: int, *blocks: str) -> List[str]:
+    return new_hire_canonical_tail(_flow(*blocks), order_index=order_index)
+
+
+def validate_new_hire_module_flow(
+    content_types: List[str],
+    *,
+    order_index: int,
+    module_title: str = "",
+) -> None:
+    """Raise ValueError when a new-hire module violates five-step tail rules."""
+    ct = [str(x).strip() for x in content_types if str(x).strip()]
+    if any(x.startswith("checkpoint_") for x in ct):
+        raise ValueError(f"Module {module_title!r}: checkpoint_* blocks are not allowed")
+    if not any(str(b).endswith("_examples") for b in ct):
+        raise ValueError(f"Module {module_title!r}: requires at least one *_examples block")
+
+    if order_index not in NEW_HIRE_CANONICAL_TAIL_PILOT_ORDERS:
+        return
+
+    tail = ct[-7:] if len(ct) >= 7 else ct
+    if ct[-3:] != ["module_assessment", "module_assessment_report", "complete"]:
+        raise ValueError(f"Module {module_title!r}: invalid certification tail")
+    if ct[-4] != "module_practice_call":
+        raise ValueError(f"Module {module_title!r}: missing module_practice_call before assessment")
+    practice_intro = _PRACTICE_INTRO_BY_ORDER.get(order_index, "")
+    if practice_intro and ct[-5] != practice_intro:
+        raise ValueError(
+            f"Module {module_title!r}: expected {practice_intro!r} immediately before practice call"
+        )
+    if ct[-6] not in ("quiz", "inline_quiz"):
+        raise ValueError(f"Module {module_title!r}: recall quiz must precede practice intro")
+
+
 NEW_HIRE_COURSE_META = {
     "title": "New Hire Onboarding",
     "description": (
@@ -168,7 +264,8 @@ NEW_HIRE_MODULE_SPECS: List[Dict[str, Any]] = [
             "more than you."
         ),
         "activities": ["activity_linkedin_autopsy"],
-        "default_content_types": _flow(
+        "default_content_types": _spec_flow(
+            5,
             "read_discovery_purpose",
             "read_discovery_questions",
             "read_discovery_listening",
@@ -176,9 +273,9 @@ NEW_HIRE_MODULE_SPECS: List[Dict[str, Any]] = [
             "read_discovery_rapport",
             "read_discovery_flow",
             "read_discovery_examples",
-            "read_discovery_practice_intro",
             "activity_linkedin_autopsy",
             "quiz",
+            "read_discovery_practice_intro",
         ),
     },
     {
@@ -189,15 +286,16 @@ NEW_HIRE_MODULE_SPECS: List[Dict[str, Any]] = [
             "feature dump."
         ),
         "activities": ["activity_so_what"],
-        "default_content_types": _flow(
+        "default_content_types": _spec_flow(
+            6,
             "read_solutions_positioning",
             "read_solutions_pain_value",
             "read_solutions_simplicity",
             "read_solutions_confidence",
             "read_solutions_examples",
-            "read_solutions_practice_intro",
             "activity_so_what",
             "quiz",
+            "read_solutions_practice_intro",
         ),
     },
     {
@@ -208,16 +306,17 @@ NEW_HIRE_MODULE_SPECS: List[Dict[str, Any]] = [
             "path forward."
         ),
         "activities": ["activity_objection_autopsy"],
-        "default_content_types": _flow(
+        "default_content_types": _spec_flow(
+            7,
             "read_objection_understanding",
             "read_objection_listening",
             "read_objection_common",
             "read_objection_confidence",
             "read_objection_redirect",
             "read_objection_examples",
-            "read_objection_practice_intro",
             "activity_objection_autopsy",
             "quiz",
+            "read_objection_practice_intro",
         ),
     },
     {
@@ -228,15 +327,16 @@ NEW_HIRE_MODULE_SPECS: List[Dict[str, Any]] = [
             "the call with a clear commitment."
         ),
         "activities": ["activity_push_or_pause"],
-        "default_content_types": _flow(
+        "default_content_types": _spec_flow(
+            8,
             "read_close_signals",
             "read_close_commitment",
             "read_close_confidence",
             "read_close_hesitation",
             "read_close_examples",
-            "read_close_practice_intro",
             "activity_push_or_pause",
             "quiz",
+            "read_close_practice_intro",
         ),
     },
     {
@@ -247,14 +347,15 @@ NEW_HIRE_MODULE_SPECS: List[Dict[str, Any]] = [
             "callback — not a pitch monologue."
         ),
         "activities": ["activity_wire_tap"],
-        "default_content_types": _flow(
+        "default_content_types": _spec_flow(
+            9,
             "read_voicemail_structure",
             "read_voicemail_delivery",
             "read_voicemail_concise",
             "read_voicemail_examples",
-            "read_voicemail_practice_intro",
             "activity_wire_tap",
             "quiz",
+            "read_voicemail_practice_intro",
         ),
     },
     {
@@ -265,16 +366,17 @@ NEW_HIRE_MODULE_SPECS: List[Dict[str, Any]] = [
             "clear next step."
         ),
         "activities": ["activity_push_or_pause"],
-        "default_content_types": _flow(
+        "default_content_types": _spec_flow(
+            10,
             "read_followup_purpose",
             "read_followup_timing",
             "read_followup_styles",
             "read_followup_organized",
             "read_followup_relationships",
             "read_followup_examples",
-            "read_followup_practice_intro",
             "activity_push_or_pause",
             "quiz",
+            "read_followup_practice_intro",
         ),
     },
     {
@@ -284,16 +386,17 @@ NEW_HIRE_MODULE_SPECS: List[Dict[str, Any]] = [
             "Read buyer style, adapt your pace and proof, and stay resilient through " "rejection."
         ),
         "activities": ["activity_personality_jukebox"],
-        "default_content_types": _flow(
+        "default_content_types": _spec_flow(
+            11,
             "read_mindset_growth",
             "read_mindset_rejection",
             "read_mindset_emotional",
             "read_mindset_confidence",
             "read_mindset_discipline",
             "read_mindset_examples",
-            "read_mindset_practice_intro",
             "activity_personality_jukebox",
             "quiz",
+            "read_mindset_practice_intro",
         ),
     },
     {
@@ -304,16 +407,17 @@ NEW_HIRE_MODULE_SPECS: List[Dict[str, Any]] = [
             "losing rapport."
         ),
         "activities": ["activity_call_kill"],
-        "default_content_types": _flow(
+        "default_content_types": _spec_flow(
+            12,
             "read_advanced_discovery",
             "read_advanced_multistakeholder",
             "read_advanced_negotiation",
             "read_advanced_behavior",
             "read_advanced_personalities",
             "read_advanced_examples",
-            "read_advanced_practice_intro",
             "activity_call_kill",
             "quiz",
+            "read_advanced_practice_intro",
         ),
     },
     {
@@ -324,16 +428,17 @@ NEW_HIRE_MODULE_SPECS: List[Dict[str, Any]] = [
             "process on a live buyer conversation."
         ),
         "activities": ["activity_signal_decoder"],
-        "default_content_types": _flow(
+        "default_content_types": _spec_flow(
+            13,
             "read_live_preparing",
             "read_live_flow_review",
             "read_live_breakdowns",
             "read_live_expectations",
             "read_live_mock",
             "read_live_examples",
-            "read_live_practice_intro",
             "activity_signal_decoder",
             "quiz",
+            "read_live_practice_intro",
         ),
     },
 ]
@@ -376,6 +481,13 @@ def default_content_types_for_title(module_title: str) -> Optional[List[str]]:
     for spec in NEW_HIRE_MODULE_SPECS:
         if spec["title"].lower() == (module_title or "").strip().lower():
             return list(spec["default_content_types"])
+    return None
+
+
+def order_index_for_new_hire_title(module_title: str) -> Optional[int]:
+    for spec in NEW_HIRE_MODULE_SPECS:
+        if spec["title"].lower() == (module_title or "").strip().lower():
+            return int(spec.get("order_index") or 0) or None
     return None
 
 

@@ -102,14 +102,17 @@ export function LibraryBody({ initialModules, initialCourses, embedded = false }
     // Soft revisit: keep the grid visible; only show the loader on a true cold start.
     if (!hasPaint) setCoursesLoading(true)
     try {
-      const { courses: next, error } = await fetchHatchCoursesForLibraryWithMeta({
-        force: opts?.force ?? false,
-      })
+      const force = opts?.force ?? false
+      const { courses: next, error } = await fetchHatchCoursesForLibraryWithMeta({ force })
       // Keep prior paint if a race returns empty while we already had courses.
-      if (next.length > 0 || !coursesLoadedOnce.current || error) {
-        setCourses(next)
+      if (force || next.length > 0 || !coursesLoadedOnce.current || error) {
+        setCourses((prev) => {
+          if (next.length > 0) return next
+          if (error && prev.length > 0) return prev
+          return next
+        })
       }
-      setCoursesLoadError(error)
+      setCoursesLoadError(next.length > 0 ? null : error)
       coursesLoadedOnce.current = true
       if (typeof window !== 'undefined') {
         window.dispatchEvent(
@@ -221,7 +224,7 @@ export function LibraryBody({ initialModules, initialCourses, embedded = false }
   useEffect(() => {
     const onModulesChanged = () => {
       void refreshModulesFromApi()
-      void refreshCoursesFromApi({ skipEnsure: true })
+      void refreshCoursesFromApi({ skipEnsure: true, force: true })
     }
     window.addEventListener('library-modules-changed', onModulesChanged)
     return () => window.removeEventListener('library-modules-changed', onModulesChanged)

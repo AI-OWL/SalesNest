@@ -543,6 +543,14 @@ class CompanyDnaSalesnestService:
             apply_admin_brief_if_needed(db, row, allow_llm=False)
             return _wire_with_profile_display_dna(_dna_to_wire(row, db=db), db, organization_id)
 
+    def get_wire_readonly(self, organization_id: UUID) -> CompanyDnaWire:
+        """DNA for read-only LLM prompts — skips CRM backfill / health-score writes."""
+        with get_db_session() as db:
+            row = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
+            if not row:
+                return self.get_or_create(organization_id)
+            return _wire_with_profile_display_dna(_dna_to_wire(row, db=db), db, organization_id)
+
     def patch(self, organization_id: UUID, patch: CompanyDnaPatch) -> CompanyDnaWire:
         data = patch.model_dump(exclude_none=True)
         with get_db_session() as db:

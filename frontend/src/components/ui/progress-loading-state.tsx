@@ -40,6 +40,17 @@ export type ProgressLoadingStateProps = {
   etaLabel?: string | null
 }
 
+/** Honest ETA when backend progress is on the lesson-writing step (often several minutes). */
+export function formatEtaFromJobProgress(pct: number, totalEstimateSec: number): string {
+  if (pct >= 99) return 'Finishing up…'
+  if (pct >= 60) {
+    const remaining = Math.max(60, Math.round(((100 - pct) / 40) * 120))
+    return formatEtaSeconds(remaining)
+  }
+  const elapsedBias = Math.round((pct / 100) * totalEstimateSec * 0.4)
+  return formatEtaSeconds(Math.max(45, totalEstimateSec - elapsedBias))
+}
+
 /** Format remaining seconds for progress UIs. */
 export function formatEtaSeconds(seconds: number): string {
   const s = Math.max(0, Math.ceil(seconds))

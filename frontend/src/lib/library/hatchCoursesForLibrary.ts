@@ -154,7 +154,33 @@ let libraryListLastGood: FetchLibraryCoursesResult | null = null
 export function invalidateLibraryCoursesListCache(): void {
   libraryListCache = null
   libraryListCachedAt = 0
-  // Keep lastGood so soft nav still paints until the next successful fetch.
+  libraryListLastGood = null
+  clearInflightDedupe(LIBRARY_COURSES_LIST_DEDUPE_KEY)
+}
+
+/** After a successful delete — keep sidebar/soft-nav cache in sync so rows do not reappear. */
+export function removeCoursesFromLibraryListCache(removedIds: string[]): void {
+  const removed = new Set(
+    removedIds.map((id) => id.trim().toLowerCase()).filter(Boolean),
+  )
+  if (removed.size === 0) return
+
+  const strip = (rows: LibraryCourse[]) =>
+    rows.filter((c) => !removed.has((c.id || '').trim().toLowerCase()))
+
+  if (libraryListCache?.courses?.length) {
+    const next = strip(libraryListCache.courses)
+    if (next.length !== libraryListCache.courses.length) {
+      libraryListCache = { ...libraryListCache, courses: next }
+      libraryListCachedAt = Date.now()
+    }
+  }
+  if (libraryListLastGood?.courses?.length) {
+    const next = strip(libraryListLastGood.courses)
+    if (next.length !== libraryListLastGood.courses.length) {
+      libraryListLastGood = { ...libraryListLastGood, courses: next }
+    }
+  }
   clearInflightDedupe(LIBRARY_COURSES_LIST_DEDUPE_KEY)
 }
 

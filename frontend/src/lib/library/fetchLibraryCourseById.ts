@@ -52,7 +52,10 @@ export async function verifyLibraryCourseExists(
   let lastError: string | null = null
 
   for (let attempt = 0; attempt < retries; attempt++) {
-    const res = await fetchLibraryCourseById<{ id: string }>(id)
+    const res = await authFetch<{ id: string }>(
+      `/api/hatch/courses/${encodeURIComponent(id)}/exists`,
+      { timeoutMs: 20_000 },
+    )
     if (res.data?.id) return { exists: true, error: null }
 
     lastError =

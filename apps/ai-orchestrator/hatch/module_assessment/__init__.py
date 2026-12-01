@@ -4,6 +4,11 @@ from .scope_guard import (
     is_text_in_module_scope,
     skill_scope_for_title,
 )
+from .variants import (
+    apply_variant_to_assessment_payload,
+    select_variant,
+    variant_index_for_attempt_number,
+)
 from .voice_digest import build_module_lesson_digest
 
 __all__ = [
@@ -13,4 +18,7 @@ __all__ = [
     "guard_assessment_llm_fields",
     "is_text_in_module_scope",
     "skill_scope_for_title",
+    "apply_variant_to_assessment_payload",
+    "select_variant",
+    "variant_index_for_attempt_number",
 ]

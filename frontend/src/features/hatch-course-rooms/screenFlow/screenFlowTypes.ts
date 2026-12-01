@@ -102,6 +102,7 @@ export type ScreenType =
   | "situation_brief_2"
   | "arena_call"
   | "arena_mentor"
+  | "module_practice_call"
   | "module_assessment"
   | "module_assessment_report"
   | "complete";
@@ -765,6 +766,21 @@ export interface ArenaMentorScreen {
 // Module voice assessment (before complete)
 // ---------------------------------------------------------------------------
 
+export interface ModulePracticeCallScreen {
+  type: "module_practice_call";
+  id: string;
+  payload: {
+    moduleTitle: string;
+    scenarioTitle: string;
+    prospectName: string;
+    prospectRole: string;
+    scenarioBrief: string;
+    responsePattern: string[];
+    primaryObjection?: string;
+    durationSeconds?: number;
+  };
+}
+
 export interface ModuleAssessmentScreen {
   type: "module_assessment";
   id: string;
@@ -856,6 +872,7 @@ export type Screen =
   | SituationBrief2Screen
   | ArenaCallScreen
   | ArenaMentorScreen
+  | ModulePracticeCallScreen
   | ModuleAssessmentScreen
   | ModuleAssessmentReportScreen
   | CompleteScreen;

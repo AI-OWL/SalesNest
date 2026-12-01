@@ -136,6 +136,7 @@ VALID_BLOCK_TYPES = (
     "situation_brief_2",
     "arena_call",
     "arena_mentor",
+    "module_practice_call",
     "module_assessment",
     "module_assessment_report",
     "complete",

@@ -249,7 +249,7 @@ export function AdminScreenFlowRenderer({
                   }
                   moduleId={flow.moduleId}
                   onRegisterTutorNav={registerTutorNav}
-                  variant="learner"
+                  variant="admin"
                   moduleAssessmentSessionId={moduleAssessmentSessionId}
                   onModuleAssessmentCallFinished={handleAssessmentCallFinished}
                 />

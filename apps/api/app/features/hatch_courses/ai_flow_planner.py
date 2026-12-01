@@ -23,7 +23,10 @@ from .new_hire_course import (
     CourseProfile,
     default_content_types_for_title,
     ensure_checkpoints_in_content_types,
+    new_hire_canonical_tail,
     new_hire_static_course_template,
+    order_index_for_new_hire_title,
+    validate_new_hire_module_flow,
 )
 from .wizard_flow_signals import format_wizard_signals_for_prompt
 
@@ -45,15 +48,29 @@ def _arena_manifest_entry(course_profile: CourseProfile) -> Optional[dict]:
     raise RuntimeError("MODULE_MANIFEST missing Conversation Arena entry")
 
 
-def _default_flow_for_module(manifest_mod: dict) -> List[str]:
+def _default_flow_for_module(manifest_mod: dict, *, course_profile: CourseProfile) -> List[str]:
     title = manifest_mod.get("title") or ""
-    defaults = default_content_types_for_title(title)
-    if defaults:
-        return _ensure_module_assessment_before_complete(list(defaults))
+    desc = manifest_mod.get("description") or ""
+    if course_profile == "new_hire":
+        defaults = default_content_types_for_title(title)
+        if defaults:
+            order_idx = order_index_for_new_hire_title(title) or 0
+            flow = new_hire_canonical_tail(list(defaults), order_index=order_idx)
+            return _ensure_module_assessment_before_complete(flow)
+        blocks: List[str] = ["intro", "read", "read", "quiz"]
+        blocks.extend(list(manifest_mod.get("activities") or []))
+        return _ensure_module_assessment_before_complete(blocks)
+
+    from .course_pedagogy import build_module_block_flow
+
     activities = list(manifest_mod.get("activities") or [])
-    blocks: List[str] = ["intro", "read", "read", "quiz"]
-    blocks.extend(activities)
-    return _ensure_module_assessment_before_complete(blocks)
+    act = str(activities[0]) if activities else None
+    return build_module_block_flow(
+        3,
+        module_title=title,
+        module_description=desc,
+        activity=act,
+    )
 
 
 def _ensure_lesson_video_before_each_read(content_types: List[str]) -> List[str]:
@@ -301,6 +318,10 @@ Rules for EVERY non-arena module's content_types array:
    are nested on each read block's content (Feature 1) and are not separate flow screens.
 7. You MAY insert extra "note_*" blocks where contextually helpful (only types from VALID BLOCK TYPES).
 8. Use ONLY values from VALID BLOCK TYPES — no other strings.
+9. For custom (non–new-hire) courses, after lesson reads include exactly ONE examples block
+   (a read_*_examples type), then optional activity_* blocks, then knowledge_check, then
+   read_*_practice_intro, then module_assessment, module_assessment_report, complete.
+10. Do NOT insert checkpoint_* block types — post-read checks nest inside read JSON.
 
 {arena_exclusion_note}Return ONLY valid JSON: {{ "modules": [ {{ "reasoning": "...", "content_types": [...] }}, ... ] }}{wizard_system_extra}"""
 
@@ -385,10 +406,35 @@ Rules for EVERY non-arena module's content_types array:
 
         content_types_raw = llm_mod.get("content_types")
         if isinstance(content_types_raw, list) and content_types_raw:
+            from .course_pedagogy import (
+                ensure_canonical_custom_module_flow,
+                validate_canonical_custom_tail,
+            )
+
             content_types = [str(x) for x in content_types_raw]
-            content_types = _ensure_module_assessment_before_complete(content_types)
+            if course_profile == "new_hire":
+                order_idx = order_index_for_new_hire_title(manifest_mod.get("title") or "") or 0
+                content_types = new_hire_canonical_tail(content_types, order_index=order_idx)
+                content_types = _ensure_module_assessment_before_complete(content_types)
+            else:
+                activities = list(manifest_mod.get("activities") or [])
+                content_types = ensure_canonical_custom_module_flow(
+                    content_types,
+                    module_title=manifest_mod.get("title") or "",
+                    module_description=manifest_mod.get("description") or "",
+                    activity=str(activities[0]) if activities else None,
+                )
             try:
-                _validate_intro_complete_boundaries(content_types, manifest_mod["title"])
+                if course_profile == "new_hire":
+                    _validate_intro_complete_boundaries(content_types, manifest_mod["title"])
+                    validate_new_hire_module_flow(
+                        content_types,
+                        order_index=order_index_for_new_hire_title(manifest_mod["title"] or "")
+                        or 0,
+                        module_title=manifest_mod.get("title") or "",
+                    )
+                else:
+                    validate_canonical_custom_tail(content_types, manifest_mod["title"])
                 _warn_invalid_block_types(content_types, manifest_mod["title"])
                 _validate_activities_in_flow(manifest_mod, content_types, manifest_mod["title"])
             except ValueError:
@@ -396,13 +442,15 @@ Rules for EVERY non-arena module's content_types array:
                     "[FlowPlanner] Module %r — LLM flow failed validation; using default flow",
                     manifest_mod["title"],
                 )
-                content_types = _default_flow_for_module(manifest_mod)
+                content_types = _default_flow_for_module(
+                    manifest_mod, course_profile=course_profile
+                )
         else:
             logger.warning(
                 "[FlowPlanner] Module %r — invalid/missing content_types; using default flow",
                 manifest_mod["title"],
             )
-            content_types = _default_flow_for_module(manifest_mod)
+            content_types = _default_flow_for_module(manifest_mod, course_profile=course_profile)
 
         # Feature 1: do not auto-insert mid-module checkpoint_* screens.
         content_types = ensure_checkpoints_in_content_types(

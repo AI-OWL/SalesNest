@@ -85,7 +85,9 @@ def _take_unique(
     return out
 
 
-def _plan_formats(cands: Sequence[CandidateItem], *, mastery: bool = False) -> list[PlannedQuestion]:
+def _plan_formats(
+    cands: Sequence[CandidateItem], *, mastery: bool = False
+) -> list[PlannedQuestion]:
     planned: list[PlannedQuestion] = []
     for c in cands:
         fmt = select_format(
@@ -98,9 +100,22 @@ def _plan_formats(cands: Sequence[CandidateItem], *, mastery: bool = False) -> l
             force_easier=False if mastery else c.status == "relearning",
         )
         if mastery and c.available_formats:
-            hard = [f for f in c.available_formats if f in ("scenario_choice", "spot_the_mistake", "scenario_open", "explain_in_own_words", "short_text")]
+            hard = [
+                f
+                for f in c.available_formats
+                if f
+                in (
+                    "scenario_choice",
+                    "spot_the_mistake",
+                    "scenario_open",
+                    "explain_in_own_words",
+                    "short_text",
+                )
+            ]
             if hard:
-                fmt = hard[0] if hard[0] != c.last_format else (hard[1] if len(hard) > 1 else hard[0])
+                fmt = (
+                    hard[0] if hard[0] != c.last_format else (hard[1] if len(hard) > 1 else hard[0])
+                )
         planned.append(PlannedQuestion(item_id=c.item_id, format=fmt))
     return planned
 

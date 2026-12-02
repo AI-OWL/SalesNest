@@ -28,7 +28,10 @@ class ArConcept(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     organization_id = Column(
-        UUID(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     course_id = Column(
         UUID(as_uuid=True), ForeignKey("hatch_courses.id", ondelete="SET NULL"), nullable=True
@@ -57,7 +60,10 @@ class ArKnowledgeItem(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     organization_id = Column(
-        UUID(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     course_id = Column(
         UUID(as_uuid=True), ForeignKey("hatch_courses.id", ondelete="SET NULL"), nullable=True
@@ -75,9 +81,7 @@ class ArKnowledgeItem(Base):
     )
 
     concepts = relationship("ArConcept", secondary="ar_item_concepts", back_populates="items")
-    questions = relationship(
-        "ArQuestion", back_populates="item", cascade="all, delete-orphan"
-    )
+    questions = relationship("ArQuestion", back_populates="item", cascade="all, delete-orphan")
 
 
 class ArItemConcept(Base):
@@ -152,7 +156,10 @@ class ArReviewSession(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(
-        UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True),
+        ForeignKey("profiles.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     organization_id = Column(
         UUID(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
@@ -169,9 +176,7 @@ class ArReviewSession(Base):
     summary = Column(JSONB, nullable=False, default=dict)
     queue_state = Column(JSONB, nullable=False, default=dict)
 
-    attempts = relationship(
-        "ArAttempt", back_populates="session", cascade="all, delete-orphan"
-    )
+    attempts = relationship("ArAttempt", back_populates="session", cascade="all, delete-orphan")
 
 
 class ArAttempt(Base):

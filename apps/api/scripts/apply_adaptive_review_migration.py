@@ -58,7 +58,11 @@ def main() -> int:
             for dep in deps:
                 print(f"  dep {dep}: {'ok' if table_exists(db, dep) else 'MISSING'}")
             return 0
-        missing = [d for d in ("organizations", "profiles", "hatch_courses", "hatch_modules") if not table_exists(db, d)]
+        missing = [
+            d
+            for d in ("organizations", "profiles", "hatch_courses", "hatch_modules")
+            if not table_exists(db, d)
+        ]
         if missing:
             print(f"Missing dependency tables: {', '.join(missing)}", file=sys.stderr)
             return 1

@@ -6,11 +6,11 @@ from app.features.adaptive_review.srs.format_selector import different_format, s
 from app.features.adaptive_review.srs.graders import grade_answer, public_payload
 from app.features.adaptive_review.srs.session_builder import (
     CandidateItem,
+    PlannedQuestion,
     build_session,
     concept_mastery,
     requeue_after_wrong,
 )
-from app.features.adaptive_review.srs.session_builder import PlannedQuestion
 
 
 def test_mcq_and_true_false() -> None:
@@ -105,7 +105,10 @@ def test_due_review_respects_cap() -> None:
 
 
 def test_warmup_size() -> None:
-    due = [CandidateItem(item_id=str(i), p_recall=0.1, available_formats=("true_false",)) for i in range(20)]
+    due = [
+        CandidateItem(item_id=str(i), p_recall=0.1, available_formats=("true_false",))
+        for i in range(20)
+    ]
     plan = build_session("warmup", due=due)
     assert len(plan.items) <= 6
 

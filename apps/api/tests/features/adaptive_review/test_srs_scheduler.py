@@ -158,9 +158,7 @@ def test_mastered_requires_half_life_streak_and_no_recent_lapses() -> None:
 
 
 def test_next_due_formula() -> None:
-    due = next_due_from_half_life(
-        last_reviewed_at=NOW, half_life_hours=24.0, target_recall=0.80
-    )
+    due = next_due_from_half_life(last_reviewed_at=NOW, half_life_hours=24.0, target_recall=0.80)
     # 24 * log2(1/0.8) ≈ 7.73 hours
     expected_hours = 24.0 * __import__("math").log2(1 / 0.80)
     assert abs((due - NOW).total_seconds() / 3600.0 - expected_hours) < 1e-6

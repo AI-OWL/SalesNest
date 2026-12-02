@@ -22,9 +22,7 @@ def test_estimate_cost_positive() -> None:
 
 
 def test_schemas_validate() -> None:
-    g = FreeTextGradeOut(
-        score=0.8, is_correct=True, feedback="Solid answer.", missing_points=[]
-    )
+    g = FreeTextGradeOut(score=0.8, is_correct=True, feedback="Solid answer.", missing_points=[])
     assert g.is_correct
     r = RemediationOut(explanation="x" * 20, example="y" * 10)
     assert not r.insufficient_context
@@ -51,12 +49,11 @@ def test_grade_free_text_no_key_returns_none() -> None:
 def test_grade_free_text_mocked_success() -> None:
     fake = {"score": 1.0, "is_correct": True, "missing_points": [], "feedback": "Nice."}
 
-    with patch("app.features.adaptive_review.llm.client.settings") as settings, patch(
-        "app.features.adaptive_review.llm.client._budget_ok", return_value=True
-    ), patch(
-        "app.features.adaptive_review.llm.client.get_db_session"
-    ) as gdb, patch(
-        "app.features.hatch_ai.llm.openai_chat_json_sync", return_value=fake
+    with (
+        patch("app.features.adaptive_review.llm.client.settings") as settings,
+        patch("app.features.adaptive_review.llm.client._budget_ok", return_value=True),
+        patch("app.features.adaptive_review.llm.client.get_db_session") as gdb,
+        patch("app.features.hatch_ai.llm.openai_chat_json_sync", return_value=fake),
     ):
         settings.OPENAI_API_KEY = "sk-test"
         settings.LLM_GRADING_ENABLED = True

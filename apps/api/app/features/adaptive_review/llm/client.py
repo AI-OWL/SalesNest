@@ -18,13 +18,7 @@ from app.models.adaptive_review import ArLlmUsageLog
 
 from .cache import cache_key, get_cached, put_cached
 from .cost import estimate_cost_usd
-from .schemas import (
-    CriticOut,
-    ExtractionOut,
-    FreeTextGradeOut,
-    QuestionGenOut,
-    RemediationOut,
-)
+from .schemas import CriticOut, ExtractionOut, FreeTextGradeOut, QuestionGenOut, RemediationOut
 
 logger = logging.getLogger(__name__)
 
@@ -150,7 +144,11 @@ def _structured_call_sync(
     for _attempt in range(3):
         try:
             t0 = time.monotonic()
-            user_msg = user if last_err is None else user + f"\nPrevious output failed validation: {last_err}. Fix it."
+            user_msg = (
+                user
+                if last_err is None
+                else user + f"\nPrevious output failed validation: {last_err}. Fix it."
+            )
             raw = openai_chat_json_sync(
                 system=system,
                 user=user_msg,

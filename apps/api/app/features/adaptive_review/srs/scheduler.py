@@ -98,9 +98,7 @@ def _growth(
 ) -> float:
     fw = format_weight(format_name)
     speed = (
-        cfg.speed_bonus
-        if avg_response_ms is not None and response_ms < avg_response_ms
-        else 0.0
+        cfg.speed_bonus if avg_response_ms is not None and response_ms < avg_response_ms else 0.0
     )
     hint = cfg.hint_penalty if hint_used else 0.0
     growth = clamp(
@@ -239,8 +237,11 @@ def is_due(
     now = _utc(now or datetime.now(timezone.utc))
     if state.next_due_at is not None and _utc(state.next_due_at) <= now:
         return True
-    return p_recall(
-        now=now,
-        last_reviewed_at=state.last_reviewed_at,
-        half_life_hours=state.half_life_hours,
-    ) < cfg.due_p_recall_threshold
+    return (
+        p_recall(
+            now=now,
+            last_reviewed_at=state.last_reviewed_at,
+            half_life_hours=state.half_life_hours,
+        )
+        < cfg.due_p_recall_threshold
+    )

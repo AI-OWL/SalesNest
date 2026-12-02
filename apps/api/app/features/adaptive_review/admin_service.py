@@ -20,9 +20,7 @@ logger = logging.getLogger(__name__)
 
 
 class AdaptiveReviewAdminService:
-    def extract_from_lesson(
-        self, org_id: str, user_id: str, lesson_id: UUID
-    ) -> dict[str, Any]:
+    def extract_from_lesson(self, org_id: str, user_id: str, lesson_id: UUID) -> dict[str, Any]:
         with get_db_session() as db:
             module = db.get(HatchModule, lesson_id)
             if not module:
@@ -225,9 +223,10 @@ class AdaptiveReviewAdminService:
 
     def question_analytics(self, org_id: str, limit: int = 100) -> list[dict[str, Any]]:
         with get_db_session() as db:
-            rows = db.execute(
-                text(
-                    """
+            rows = (
+                db.execute(
+                    text(
+                        """
                     SELECT q.id, q.format, q.prompt, q.quality_score,
                            COUNT(a.id) AS attempts,
                            AVG(CASE WHEN a.correct THEN 1.0 ELSE 0.0 END) AS accuracy,
@@ -241,9 +240,12 @@ class AdaptiveReviewAdminService:
                     ORDER BY attempts DESC
                     LIMIT :lim
                     """
-                ),
-                {"org": org_id, "lim": limit},
-            ).mappings().all()
+                    ),
+                    {"org": org_id, "lim": limit},
+                )
+                .mappings()
+                .all()
+            )
             out = []
             for r in rows:
                 acc = float(r["accuracy"] or 0)

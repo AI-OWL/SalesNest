@@ -42,6 +42,9 @@ from app.core.http_helpers import (
     internal_error_message,
     json_error_body,
 )
+from app.features.adaptive_review import admin_routes as adaptive_review_admin_routes
+from app.features.adaptive_review import internal_routes as adaptive_review_internal_routes
+from app.features.adaptive_review import routes as adaptive_review_routes
 from app.features.admin_dashboard import router as admin_dashboard_router
 from app.features.analytics import routes as analytics_routes
 from app.features.auth import routes as auth_routes
@@ -81,9 +84,6 @@ from app.features.owner_portfolio import router as owner_portfolio_router
 from app.features.personas import routes as persona_routes
 from app.features.platform_ops import api_router as platform_ops_router
 from app.features.playground import routes as playground_routes
-from app.features.adaptive_review import admin_routes as adaptive_review_admin_routes
-from app.features.adaptive_review import internal_routes as adaptive_review_internal_routes
-from app.features.adaptive_review import routes as adaptive_review_routes
 from app.features.practice_desk import routes as practice_desk_routes
 from app.features.pulse import routes as pulse_routes
 from app.features.rep_goals import routes as rep_goals_routes

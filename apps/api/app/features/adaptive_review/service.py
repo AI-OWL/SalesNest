@@ -134,14 +134,20 @@ class AdaptiveReviewService:
             )
         cfg = get_srs_config()
         with get_db_session() as db:
-            due = db.execute(
-                text("SELECT count(*) FROM ar_due_items(:u, 500)"),
-                {"u": user_id},
-            ).scalar() or 0
-            weak = db.execute(
-                text("SELECT count(*) FROM ar_weak_items(:u, 500)"),
-                {"u": user_id},
-            ).scalar() or 0
+            due = (
+                db.execute(
+                    text("SELECT count(*) FROM ar_due_items(:u, 500)"),
+                    {"u": user_id},
+                ).scalar()
+                or 0
+            )
+            weak = (
+                db.execute(
+                    text("SELECT count(*) FROM ar_weak_items(:u, 500)"),
+                    {"u": user_id},
+                ).scalar()
+                or 0
+            )
             mistakes = (
                 db.query(ArUserItemState)
                 .filter(
@@ -171,7 +177,11 @@ class AdaptiveReviewService:
                 )
                 .count()
             )
-            backlog_days = max(1, (int(due) + cfg.max_session_items - 1) // cfg.max_session_items) if due else 0
+            backlog_days = (
+                max(1, (int(due) + cfg.max_session_items - 1) // cfg.max_session_items)
+                if due
+                else 0
+            )
             return PracticeHubOut(
                 due=int(due),
                 weak=int(weak),
@@ -207,9 +217,9 @@ class AdaptiveReviewService:
             if not plan.items:
                 # Bootstrap: ensure states exist for published items and retry due_review
                 self._ensure_states_for_org(db, org_id, user_id)
-                due_c = self._candidates_from_due(db, org_id, user_id) or self._candidates_published(
+                due_c = self._candidates_from_due(
                     db, org_id, user_id
-                )
+                ) or self._candidates_published(db, org_id, user_id)
                 plan = build_session(
                     payload.kind if payload.kind != "warmup" else "due_review",
                     due=due_c,
@@ -293,7 +303,11 @@ class AdaptiveReviewService:
                         correct=bool(existing.correct),
                         score=float(existing.score or 0),
                         explanation=q.explanation if q else None,
-                        feedback=(existing.llm_feedback or {}).get("feedback") if existing.llm_feedback else None,
+                        feedback=(
+                            (existing.llm_feedback or {}).get("feedback")
+                            if existing.llm_feedback
+                            else None
+                        ),
                         requeue=False,
                         attempt_id=existing.id,
                     )
@@ -407,7 +421,11 @@ class AdaptiveReviewService:
                 score=grade.score,
                 response_ms=payload.response_ms,
                 hint_used=payload.hint_used,
-                user_answer=payload.answer if not isinstance(payload.answer, (str,)) or len(str(payload.answer)) < 2000 else {"truncated": True},
+                user_answer=(
+                    payload.answer
+                    if not isinstance(payload.answer, (str,)) or len(str(payload.answer)) < 2000
+                    else {"truncated": True}
+                ),
                 llm_feedback={"feedback": grade.feedback} if grade.feedback else None,
                 p_recall_before=pr_before,
                 idempotency_key=payload.idempotency_key,
@@ -428,7 +446,9 @@ class AdaptiveReviewService:
             if not grade.correct:
                 session_wrongs[item_key] = int(session_wrongs.get(item_key, 0)) + 1
                 if session_wrongs[item_key] >= 2:
-                    lesson_link = f"/hatch/learn/modules/{item.lesson_id}" if item.lesson_id else None
+                    lesson_link = (
+                        f"/hatch/learn/modules/{item.lesson_id}" if item.lesson_id else None
+                    )
                     state_row.status = "relearning"
                 else:
                     avail = self._formats_for_item(db, question.item_id)
@@ -512,7 +532,9 @@ class AdaptiveReviewService:
                             "item_id": str(item.id),
                             "title": item.title,
                             "lesson_id": str(item.lesson_id) if item.lesson_id else None,
-                            "lesson_path": f"/hatch/learn/modules/{item.lesson_id}" if item.lesson_id else None,
+                            "lesson_path": (
+                                f"/hatch/learn/modules/{item.lesson_id}" if item.lesson_id else None
+                            ),
                         }
                     )
             next_due = (
@@ -669,9 +691,10 @@ class AdaptiveReviewService:
         _require_enabled()
         with get_db_session() as db:
             # Concepts for this course that have prerequisites with low mastery
-            rows = db.execute(
-                text(
-                    """
+            rows = (
+                db.execute(
+                    text(
+                        """
                     SELECT c.id, c.name, c.course_id, COALESCE(m.mastery, 0) AS mastery
                     FROM ar_concept_prerequisites cp
                     JOIN ar_concepts c ON c.id = cp.prerequisite_id
@@ -681,9 +704,12 @@ class AdaptiveReviewService:
                     WHERE child.course_id = :cid
                       AND COALESCE(m.mastery, 0) < 0.6
                     """
-                ),
-                {"uid": user_id, "cid": str(course_id)},
-            ).mappings().all()
+                    ),
+                    {"uid": user_id, "cid": str(course_id)},
+                )
+                .mappings()
+                .all()
+            )
             gaps = [
                 ConceptMasteryOut(
                     concept_id=r["id"],
@@ -739,7 +765,9 @@ class AdaptiveReviewService:
             .first()
         )
 
-    def _materialize_questions(self, db: Session, planned: list[PlannedQuestion]) -> list[QuestionOut]:
+    def _materialize_questions(
+        self, db: Session, planned: list[PlannedQuestion]
+    ) -> list[QuestionOut]:
         out: list[QuestionOut] = []
         for pq in planned:
             iid = UUID(str(pq.item_id))

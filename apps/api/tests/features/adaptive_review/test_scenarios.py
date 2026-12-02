@@ -5,12 +5,20 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 
 from app.features.adaptive_review.srs.config import SrsConfig
-from app.features.adaptive_review.srs.scheduler import ItemMemoryState, ReviewOutcome, p_recall, update_memory
-from app.features.adaptive_review.srs.session_builder import CandidateItem, build_session, requeue_after_wrong
-from app.features.adaptive_review.srs.session_builder import PlannedQuestion
 from app.features.adaptive_review.srs.format_selector import different_format
 from app.features.adaptive_review.srs.graders import public_payload
-
+from app.features.adaptive_review.srs.scheduler import (
+    ItemMemoryState,
+    ReviewOutcome,
+    p_recall,
+    update_memory,
+)
+from app.features.adaptive_review.srs.session_builder import (
+    CandidateItem,
+    PlannedQuestion,
+    build_session,
+    requeue_after_wrong,
+)
 
 NOW = datetime(2026, 6, 15, 12, 0, tzinfo=timezone.utc)
 CFG = SrsConfig(warmup_inactive_days=7)
@@ -32,7 +40,12 @@ def _state(**kw) -> ItemMemoryState:
 def test_scenario_1_returning_after_absence_warmup() -> None:
     """Long absence → low p_recall → warmup session of ≤6 decayed items."""
     due = [
-        CandidateItem(item_id=str(i), p_recall=0.05 + i * 0.01, course_id=str(i % 3), available_formats=("mcq_single",))
+        CandidateItem(
+            item_id=str(i),
+            p_recall=0.05 + i * 0.01,
+            course_id=str(i % 3),
+            available_formats=("mcq_single",),
+        )
         for i in range(20)
     ]
     plan = build_session("warmup", due=due, cfg=CFG)
@@ -42,7 +55,12 @@ def test_scenario_1_returning_after_absence_warmup() -> None:
 
 def test_scenario_2_course_completed_checkin() -> None:
     course = [
-        CandidateItem(item_id=str(i), p_recall=0.4, course_id="c1", available_formats=("true_false", "short_text"))
+        CandidateItem(
+            item_id=str(i),
+            p_recall=0.4,
+            course_id="c1",
+            available_formats=("true_false", "short_text"),
+        )
         for i in range(12)
     ]
     plan = build_session("course_checkin", course_items=course, cfg=CFG)
@@ -89,8 +107,16 @@ def test_scenario_5_wrong_answer_requeue_different_format() -> None:
 
 
 def test_scenario_6_interleaved_surprise() -> None:
-    old = [CandidateItem(item_id=f"o{i}", p_recall=0.3, available_formats=("mcq_single",)) for i in range(5)]
-    new = [CandidateItem(item_id=f"n{i}", p_recall=0.0, status="new", available_formats=("mcq_single",)) for i in range(10)]
+    old = [
+        CandidateItem(item_id=f"o{i}", p_recall=0.3, available_formats=("mcq_single",))
+        for i in range(5)
+    ]
+    new = [
+        CandidateItem(
+            item_id=f"n{i}", p_recall=0.0, status="new", available_formats=("mcq_single",)
+        )
+        for i in range(10)
+    ]
     plan = build_session("interleaved", due=old, new=new, cfg=CFG)
     ids = {q.item_id for q in plan.items}
     assert any(i.startswith("o") for i in ids)
@@ -98,7 +124,10 @@ def test_scenario_6_interleaved_surprise() -> None:
 
 
 def test_scenario_7_daily_practice_due_review_cap() -> None:
-    due = [CandidateItem(item_id=str(i), p_recall=0.1, available_formats=("mcq_single",)) for i in range(200)]
+    due = [
+        CandidateItem(item_id=str(i), p_recall=0.1, available_formats=("mcq_single",))
+        for i in range(200)
+    ]
     plan = build_session("due_review", due=due, cfg=CFG)
     assert len(plan.items) <= CFG.max_session_items
     assert plan.backlog_days_estimate >= 3

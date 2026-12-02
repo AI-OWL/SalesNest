@@ -15,8 +15,8 @@ type Props = {
 };
 
 export function QuestionRenderer({ question, disabled, onSubmit }: Props) {
-  const payload = question.payload || {};
-  const options = (payload.options as string[]) || [];
+  const payload = useMemo(() => question.payload || {}, [question.payload]);
+  const options = useMemo(() => (payload.options as string[]) || [], [payload]);
   const [mcq, setMcq] = useState<number | null>(null);
   const [tf, setTf] = useState<boolean | null>(null);
   const [text, setText] = useState('');

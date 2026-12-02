@@ -82,7 +82,9 @@ def _grade_mcq_single(payload: Mapping[str, Any], user_answer: Any) -> GradeResu
         # allow letter keys
         answer_index = payload.get("answer")
     try:
-        chosen = int(user_answer.get("index")) if isinstance(user_answer, dict) else int(user_answer)
+        chosen = (
+            int(user_answer.get("index")) if isinstance(user_answer, dict) else int(user_answer)
+        )
         expected = int(answer_index)
     except (TypeError, ValueError):
         return GradeResult(correct=False, score=0.0, feedback="Pick one option.")
@@ -91,7 +93,9 @@ def _grade_mcq_single(payload: Mapping[str, Any], user_answer: Any) -> GradeResu
 
 
 def _grade_mcq_multi(payload: Mapping[str, Any], user_answer: Any) -> GradeResult:
-    expected = set(int(x) for x in _as_list(payload.get("answer_indices") or payload.get("answers")))
+    expected = set(
+        int(x) for x in _as_list(payload.get("answer_indices") or payload.get("answers"))
+    )
     if isinstance(user_answer, dict):
         raw = user_answer.get("indices") or user_answer.get("answers") or []
     else:
@@ -159,7 +163,9 @@ def _grade_fill_blank(payload: Mapping[str, Any], user_answer: Any) -> GradeResu
             accept.append(_norm_text(item))
     accept = [a for a in accept if a]
     if isinstance(user_answer, dict):
-        texts = _as_list(user_answer.get("text") or user_answer.get("blanks") or user_answer.get("answers"))
+        texts = _as_list(
+            user_answer.get("text") or user_answer.get("blanks") or user_answer.get("answers")
+        )
     else:
         texts = _as_list(user_answer)
     norms = [_norm_text(t) for t in texts]
@@ -183,7 +189,9 @@ def _grade_word_bank(payload: Mapping[str, Any], user_answer: Any) -> GradeResul
     # Same as ordered list of accepted tokens
     expected = [_norm_text(x) for x in _as_list(payload.get("answer") or payload.get("order"))]
     if isinstance(user_answer, dict):
-        chosen = [_norm_text(x) for x in _as_list(user_answer.get("order") or user_answer.get("words"))]
+        chosen = [
+            _norm_text(x) for x in _as_list(user_answer.get("order") or user_answer.get("words"))
+        ]
     else:
         chosen = [_norm_text(x) for x in _as_list(user_answer)]
     if not expected:
@@ -192,16 +200,16 @@ def _grade_word_bank(payload: Mapping[str, Any], user_answer: Any) -> GradeResul
     # Partial: bag overlap if order-insensitive flag
     if payload.get("order_insensitive"):
         ok = sorted(chosen) == sorted(expected)
-    score = 1.0 if ok else (
-        len([w for w in chosen if w in expected]) / max(len(expected), 1) * 0.5
-    )
+    score = 1.0 if ok else (len([w for w in chosen if w in expected]) / max(len(expected), 1) * 0.5)
     return GradeResult(correct=ok, score=float(score))
 
 
 def _grade_order_steps(payload: Mapping[str, Any], user_answer: Any) -> GradeResult:
     expected = [_norm_text(x) for x in _as_list(payload.get("order") or payload.get("answer"))]
     if isinstance(user_answer, dict):
-        chosen = [_norm_text(x) for x in _as_list(user_answer.get("order") or user_answer.get("steps"))]
+        chosen = [
+            _norm_text(x) for x in _as_list(user_answer.get("order") or user_answer.get("steps"))
+        ]
     else:
         chosen = [_norm_text(x) for x in _as_list(user_answer)]
     # Also allow index order
@@ -242,7 +250,9 @@ def _grade_spot_the_mistake(payload: Mapping[str, Any], user_answer: Any) -> Gra
         return _grade_mcq_single(payload, user_answer)
     expected = _norm_text(payload.get("answer") or payload.get("mistake"))
     if isinstance(user_answer, dict):
-        chosen = _norm_text(user_answer.get("text") or user_answer.get("mistake") or user_answer.get("answer"))
+        chosen = _norm_text(
+            user_answer.get("text") or user_answer.get("mistake") or user_answer.get("answer")
+        )
     else:
         chosen = _norm_text(user_answer)
     ok = bool(expected) and chosen == expected
@@ -265,7 +275,12 @@ def _grade_short_text_precheck(
     else:
         text = _norm_text(user_answer)
     if text and text in accept:
-        return GradeResult(correct=True, score=1.0, explanation=explanation, feedback="Nice — that matches the key.")
+        return GradeResult(
+            correct=True,
+            score=1.0,
+            explanation=explanation,
+            feedback="Nice — that matches the key.",
+        )
     # Fuzzy: high token overlap with primary key
     if text and accept:
         key_tokens = set(accept[0].split())

@@ -63,9 +63,7 @@ def submit_answer(
     auth: AuthContext = Depends(require_org()),
 ):
     try:
-        return AdaptiveReviewService().submit_answer(
-            _oid(auth), _uid(auth), session_id, payload
-        )
+        return AdaptiveReviewService().submit_answer(_oid(auth), _uid(auth), session_id, payload)
     except PermissionError as e:
         raise HTTPException(status_code=403, detail=str(e)) from e
     except ValueError as e:

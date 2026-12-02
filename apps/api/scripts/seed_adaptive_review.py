@@ -48,10 +48,15 @@ def main() -> int:
 
     with get_db_session() as db:
         if not table_exists(db, "ar_knowledge_items"):
-            print("ar_knowledge_items missing — apply adaptive_review migration first", file=sys.stderr)
+            print(
+                "ar_knowledge_items missing — apply adaptive_review migration first",
+                file=sys.stderr,
+            )
             return 1
         if args.dry_run:
-            org = db.execute(text("SELECT id FROM organizations ORDER BY created_at NULLS LAST LIMIT 1")).first()
+            org = db.execute(
+                text("SELECT id FROM organizations ORDER BY created_at NULLS LAST LIMIT 1")
+            ).first()
             print("Seed ready." if org else "No organization — seed will fail until one exists.")
             return 0 if org else 1
         print("Applying seed_adaptive_review.sql …")

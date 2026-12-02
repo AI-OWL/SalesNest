@@ -18,6 +18,8 @@
 | GCP prod/dev | Backend `terraform.tfvars` → `app_env_vars` (see `infrastructure/gcpdev/*/services/backend/terraform.tfvars.example`), then terraform apply + MIG roll / VM restart so `/opt/salesnest/app.env` is rewritten |
 | Job token | Prefer GCP Secret Manager as `ADAPTIVE_REVIEW_INTERNAL_JOB_TOKEN`, not plain tfvars |
 
+**Dev GCP status (2026-12-01):** both `salesnest-dev-backend` VMs were hot-patched with Adaptive Review flags (`ADAPTIVE_REVIEW_ENABLED=true`, etc.). Secret `salesnest-dev-ADAPTIVE_REVIEW_INTERNAL_JOB_TOKEN` exists. `ar_*` tables already present on the Supabase DB. **You still must deploy a backend image that includes `/api/practice/*`** — the currently running `:latest` image does not expose those routes yet. Hot-patched env is wiped on MIG recreate unless `app_env_vars` is added to the real (gitignored) `terraform.tfvars` before the next apply/roll.
+
 Frontend does **not** need a flag — it follows `/api/practice/hub.enabled`.
 
 ## Cohort plan

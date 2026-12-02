@@ -19,6 +19,7 @@ import { prefetchRepHomeCourseData } from '@/features/home/repHomeQueries';
 import { SettingsModal } from '@/components/settings/SettingsModal';
 import { HatchAdminFooter } from '@/components/hatch/HatchAdminFooter';
 import { StreakAtRiskReminder } from '@/features/home/StreakAtRiskReminder';
+import { WarmupModal } from '@/components/practice/WarmupModal';
 import dynamic from 'next/dynamic';
 import { useAuthStore } from '@/store/authStore';
 import { useAuthRole } from '@/lib/auth/useAuthRole';
@@ -210,6 +211,9 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
       <SettingsModal />
       {!suppressLearnerChrome && !hideSidebarForBranchGate && !isPlatformAdmin ? (
         <StreakAtRiskReminder />
+      ) : null}
+      {!suppressLearnerChrome && !hideSidebarForBranchGate && !isPlatformAdmin ? (
+        <WarmupModal />
       ) : null}
       {user && !hideSidebarForBranchGate && !isPlatformAdmin ? <SupportChatWidget /> : null}
       <main

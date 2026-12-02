@@ -4,6 +4,21 @@ Database Models - SQLAlchemy models mapping to Supabase tables
 
 from app.database import Base
 
+from .adaptive_review import (
+    ArAttempt,
+    ArConcept,
+    ArConceptPrerequisite,
+    ArItemConcept,
+    ArKnowledgeItem,
+    ArLlmCache,
+    ArLlmUsageLog,
+    ArNotificationPreferences,
+    ArNotificationQueue,
+    ArQuestion,
+    ArReviewSession,
+    ArUserConceptMastery,
+    ArUserItemState,
+)
 from .analytics import BlockEngagement, LearningEvent, LearningSession, QuizAnswerAnalysis
 from .analytics_rollups import AnalyticsRepDaily, AnalyticsVoiceSession
 from .audit_logs import AuditLog
@@ -140,6 +155,19 @@ from .workspace import (
 from .workspace_coaching import WorkspaceCoachingAlert, WorkspaceIdentityLink
 
 __all__ = [
+    "ArAttempt",
+    "ArConcept",
+    "ArConceptPrerequisite",
+    "ArItemConcept",
+    "ArKnowledgeItem",
+    "ArLlmCache",
+    "ArLlmUsageLog",
+    "ArNotificationPreferences",
+    "ArNotificationQueue",
+    "ArQuestion",
+    "ArReviewSession",
+    "ArUserConceptMastery",
+    "ArUserItemState",
     "RepMonthlyGoal",
     "WorkBoardItem",
     "WorkBoardDigestLog",

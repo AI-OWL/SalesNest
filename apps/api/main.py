@@ -81,6 +81,9 @@ from app.features.owner_portfolio import router as owner_portfolio_router
 from app.features.personas import routes as persona_routes
 from app.features.platform_ops import api_router as platform_ops_router
 from app.features.playground import routes as playground_routes
+from app.features.adaptive_review import admin_routes as adaptive_review_admin_routes
+from app.features.adaptive_review import internal_routes as adaptive_review_internal_routes
+from app.features.adaptive_review import routes as adaptive_review_routes
 from app.features.practice_desk import routes as practice_desk_routes
 from app.features.pulse import routes as pulse_routes
 from app.features.rep_goals import routes as rep_goals_routes
@@ -185,6 +188,13 @@ async def start_teams_jobs() -> None:
     from app.features.teams.scheduler import start_teams_reminder_scheduler
 
     start_teams_reminder_scheduler()
+
+
+@app.on_event("startup")
+async def start_adaptive_review_jobs() -> None:
+    from app.features.adaptive_review.scheduler import start_adaptive_review_scheduler
+
+    start_adaptive_review_scheduler()
 
 
 def _error_cors_headers(request: Request) -> dict[str, str]:
@@ -309,6 +319,19 @@ app.include_router(deal_feed_routes.router, prefix="/api/feed", tags=["Deal Feed
 app.include_router(pulse_routes.router, prefix="/api/pulse", tags=["Pulse"])
 app.include_router(open_house_routes.router, prefix="/api/open-house", tags=["Open House"])
 app.include_router(practice_desk_routes.router, prefix="/api/practice-desk", tags=["Practice Desk"])
+app.include_router(
+    adaptive_review_routes.router, prefix="/api/practice", tags=["Adaptive Practice"]
+)
+app.include_router(
+    adaptive_review_admin_routes.router,
+    prefix="/api/practice/admin",
+    tags=["Adaptive Practice Admin"],
+)
+app.include_router(
+    adaptive_review_internal_routes.router,
+    prefix="/api/internal/adaptive-review",
+    tags=["Adaptive Review Jobs"],
+)
 app.include_router(intelligence_routes.router, prefix="/api/intelligence", tags=["Intelligence"])
 app.include_router(
     location_intel_router, prefix="/api/intelligence", tags=["Location Intelligence"]

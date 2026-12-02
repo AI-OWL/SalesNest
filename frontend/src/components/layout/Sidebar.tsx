@@ -33,6 +33,7 @@ import {
   User,
   Headphones,
   UsersRound,
+  RefreshCw,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -710,6 +711,7 @@ export function Sidebar() {
           label: 'Training',
           items: [
             { label: 'Courses', href: '/home/programs', icon: BookOpen },
+            { label: 'Knowledge practice', href: '/practice', icon: RefreshCw },
             { label: 'Role play', href: '/training', icon: Phone },
             { label: 'Practice history', href: '/hatch/learn/history', icon: History },
           ],

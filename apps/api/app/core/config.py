@@ -276,6 +276,21 @@ class Settings(BaseSettings):
     # Empty URL means the feed is unavailable and live open-house practice stays blocked.
     OPEN_HOUSE_MLS_FEED_URL: str = ""
 
+    # --- Adaptive Review / spaced repetition ---
+    ADAPTIVE_REVIEW_ENABLED: bool = False
+    AUTO_APPROVE_LLM_QUESTIONS: bool = False
+    LLM_GRADING_ENABLED: bool = True
+    ADAPTIVE_REVIEW_NOTIFICATIONS_ENABLED: bool = False
+    ADAPTIVE_REVIEW_SCHEDULER_ENABLED: bool = False
+    OPENAI_MODEL: str = ""  # falls back to DEFAULT_CHAT_MODEL when empty
+    TARGET_RECALL: float = 0.80
+    MAX_SESSION_ITEMS: int = 15
+    WARMUP_INACTIVE_DAYS: int = 7
+    LLM_DAILY_BUDGET_USD_PER_USER: float = 0.50
+    LLM_TIMEOUT_S: float = 20.0
+    ADAPTIVE_REVIEW_INTERNAL_JOB_TOKEN: str = ""
+    ADAPTIVE_REVIEW_ALGO_VERSION: int = 1
+
     @field_validator("SUPABASE_JWT_SECRET")
     @classmethod
     def validate_jwt_secret(cls, v: Optional[str], info) -> Optional[str]:

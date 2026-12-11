@@ -106,6 +106,10 @@ class Settings(BaseSettings):
     FACT_CHECK_MIN_SCORE: float = 0.95
     FACT_CHECK_MODEL: str = "gpt-4o"
 
+    # Library "mixed" courses: one structured lesson_sequence block per lesson
+    # (context → core knowledge → why it matters → guided → open practice → check).
+    HATCH_LESSON_SEQUENCE_ENABLED: bool = True
+
     # Inline LLM I/O proxy: PII/credentials always; optional Llama Guard / NeMo / moderation.
     SAFETY_GUARD_ENABLED: bool = True
     SAFETY_GUARD_PROVIDER: str = "inline"

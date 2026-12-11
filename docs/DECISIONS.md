@@ -186,6 +186,18 @@ North-star metric: **7-day return-to-practice rate** and **item retention at day
 
 ---
 
+## D19 — Six-step lessons as one `lesson_sequence` block
+
+**Decision:** Each lesson in a mixed-format Hatch module is a single `lesson_sequence` block whose `content.steps` holds context → core_knowledge → why_it_matters → guided_practice → open_practice → check. Gated by `HATCH_LESSON_SEQUENCE_ENABLED` (default on); off restores the legacy concept/recall flow. Wizard, outline approval, background job and publish rules are unchanged.
+
+**Why:** One row per lesson keeps ordering, regeneration and publish gating on the existing block machinery; six rows per lesson would multiply checkpoint/flow edge cases. Planning briefs (key points per lesson, from Company Information + course material) drive both teaching and practice so they cannot drift apart.
+
+**Tracking:** Learner answers go to `hatch_lesson_step_attempts` (manual SQL migration). Grading is server-side; first attempt per question drives accuracy, key points under 60% are "weak".
+
+**Known tradeoffs:** Answer keys ship to the client for instant feedback (server re-grades for the record). `lesson_sequence` stays out of `VALID_BLOCK_TYPES` so admins cannot hand-add it as a loose block. Lesson plans are only offered for the "all" (mixed) wizard format.
+
+---
+
 ## Open questions (non-blocking)
 
 1. Should mastery tests count toward Hatch graduation certificates? **Assume no** until product says yes (separate score report).

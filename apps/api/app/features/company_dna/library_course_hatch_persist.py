@@ -12,6 +12,7 @@ import re
 from typing import Any, Dict, List, Optional
 from uuid import UUID
 
+from app.core.config import settings
 from app.database import get_db_session
 from app.features.company_dna.schemas import LibraryCourseGenResponse
 from app.features.hatch_courses.course_pedagogy import (
@@ -20,6 +21,11 @@ from app.features.hatch_courses.course_pedagogy import (
     normalize_course_difficulty,
     pedagogy_module_metadata,
     pick_module_activity,
+)
+from app.features.hatch_courses.lesson_sequence import (
+    COURSE_SOURCE_EXCERPT_META_KEY,
+    LESSON_PLANS_META_KEY,
+    flow_uses_lesson_sequence,
 )
 from app.features.hatch_courses.service import HatchCourseService
 from app.lib.human_copy import humanize_course_label
@@ -162,6 +168,20 @@ def _resolve_persist_course_title(
     return "Generated course"
 
 
+def _approved_lesson_plans(mod: Any) -> List[Optional[Dict[str, Any]]]:
+    """Admin-edited lesson plans aligned with ``lesson_titles_from_module`` (None = plan later)."""
+    out: List[Optional[Dict[str, Any]]] = []
+    for lesson in getattr(mod, "lessons", None) or []:
+        title = str(getattr(lesson, "title", "") or "").strip()
+        if not title:
+            continue
+        plan = getattr(lesson, "plan", None)
+        out.append(
+            {**plan.model_dump(), "title": title[:200], "admin_approved": True} if plan else None
+        )
+    return out
+
+
 def persist_outline_to_hatch(
     organization_id: UUID,
     user_id: UUID,
@@ -174,12 +194,14 @@ def persist_outline_to_hatch(
     expectations: str = "",
     user_course_title: str = "",
     format_pref: str = "mixed",
+    course_source_excerpt: str = "",
 ) -> Dict[str, Any]:
     """
     Create or update a HatchCourse and one HatchModule per outline module.
     When course_id is set, replaces existing modules on that course (early-persist flow).
     """
     svc = HatchCourseService()
+    source_excerpt = (course_source_excerpt or "").strip()
     cd = (outline.course_description or "").strip()
     la = (library_audience or "").strip()[:32] or None
     brief = (creation_brief or "").strip()
@@ -243,6 +265,7 @@ def persist_outline_to_hatch(
             format_pref,
             activity=activity,
             module_title=mod.title or "",
+            lesson_sequence_enabled=settings.HATCH_LESSON_SEQUENCE_ENABLED,
         )
         meta = pedagogy_module_metadata(
             creation_brief=brief,
@@ -251,6 +274,12 @@ def persist_outline_to_hatch(
             expectations=expectations,
             format_pref=format_pref,
         )
+        if flow_uses_lesson_sequence(flow):
+            plans = _approved_lesson_plans(mod)
+            if any(plans):
+                meta[LESSON_PLANS_META_KEY] = plans
+            if source_excerpt:
+                meta[COURSE_SOURCE_EXCERPT_META_KEY] = source_excerpt
         svc.add_module(
             course_id,
             organization_id,

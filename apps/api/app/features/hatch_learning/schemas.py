@@ -3,7 +3,7 @@ Hatch Learning Schemas - Pydantic request/response DTOs
 """
 
 from datetime import datetime
-from typing import Optional
+from typing import List, Optional, Union
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -535,6 +535,50 @@ class SoWhatGradeResponse(BaseModel):
     # Film-room coaching when failed — what a strong answer sounds like + why.
     model_answer: str = ""
     why: str = ""
+
+
+# --- Lesson sequence (guided / open practice / check) ---
+
+
+class LessonStepAttemptRequest(BaseModel):
+    block_id: UUID
+    step_id: str = Field(..., min_length=1, max_length=160)
+    question_id: Optional[str] = Field(None, max_length=160)
+    # guided_practice: choice id · mcq: option index · true_false: bool · ranking: ordered items
+    answer: Optional[Union[bool, int, str, List[str]]] = None
+    # open_practice free text
+    response_text: str = Field("", max_length=4000)
+
+
+class LessonStepAttemptResponse(BaseModel):
+    step_type: str
+    correct: Optional[bool] = None
+    score: Optional[int] = None
+    explanation: str = ""
+    feedback: str = ""
+    tip: str = ""
+    exemplar: str = ""
+    criteria_met: List[str] = Field(default_factory=list)
+    key_point_id: str = ""
+    recorded: bool = False
+
+
+class LessonKeyPointPerformance(BaseModel):
+    key_point_id: str
+    text: str = ""
+    lesson_title: str = ""
+    attempts: int = 0
+    correct: int = 0
+    accuracy: float = 0.0
+    weak: bool = False
+
+
+class LessonPerformanceResponse(BaseModel):
+    lessons_total: int = 0
+    questions_answered: int = 0
+    questions_correct: int = 0
+    key_points: List[LessonKeyPointPerformance] = Field(default_factory=list)
+    weak_areas: List[LessonKeyPointPerformance] = Field(default_factory=list)
 
 
 # --- Sandbox spoken script (/mockcourse only) ---

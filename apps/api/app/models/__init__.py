@@ -71,6 +71,7 @@ from .hatch_config import HatchConfig
 from .hatch_course_conversations import HatchCourseConversation
 from .hatch_courses import HatchCourse
 from .hatch_enrollments import HatchEnrollment
+from .hatch_lesson_step_attempts import HatchLessonStepAttempt
 from .hatch_library_course_generation_job import HatchLibraryCourseGenerationJob
 from .hatch_module_content_blocks import HatchModuleContentBlock
 from .hatch_module_generation_job import HatchModuleGenerationJob
@@ -243,6 +244,7 @@ __all__ = [
     "HatchModuleSnapshot",
     "HatchEnrollment",
     "HatchModuleProgress",
+    "HatchLessonStepAttempt",
     "HatchQuizAttempt",
     "HatchQuizAttemptItem",
     "HatchTimeEvent",

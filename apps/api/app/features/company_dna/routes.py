@@ -26,6 +26,7 @@ from app.features.company_dna.library_course_jobs import (
 from app.features.company_dna.library_course_wizard import (
     improve_wizard_field,
     plan_library_course_outline,
+    preview_library_lesson_plans,
     suggest_course_details,
 )
 from app.features.company_dna.library_hatch_wizard import (
@@ -54,6 +55,8 @@ from app.features.company_dna.schemas import (
     LibraryHatchWizardExtractResponse,
     LibraryHatchWizardStepRequest,
     LibraryHatchWizardStepResponse,
+    LibraryLessonPreviewRequest,
+    LibraryLessonPreviewResponse,
     ModuleSuggestion,
     OnboardingGapFillEvalRequest,
     OnboardingGapFillEvalResponse,
@@ -382,8 +385,13 @@ async def post_library_course_suggest_details(
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="No organization")
     wire = await run_in_threadpool(_service.get_or_create, auth.org_id)
+    clean = sanitize_library_course_start_inputs(
+        pasted_text=body.source_context or "",
+        wizard_brief="",
+    )
+    cleaned = body.model_copy(update={"source_context": clean["pasted_text"]})
     try:
-        return await suggest_course_details(wire, body)
+        return await suggest_course_details(wire, cleaned, organization_id=auth.org_id)
     except Exception as e:
         logger.exception("suggest-details failed")
         raise HTTPException(status_code=502, detail="Could not suggest course details.") from e
@@ -449,6 +457,7 @@ async def post_library_course_plan_outline(
             lessons_per_module=body.lessons_per_module,
             duration_per_lesson=body.duration_per_lesson,
             rag_session_id=(body.rag_session_id or "").strip() or None,
+            course_title=clean["user_course_title"],
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
@@ -457,6 +466,34 @@ async def post_library_course_plan_outline(
         raise HTTPException(
             status_code=502,
             detail="Could not plan the course structure. Try again in a moment.",
+        ) from e
+
+
+@router.post(
+    "/library-course-wizard/preview-lessons",
+    response_model=LibraryLessonPreviewResponse,
+)
+async def post_library_course_preview_lessons(
+    body: LibraryLessonPreviewRequest,
+    auth: AuthContext = Depends(require_manager()),
+):
+    """Per-lesson key points, situation and practice types for admin review before generation."""
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="No organization")
+    clean = sanitize_library_course_start_inputs(
+        pasted_text=body.pasted_text or "",
+        wizard_brief=body.wizard_brief or "",
+    )
+    cleaned = body.model_copy(
+        update={"pasted_text": clean["pasted_text"], "wizard_brief": clean["wizard_brief"]}
+    )
+    try:
+        return await preview_library_lesson_plans(auth.org_id, cleaned)
+    except Exception as e:
+        logger.exception("preview-lessons failed")
+        raise HTTPException(
+            status_code=502,
+            detail="Could not preview lesson plans. Try again in a moment.",
         ) from e
 
 

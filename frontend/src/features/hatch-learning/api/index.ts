@@ -320,6 +320,67 @@ export async function submitPersonalizedQuiz(
   );
 }
 
+// --- Lesson sequence (guided / open practice / check) ---
+
+export type LessonStepAnswer = boolean | number | string | string[]
+
+export interface LessonStepAttemptResult {
+  step_type: string
+  correct: boolean | null
+  score: number | null
+  explanation: string
+  feedback: string
+  tip: string
+  exemplar: string
+  criteria_met: string[]
+  key_point_id: string
+  recorded: boolean
+}
+
+export interface LessonKeyPointPerformance {
+  key_point_id: string
+  text: string
+  lesson_title: string
+  attempts: number
+  correct: number
+  accuracy: number
+  weak: boolean
+}
+
+export interface LessonPerformance {
+  lessons_total: number
+  questions_answered: number
+  questions_correct: number
+  key_points: LessonKeyPointPerformance[]
+  weak_areas: LessonKeyPointPerformance[]
+}
+
+export async function submitLessonStepAttempt(
+  moduleId: string,
+  payload: {
+    blockId: string
+    stepId: string
+    questionId?: string | null
+    answer?: LessonStepAnswer | null
+    responseText?: string
+  },
+) {
+  return api.post<LessonStepAttemptResult>(
+    `/api/hatch/learn/modules/${moduleId}/lesson-steps/attempt`,
+    {
+      block_id: payload.blockId,
+      step_id: payload.stepId,
+      question_id: payload.questionId ?? null,
+      answer: payload.answer ?? null,
+      response_text: payload.responseText ?? '',
+    },
+  )
+}
+
+export async function fetchLessonPerformance(moduleId: string) {
+  return api.get<LessonPerformance>(`/api/hatch/learn/modules/${moduleId}/lesson-performance`)
+}
+
 export async function submitQuizSessionScore(
   moduleId: string,
   score: number,

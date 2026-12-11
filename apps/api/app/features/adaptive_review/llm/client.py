@@ -60,22 +60,25 @@ def _log_usage(
     latency_ms: int,
     cache_hit: bool,
 ) -> None:
-    with get_db_session() as db:
-        db.add(
-            ArLlmUsageLog(
-                user_id=UUID(user_id) if user_id else None,
-                organization_id=UUID(org_id) if org_id else None,
-                purpose=purpose,
-                model=model,
-                prompt_tokens=prompt_tokens,
-                completion_tokens=completion_tokens,
-                cost_usd=estimate_cost_usd(
-                    prompt_tokens=prompt_tokens, completion_tokens=completion_tokens
-                ),
-                latency_ms=latency_ms,
-                cache_hit=cache_hit,
+    try:
+        with get_db_session() as db:
+            db.add(
+                ArLlmUsageLog(
+                    user_id=UUID(user_id) if user_id else None,
+                    organization_id=UUID(org_id) if org_id else None,
+                    purpose=purpose,
+                    model=model,
+                    prompt_tokens=prompt_tokens,
+                    completion_tokens=completion_tokens,
+                    cost_usd=estimate_cost_usd(
+                        prompt_tokens=prompt_tokens, completion_tokens=completion_tokens
+                    ),
+                    latency_ms=latency_ms,
+                    cache_hit=cache_hit,
+                )
             )
-        )
+    except Exception:
+        logger.warning("adaptive_review usage log write failed purpose=%s", purpose, exc_info=True)
 
 
 def _structured_call_sync(

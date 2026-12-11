@@ -156,7 +156,7 @@ def generate_missing_questions() -> dict[str, Any]:
     admin = AdaptiveReviewAdminService()
     for item_id, org_id in rows:
         try:
-            result = admin.generate_questions(str(org_id), str(org_id), item_id)
+            result = admin.generate_questions(str(org_id), None, item_id)
             created_total += int(result.get("created") or 0)
         except Exception:
             logger.exception("generate_missing_questions failed item=%s", item_id)

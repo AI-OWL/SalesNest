@@ -72,6 +72,7 @@ export type ScreenType =
   | SalesRampReadScreenType
   | "quiz"
   | "knowledge_check"
+  | "lesson_sequence"
   | "activity_so_what"
   | "activity_pitch_judge"
   | "activity_signal_decoder"
@@ -407,6 +408,126 @@ export interface KnowledgeCheckScreen {
     title?: string;
     items: unknown[];
   };
+}
+
+// ---------------------------------------------------------------------------
+// Lesson sequence: context → core knowledge → why → guided → open → check
+// (one block per lesson; steps rendered in order inside the screen)
+// ---------------------------------------------------------------------------
+
+export interface LessonKeyPoint {
+  id: string;
+  text: string;
+  source?: string;
+  grounded?: boolean;
+}
+
+interface LessonStepBase {
+  id: string;
+  title?: string;
+}
+
+export interface LessonContextStep extends LessonStepBase {
+  type: "context";
+  scenario: string;
+  role?: string;
+  stakes?: string;
+  question?: string;
+}
+
+export interface LessonCoreKnowledgeStep extends LessonStepBase {
+  type: "core_knowledge";
+  summary: string;
+  sections: Array<{ id: string; heading: string; body: string; keyPointId?: string }>;
+  keyFacts: Array<{ id: string; fact: string; source?: string; keyPointId?: string }>;
+}
+
+export interface LessonWhyStep extends LessonStepBase {
+  type: "why_it_matters";
+  body: string;
+}
+
+export interface LessonGuidedPracticeStep extends LessonStepBase {
+  type: "guided_practice";
+  format: "best_response" | "diagnose" | "next_step";
+  scenario?: string;
+  prompt: string;
+  hint: string;
+  choices: Array<{ id: string; text: string; correct?: boolean; feedback: string }>;
+  explanation: string;
+  keyPointId?: string;
+}
+
+export interface LessonOpenPracticeStep extends LessonStepBase {
+  type: "open_practice";
+  format: "scenario_response" | "free_response" | "roleplay";
+  scenario?: string;
+  prompt: string;
+  criteria: string[];
+  exemplar: string;
+  keyPointId?: string;
+}
+
+export type LessonCheckQuestion =
+  | {
+      id: string;
+      kind: "mcq";
+      prompt: string;
+      explanation: string;
+      keyPointId?: string;
+      options: string[];
+      correctIndex: number;
+    }
+  | {
+      id: string;
+      kind: "true_false";
+      prompt: string;
+      explanation: string;
+      keyPointId?: string;
+      correct: boolean;
+    }
+  | {
+      id: string;
+      kind: "ranking";
+      prompt: string;
+      explanation: string;
+      keyPointId?: string;
+      /** Correct order. The player shuffles for display. */
+      items: string[];
+    };
+
+export interface LessonCheckStep extends LessonStepBase {
+  type: "check";
+  questions: LessonCheckQuestion[];
+}
+
+export type LessonStep =
+  | LessonContextStep
+  | LessonCoreKnowledgeStep
+  | LessonWhyStep
+  | LessonGuidedPracticeStep
+  | LessonOpenPracticeStep
+  | LessonCheckStep;
+
+export interface LessonSequencePayload {
+  version: 1;
+  title: string;
+  lessonKey?: string;
+  keyPoints?: LessonKeyPoint[];
+  steps: LessonStep[];
+  /** Generation diagnostics for admins (fallback steps, fact-check outcome). */
+  quality?: {
+    fallbackSteps?: string[];
+    factCheckFallback?: boolean;
+    groundedKeyPoints?: number;
+    adminApproved?: boolean;
+  };
+}
+
+export interface LessonSequenceScreen {
+  type: "lesson_sequence";
+  id: string;
+  payload: LessonSequencePayload;
 }
 
 // ---------------------------------------------------------------------------
@@ -845,6 +966,7 @@ export type Screen =
   | NotePersonalityAdaptScreen
   | QuizScreen
   | KnowledgeCheckScreen
+  | LessonSequenceScreen
   | SoWhatScreen
   | PitchJudgeScreen
   | SignalDecoderScreen

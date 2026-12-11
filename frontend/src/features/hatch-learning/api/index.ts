@@ -363,6 +363,11 @@ export async function submitLessonStepAttempt(
     questionId?: string | null
     answer?: LessonStepAnswer | null
     responseText?: string
+    /** core_knowledge visual interactions (recorded, never graded). */
+    interaction?: 'hotspot_view' | 'model_explore'
+    hotspotId?: string
+    /** open_practice answered on a generated variant: graded against these instead. */
+    variant?: { scenario: string; prompt: string; criteria: string[]; exemplar: string }
   },
 ) {
   return api.post<LessonStepAttemptResult>(
@@ -373,6 +378,34 @@ export async function submitLessonStepAttempt(
       question_id: payload.questionId ?? null,
       answer: payload.answer ?? null,
       response_text: payload.responseText ?? '',
+      ...(payload.interaction
+        ? { interaction: payload.interaction, hotspot_id: payload.hotspotId ?? null }
+        : {}),
+      ...(payload.variant ? { variant: payload.variant } : {}),
+    },
+  )
+}
+
+export interface LessonStepVariant<T = Record<string, unknown>> {
+  step_type: string
+  /** guided/open practice step or one check question, same shape as the lesson payload. */
+  item: T
+  /** False when generation failed and the original was reshuffled. */
+  fresh: boolean
+}
+
+/** After a miss: a new item on the same key point (new scenario, wording, option order). */
+export async function fetchLessonStepVariant<T>(
+  moduleId: string,
+  payload: { blockId: string; stepId: string; questionId?: string | null; attempt: number },
+) {
+  return api.post<LessonStepVariant<T>>(
+    `/api/hatch/learn/modules/${moduleId}/lesson-steps/variant`,
+    {
+      block_id: payload.blockId,
+      step_id: payload.stepId,
+      question_id: payload.questionId ?? null,
+      attempt: payload.attempt,
     },
   )
 }

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { ArrowDown, ArrowUp, Check, Lightbulb, Loader2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Lightbulb, Loader2, MessageSquareText, RotateCcw, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type {
   LessonCheckQuestion,
@@ -17,11 +17,26 @@ export type SubmitAttempt = (args: {
   questionId?: string | null;
   answer?: LessonStepAnswer | null;
   responseText?: string;
+  variant?: { scenario: string; prompt: string; criteria: string[]; exemplar: string };
 }) => Promise<LessonStepAttemptResult | null>;
 
 export interface QuestionOutcome {
   correct: boolean;
   keyPointId?: string;
+}
+
+/** Original + up to two fresh versions; after that the step unlocks and is flagged for review. */
+export const MAX_TRIES = 3;
+
+export interface RetryControl {
+  /** 1 = original item, 2+ = a generated (or reshuffled) version. */
+  tries: number;
+  canRetry: boolean;
+  exhausted: boolean;
+  loading: boolean;
+  /** null on the original; false when generation failed and options were reshuffled. */
+  fresh: boolean | null;
+  onRetry: () => void;
 }
 
 const GUIDED_LABEL: Record<LessonGuidedPracticeStep["format"], string> = {
@@ -44,12 +59,26 @@ export function StepEyebrow({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function ScenarioCard({ text }: { text?: string }) {
+export function ScenarioCard({ text, label = "Scenario" }: { text?: string; label?: string }) {
   if (!text?.trim()) return null;
   return (
-    <div className="mb-6 rounded-[14px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-5 py-4 text-[0.95rem] leading-relaxed text-[color:var(--t2)]">
-      {text}
+    <div className="mb-6 rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-5 py-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+      <p className="mb-2 flex items-center gap-2 text-xs font-medium text-[color:var(--t3)]">
+        <MessageSquareText className="h-3.5 w-3.5 text-[color:var(--blue)]" aria-hidden />
+        {label}
+      </p>
+      <p className="text-[0.98rem] leading-relaxed text-[color:var(--t1)]">{text}</p>
     </div>
+  );
+}
+
+function VersionTag({ retry }: { retry?: RetryControl | null }) {
+  if (!retry || retry.tries <= 1) return null;
+  return (
+    <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-[color:var(--bt)] px-2 py-0.5 text-[0.7rem] font-semibold normal-case tracking-normal text-[color:var(--blue)]">
+      <RotateCcw className="h-3 w-3" aria-hidden />
+      {retry.fresh === false ? "Reshuffled" : "New angle"} · try {retry.tries} of {MAX_TRIES}
+    </span>
   );
 }
 
@@ -108,6 +137,37 @@ export function FeedbackPanel({
   );
 }
 
+/** Shown under a miss: ask for a new version, or note that it goes to review. */
+function RetryBar({ retry, noun = "question" }: { retry?: RetryControl | null; noun?: string }) {
+  if (!retry) return null;
+  if (retry.exhausted) {
+    return (
+      <p className="mt-3 text-sm text-[color:var(--t2)]">
+        No worries. This one goes into your review so you see it again later.
+      </p>
+    );
+  }
+  if (!retry.canRetry) return null;
+  return (
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[color:var(--line2)] pt-3">
+      <p className="text-sm text-[color:var(--t2)]">Get one right to move on.</p>
+      <button
+        type="button"
+        onClick={retry.onRetry}
+        disabled={retry.loading}
+        className="inline-flex items-center gap-2 rounded-lg bg-[color:var(--blue)] px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)] disabled:opacity-60"
+      >
+        {retry.loading ? (
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+        ) : (
+          <RotateCcw className="h-4 w-4" aria-hidden />
+        )}
+        {retry.loading ? "Writing a new one…" : `Try a new ${noun}`}
+      </button>
+    </div>
+  );
+}
+
 function ChoiceButton({
   letter,
   text,
@@ -127,21 +187,40 @@ function ChoiceButton({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-left text-[0.95rem] leading-snug transition-colors",
+        "group flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-left text-[0.95rem] leading-snug transition-all",
         "border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)]",
-        !disabled && "hover:border-[color:var(--blue)] hover:bg-[color:var(--s3)]/50",
+        !disabled && "hover:-translate-y-px hover:border-[color:var(--bb)] hover:bg-[color:var(--s3)]/50",
         state === "correct" && "border-[color:var(--gb)] bg-[color:var(--gt)]",
         state === "wrong" && "border-[color:var(--r)]/40 bg-[color:var(--rt)]",
         state === "dim" && "opacity-60",
         disabled && "cursor-default",
       )}
     >
-      <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[color:var(--line2)] text-xs font-semibold text-[color:var(--t2)]">
+      <span
+        className={cn(
+          "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[color:var(--line2)] text-xs font-semibold text-[color:var(--t2)] transition-colors",
+          !disabled && "group-hover:border-[color:var(--blue)] group-hover:text-[color:var(--blue)]",
+        )}
+      >
         {letter}
       </span>
       <span className="min-w-0 flex-1">{text}</span>
     </button>
   );
+}
+
+/** Deterministic shuffle so options never sit in the order they were written (and never move on re-render). */
+function seededOrder<T>(items: readonly T[], seed: string): T[] {
+  let h = 0;
+  for (let i = 0; i < seed.length; i += 1) h = (h * 31 + seed.charCodeAt(i)) | 0;
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i -= 1) {
+    h = (h * 1103515245 + 12345) | 0;
+    const j = Math.abs(h) % (i + 1);
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  if (out.length > 1 && out.every((v, i) => v === items[i])) out.push(out.shift() as T);
+  return out;
 }
 
 // ---------------------------------------------------------------------------
@@ -153,22 +232,31 @@ export function GuidedPracticeStepView({
   answeredChoiceId,
   onAnswered,
   submitAttempt,
+  record,
+  retry,
 }: {
+  /** The current version (original or a generated variant). */
   step: LessonGuidedPracticeStep;
   answeredChoiceId: string | null;
   onAnswered: (choiceId: string, outcome: QuestionOutcome) => void;
   submitAttempt: SubmitAttempt;
+  /** Only the original is graded server-side; variants are scored locally. */
+  record: boolean;
+  retry?: RetryControl | null;
 }) {
   const [hintOpen, setHintOpen] = useState(false);
   const [serverNote, setServerNote] = useState<string | null>(null);
+  const choices = useMemo(() => seededOrder(step.choices, step.id), [step]);
   const chosen = step.choices.find((c) => c.id === answeredChoiceId) ?? null;
   const correctChoice = step.choices.find((c) => c.correct) ?? null;
+  const reveal = Boolean(chosen?.correct) || Boolean(retry?.exhausted) || !retry;
 
   function pick(choiceId: string) {
     if (answeredChoiceId) return;
     const choice = step.choices.find((c) => c.id === choiceId);
     const correct = Boolean(choice?.correct);
     onAnswered(choiceId, { correct, keyPointId: step.keyPointId });
+    if (!record) return;
     void submitAttempt({ stepId: step.id, answer: choiceId }).then((res) => {
       if (res && res.correct !== correct) setServerNote(res.explanation || null);
     });
@@ -176,20 +264,23 @@ export function GuidedPracticeStepView({
 
   return (
     <div className="w-full">
-      <StepEyebrow>Guided practice · {GUIDED_LABEL[step.format] ?? "Practice"}</StepEyebrow>
+      <StepEyebrow>
+        Guided practice · {GUIDED_LABEL[step.format] ?? "Practice"}
+        <VersionTag retry={retry} />
+      </StepEyebrow>
       <ScenarioCard text={step.scenario} />
       <h2 className="mb-5 text-[1.2rem] font-semibold leading-snug tracking-tight text-[color:var(--t1)]">
         {step.prompt}
       </h2>
       <div className="flex w-full flex-col gap-2.5">
-        {step.choices.map((c, i) => {
+        {choices.map((c, i) => {
           const state = !chosen
             ? "idle"
             : c.id === chosen.id
               ? c.correct
                 ? "correct"
                 : "wrong"
-              : c.correct
+              : c.correct && reveal
                 ? "correct"
                 : "dim";
           return (
@@ -229,15 +320,16 @@ export function GuidedPracticeStepView({
           title={chosen.correct ? "That's the one." : "Not quite."}
           body={serverNote ?? chosen.feedback}
         >
-          {!chosen.correct && correctChoice ? (
+          {reveal && !chosen.correct && correctChoice ? (
             <p className="mt-2 text-sm text-[color:var(--t2)]">
               <span className="font-medium text-[color:var(--t1)]">Stronger: </span>
               {correctChoice.text}
             </p>
           ) : null}
-          {step.explanation ? (
+          {reveal && step.explanation ? (
             <p className="mt-2 text-sm leading-relaxed text-[color:var(--t2)]">{step.explanation}</p>
           ) : null}
+          {!chosen.correct ? <RetryBar retry={retry} noun="scenario" /> : null}
         </FeedbackPanel>
       ) : null}
     </div>
@@ -249,18 +341,25 @@ export function GuidedPracticeStepView({
 // ---------------------------------------------------------------------------
 
 export function OpenPracticeStepView({
+  stepId,
   step,
+  isVariant,
   result,
   onGraded,
   submitAttempt,
   gradingAvailable,
+  retry,
 }: {
+  /** Stored step id (attempts are recorded against the original step). */
+  stepId: string;
   step: LessonOpenPracticeStep;
+  isVariant: boolean;
   result: LessonStepAttemptResult | null;
   onGraded: (result: LessonStepAttemptResult) => void;
   submitAttempt: SubmitAttempt;
   /** False in admin preview: show the model answer without calling the grader. */
   gradingAvailable: boolean;
+  retry?: RetryControl | null;
 }) {
   const [text, setText] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -286,7 +385,18 @@ export function OpenPracticeStepView({
       return;
     }
     setSubmitting(true);
-    const res = await submitAttempt({ stepId: step.id, responseText: text.trim() });
+    const res = await submitAttempt({
+      stepId,
+      responseText: text.trim(),
+      variant: isVariant
+        ? {
+            scenario: step.scenario ?? "",
+            prompt: step.prompt,
+            criteria: step.criteria,
+            exemplar: step.exemplar,
+          }
+        : undefined,
+    });
     setSubmitting(false);
     if (!res) {
       setError("We couldn't grade that just now. Try again in a moment.");
@@ -296,30 +406,32 @@ export function OpenPracticeStepView({
   }
 
   const passed = result?.correct === true;
-  const canRetry = result != null && result.correct === false;
+  const failed = result?.correct === false;
+  const showModel = !failed || Boolean(retry?.exhausted) || !retry;
 
   return (
     <div className="w-full">
-      <StepEyebrow>Your turn · {OPEN_LABEL[step.format] ?? "Practice"}</StepEyebrow>
+      <StepEyebrow>
+        Your turn · {OPEN_LABEL[step.format] ?? "Practice"}
+        <VersionTag retry={retry} />
+      </StepEyebrow>
       <ScenarioCard text={step.scenario} />
       <h2 className="mb-4 text-[1.2rem] font-semibold leading-snug tracking-tight text-[color:var(--t1)]">
         {step.prompt}
       </h2>
       {step.criteria.length > 0 ? (
-        <div className="mb-4">
+        <div className="mb-4 rounded-xl bg-[color:var(--s3)]/60 px-4 py-3">
           <p className="mb-1.5 text-xs font-medium text-[color:var(--t3)]">A strong answer will</p>
           <ul className="space-y-1">
             {step.criteria.map((c) => {
               const met = result?.criteria_met?.includes(c);
               return (
                 <li key={c} className="flex items-start gap-2 text-sm text-[color:var(--t2)]">
-                  <span
-                    className={cn(
-                      "mt-1.5 size-1.5 shrink-0 rounded-full",
-                      met ? "bg-[color:var(--g)]" : "bg-[color:var(--t3)]",
-                    )}
-                    aria-hidden
-                  />
+                  {met ? (
+                    <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[color:var(--g)]" aria-hidden />
+                  ) : (
+                    <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-[color:var(--t3)]" aria-hidden />
+                  )}
                   <span>
                     {c}
                     {met ? <span className="sr-only"> (met)</span> : null}
@@ -338,7 +450,7 @@ export function OpenPracticeStepView({
         maxLength={4000}
         placeholder={step.format === "roleplay" ? "Write exactly what you'd say…" : "Write your answer…"}
         aria-label="Your answer"
-        className="w-full resize-y rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-3 text-[0.95rem] leading-relaxed text-[color:var(--t1)] placeholder:text-[color:var(--t3)] focus:border-[color:var(--blue)] focus:outline-none disabled:opacity-70"
+        className="w-full resize-y rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-3 text-[0.95rem] leading-relaxed text-[color:var(--t1)] placeholder:text-[color:var(--t3)] focus:border-[color:var(--blue)] focus:outline-none focus:ring-2 focus:ring-[color:var(--bt)] disabled:opacity-70"
       />
       <div className="mt-3 flex items-center justify-between gap-3">
         <span className="text-xs tabular-nums text-[color:var(--t3)]">
@@ -349,21 +461,26 @@ export function OpenPracticeStepView({
             type="button"
             onClick={submit}
             disabled={submitting || words < 5}
-            className="inline-flex items-center gap-2 rounded-lg bg-[color:var(--blue)] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)] disabled:cursor-not-allowed disabled:opacity-50"
+            className={cn(
+              "inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+              failed
+                ? "border border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)] hover:bg-[color:var(--s3)]"
+                : "bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)]",
+            )}
           >
             {submitting ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
-            {canRetry ? "Try again" : "Get feedback"}
+            {failed ? "Resubmit" : "Get feedback"}
           </button>
         ) : null}
       </div>
       {error ? <p className="mt-3 text-sm text-[color:var(--r)]">{error}</p> : null}
       {result ? (
         <FeedbackPanel
-          tone={result.correct === true ? "correct" : result.correct === false ? "wrong" : "neutral"}
+          tone={passed ? "correct" : failed ? "wrong" : "neutral"}
           title={
-            result.correct === true
+            passed
               ? `Nice work${result.score != null ? ` · ${result.score}/100` : ""}`
-              : result.correct === false
+              : failed
                 ? `Keep going${result.score != null ? ` · ${result.score}/100` : ""}`
                 : "Model answer"
           }
@@ -375,12 +492,13 @@ export function OpenPracticeStepView({
               {result.tip}
             </p>
           ) : null}
-          {result.exemplar || step.exemplar ? (
+          {showModel && (result.exemplar || step.exemplar) ? (
             <p className="mt-2 text-sm leading-relaxed text-[color:var(--t2)]">
               <span className="font-medium text-[color:var(--t1)]">A strong answer: </span>
               {result.exemplar || step.exemplar}
             </p>
           ) : null}
+          {failed ? <RetryBar retry={retry} noun="scenario" /> : null}
         </FeedbackPanel>
       ) : null}
     </div>
@@ -390,19 +508,6 @@ export function OpenPracticeStepView({
 // ---------------------------------------------------------------------------
 // Check: mcq / true_false / ranking, each with immediate feedback
 // ---------------------------------------------------------------------------
-
-function seededOrder(items: string[], seed: string): string[] {
-  let h = 0;
-  for (let i = 0; i < seed.length; i += 1) h = (h * 31 + seed.charCodeAt(i)) | 0;
-  const out = [...items];
-  for (let i = out.length - 1; i > 0; i -= 1) {
-    h = (h * 1103515245 + 12345) | 0;
-    const j = Math.abs(h) % (i + 1);
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  if (out.length > 1 && out.every((v, i) => v === items[i])) out.push(out.shift() as string);
-  return out;
-}
 
 function RankingInput({
   question,
@@ -472,102 +577,147 @@ function RankingInput({
   );
 }
 
-function gradeLocally(q: LessonCheckQuestion, answer: LessonStepAnswer): boolean {
+export function gradeLocally(q: LessonCheckQuestion, answer: LessonStepAnswer): boolean {
   if (q.kind === "mcq") return answer === q.correctIndex;
   if (q.kind === "true_false") return answer === q.correct;
   return Array.isArray(answer) && answer.join("\u0000") === q.items.join("\u0000");
 }
 
+export interface CheckRound {
+  /** Current version of the question (original or variant). */
+  item: LessonCheckQuestion;
+  answer?: LessonStepAnswer;
+  correct?: boolean;
+  resolved: boolean;
+  retry: RetryControl;
+}
+
+function CheckQuestion({
+  index,
+  round,
+  onAnswer,
+}: {
+  index: number;
+  round: CheckRound;
+  onAnswer: (value: LessonStepAnswer) => void;
+}) {
+  const { item: q, answer, correct, retry } = round;
+  const answered = correct !== undefined;
+  const reveal = correct === true || retry.exhausted;
+  const mcqOrder = useMemo(
+    () => (q.kind === "mcq" ? seededOrder(q.options.map((_, i) => i), q.id) : []),
+    [q],
+  );
+
+  return (
+    <section
+      aria-label={`Question ${index + 1}`}
+      className="rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-5"
+    >
+      <h3 className="mb-4 flex items-start text-[1.02rem] font-semibold leading-snug text-[color:var(--t1)]">
+        <span className="mr-3 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[color:var(--s3)] text-xs tabular-nums text-[color:var(--t2)]">
+          {index + 1}
+        </span>
+        <span className="min-w-0 flex-1">
+          {q.prompt}
+          <VersionTag retry={retry} />
+        </span>
+      </h3>
+      {q.kind === "mcq" ? (
+        <div className="flex flex-col gap-2">
+          {mcqOrder.map((oi, pos) => (
+            <ChoiceButton
+              key={`${q.id}-${oi}`}
+              letter={String.fromCharCode(65 + pos)}
+              text={q.options[oi]}
+              state={
+                !answered
+                  ? "idle"
+                  : oi === answer
+                    ? correct
+                      ? "correct"
+                      : "wrong"
+                    : oi === q.correctIndex && reveal
+                      ? "correct"
+                      : "dim"
+              }
+              disabled={answered}
+              onClick={() => onAnswer(oi)}
+            />
+          ))}
+        </div>
+      ) : q.kind === "true_false" ? (
+        <div className="grid grid-cols-2 gap-2">
+          {[true, false].map((v) => (
+            <ChoiceButton
+              key={String(v)}
+              letter={v ? "T" : "F"}
+              text={v ? "True" : "False"}
+              state={
+                !answered
+                  ? "idle"
+                  : v === answer
+                    ? correct
+                      ? "correct"
+                      : "wrong"
+                    : v === q.correct && reveal
+                      ? "correct"
+                      : "dim"
+              }
+              disabled={answered}
+              onClick={() => onAnswer(v)}
+            />
+          ))}
+        </div>
+      ) : (
+        <RankingInput key={q.id} question={q} locked={answered} onSubmit={(order) => onAnswer(order)} />
+      )}
+      {answered ? (
+        <FeedbackPanel
+          tone={correct ? "correct" : "wrong"}
+          title={correct ? "Correct." : "Not quite."}
+          body={reveal ? q.explanation : "Look again at what the lesson said about this."}
+        >
+          {reveal && !correct && q.kind === "ranking" ? (
+            <p className="mt-2 text-sm text-[color:var(--t2)]">
+              <span className="font-medium text-[color:var(--t1)]">Correct order: </span>
+              {q.items.join(" → ")}
+            </p>
+          ) : null}
+          {!correct ? <RetryBar retry={retry} /> : null}
+        </FeedbackPanel>
+      ) : null}
+    </section>
+  );
+}
+
 export function CheckStepView({
   step,
-  outcomes,
-  onAnswered,
-  submitAttempt,
+  roundFor,
+  onAnswer,
 }: {
   step: LessonCheckStep;
-  outcomes: Record<string, QuestionOutcome & { answer: LessonStepAnswer }>;
-  onAnswered: (questionId: string, outcome: QuestionOutcome & { answer: LessonStepAnswer }) => void;
-  submitAttempt: SubmitAttempt;
+  roundFor: (q: LessonCheckQuestion) => CheckRound;
+  onAnswer: (q: LessonCheckQuestion, round: CheckRound, value: LessonStepAnswer) => void;
 }) {
-  const answeredCount = step.questions.filter((q) => outcomes[q.id]).length;
-
-  function answer(q: LessonCheckQuestion, value: LessonStepAnswer) {
-    if (outcomes[q.id]) return;
-    const correct = gradeLocally(q, value);
-    onAnswered(q.id, { correct, keyPointId: q.keyPointId, answer: value });
-    void submitAttempt({ stepId: step.id, questionId: q.id, answer: value });
-  }
+  const questions = step.questions ?? [];
+  const rounds = questions.map((q) => roundFor(q));
+  const resolvedCount = rounds.filter((r) => r.resolved).length;
 
   return (
     <div className="w-full">
       <StepEyebrow>
-        Check · {answeredCount} of {step.questions.length} answered
+        Check · {resolvedCount} of {questions.length} done
       </StepEyebrow>
-      <div className="flex flex-col gap-8">
-        {step.questions.map((q, qi) => {
-          const out = outcomes[q.id];
-          return (
-            <section key={q.id} aria-label={`Question ${qi + 1}`}>
-              <h3 className="mb-3 text-[1.05rem] font-semibold leading-snug text-[color:var(--t1)]">
-                <span className="mr-2 tabular-nums text-[color:var(--t3)]">{qi + 1}.</span>
-                {q.prompt}
-              </h3>
-              {q.kind === "mcq" ? (
-                <div className="flex flex-col gap-2">
-                  {q.options.map((opt, oi) => (
-                    <ChoiceButton
-                      key={`${q.id}-${oi}`}
-                      letter={String.fromCharCode(65 + oi)}
-                      text={opt}
-                      state={
-                        !out
-                          ? "idle"
-                          : oi === q.correctIndex
-                            ? "correct"
-                            : oi === out.answer
-                              ? "wrong"
-                              : "dim"
-                      }
-                      disabled={Boolean(out)}
-                      onClick={() => answer(q, oi)}
-                    />
-                  ))}
-                </div>
-              ) : q.kind === "true_false" ? (
-                <div className="grid grid-cols-2 gap-2">
-                  {[true, false].map((v) => (
-                    <ChoiceButton
-                      key={String(v)}
-                      letter={v ? "T" : "F"}
-                      text={v ? "True" : "False"}
-                      state={
-                        !out ? "idle" : v === q.correct ? "correct" : v === out.answer ? "wrong" : "dim"
-                      }
-                      disabled={Boolean(out)}
-                      onClick={() => answer(q, v)}
-                    />
-                  ))}
-                </div>
-              ) : (
-                <RankingInput question={q} locked={Boolean(out)} onSubmit={(order) => answer(q, order)} />
-              )}
-              {out ? (
-                <FeedbackPanel
-                  tone={out.correct ? "correct" : "wrong"}
-                  title={out.correct ? "Correct." : "Not quite."}
-                  body={q.explanation}
-                >
-                  {!out.correct && q.kind === "ranking" ? (
-                    <p className="mt-2 text-sm text-[color:var(--t2)]">
-                      <span className="font-medium text-[color:var(--t1)]">Correct order: </span>
-                      {q.items.join(" → ")}
-                    </p>
-                  ) : null}
-                </FeedbackPanel>
-              ) : null}
-            </section>
-          );
-        })}
+      <div className="flex flex-col gap-4">
+        {questions.map((q, qi) => (
+          <CheckQuestion
+            key={rounds[qi].item.id}
+            index={qi}
+            round={rounds[qi]}
+            onAnswer={(value) => onAnswer(q, rounds[qi], value)}
+          />
+        ))}
       </div>
     </div>
   );

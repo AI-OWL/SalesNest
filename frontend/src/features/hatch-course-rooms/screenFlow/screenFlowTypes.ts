@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { LessonVisual } from "@/features/visual-learning/types";
 import type { SalesRampReadScreenType } from "./salesRampReadTypes";
 import type {
   FillBlankScreen,
@@ -440,6 +441,8 @@ export interface LessonCoreKnowledgeStep extends LessonStepBase {
   summary: string;
   sections: Array<{ id: string; heading: string; body: string; keyPointId?: string }>;
   keyFacts: Array<{ id: string; fact: string; source?: string; keyPointId?: string }>;
+  /** Grounded interactive_3d visual (model / scene / labeled photos). */
+  visual?: LessonVisual;
 }
 
 export interface LessonWhyStep extends LessonStepBase {

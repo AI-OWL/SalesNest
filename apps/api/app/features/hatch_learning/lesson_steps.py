@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import copy
+import json
 import logging
+import random
 import re
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -12,10 +15,17 @@ from sqlalchemy.orm import Session
 from app.features.hatch_ai.llm import openai_chat_json
 from app.features.hatch_courses.context_builder import build_company_context
 from app.features.hatch_courses.lesson_sequence import (
+    _check_question_issues as check_question_issues,
+)
+from app.features.hatch_courses.lesson_sequence import (
     content_terms,
+    core_knowledge_text,
     find_step,
     grade_choice_answer,
     is_lesson_sequence_block,
+    normalize_step,
+    practice_alignment_issues,
+    step_issues,
 )
 from app.features.hatch_learning.so_what_grade import looks_like_gibberish
 from app.models.hatch_lesson_step_attempts import HatchLessonStepAttempt
@@ -135,6 +145,172 @@ async def grade_open_practice(
     except Exception as e:
         logger.warning("open practice LLM grade failed, heuristic fallback: %s", e)
         return {**base, **heuristic_open_grade(answer=answer, criteria=criteria, exemplar=exemplar)}
+
+
+_VARIANT_SYSTEM = """You write ONE fresh practice item that re-tests an idea a sales rep just got wrong.
+
+Rules:
+- Test the SAME key point from a different angle: a new buyer, a new situation, new wording.
+  Never reuse sentences, option text, or the correct answer wording from ORIGINAL.
+- Use only facts from LESSON TEACHING. Do not invent products, numbers, or policies.
+- Wrong options must be plausible mistakes a real rep would make.
+- Speak to the rep in second person. No em dashes.
+
+Return STRICT JSON in exactly the SHAPE given."""
+
+_VARIANT_SHAPES = {
+    "guided_practice": (
+        '{"scenario": str, "prompt": str, "hint": str, "explanation": str, '
+        '"choices": [{"text": str, "correct": bool, "feedback": str}] (3-4 items, exactly one correct)}'
+    ),
+    "open_practice": (
+        '{"scenario": str, "prompt": str, "criteria": [str] (2-4 observable criteria), '
+        '"exemplar": str (a full model answer, 25+ words)}'
+    ),
+    "mcq": '{"kind": "mcq", "prompt": str, "options": [str] (4 items), "correctIndex": int, "explanation": str}',
+    "true_false": '{"kind": "true_false", "prompt": str (a statement), "correct": bool, "explanation": str}',
+    "ranking": (
+        '{"kind": "ranking", "prompt": str, "items": [str] (3-5 steps in the CORRECT order), '
+        '"explanation": str}'
+    ),
+}
+
+
+def _shuffle_item(item: Dict[str, Any], rng: random.Random) -> Dict[str, Any]:
+    """Re-order answer options so position can't be memorized (mcq keeps correctIndex in sync)."""
+    out = copy.deepcopy(item)
+    if isinstance(out.get("choices"), list):
+        rng.shuffle(out["choices"])
+    if out.get("kind") == "mcq" and isinstance(out.get("options"), list):
+        options = out["options"]
+        idx = out.get("correctIndex")
+        if isinstance(idx, int) and 0 <= idx < len(options):
+            answer = options[idx]
+            rng.shuffle(options)
+            out["correctIndex"] = options.index(answer)
+    return out
+
+
+def _lesson_teaching(content: Dict[str, Any]) -> str:
+    core = next(
+        (
+            s
+            for s in content.get("steps") or []
+            if isinstance(s, dict) and s.get("type") == "core_knowledge"
+        ),
+        None,
+    )
+    return core_knowledge_text(core) if core else ""
+
+
+def _variant_target(
+    content: Dict[str, Any], step: Dict[str, Any], question_id: Optional[str]
+) -> Tuple[str, Dict[str, Any]]:
+    """(shape key, original item) for the step or one check question; raises ValueError."""
+    step_type = str(step.get("type") or "")
+    if step_type in ("guided_practice", "open_practice"):
+        return step_type, step
+    if step_type == "check":
+        q = next(
+            (
+                q
+                for q in step.get("questions") or []
+                if isinstance(q, dict) and q.get("id") == question_id
+            ),
+            None,
+        )
+        if q is None:
+            raise ValueError("Unknown question")
+        return str(q.get("kind") or "mcq"), q
+    raise ValueError("This step has no practice to retry")
+
+
+def _normalize_variant(
+    shape: str, raw: Dict[str, Any], original: Dict[str, Any], *, variant_id: str, teaching: str
+) -> Optional[Dict[str, Any]]:
+    """Coerce + validate an LLM variant; None when it's unusable."""
+    kp = str(original.get("keyPointId") or "")
+    kp_ids = [kp] if kp else []
+    if shape in ("guided_practice", "open_practice"):
+        item = normalize_step(
+            shape, {**raw, "keyPointId": kp}, lesson_key=variant_id, key_point_ids_=kp_ids
+        )
+        item["format"] = original.get("format") or item.get("format")
+        issues = step_issues(shape, item) + practice_alignment_issues(shape, item, teaching)
+        # normalize_step derives ids from lesson_key; keep them unique per variant.
+        item["id"] = variant_id
+        for i, c in enumerate(item.get("choices") or []):
+            c["id"] = f"{variant_id}-c{i + 1}"
+    else:
+        wrapped = normalize_step(
+            "check",
+            {"questions": [{**raw, "kind": shape, "keyPointId": kp}]},
+            lesson_key=variant_id,
+            key_point_ids_=kp_ids,
+        )
+        questions = wrapped.get("questions") or []
+        if not questions:
+            return None
+        item = {**questions[0], "id": variant_id}
+        issues = check_question_issues(item) + practice_alignment_issues(
+            "check", {"questions": [item]}, teaching
+        )
+    if issues:
+        logger.info("lesson variant rejected (%s): %s", shape, "; ".join(issues)[:300])
+        return None
+    return item
+
+
+async def build_practice_variant(
+    *,
+    content: Dict[str, Any],
+    step: Dict[str, Any],
+    question_id: Optional[str],
+    attempt: int,
+) -> Dict[str, Any]:
+    """A new item on the same key point after a miss. Falls back to a reshuffled original.
+
+    Returns ``{"item": dict, "fresh": bool}``; raises ValueError for non-practice targets.
+    """
+    shape, original = _variant_target(content, step, question_id)
+    variant_id = f"{original.get('id')}-v{max(1, attempt)}"
+    rng = random.Random()
+    teaching = _lesson_teaching(content)
+    kp_text = next(
+        (
+            str(kp.get("text") or "")
+            for kp in content.get("keyPoints") or []
+            if isinstance(kp, dict) and kp.get("id") == original.get("keyPointId")
+        ),
+        "",
+    )
+    original_view = {
+        k: v
+        for k, v in original.items()
+        if k not in ("id", "keyPointId") and not str(k).startswith("_")
+    }
+    user = "\n".join(
+        [
+            f"KEY POINT: {kp_text or '(infer from ORIGINAL)'}",
+            f"ORIGINAL (the rep got this wrong): {json.dumps(original_view, ensure_ascii=False)[:3000]}",
+            f"SHAPE: {_VARIANT_SHAPES[shape]}",
+            "",
+            f"LESSON TEACHING:\n{_clip(teaching, 4000) or '(not available)'}",
+        ]
+    )
+    try:
+        raw = await openai_chat_json(
+            _VARIANT_SYSTEM, user, model="gpt-4o-mini", temperature=0.8, timeout=40.0
+        )
+        item = _normalize_variant(shape, raw, original, variant_id=variant_id, teaching=teaching)
+        if item is not None:
+            return {"item": _shuffle_item(item, rng), "fresh": True}
+    except Exception as e:
+        logger.warning("lesson variant LLM failed, reshuffling original: %s", e)
+    fallback = {**copy.deepcopy(original), "id": variant_id}
+    for i, c in enumerate(fallback.get("choices") or []):
+        c["id"] = f"{variant_id}-c{i + 1}"
+    return {"item": _shuffle_item(fallback, rng), "fresh": False}
 
 
 def grade_step_answer(

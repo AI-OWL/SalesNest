@@ -304,6 +304,53 @@ async def openai_chat_json(
     return _parse_chat_json(content, schema_model)
 
 
+async def openai_vision_json(
+    system: str,
+    user: str,
+    image_data_urls: list[str],
+    model: Optional[str] = None,
+    temperature: float = 0.2,
+    timeout: float = 120.0,
+    schema_model: Optional[Type[Any]] = None,
+    schema_name: Optional[str] = None,
+    detail: str = "low",
+) -> Dict[str, Any]:
+    """openai_chat_json with images attached to the user turn (``data:`` or https URLs)."""
+    from app.enterprise.safety_proxy import screen_model_output, screen_prompt_pair
+
+    resolved_model = model if model is not None else settings.DEFAULT_CHAT_MODEL
+    system, user = await screen_prompt_pair(system, user)
+    content: list[Dict[str, Any]] = [{"type": "text", "text": user}]
+    content += [
+        {"type": "image_url", "image_url": {"url": url, "detail": detail}}
+        for url in image_data_urls
+    ]
+    payload: Dict[str, Any] = {
+        "model": resolved_model,
+        "messages": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": content},
+        ],
+        "temperature": temperature,
+    }
+    used_schema = _apply_schema_or_object(payload, schema_model, schema_name)
+    try:
+        response = await _post_openai_chat(payload, timeout=timeout)
+    except httpx.HTTPStatusError as exc:
+        if used_schema and exc.response is not None and exc.response.status_code == 400:
+            logger.warning(
+                "OpenAI rejected json_schema for vision (%s); retrying with json_object",
+                (exc.response.text or "")[:240],
+            )
+            _use_json_object(payload, schema_model)
+            response = await _post_openai_chat(payload, timeout=timeout)
+        else:
+            raise
+    data = response.json()
+    out = await screen_model_output(data["choices"][0]["message"]["content"] or "")
+    return _parse_chat_json(out, schema_model)
+
+
 def openai_chat_json_sync(
     system: str,
     user: str,

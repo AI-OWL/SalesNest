@@ -3,10 +3,21 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Literal, Optional
+from typing import Annotated, Any, Dict, List, Literal, Optional
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, BeforeValidator, Field
+
+
+def _clip(limit: int) -> BeforeValidator:
+    return BeforeValidator(lambda v: v[:limit] if isinstance(v, str) else v)
+
+
+# Wizard context grows with pasted docs and attachments; generation only reads the head,
+# so long input is trimmed instead of failing the request with a 422.
+BriefText = Annotated[str, _clip(16000)]
+SourceText = Annotated[str, _clip(24000)]
+GoalText = Annotated[str, _clip(8000)]
 
 
 class IcpProfile(BaseModel):
@@ -212,7 +223,7 @@ class LibraryCourseSuggestDetailsRequest(BaseModel):
     difficulty: str = Field(default="standard", max_length=32)
     fill_goal: bool = True
     fill_expectations: bool = True
-    source_context: str = Field(default="", max_length=16000)
+    source_context: BriefText = ""
     rag_session_id: Optional[str] = Field(default=None, max_length=200)
 
 
@@ -243,17 +254,17 @@ class LibraryCourseImproveFieldResponse(BaseModel):
 
 
 class LibraryCoursePlanOutlineRequest(BaseModel):
-    wizard_brief: str = Field(default="", max_length=16000)
+    wizard_brief: BriefText = ""
     course_title: str = Field(default="", max_length=200)
     extract_goals: List[str] = Field(default_factory=list, max_length=12)
     audience: List[str] = Field(default_factory=list, max_length=4)
-    outcome: str = Field(default="", max_length=8000)
+    outcome: GoalText = ""
     format: str = Field(default="mixed", max_length=40)
     audience_type: str = Field(default="", max_length=200)
     team: str = Field(default="", max_length=64)
     difficulty: str = Field(default="standard", max_length=32)
-    expectations: str = Field(default="", max_length=8000)
-    pasted_text: str = Field(default="", max_length=24000)
+    expectations: GoalText = ""
+    pasted_text: SourceText = ""
     num_modules: Optional[int] = Field(default=None, ge=1, le=16)
     lessons_per_module: Optional[int] = Field(default=None, ge=1, le=6)
     duration_per_lesson: Optional[int] = Field(default=None, ge=3, le=45)
@@ -276,8 +287,8 @@ class LibraryLessonPreviewRequest(BaseModel):
     """Approved outline → per-lesson plans the admin can edit before full generation."""
 
     modules: List[LibraryCourseModuleOutline] = Field(..., min_length=1, max_length=24)
-    wizard_brief: str = Field(default="", max_length=16000)
-    pasted_text: str = Field(default="", max_length=24000)
+    wizard_brief: BriefText = ""
+    pasted_text: SourceText = ""
     rag_session_id: Optional[str] = Field(default=None, max_length=128)
 
 

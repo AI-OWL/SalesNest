@@ -77,6 +77,7 @@ from .hatch_module_content_blocks import HatchModuleContentBlock
 from .hatch_module_generation_job import HatchModuleGenerationJob
 from .hatch_module_progress import HatchModuleProgress
 from .hatch_module_snapshots import HatchModuleSnapshot
+from .hatch_visual_assets import HatchVisualAsset
 from .hatch_modules import HatchModule
 from .hatch_placement_attempts import HatchPlacementAttempt
 from .hatch_placement_config import HatchPlacementConfig
@@ -245,6 +246,7 @@ __all__ = [
     "HatchEnrollment",
     "HatchModuleProgress",
     "HatchLessonStepAttempt",
+    "HatchVisualAsset",
     "HatchQuizAttempt",
     "HatchQuizAttemptItem",
     "HatchTimeEvent",

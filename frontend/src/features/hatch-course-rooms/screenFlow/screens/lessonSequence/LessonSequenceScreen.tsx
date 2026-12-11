@@ -2,29 +2,35 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Check } from "lucide-react";
+import { BookOpen, Check, ClipboardCheck, Compass, MessageSquareText, Target, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   fetchLessonPerformance,
+  fetchLessonStepVariant,
   submitLessonStepAttempt,
   type LessonKeyPointPerformance,
   type LessonStepAnswer,
   type LessonStepAttemptResult,
 } from "@/features/hatch-learning/api";
 import type {
+  LessonCheckQuestion,
   LessonFooterNavHandlers,
+  LessonGuidedPracticeStep,
+  LessonOpenPracticeStep,
   LessonSequenceScreen as LessonSequenceScreenType,
   LessonStep,
 } from "../../screenFlowTypes";
 import {
   CheckStepView,
   GuidedPracticeStepView,
+  MAX_TRIES,
   OpenPracticeStepView,
-  ScenarioCard,
-  StepEyebrow,
-  type QuestionOutcome,
+  gradeLocally,
+  type CheckRound,
+  type RetryControl,
   type SubmitAttempt,
 } from "./LessonPracticeSteps";
+import { ContextStepView, CoreKnowledgeStepView, WhyItMattersStepView } from "./LessonReadingSteps";
 
 const STEP_LABEL: Record<LessonStep["type"], string> = {
   context: "Situation",
@@ -33,6 +39,15 @@ const STEP_LABEL: Record<LessonStep["type"], string> = {
   guided_practice: "Guided practice",
   open_practice: "Your turn",
   check: "Check",
+};
+
+const STEP_ICON: Record<LessonStep["type"], typeof BookOpen> = {
+  context: Compass,
+  core_knowledge: BookOpen,
+  why_it_matters: TrendingUp,
+  guided_practice: Target,
+  open_practice: MessageSquareText,
+  check: ClipboardCheck,
 };
 
 export interface LessonSequenceScreenProps {
@@ -44,12 +59,31 @@ export interface LessonSequenceScreenProps {
   preview?: boolean;
 }
 
-type CheckOutcome = QuestionOutcome & { answer: LessonStepAnswer };
+type PracticeItem = LessonGuidedPracticeStep | LessonOpenPracticeStep | LessonCheckQuestion;
+
+/** One try at a practice item: the original first, then generated versions after a miss. */
+interface Attempt {
+  item: PracticeItem;
+  fresh: boolean | null;
+  choiceId?: string;
+  answer?: LessonStepAnswer;
+  correct?: boolean;
+  result?: LessonStepAttemptResult;
+}
+
+const trackKey = (stepId: string, questionId?: string) => (questionId ? `${stepId}:${questionId}` : stepId);
+
+function isResolved(track: Attempt[]): boolean {
+  const cur = track[track.length - 1];
+  if (!cur || cur.correct === undefined) return false;
+  return cur.correct || track.length >= MAX_TRIES;
+}
 
 /**
  * One lesson rendered as an ordered sequence: context → core knowledge → why it
  * matters → guided practice → open practice → check. Footer Continue walks the
- * steps and stays locked on practice steps until they are answered.
+ * steps and stays locked on practice until each item is answered correctly
+ * (a miss offers a fresh version on the same key point, up to MAX_TRIES).
  */
 export function LessonSequenceScreen({
   screen,
@@ -60,7 +94,14 @@ export function LessonSequenceScreen({
 }: LessonSequenceScreenProps) {
   const reduce = useReducedMotion();
   const payload = screen.payload;
-  const steps = useMemo(() => (Array.isArray(payload?.steps) ? payload.steps : []), [payload]);
+  const steps = useMemo(
+    () =>
+      (Array.isArray(payload?.steps) ? payload.steps : [])
+        // Older copy-cleanup passes rewrote "core_knowledge" to "core knowledge" in stored content.
+        .map((s) => ({ ...s, type: String(s.type ?? "").trim().replace(/[\s-]+/g, "_") }) as LessonStep)
+        .filter((s) => s.type !== "check" || Array.isArray(s.questions)),
+    [payload],
+  );
   const keyPointText = useMemo(() => {
     const map = new Map<string, string>();
     for (const kp of payload?.keyPoints ?? []) map.set(kp.id, kp.text);
@@ -68,10 +109,8 @@ export function LessonSequenceScreen({
   }, [payload]);
 
   const [stepIdx, setStepIdx] = useState(0);
-  const [guidedChoice, setGuidedChoice] = useState<Record<string, string>>({});
-  const [guidedOutcome, setGuidedOutcome] = useState<Record<string, QuestionOutcome>>({});
-  const [openResult, setOpenResult] = useState<Record<string, LessonStepAttemptResult>>({});
-  const [checkOutcomes, setCheckOutcomes] = useState<Record<string, Record<string, CheckOutcome>>>({});
+  const [tracks, setTracks] = useState<Record<string, Attempt[]>>({});
+  const [loadingKeys, setLoadingKeys] = useState<Record<string, boolean>>({});
   const [moduleWeak, setModuleWeak] = useState<LessonKeyPointPerformance[] | null>(null);
   const completedRef = useRef(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -88,19 +127,86 @@ export function LessonSequenceScreen({
     [canRecord, moduleId, screen.id],
   );
 
+  const recordVisual = useCallback(
+    (stepId: string, interaction: "hotspot_view" | "model_explore", hotspotId?: string) => {
+      if (!canRecord || !moduleId) return;
+      void submitLessonStepAttempt(moduleId, {
+        blockId: screen.id,
+        stepId,
+        interaction,
+        hotspotId,
+      }).catch(() => undefined);
+    },
+    [canRecord, moduleId, screen.id],
+  );
+
+  const trackOf = useCallback(
+    (key: string, original: PracticeItem): Attempt[] =>
+      tracks[key]?.length ? tracks[key] : [{ item: original, fresh: null }],
+    [tracks],
+  );
+
+  const patchCurrent = useCallback((key: string, original: PracticeItem, patch: Partial<Attempt>) => {
+    setTracks((prev) => {
+      const t = prev[key]?.length ? [...prev[key]] : [{ item: original, fresh: null }];
+      t[t.length - 1] = { ...t[t.length - 1], ...patch };
+      return { ...prev, [key]: t };
+    });
+  }, []);
+
+  const requestVariant = useCallback(
+    async (key: string, stepId: string, original: PracticeItem, questionId?: string) => {
+      const attempt = trackOf(key, original).length;
+      setLoadingKeys((p) => ({ ...p, [key]: true }));
+      let next: Attempt | null = null;
+      if (canRecord && moduleId) {
+        const res = await fetchLessonStepVariant<PracticeItem>(moduleId, {
+          blockId: screen.id,
+          stepId,
+          questionId,
+          attempt,
+        }).catch(() => null);
+        if (res?.data?.item) next = { item: res.data.item, fresh: res.data.fresh };
+      }
+      // Offline / preview: same item, new id → the player reshuffles option order.
+      next ??= { item: { ...original, id: `${original.id}-v${attempt}` } as PracticeItem, fresh: false };
+      setTracks((prev) => {
+        const t = prev[key]?.length ? prev[key] : [{ item: original, fresh: null }];
+        return { ...prev, [key]: [...t, next as Attempt] };
+      });
+      setLoadingKeys((p) => ({ ...p, [key]: false }));
+    },
+    [canRecord, moduleId, screen.id, trackOf],
+  );
+
+  const retryFor = useCallback(
+    (track: Attempt[], key: string, onRetry: () => void): RetryControl => {
+      const cur = track[track.length - 1];
+      const missed = cur.correct === false;
+      return {
+        tries: track.length,
+        canRetry: missed && track.length < MAX_TRIES,
+        exhausted: missed && track.length >= MAX_TRIES,
+        loading: Boolean(loadingKeys[key]),
+        fresh: cur.fresh,
+        onRetry,
+      };
+    },
+    [loadingKeys],
+  );
+
   const stepDone = useCallback(
     (step: LessonStep | undefined): boolean => {
       if (!step) return false;
-      if (step.type === "guided_practice") return Boolean(guidedChoice[step.id]);
-      // Any graded attempt unlocks; a failed attempt still shows coaching + model answer.
-      if (step.type === "open_practice") return Boolean(openResult[step.id]);
+      if (step.type === "guided_practice" || step.type === "open_practice") {
+        return isResolved(trackOf(step.id, step));
+      }
       if (step.type === "check") {
-        const outs = checkOutcomes[step.id] ?? {};
-        return step.questions.every((q) => outs[q.id]);
+        return (step.questions ?? []).every((q) => isResolved(trackOf(trackKey(step.id, q.id), q)));
       }
       return true;
     },
-    [guidedChoice, openResult, checkOutcomes],
+    [trackOf],
   );
 
   const current = steps[stepIdx];
@@ -166,18 +272,26 @@ export function LessonSequenceScreen({
     );
   }
 
-  const lessonMisses = collectMisses(steps, guidedOutcome, checkOutcomes, openResult);
-  const answeredTotal = countAnswered(steps, guidedOutcome, checkOutcomes);
+  const firstTries = collectFirstTries(steps, tracks);
+  const lessonMisses = [...new Set(firstTries.filter((f) => f.correct === false && f.keyPointId).map((f) => f.keyPointId as string))];
+  const graded = firstTries.filter((f) => f.counted && f.correct !== undefined);
+  const CurrentIcon = STEP_ICON[current.type] ?? BookOpen;
 
   return (
     <div
       ref={scrollRef}
-      className="mx-auto flex w-full max-w-[var(--lesson-content-max,680px)] flex-1 flex-col overflow-y-auto px-6 pb-[110px] pt-10 sm:px-10 sm:pt-14"
+      className="mx-auto flex w-full max-w-[var(--lesson-content-max,680px)] flex-1 flex-col overflow-y-auto px-6 pb-[110px] pt-8 sm:px-10 sm:pt-12"
       style={{ fontFamily: "var(--font-app)" }}
     >
       {preview ? <AdminQualityNote payload={payload} /> : null}
       <header className="mb-8">
-        <p className="mb-1 text-xs font-medium text-[color:var(--t3)]">{payload.title}</p>
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <p className="truncate text-sm font-medium text-[color:var(--t2)]">{payload.title}</p>
+          <p className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] px-2.5 py-1 text-xs tabular-nums text-[color:var(--t2)]">
+            <CurrentIcon className="h-3.5 w-3.5 text-[color:var(--blue)]" aria-hidden />
+            {STEP_LABEL[current.type]} · {stepIdx + 1}/{steps.length}
+          </p>
+        </div>
         <ol className="flex items-center gap-1.5" aria-label="Lesson progress">
           {steps.map((s, i) => {
             const done = stepDone(s) && i < stepIdx;
@@ -189,7 +303,7 @@ export function LessonSequenceScreen({
                 <span
                   aria-hidden
                   className={cn(
-                    "block h-1 rounded-full transition-colors",
+                    "block h-1.5 rounded-full transition-colors duration-300",
                     i < stepIdx || (i === stepIdx && stepDone(s))
                       ? "bg-[color:var(--blue)]"
                       : i === stepIdx
@@ -201,9 +315,6 @@ export function LessonSequenceScreen({
             );
           })}
         </ol>
-        <p className="mt-2 text-xs tabular-nums text-[color:var(--t3)]">
-          Step {stepIdx + 1} of {steps.length} · {STEP_LABEL[current.type]}
-        </p>
       </header>
 
       <AnimatePresence mode="wait" initial={false}>
@@ -216,104 +327,89 @@ export function LessonSequenceScreen({
           className="w-full"
         >
           {current.type === "context" ? (
-            <div>
-              <StepEyebrow>The situation</StepEyebrow>
-              <h2 className="mb-4 text-[1.35rem] font-semibold leading-snug tracking-tight text-[color:var(--t1)]">
-                {current.title || payload.title}
-              </h2>
-              <ScenarioCard text={current.scenario} />
-              {current.stakes ? (
-                <p className="mb-3 text-[0.95rem] leading-relaxed text-[color:var(--t2)]">
-                  <span className="font-medium text-[color:var(--t1)]">What's at stake: </span>
-                  {current.stakes}
-                </p>
-              ) : null}
-              {current.question ? (
-                <p className="text-[0.95rem] font-medium leading-relaxed text-[color:var(--t1)]">
-                  {current.question}
-                </p>
-              ) : null}
-            </div>
+            <ContextStepView step={current} fallbackTitle={payload.title} />
           ) : current.type === "core_knowledge" ? (
-            <div>
-              <StepEyebrow>What you need to know</StepEyebrow>
-              <p className="mb-6 text-[1.1rem] font-medium leading-relaxed text-[color:var(--t1)]">
-                {current.summary}
-              </p>
-              <div className="flex flex-col gap-6">
-                {current.sections.map((sec) => (
-                  <section key={sec.id}>
-                    <h3 className="mb-1.5 text-[1rem] font-semibold text-[color:var(--t1)]">
-                      {sec.heading}
-                    </h3>
-                    <p className="whitespace-pre-line text-[0.95rem] leading-relaxed text-[color:var(--t2)]">
-                      {sec.body}
-                    </p>
-                  </section>
-                ))}
-              </div>
-              {current.keyFacts.length > 0 ? (
-                <div className="mt-8 rounded-[14px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-5 py-4">
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
-                    Key facts
-                  </p>
-                  <ul className="space-y-2">
-                    {current.keyFacts.map((f) => (
-                      <li key={f.id} className="flex items-start gap-2 text-sm leading-relaxed text-[color:var(--t1)]">
-                        <span className="mt-2 size-1.5 shrink-0 rounded-full bg-[color:var(--blue)]" aria-hidden />
-                        <span>{f.fact}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-            </div>
+            <CoreKnowledgeStepView
+              step={current}
+              onHotspotView={(hotspotId) => recordVisual(current.id, "hotspot_view", hotspotId)}
+              onExplore={() => recordVisual(current.id, "model_explore")}
+            />
           ) : current.type === "why_it_matters" ? (
-            <div>
-              <StepEyebrow>Why it matters</StepEyebrow>
-              <p className="text-[1.05rem] leading-relaxed text-[color:var(--t1)]">{current.body}</p>
-            </div>
+            <WhyItMattersStepView step={current} />
           ) : current.type === "guided_practice" ? (
-            <GuidedPracticeStepView
-              step={current}
-              answeredChoiceId={guidedChoice[current.id] ?? null}
-              submitAttempt={submitAttempt}
-              onAnswered={(choiceId, outcome) => {
-                setGuidedChoice((prev) => ({ ...prev, [current.id]: choiceId }));
-                setGuidedOutcome((prev) => ({ ...prev, [current.id]: outcome }));
-              }}
-            />
+            (() => {
+              const track = trackOf(current.id, current);
+              const cur = track[track.length - 1];
+              return (
+                <GuidedPracticeStepView
+                  key={cur.item.id}
+                  step={cur.item as LessonGuidedPracticeStep}
+                  answeredChoiceId={cur.choiceId ?? null}
+                  submitAttempt={submitAttempt}
+                  record={track.length === 1}
+                  retry={retryFor(track, current.id, () => void requestVariant(current.id, current.id, current))}
+                  onAnswered={(choiceId, outcome) =>
+                    patchCurrent(current.id, current, { choiceId, correct: outcome.correct })
+                  }
+                />
+              );
+            })()
           ) : current.type === "open_practice" ? (
-            <OpenPracticeStepView
-              step={current}
-              result={openResult[current.id] ?? null}
-              gradingAvailable={canRecord}
-              submitAttempt={submitAttempt}
-              onGraded={(res) => setOpenResult((prev) => ({ ...prev, [current.id]: res }))}
-            />
-          ) : (
+            (() => {
+              const track = trackOf(current.id, current);
+              const cur = track[track.length - 1];
+              return (
+                <OpenPracticeStepView
+                  key={cur.item.id}
+                  stepId={current.id}
+                  step={cur.item as LessonOpenPracticeStep}
+                  isVariant={track.length > 1 && cur.fresh === true}
+                  result={cur.result ?? null}
+                  gradingAvailable={canRecord}
+                  submitAttempt={submitAttempt}
+                  retry={retryFor(track, current.id, () => void requestVariant(current.id, current.id, current))}
+                  onGraded={(res) =>
+                    patchCurrent(current.id, current, { result: res, correct: res.correct !== false })
+                  }
+                />
+              );
+            })()
+          ) : current.type === "check" ? (
             <>
               <CheckStepView
                 step={current}
-                outcomes={checkOutcomes[current.id] ?? {}}
-                submitAttempt={submitAttempt}
-                onAnswered={(qid, outcome) =>
-                  setCheckOutcomes((prev) => ({
-                    ...prev,
-                    [current.id]: { ...(prev[current.id] ?? {}), [qid]: outcome },
-                  }))
-                }
+                roundFor={(q): CheckRound => {
+                  const key = trackKey(current.id, q.id);
+                  const track = trackOf(key, q);
+                  const cur = track[track.length - 1];
+                  return {
+                    item: cur.item as LessonCheckQuestion,
+                    answer: cur.answer,
+                    correct: cur.correct,
+                    resolved: isResolved(track),
+                    retry: retryFor(track, key, () => void requestVariant(key, current.id, q, q.id)),
+                  };
+                }}
+                onAnswer={(q, round, value) => {
+                  if (round.correct !== undefined) return;
+                  const key = trackKey(current.id, q.id);
+                  const correct = gradeLocally(round.item, value);
+                  patchCurrent(key, q, { answer: value, correct });
+                  if (round.retry.tries === 1) {
+                    void submitAttempt({ stepId: current.id, questionId: q.id, answer: value });
+                  }
+                }}
               />
               {allDone ? (
                 <LessonSummary
-                  answered={answeredTotal.answered}
-                  correct={answeredTotal.correct}
+                  answered={graded.length}
+                  correct={graded.filter((f) => f.correct).length}
                   misses={lessonMisses.map((id) => keyPointText.get(id) || "").filter(Boolean)}
                   moduleWeak={moduleWeak}
                 />
               ) : null}
             </>
-          )}
+          ) : null}
         </motion.div>
       </AnimatePresence>
     </div>
@@ -346,49 +442,26 @@ function AdminQualityNote({ payload }: { payload: LessonSequenceScreenType["payl
   );
 }
 
-function collectMisses(
+/** First try per practice item (later versions never change the score). */
+function collectFirstTries(
   steps: LessonStep[],
-  guided: Record<string, QuestionOutcome>,
-  checks: Record<string, Record<string, CheckOutcome>>,
-  open: Record<string, LessonStepAttemptResult>,
-): string[] {
-  const misses = new Set<string>();
+  tracks: Record<string, Attempt[]>,
+): Array<{ correct?: boolean; keyPointId?: string; counted: boolean }> {
+  const out: Array<{ correct?: boolean; keyPointId?: string; counted: boolean }> = [];
   for (const s of steps) {
-    if (s.type === "guided_practice" && guided[s.id]?.correct === false && s.keyPointId) {
-      misses.add(s.keyPointId);
-    }
-    if (s.type === "open_practice" && open[s.id]?.correct === false && s.keyPointId) {
-      misses.add(s.keyPointId);
+    if (s.type === "guided_practice" || s.type === "open_practice") {
+      const first = tracks[s.id]?.[0];
+      const correct = s.type === "open_practice" ? (first?.result?.correct ?? undefined) : first?.correct;
+      out.push({ correct: correct ?? undefined, keyPointId: s.keyPointId, counted: s.type === "guided_practice" });
     }
     if (s.type === "check") {
-      for (const out of Object.values(checks[s.id] ?? {})) {
-        if (!out.correct && out.keyPointId) misses.add(out.keyPointId);
+      for (const q of s.questions ?? []) {
+        const first = tracks[trackKey(s.id, q.id)]?.[0];
+        out.push({ correct: first?.correct, keyPointId: q.keyPointId, counted: true });
       }
     }
   }
-  return [...misses];
-}
-
-function countAnswered(
-  steps: LessonStep[],
-  guided: Record<string, QuestionOutcome>,
-  checks: Record<string, Record<string, CheckOutcome>>,
-): { answered: number; correct: number } {
-  let answered = 0;
-  let correct = 0;
-  for (const s of steps) {
-    if (s.type === "guided_practice" && guided[s.id]) {
-      answered += 1;
-      if (guided[s.id].correct) correct += 1;
-    }
-    if (s.type === "check") {
-      for (const out of Object.values(checks[s.id] ?? {})) {
-        answered += 1;
-        if (out.correct) correct += 1;
-      }
-    }
-  }
-  return { answered, correct };
+  return out;
 }
 
 function LessonSummary({
@@ -404,7 +477,7 @@ function LessonSummary({
 }) {
   const otherWeak = (moduleWeak ?? []).filter((w) => w.text && !misses.includes(w.text));
   return (
-    <div className="mt-10 rounded-[14px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-5 py-4">
+    <div className="mt-10 rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-5 py-4">
       <div className="flex items-center gap-2">
         <Check className="h-4 w-4 text-[color:var(--g)]" aria-hidden />
         <p className="text-sm font-semibold text-[color:var(--t1)]">Lesson complete</p>

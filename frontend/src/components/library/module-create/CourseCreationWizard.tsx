@@ -53,6 +53,8 @@ import {
   saveLibraryCourseJob,
 } from '@/lib/library/libraryCourseGenerationJob'
 import { CreateCourseComposerField } from '@/components/library/module-create/CreateCourseComposerField'
+import { linkVisualAsset } from '@/features/visual-learning/api'
+import { VisualAssetsPanel } from '@/features/visual-learning/admin/VisualAssetsPanel'
 import {
   AudienceExtraContext,
   mergeAudienceContextIntoNotes,
@@ -1107,6 +1109,7 @@ export function CourseCreationWizard({
   const router = useRouter()
   const searchParams = useSearchParams()
   const [step, setStep] = useState<WizardStep>(0)
+  const [visualAssetIds, setVisualAssetIds] = useState<string[]>([])
   const [state, setState] = useState<WizardState>(INITIAL)
   const [customAudienceText, setCustomAudienceText] = useState('')
   const [showCustomAudience, setShowCustomAudience] = useState(false)
@@ -1563,12 +1566,7 @@ export function CourseCreationWizard({
       failedPlanFpRef.current = fp
       setPlanOutline(null)
       setPlanFingerprint(null)
-      const raw = e instanceof Error ? e.message : 'Could not plan course structure'
-      setPlanError(
-        /timed out|cancelled/i.test(raw)
-          ? 'Planning took too long while the server was busy. Wait a moment, then try again.'
-          : raw,
-      )
+      setPlanError(humanizeCourseGenerationError(e instanceof Error ? e.message : undefined))
     } finally {
       planInFlightRef.current = false
       setPlanning(false)
@@ -2166,6 +2164,9 @@ export function CourseCreationWizard({
           courseId: res.data.course_id,
           startedAt: Date.now(),
         })
+        const newCourseId = res.data.course_id
+        // Visuals attach once both the lessons and the asset are ready (server job).
+        void Promise.allSettled(visualAssetIds.map((id) => linkVisualAsset(id, newCourseId)))
         window.dispatchEvent(new CustomEvent('library-modules-changed'))
       } else {
         throw new Error(res.error ?? 'Failed to start job')
@@ -2187,6 +2188,7 @@ export function CourseCreationWizard({
     planning,
     notesWithAudienceContext,
     lessonPlansSupported,
+    visualAssetIds,
   ])
 
   // ── Step content ─────────────────────────────────────────────────────────
@@ -3129,6 +3131,15 @@ export function CourseCreationWizard({
               })}
             </div>
           </div>
+        ) : null}
+
+        {!planning && planOutline ? (
+          <VisualAssetsPanel
+            assetIds={visualAssetIds}
+            onAssetIdsChange={setVisualAssetIds}
+            sourceText={notesWithAudienceContext}
+            className="rounded-xl border border-[color:var(--line2)] p-4"
+          />
         ) : null}
 
         {error ? (

@@ -70,6 +70,8 @@ from .schemas import (
     LessonPerformanceResponse,
     LessonStepAttemptRequest,
     LessonStepAttemptResponse,
+    LessonStepVariantRequest,
+    LessonStepVariantResponse,
     ModuleAssessmentMentorChatRequest,
     ModuleAssessmentMentorChatResponse,
     ModuleAssessmentStatusResponse,
@@ -390,6 +392,57 @@ async def grade_so_what_activity(
 # --- Lesson sequence practice / check ---
 
 
+def _load_lesson_sequence_block(module_id: UUID, block_id: UUID, auth: AuthContext):
+    """(content, enrollment_id | None, organization_id) for a learner-visible lesson block."""
+    from app.features.hatch_courses.lesson_sequence import is_lesson_sequence_block
+
+    with get_db_session() as db:
+        data = HatchLearningData(db)
+        module = data.get_module_by_id(module_id)
+        if not module:
+            raise HTTPException(status_code=404, detail="Module not found")
+        course = db.query(HatchCourse).filter(HatchCourse.id == module.course_id).first()
+        if not course:
+            raise HTTPException(status_code=404, detail="Module not found")
+        enrollment = _resolve_module_learning_access(data, auth, module, course)
+        block = data.get_content_block_by_id(block_id)
+        if not block or block.module_id != module_id:
+            raise HTTPException(status_code=404, detail="Lesson not found in this module")
+        if not is_lesson_sequence_block(block.block_type):
+            raise HTTPException(status_code=400, detail="Block is not a lesson sequence")
+        content = dict(block.content) if isinstance(block.content, dict) else {}
+        return content, (enrollment.id if enrollment else None), course.organization_id
+
+
+@router.post(
+    "/modules/{module_id}/lesson-steps/variant",
+    response_model=LessonStepVariantResponse,
+)
+async def create_lesson_step_variant(
+    module_id: UUID,
+    payload: LessonStepVariantRequest,
+    auth: AuthContext = Depends(get_auth_context),
+):
+    """After a miss: a new item on the same key point (new scenario, wording, option order)."""
+    from app.features.hatch_courses.lesson_sequence import find_step
+
+    from .lesson_steps import build_practice_variant
+
+    content, _, _ = await run_in_threadpool(
+        _load_lesson_sequence_block, module_id, payload.block_id, auth
+    )
+    step = find_step(content, payload.step_id)
+    if step is None:
+        raise HTTPException(status_code=404, detail="Step not found")
+    try:
+        out = await build_practice_variant(
+            content=content, step=step, question_id=payload.question_id, attempt=payload.attempt
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    return LessonStepVariantResponse(step_type=str(step.get("type") or ""), **out)
+
+
 @router.post(
     "/modules/{module_id}/lesson-steps/attempt",
     response_model=LessonStepAttemptResponse,
@@ -400,35 +453,35 @@ async def submit_lesson_step_attempt(
     auth: AuthContext = Depends(get_auth_context),
 ):
     """Grade a guided practice / open practice / check answer and record it for progress."""
-    from app.features.hatch_courses.lesson_sequence import find_step, is_lesson_sequence_block
+    from app.features.hatch_courses.lesson_sequence import find_step
 
     from .lesson_steps import grade_open_practice, grade_step_answer, record_attempt
 
-    def _load():
-        with get_db_session() as db:
-            data = HatchLearningData(db)
-            module = data.get_module_by_id(module_id)
-            if not module:
-                raise HTTPException(status_code=404, detail="Module not found")
-            course = db.query(HatchCourse).filter(HatchCourse.id == module.course_id).first()
-            if not course:
-                raise HTTPException(status_code=404, detail="Module not found")
-            enrollment = _resolve_module_learning_access(data, auth, module, course)
-            block = data.get_content_block_by_id(payload.block_id)
-            if not block or block.module_id != module_id:
-                raise HTTPException(status_code=404, detail="Lesson not found in this module")
-            if not is_lesson_sequence_block(block.block_type):
-                raise HTTPException(status_code=400, detail="Block is not a lesson sequence")
-            content = dict(block.content) if isinstance(block.content, dict) else {}
-            return content, (enrollment.id if enrollment else None), course.organization_id
-
-    content, enrollment_id, org_id = await run_in_threadpool(_load)
+    content, enrollment_id, org_id = await run_in_threadpool(
+        _load_lesson_sequence_block, module_id, payload.block_id, auth
+    )
     step = find_step(content, payload.step_id)
     if step is None:
         raise HTTPException(status_code=404, detail="Step not found")
     step_type = str(step.get("type") or "")
 
-    if step_type == "open_practice":
+    if step_type == "core_knowledge":
+        visual = step.get("visual") if isinstance(step.get("visual"), dict) else {}
+        hotspot_ids = {
+            str(h.get("id")) for h in visual.get("hotspots") or [] if isinstance(h, dict)
+        }
+        if not payload.interaction or not visual:
+            raise HTTPException(status_code=400, detail="This step has no answer to grade")
+        if payload.hotspot_id and payload.hotspot_id not in hotspot_ids:
+            raise HTTPException(status_code=404, detail="Hotspot not found")
+        result = LessonStepAttemptResponse(step_type=step_type)
+        question_id = payload.hotspot_id or None
+        response_json = {
+            "interaction": payload.interaction,
+            "hotspot_id": payload.hotspot_id,
+            "asset_id": visual.get("assetId"),
+        }
+    elif step_type == "open_practice":
         answer_text = (payload.response_text or "").strip()
         if not answer_text:
             raise HTTPException(status_code=400, detail="response_text is required")
@@ -440,8 +493,9 @@ async def submit_lesson_step_attempt(
             ),
             "",
         )
+        graded_step = {**step, **payload.variant.model_dump()} if payload.variant else step
         graded = await grade_open_practice(
-            organization_id=org_id, step=step, answer=answer_text, key_point_text=kp_text
+            organization_id=org_id, step=graded_step, answer=answer_text, key_point_text=kp_text
         )
         result = LessonStepAttemptResponse(
             step_type=step_type,
@@ -455,6 +509,8 @@ async def submit_lesson_step_attempt(
         )
         question_id = None
         response_json = {"text": answer_text}
+        if payload.variant:
+            response_json["variant"] = payload.variant.model_dump()
     elif step_type in ("guided_practice", "check"):
         try:
             graded = grade_step_answer(

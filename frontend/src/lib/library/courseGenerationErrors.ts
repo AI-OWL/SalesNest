@@ -20,6 +20,25 @@ export function humanizeCourseGenerationError(raw?: string | null): string {
     )
   }
 
+  if (/should have at most \d+ characters|string_too_long/.test(lower)) {
+    return (
+      'Your notes and attached material are too long to plan from in one go. ' +
+      'Shorten the notes or remove a large attachment, then try again. Upload full documents as files instead of pasting them.'
+    )
+  }
+
+  if (/field required|should be a valid|input should be|value error|unprocessable/.test(lower)) {
+    return 'Some course details could not be read. Check the earlier steps, then try again.'
+  }
+
+  if (/timed out|timeout|cancelled|aborted/.test(lower)) {
+    return 'Planning took too long while the server was busy. Wait a moment, then try again.'
+  }
+
+  if (/failed to fetch|network|econnrefused|502|503|504/.test(lower)) {
+    return 'We couldn’t reach the server. Check your connection and try again.'
+  }
+
   if (lower.includes('add a bit more context')) {
     return (
       'We need more material to design this course. Add wizard notes, upload a file, or complete Company Information (product, ICP, objections), then try again.'

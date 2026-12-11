@@ -3,10 +3,21 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Literal, Optional
+from typing import Annotated, Any, Dict, List, Literal, Optional
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, BeforeValidator, Field
+
+
+def _clip(limit: int) -> BeforeValidator:
+    return BeforeValidator(lambda v: v[:limit] if isinstance(v, str) else v)
+
+
+# Wizard context grows with pasted docs and attachments; generation only reads the head,
+# so long input is trimmed instead of failing the request with a 422.
+BriefText = Annotated[str, _clip(16000)]
+SourceText = Annotated[str, _clip(24000)]
+GoalText = Annotated[str, _clip(8000)]
 
 
 class IcpProfile(BaseModel):
@@ -167,11 +178,31 @@ class ModuleSuggestion(BaseModel):
     blocker: Optional[str] = None
 
 
+class LibraryLessonKeyPoint(BaseModel):
+    id: str = Field(default="", max_length=160)
+    text: str = Field(..., min_length=1, max_length=400)
+    source: str = Field(default="", max_length=600)
+    grounded: bool = False
+
+
+class LibraryLessonPlan(BaseModel):
+    """Planned learning sequence for one lesson (admin preview → generation)."""
+
+    situation: str = Field(default="", max_length=1200)
+    key_points: List[LibraryLessonKeyPoint] = Field(default_factory=list, max_length=8)
+    guided_format: Literal["best_response", "diagnose", "next_step"] = "best_response"
+    open_format: Literal["scenario_response", "free_response", "roleplay"] = "scenario_response"
+    check_kinds: List[Literal["mcq", "true_false", "ranking"]] = Field(
+        default_factory=list, max_length=3
+    )
+
+
 class LibraryCourseLessonOutline(BaseModel):
     title: str = ""
     type: Literal["voice_drill", "ai_scored", "reading"] = "voice_drill"
     duration_minutes: int = Field(default=8, ge=3, le=45)
     order: int = 0
+    plan: Optional[LibraryLessonPlan] = None
 
 
 class LibraryCourseModuleOutline(BaseModel):
@@ -192,6 +223,8 @@ class LibraryCourseSuggestDetailsRequest(BaseModel):
     difficulty: str = Field(default="standard", max_length=32)
     fill_goal: bool = True
     fill_expectations: bool = True
+    source_context: BriefText = ""
+    rag_session_id: Optional[str] = Field(default=None, max_length=200)
 
 
 class LibraryCourseSuggestDetailsResponse(BaseModel):
@@ -199,6 +232,7 @@ class LibraryCourseSuggestDetailsResponse(BaseModel):
     expectations: str = ""
     selling_situations: List[str] = Field(default_factory=list)
     skill_focus: List[str] = Field(default_factory=list)
+    topics: List[str] = Field(default_factory=list)
 
 
 class LibraryCourseImproveFieldRequest(BaseModel):
@@ -220,17 +254,17 @@ class LibraryCourseImproveFieldResponse(BaseModel):
 
 
 class LibraryCoursePlanOutlineRequest(BaseModel):
-    wizard_brief: str = Field(default="", max_length=16000)
+    wizard_brief: BriefText = ""
     course_title: str = Field(default="", max_length=200)
     extract_goals: List[str] = Field(default_factory=list, max_length=12)
     audience: List[str] = Field(default_factory=list, max_length=4)
-    outcome: str = Field(default="", max_length=8000)
+    outcome: GoalText = ""
     format: str = Field(default="mixed", max_length=40)
     audience_type: str = Field(default="", max_length=200)
     team: str = Field(default="", max_length=64)
     difficulty: str = Field(default="standard", max_length=32)
-    expectations: str = Field(default="", max_length=8000)
-    pasted_text: str = Field(default="", max_length=24000)
+    expectations: GoalText = ""
+    pasted_text: SourceText = ""
     num_modules: Optional[int] = Field(default=None, ge=1, le=16)
     lessons_per_module: Optional[int] = Field(default=None, ge=1, le=6)
     duration_per_lesson: Optional[int] = Field(default=None, ge=3, le=45)
@@ -247,6 +281,21 @@ class LibraryCoursePlanOutlineResponse(BaseModel):
     quiz_count: int = 0
     cert_count: int = 0
     expectations_echo: str = ""
+
+
+class LibraryLessonPreviewRequest(BaseModel):
+    """Approved outline → per-lesson plans the admin can edit before full generation."""
+
+    modules: List[LibraryCourseModuleOutline] = Field(..., min_length=1, max_length=24)
+    wizard_brief: BriefText = ""
+    pasted_text: SourceText = ""
+    rag_session_id: Optional[str] = Field(default=None, max_length=128)
+
+
+class LibraryLessonPreviewResponse(BaseModel):
+    modules: List[LibraryCourseModuleOutline] = Field(default_factory=list)
+    grounded_key_points: int = 0
+    total_key_points: int = 0
 
 
 class LibraryCourseJobStartResponse(BaseModel):

@@ -63,6 +63,7 @@ from app.features.hatch_admin import monitoring_routes as hatch_monitoring_route
 from app.features.hatch_admin import routes as hatch_admin_routes
 from app.features.hatch_ai import routes as hatch_ai_routes
 from app.features.hatch_courses import routes as hatch_courses_routes
+from app.features.visual_assets import routes as visual_assets_routes
 from app.features.hatch_leaderboard import routes as hatch_leaderboard_routes
 from app.features.hatch_learning import routes as hatch_learning_routes
 from app.features.hatch_placement import routes as hatch_placement_routes
@@ -195,6 +196,13 @@ async def start_adaptive_review_jobs() -> None:
     from app.features.adaptive_review.scheduler import start_adaptive_review_scheduler
 
     start_adaptive_review_scheduler()
+
+
+@app.on_event("startup")
+async def start_visual_asset_jobs() -> None:
+    from app.features.visual_assets.scheduler import start_visual_asset_scheduler
+
+    start_visual_asset_scheduler()
 
 
 def _error_cors_headers(request: Request) -> dict[str, str]:
@@ -415,6 +423,11 @@ app.include_router(
     hatch_courses_routes.router,
     prefix="/api/hatch/courses",
     tags=["Hatch Courses"],
+)
+app.include_router(
+    visual_assets_routes.router,
+    prefix="/api/hatch/visual-assets",
+    tags=["Hatch Visual Assets"],
 )
 # Browser calls /api/landing/* (same-origin). Prod ALB routes /api/* to this
 # service, so those paths must exist here — Next.js landing proxies are local-only.

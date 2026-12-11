@@ -89,6 +89,8 @@ export type LibraryCourseSuggestDetailsWire = {
   expectations: string
   selling_situations: string[]
   skill_focus: string[]
+  /** Skill areas for this course's subject (Topics step options). */
+  topics?: string[]
 }
 
 export async function postLibraryCourseSuggestDetails(body: {
@@ -97,6 +99,9 @@ export async function postLibraryCourseSuggestDetails(body: {
   difficulty?: string
   fill_goal?: boolean
   fill_expectations?: boolean
+  /** Uploaded docs / pasted notes for this course (primary source). */
+  source_context?: string
+  rag_session_id?: string | null
 }) {
   return authFetch<LibraryCourseSuggestDetailsWire>(
     `${BASE}/library-course-wizard/suggest-details`,
@@ -132,11 +137,32 @@ export async function postLibraryCourseImproveField(body: {
   )
 }
 
+export type LibraryLessonKeyPointWire = {
+  id?: string
+  text: string
+  source?: string
+  grounded?: boolean
+}
+
+export type LibraryLessonGuidedFormat = 'best_response' | 'diagnose' | 'next_step'
+export type LibraryLessonOpenFormat = 'scenario_response' | 'free_response' | 'roleplay'
+export type LibraryLessonCheckKind = 'mcq' | 'true_false' | 'ranking'
+
+/** Planned learning sequence for one lesson (admin preview → generation). */
+export type LibraryLessonPlanWire = {
+  situation: string
+  key_points: LibraryLessonKeyPointWire[]
+  guided_format: LibraryLessonGuidedFormat
+  open_format: LibraryLessonOpenFormat
+  check_kinds: LibraryLessonCheckKind[]
+}
+
 export type LibraryCoursePlanLessonWire = {
   title: string
   type?: string
   duration_minutes?: number
   order?: number
+  plan?: LibraryLessonPlanWire | null
 }
 
 export type LibraryCoursePlanModuleWire = {
@@ -155,6 +181,26 @@ export type LibraryCoursePlanOutlineWire = {
   quiz_count: number
   cert_count: number
   expectations_echo?: string
+}
+
+export type LibraryLessonPreviewWire = {
+  modules: LibraryCoursePlanModuleWire[]
+  grounded_key_points: number
+  total_key_points: number
+}
+
+/** Key points, situation and practice types per lesson, before full generation. */
+export async function postLibraryCoursePreviewLessons(body: {
+  modules: LibraryCoursePlanModuleWire[]
+  wizard_brief?: string
+  pasted_text?: string
+  rag_session_id?: string | null
+}) {
+  return authFetch<LibraryLessonPreviewWire>(`${BASE}/library-course-wizard/preview-lessons`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+    timeoutMs: LIBRARY_PLAN_OUTLINE_TIMEOUT_MS,
+  })
 }
 
 export async function postLibraryCoursePlanOutline(body: {

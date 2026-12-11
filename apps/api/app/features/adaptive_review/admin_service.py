@@ -99,7 +99,9 @@ class AdaptiveReviewAdminService:
             "insufficient_context": False,
         }
 
-    def generate_questions(self, org_id: str, user_id: str, item_id: UUID) -> dict[str, Any]:
+    def generate_questions(
+        self, org_id: str, user_id: Optional[str], item_id: UUID
+    ) -> dict[str, Any]:
         with get_db_session() as db:
             item = db.get(ArKnowledgeItem, item_id)
             if not item or str(item.organization_id) != str(org_id):

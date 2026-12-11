@@ -24,6 +24,8 @@ export interface IntroCardProps {
   /** Lesson video minutes when available from module screens. */
   videoMinutes?: number | null;
   progressPercent?: number;
+  /** Titles of this module's lessons, in order; shown as the learning path. */
+  lessonTitles?: string[];
 }
 
 type ObjectiveItem = { num: string; text: string; tag: string };
@@ -44,10 +46,11 @@ function rewriteVideoStepCopy(text: string): string {
 }
 
 function deriveLearningObjectives(p: ReturnType<typeof normalizeIntroPayload>): string[] {
-  const fromOutcomes = p.companyOverview?.outcomes ?? [];
-  if (fromOutcomes.length) return fromOutcomes.slice(0, 4);
-  const fromLearn = p.companyOverview?.learnItems ?? [];
-  if (fromLearn.length) return fromLearn.slice(0, 4);
+  const fromOverview = [...(p.companyOverview?.learnItems ?? []), ...(p.companyOverview?.outcomes ?? [])];
+  const unique = fromOverview.filter(
+    (t, i) => fromOverview.findIndex((x) => x.toLowerCase() === t.toLowerCase()) === i,
+  );
+  if (unique.length) return unique.slice(0, 4);
   const fromWhat = p.whatYoullDo ?? [];
   if (fromWhat.length) return fromWhat.slice(0, 4);
   // Fall back to objective texts when CMS didn't ship a separate outcomes list.
@@ -62,8 +65,29 @@ function deriveLearningObjectives(p: ReturnType<typeof normalizeIntroPayload>): 
   ];
 }
 
-function deriveSteps(p: ReturnType<typeof normalizeIntroPayload>): ObjectiveItem[] {
-  if (p.objectives?.length) {
+function deriveSteps(
+  p: ReturnType<typeof normalizeIntroPayload>,
+  lessonTitles: string[],
+  learningObjectives: string[],
+): ObjectiveItem[] {
+  if (lessonTitles.length) {
+    const lessons = lessonTitles.slice(0, 5).map((text, i) => ({
+      num: String(i + 1).padStart(2, "0"),
+      text,
+      tag: "learn",
+    }));
+    return [
+      ...lessons,
+      {
+        num: String(lessons.length + 1).padStart(2, "0"),
+        text: "Prove it in the knowledge check and voice check",
+        tag: "voice",
+      },
+    ];
+  }
+  const learned = new Set(learningObjectives.map((t) => t.toLowerCase()));
+  const objectivesRepeatLearning = (p.objectives ?? []).some((o) => learned.has(o.text.trim().toLowerCase()));
+  if (p.objectives?.length && !objectivesRepeatLearning) {
     return p.objectives.slice(0, 3).map((o, i) => ({
       num: o.num || String(i + 1).padStart(2, "0"),
       text: rewriteVideoStepCopy(o.text),
@@ -121,6 +145,7 @@ export function IntroCard({
   estimatedMinutes = null,
   videoMinutes = null,
   progressPercent = 0,
+  lessonTitles = [],
 }: IntroCardProps) {
   const p = useMemo(
     () => normalizeIntroPayload(screen.payload as unknown as Record<string, unknown>),
@@ -160,7 +185,7 @@ export function IntroCard({
   }
 
   const learningObjectives = deriveLearningObjectives(p);
-  const steps = deriveSteps(p);
+  const steps = deriveSteps(p, lessonTitles, learningObjectives);
   const est = estimatedMinutes ?? p.estimatedMinutes ?? null;
 
   return (

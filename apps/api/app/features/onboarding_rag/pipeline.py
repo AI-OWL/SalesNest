@@ -384,11 +384,7 @@ async def run_ingestion(job_id: str, session_id: str, sources: Sequence[SourceIn
                 written = await asyncio.to_thread(
                     vector_store.store_chunks, session_id, doc_id, chunks, vectors
                 )
-            if (
-                written > 0
-                and doc.source_type == "document"
-                and superseded_ids
-            ):
+            if written > 0 and doc.source_type == "document" and superseded_ids:
                 removed = store.delete_superseded_documents(
                     session_id, doc.filename, doc_id, superseded_ids
                 )

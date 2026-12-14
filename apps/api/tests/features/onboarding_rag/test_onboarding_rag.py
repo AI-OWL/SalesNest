@@ -536,14 +536,10 @@ class FakeStore:
     def append_unreadable_files(self, job_id, files):
         self.jobs.setdefault(job_id, {}).setdefault("unreadable_files", []).extend(files)
 
-    def list_document_ids_for_replace(
-        self, session_id, filename, *, source_type="document"
-    ):
+    def list_document_ids_for_replace(self, session_id, filename, *, source_type="document"):
         return []
 
-    def delete_superseded_documents(
-        self, session_id, filename, keep_document_id, superseded_ids
-    ):
+    def delete_superseded_documents(self, session_id, filename, keep_document_id, superseded_ids):
         return 0
 
 

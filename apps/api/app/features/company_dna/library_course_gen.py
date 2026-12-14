@@ -9,6 +9,7 @@ import json
 import logging
 import re
 from typing import Any, Dict, List, Optional, Tuple
+from uuid import UUID
 
 from app.features.company_dna.crm_intelligence import format_wire_crm_supplement
 from app.features.company_dna.dna_generation_context import build_generation_context_from_wire
@@ -666,6 +667,7 @@ async def generate_library_course_outline(
     lessons_per_module: Optional[int] = None,
     duration_per_lesson: Optional[int] = None,
     rag_session_id: str | None = None,
+    organization_id: UUID | str | None = None,
 ) -> LibraryCourseGenResponse:
     user_parts: List[str] = []
     pt = (pasted_text or "").strip()
@@ -733,7 +735,14 @@ async def generate_library_course_outline(
         )
         if part
     )
-    rag_block = await fetch_rag_context_for_course(rag_session_id, query=rag_query)
+    rag_org_id = organization_id
+    if rag_org_id is None and getattr(wire, "workspace_id", None):
+        rag_org_id = wire.workspace_id
+    rag_block = await fetch_rag_context_for_course(
+        rag_session_id,
+        query=rag_query,
+        organization_id=rag_org_id,
+    )
     if rag_block:
         bundle = (bundle + "\n\n" + rag_block).strip() if bundle else rag_block
 

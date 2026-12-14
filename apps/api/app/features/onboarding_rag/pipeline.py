@@ -4,7 +4,7 @@ RAG ingestion + autofill orchestration.
 Flow:
   1. Extract every source (Docling / basic) in a threadpool.
   2. Route by total token count: small (no ANN) | medium | large.
-  3. Chunk all sources; embed + store for medium/large (text-only store for small).
+  3. Chunk all sources; embed + store (small tier embeds too; text-only on embed failure).
   4. Per field group (in parallel): retrieve context -> batched LLM extraction.
   5. Merge into the AutofillMap with confidence + citations; write progressively.
 """
@@ -22,7 +22,7 @@ from app.config import settings
 from . import conflict_store, store, vector_store
 from .chunking import Chunk, chunk_document
 from .conflict_check import conflicts_from_fields, detect_field_conflict
-from .embeddings import embed_query, embed_texts
+from .embeddings import EmbeddingError, embed_query, embed_texts
 from .extraction import ExtractedDocument, approx_token_count, extract_document, text_to_document
 from .extractor_llm import ContextChunk, ExtractedField, extract_group
 from .field_registry import FIELD_BY_KEY, FieldSpec, freshness_topic, groups
@@ -359,9 +359,20 @@ async def run_ingestion(job_id: str, session_id: str, sources: Sequence[SourceIn
             if not chunks:
                 continue
             if tier == "small":
-                await asyncio.to_thread(
-                    vector_store.store_chunks_text_only, session_id, doc_id, chunks
-                )
+                try:
+                    vectors = await embed_texts([c.content_text for c in chunks])
+                    await asyncio.to_thread(
+                        vector_store.store_chunks, session_id, doc_id, chunks, vectors
+                    )
+                except EmbeddingError:
+                    logger.warning(
+                        "onboarding_rag.embed_failed_small_tier session=%s doc=%s",
+                        session_id,
+                        doc_id,
+                    )
+                    await asyncio.to_thread(
+                        vector_store.store_chunks_text_only, session_id, doc_id, chunks
+                    )
             else:
                 vectors = await embed_texts([c.content_text for c in chunks])
                 await asyncio.to_thread(

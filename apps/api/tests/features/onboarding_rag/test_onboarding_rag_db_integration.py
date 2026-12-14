@@ -26,7 +26,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 
 from app.config import settings
-from app.features.onboarding_rag import store, vector_store
+from app.features.onboarding_rag import pipeline, store, vector_store
 from app.features.onboarding_rag.chunking import Chunk
 
 _MIGRATIONS_DIR = Path(__file__).resolve().parents[3] / "migrations"
@@ -321,3 +321,115 @@ def test_autofill_map_upsert_and_merge(rag_session):
         "products.top_competitors",
         "communication.core_values",
     }
+
+
+# ---------------------------------------------------------------------------
+# Filename replace-on-reupload (document uploads only)
+# ---------------------------------------------------------------------------
+@pytest.mark.asyncio
+async def test_db_document_replace_one_row_and_chunk_set(rag_session, monkeypatch):
+    sid = rag_session
+    job1 = store.create_job(sid)
+    doc_old = store.add_document(
+        sid,
+        job1,
+        filename="deck.pdf",
+        source_type="document",
+        num_pages=1,
+        char_count=5,
+        extraction_backend="basic",
+    )
+    vector_store.store_chunks(
+        sid,
+        doc_old,
+        [_chunk(0, 1, "deck.pdf", "old alpha content")],
+        [_unit(0)],
+    )
+
+    async def fake_embed(texts):
+        return [_unit(1) for _ in texts]
+
+    monkeypatch.setattr(pipeline, "embed_texts", fake_embed)
+    monkeypatch.setattr(settings, "ONBOARDING_RAG_TIER_SMALL_TOKENS", 10_000_000)
+
+    async def minimal_extract(group_name, specs, chunks):
+        return {}
+
+    monkeypatch.setattr(pipeline, "extract_group", minimal_extract)
+
+    sources = [
+        pipeline.SourceInput(
+            text="new beta content for deck",
+            filename="deck.pdf",
+            source_type="document",
+        )
+    ]
+    job2 = store.create_job(sid)
+    await pipeline.run_ingestion(job2, sid, sources)
+
+    docs = [d for d in store.list_documents(sid) if d["filename"] == "deck.pdf"]
+    assert len(docs) == 1
+    assert docs[0]["id"] != doc_old
+    rows = vector_store.all_chunks(sid, limit=50)
+    assert len(rows) == 1
+    assert "beta" in rows[0].content_text
+
+
+def test_delete_superseded_documents_sql_guard(rag_session):
+    sid = rag_session
+    job = store.create_job(sid)
+    old = store.add_document(
+        sid,
+        job,
+        filename="x.pdf",
+        source_type="document",
+        num_pages=1,
+        char_count=10,
+        extraction_backend="text",
+    )
+    keep = store.add_document(
+        sid,
+        job,
+        filename="x.pdf",
+        source_type="document",
+        num_pages=1,
+        char_count=10,
+        extraction_backend="text",
+    )
+    n = store.delete_superseded_documents(sid, "x.pdf", keep, [old, keep])
+    assert n == 1
+    assert store.list_document_ids_for_replace(sid, "x.pdf") == [keep]
+
+
+def test_preexisting_duplicate_rows_not_auto_cleaned(rag_session):
+    sid = rag_session
+    job = store.create_job(sid)
+    d1 = store.add_document(
+        sid,
+        job,
+        filename="dup.pdf",
+        source_type="document",
+        num_pages=1,
+        char_count=1,
+        extraction_backend="basic",
+    )
+    d2 = store.add_document(
+        sid,
+        job,
+        filename="dup.pdf",
+        source_type="document",
+        num_pages=1,
+        char_count=1,
+        extraction_backend="basic",
+    )
+    store.create_job(sid)
+    store.add_document(
+        sid,
+        job,
+        filename="other.pdf",
+        source_type="document",
+        num_pages=1,
+        char_count=1,
+        extraction_backend="basic",
+    )
+    assert set(store.list_document_ids_for_replace(sid, "dup.pdf")) == {d1, d2}

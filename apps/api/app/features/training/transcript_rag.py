@@ -13,6 +13,10 @@ from typing import Optional
 logger = logging.getLogger(__name__)
 
 CALL_FILENAME = "call-transcript.txt"
+_COMPANY_DOC_QUERY = (
+    "sales talk track product value objections pricing discovery questions"
+)
+_COMPANY_FALLBACK_POOL = 24
 _QUERIES = (
     "What happened on this sales call from the opening through the close",
     "Objections hesitations and concerns the customer raised and how the rep answered",
@@ -174,9 +178,7 @@ async def _company_passages(organization_id: Optional[str]) -> list[str]:
         return []
 
     try:
-        vector = await embed_query(
-            "sales talk track product value objections pricing discovery questions"
-        )
+        vector = await embed_query(_COMPANY_DOC_QUERY)
     except Exception:
         return []
 
@@ -192,21 +194,51 @@ async def _company_passages(organization_id: Optional[str]) -> list[str]:
         LIMIT 3
         """
     )
+    ns = org_namespace(organization_id)
+    params = {
+        "organization_id": organization_id,
+        "ns": ns,
+        "filename": CALL_FILENAME,
+        "q": to_pgvector_literal(vector),
+    }
+    fallback_sql = text(
+        """
+        SELECT content_text
+        FROM onboarding_rag_chunks
+        WHERE organization_id = CAST(:organization_id AS uuid)
+          AND vector_namespace = :ns
+          AND filename <> :filename
+        ORDER BY chunk_index ASC
+        LIMIT :pool_limit
+        """
+    )
     try:
         with get_db_session() as db:
-            rows = (
-                db.execute(
-                    sql,
-                    {
-                        "organization_id": organization_id,
-                        "ns": org_namespace(organization_id),
-                        "filename": CALL_FILENAME,
-                        "q": to_pgvector_literal(vector),
-                    },
+            rows = db.execute(sql, params).mappings().all()
+            if not rows:
+                pool = (
+                    db.execute(
+                        fallback_sql,
+                        {
+                            "organization_id": organization_id,
+                            "ns": ns,
+                            "filename": CALL_FILENAME,
+                            "pool_limit": _COMPANY_FALLBACK_POOL,
+                        },
+                    )
+                    .mappings()
+                    .all()
                 )
-                .mappings()
-                .all()
-            )
+                if pool:
+                    from app.features.open_house.desk_rag import Passage, keyword_rank
+
+                    passages_in = [
+                        Passage("", str(row.get("content_text") or "").strip(), 0.0)
+                        for row in pool
+                    ]
+                    ranked = keyword_rank(_COMPANY_DOC_QUERY, passages_in, top_k=3)
+                    return [p.text[:1200] for p in ranked if p.text.strip()]
+                return []
     except Exception:
         logger.info("transcript_rag.company_search_skipped org=%s", organization_id)
         return []

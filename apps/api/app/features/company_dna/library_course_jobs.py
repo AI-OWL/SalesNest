@@ -467,6 +467,7 @@ async def run_library_course_job(
                 lessons_per_module=lessons_per_module,
                 duration_per_lesson=duration_per_lesson,
                 rag_session_id=rag_session_id,
+                organization_id=organization_id,
             )
         else:
             _patch_job(

@@ -240,7 +240,11 @@ async def plan_library_course_outline(
     lessons_per_module: Optional[int],
     duration_per_lesson: Optional[int],
     rag_session_id: Optional[str],
+    organization_id: Optional[Any] = None,
 ) -> LibraryCoursePlanOutlineResponse:
+    rag_org = organization_id
+    if rag_org is None and getattr(wire, "workspace_id", None):
+        rag_org = wire.workspace_id
     outline = await generate_library_course_outline(
         wire,
         pasted_text=pasted_text or "",
@@ -259,6 +263,7 @@ async def plan_library_course_outline(
         lessons_per_module=lessons_per_module,
         duration_per_lesson=duration_per_lesson,
         rag_session_id=rag_session_id,
+        organization_id=rag_org,
     )
     counts = derive_structure_counts(outline, format_pref)
     return LibraryCoursePlanOutlineResponse(

@@ -36,9 +36,7 @@ async def test_company_passages_fallback_keyword_ranks_pricing_chunk(monkeypatch
     async def fake_embed_query(text):
         return [0.5, 0.5, 0.5]
 
-    monkeypatch.setattr(
-        "app.features.onboarding_rag.embeddings.embed_query", fake_embed_query
-    )
+    monkeypatch.setattr("app.features.onboarding_rag.embeddings.embed_query", fake_embed_query)
 
     fallback_rows = [
         {"content_text": "We were founded in 2010 and grew quickly."},
@@ -55,6 +53,4 @@ async def test_company_passages_fallback_keyword_ranks_pricing_chunk(monkeypatch
     passages = await transcript_rag._company_passages(org_id)
     assert len(passages) <= 3
     assert any("pricing" in p.lower() for p in passages)
-    assert passages[0].lower().find("pricing") >= 0 or any(
-        "120" in p for p in passages[:1]
-    )
+    assert passages[0].lower().find("pricing") >= 0 or any("120" in p for p in passages[:1])

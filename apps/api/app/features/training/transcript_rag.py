@@ -13,9 +13,7 @@ from typing import Optional
 logger = logging.getLogger(__name__)
 
 CALL_FILENAME = "call-transcript.txt"
-_COMPANY_DOC_QUERY = (
-    "sales talk track product value objections pricing discovery questions"
-)
+_COMPANY_DOC_QUERY = "sales talk track product value objections pricing discovery questions"
 _COMPANY_FALLBACK_POOL = 24
 _QUERIES = (
     "What happened on this sales call from the opening through the close",
@@ -233,8 +231,7 @@ async def _company_passages(organization_id: Optional[str]) -> list[str]:
                     from app.features.open_house.desk_rag import Passage, keyword_rank
 
                     passages_in = [
-                        Passage("", str(row.get("content_text") or "").strip(), 0.0)
-                        for row in pool
+                        Passage("", str(row.get("content_text") or "").strip(), 0.0) for row in pool
                     ]
                     ranked = keyword_rank(_COMPANY_DOC_QUERY, passages_in, top_k=3)
                     return [p.text[:1200] for p in ranked if p.text.strip()]

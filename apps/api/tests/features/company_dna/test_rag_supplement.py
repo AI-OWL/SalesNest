@@ -82,11 +82,11 @@ async def test_fetch_rag_context_fallback_keyword_ranks_relevant_chunk(monkeypat
 def test_keyword_rank_chunks_prefers_query_overlap():
     chunks = [
         RetrievedChunk(0, 1, None, "document", "a.pdf", "Generic company overview", 0.0),
-        RetrievedChunk(1, 2, None, "document", "b.pdf", "Objections and pricing model details", 0.0),
+        RetrievedChunk(
+            1, 2, None, "document", "b.pdf", "Objections and pricing model details", 0.0
+        ),
     ]
-    ranked = rag_supplement._keyword_rank_chunks(
-        "pricing objections", chunks, top_k=1
-    )
+    ranked = rag_supplement._keyword_rank_chunks("pricing objections", chunks, top_k=1)
     assert len(ranked) == 1
     assert "pricing" in ranked[0].content_text.lower()
 
@@ -98,4 +98,7 @@ def test_format_hits_respects_character_cap():
     ]
     block = rag_supplement._format_hits(hits)
     assert block.startswith("--- RAG RETRIEVED CONTEXT")
-    assert len(block) <= len("--- RAG RETRIEVED CONTEXT (uploaded onboarding documents) ---\n") + 18_000
+    assert (
+        len(block)
+        <= len("--- RAG RETRIEVED CONTEXT (uploaded onboarding documents) ---\n") + 18_000
+    )

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+
 import pytest
 
 from app.config import settings
@@ -38,12 +39,8 @@ class TrackingStore:
             and r["source_type"] == source_type
         ]
 
-    def delete_superseded_documents(
-        self, session_id, filename, keep_document_id, superseded_ids
-    ):
-        self.delete_calls.append(
-            (session_id, filename, keep_document_id, list(superseded_ids))
-        )
+    def delete_superseded_documents(self, session_id, filename, keep_document_id, superseded_ids):
+        self.delete_calls.append((session_id, filename, keep_document_id, list(superseded_ids)))
         drop = {str(i) for i in superseded_ids if str(i) != str(keep_document_id)}
         self.document_rows = [r for r in self.document_rows if r["id"] not in drop]
         return len(drop)
@@ -130,7 +127,9 @@ def _patch_replace_pipeline(monkeypatch, tracking: TrackingStore, *, store_writt
     monkeypatch.setattr(pipeline, "extract_group", fake_extract_group)
 
 
-async def _ingest_document_text(monkeypatch, tracking, session_id, filename, text, source_type="document"):
+async def _ingest_document_text(
+    monkeypatch, tracking, session_id, filename, text, source_type="document"
+):
     _patch_replace_pipeline(monkeypatch, tracking)
     sources = [
         pipeline.SourceInput(text=text, filename=filename, source_type=source_type),
@@ -152,9 +151,7 @@ async def test_document_replace_removes_superseded_rows(monkeypatch):
             "metadata": {},
         }
     )
-    await _ingest_document_text(
-        monkeypatch, tracking, "sess-1", "deck.pdf", "New deck body. " * 30
-    )
+    await _ingest_document_text(monkeypatch, tracking, "sess-1", "deck.pdf", "New deck body. " * 30)
     deck_rows = [r for r in tracking.document_rows if r["filename"] == "deck.pdf"]
     assert len(deck_rows) == 1
     assert deck_rows[0]["id"] != "doc-old"
@@ -175,9 +172,7 @@ async def test_other_filename_leaves_historic_duplicate_untouched(monkeypatch):
             "metadata": {},
         }
     )
-    await _ingest_document_text(
-        monkeypatch, tracking, "sess-2", "other.pdf", "Other file. " * 30
-    )
+    await _ingest_document_text(monkeypatch, tracking, "sess-2", "other.pdf", "Other file. " * 30)
     assert any(r["id"] == "legacy-dup" for r in tracking.document_rows)
     assert not any(c[1] == "deck.pdf" for c in tracking.delete_calls)
 
@@ -228,9 +223,7 @@ async def test_delete_failure_after_store_leaves_prior_document(monkeypatch):
         raise RuntimeError("delete failed")
 
     tracking.delete_superseded_documents = boom_delete  # type: ignore[method-assign]
-    sources = [
-        pipeline.SourceInput(text="body " * 40, filename="deck.pdf", source_type="document")
-    ]
+    sources = [pipeline.SourceInput(text="body " * 40, filename="deck.pdf", source_type="document")]
     job_id = tracking.create_job("sess-del")
     await pipeline.run_ingestion(job_id, "sess-del", sources)
     assert any(r["id"] == "doc-prior" for r in tracking.document_rows)

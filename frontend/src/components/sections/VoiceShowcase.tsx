@@ -592,13 +592,9 @@ export function VoiceShowcase() {
   return (
     <section
       id="voice"
-      className="relative flex h-full min-h-0 flex-col overflow-hidden max-md:overflow-y-auto"
-      style={{ background: VP.bgPageGlow }}
+      className="relative overflow-hidden bg-[#F6F7FA] py-20 sm:py-28"
     >
-      <div
-        className="relative z-[1] mx-auto flex h-full min-h-0 w-full max-w-[1120px] flex-1 flex-col justify-center px-5 py-10 sm:px-8 sm:py-12 md:px-10 md:py-14 lg:px-12"
-        style={{ marginTop: 'clamp(3.5rem, 8vh, 5.5rem)' }}
-      >
+      <div className="relative z-[1] mx-auto flex w-full max-w-6xl flex-col justify-center px-5 sm:px-8">
         {step === 'analysis' ? (
           <AnalysisPane
             buyerName={scenario?.buyer_name ?? 'Your buyer'}
@@ -608,26 +604,17 @@ export function VoiceShowcase() {
             onRetry={() => void runAnalysis(lastLinesRef.current)}
           />
         ) : (
-          <div className="grid w-full grid-cols-1 items-center gap-8 min-[900px]:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] min-[900px]:gap-12 lg:gap-16">
+          <div className="grid w-full grid-cols-1 items-center gap-10 rounded-[32px] border border-black/[0.055] bg-white p-7 shadow-[0_24px_60px_-26px_rgba(34,70,212,0.12)] sm:p-10 min-[900px]:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:gap-14 lg:p-12">
             {/* Left — always before waiting card in DOM for correct mobile stack */}
             <div className="flex min-h-0 flex-col">
-              <span
-                className="mb-5 inline-flex items-center gap-1.5 self-start rounded-full px-3 py-1 text-xs font-bold uppercase tracking-[0.06em]"
-                style={{ background: VP.accentSoft, color: VP.accent }}
-              >
+              <span className="mb-5 inline-flex items-center self-start rounded-full border border-[#4F9EE4]/45 bg-[#F6F7FA] px-4 py-1 text-[0.75rem] font-medium text-[#4F9EE4]">
                 Voice practice
               </span>
-              <h2
-                className="m-0 mb-4 max-w-[18ch] text-balance font-sans text-[clamp(1.75rem,2.4vw+1rem,3rem)] font-bold leading-[1.1] tracking-[-0.02em]"
-                style={{ color: VP.text }}
-              >
+              <h2 className="m-0 mb-4 max-w-[18ch] text-balance font-display text-[clamp(1.8rem,3.4vw,2.9rem)] font-normal leading-[1.1] tracking-[-0.03em] text-[#020202]">
                 Practice that sounds like{' '}
-                <span style={{ color: VP.accent }}>the real call</span>
+                <span className="text-[#8E8F98]">the real call</span>
               </h2>
-              <p
-                className="mb-8 m-0 max-w-[420px] text-base leading-normal sm:text-lg"
-                style={{ color: VP.textSecondary }}
-              >
+              <p className="mb-8 m-0 max-w-[420px] text-[0.96rem] leading-relaxed text-[#5F6063] sm:text-[1.02rem]">
                 Rehearse against an AI buyer built for your industry. Useful whether it is your
                 first hard call or your thousandth.
               </p>

@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { PhoneCall } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
 import {
   Accordion,
   AccordionContent,
@@ -142,26 +141,23 @@ function FAQ({
   const active = audiences.find((a) => a.id === tab) ?? audiences[0]
 
   return (
-    <div className={cn('w-full', compact ? 'py-4 sm:py-6' : 'py-6 sm:py-8', className)}>
-      <div className="mx-auto w-full max-w-7xl px-[clamp(1.25rem,4vw,2.75rem)]">
-        <div className="grid w-full grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.15fr)] lg:gap-14">
+    <div className={cn('w-full', compact ? 'py-4 sm:py-6' : 'py-2', className)}>
+      <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
+        <div className="grid w-full grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:gap-14">
           <div className="flex min-w-0 flex-col gap-5">
-            <Badge
-              variant="outline"
-              className="w-fit border-[#bfdbfe] bg-[#eff6ff] px-3 py-1 text-[0.75rem] text-[#4f8ef7]"
-            >
+            <span className="inline-flex w-fit items-center rounded-full border border-[#4F9EE4]/45 bg-white/80 px-4 py-1 text-[0.75rem] font-medium text-[#4F9EE4]">
               FAQ
-            </Badge>
-            <h2 className="max-w-xl text-left font-[family-name:var(--font-display)] text-[clamp(1.85rem,3.8vw,3rem)] font-bold leading-[1.1] tracking-tight text-slate-900">
+            </span>
+            <h2 className="max-w-xl text-left font-display text-[clamp(1.85rem,3.6vw,2.9rem)] font-normal leading-[1.1] tracking-[-0.032em] text-[#020202]">
               {title}
             </h2>
-            <p className="max-w-xl text-left text-[clamp(1.05rem,1.5vw,1.25rem)] leading-relaxed text-slate-600">
+            <p className="max-w-xl text-left text-[0.98rem] leading-relaxed text-[#5F6063] sm:text-[1.04rem]">
               {description}
             </p>
             {isConfigured ? (
               <Button
                 type="button"
-                className="mt-2 h-auto w-fit gap-2 border-0 bg-[#4f8ef7] px-5 py-3 text-base text-white shadow-[0_12px_28px_-10px_rgba(79,142,247,0.5)] hover:bg-[#3d7de0]"
+                className="mt-2 h-auto w-fit gap-2 rounded-full border-0 bg-[linear-gradient(180deg,#6EA8FE_0%,#4F9EE4_100%)] px-6 py-3 text-[0.9rem] font-medium text-white shadow-[0_14px_30px_-8px_rgba(79,158,228,0.6)] hover:brightness-[1.03]"
                 onClick={openDemoBooking}
               >
                 Any questions? Reach out
@@ -170,7 +166,7 @@ function FAQ({
             ) : (
               <Button
                 asChild
-                className="mt-2 h-auto w-fit gap-2 border-0 bg-[#4f8ef7] px-5 py-3 text-base text-white shadow-[0_12px_28px_-10px_rgba(79,142,247,0.5)] hover:bg-[#3d7de0]"
+                className="mt-2 h-auto w-fit gap-2 rounded-full border-0 bg-[linear-gradient(180deg,#6EA8FE_0%,#4F9EE4_100%)] px-6 py-3 text-[0.9rem] font-medium text-white shadow-[0_14px_30px_-8px_rgba(79,158,228,0.6)] hover:brightness-[1.03]"
               >
                 <Link href="/lp/request-demo">
                   Any questions? Reach out
@@ -184,7 +180,7 @@ function FAQ({
             <div
               role="tablist"
               aria-label="FAQ by role"
-              className="flex w-full flex-wrap gap-1.5 rounded-xl bg-[#e8f0fe] p-1.5"
+              className="flex w-fit flex-wrap gap-1 rounded-full border border-black/[0.06] bg-white p-1 shadow-[0_8px_24px_-12px_rgba(34,70,212,0.12)]"
             >
               {audiences.map((audience) => {
                 const selected = audience.id === active?.id
@@ -197,10 +193,10 @@ function FAQ({
                     id={`faq-tab-${audience.id}`}
                     aria-controls={`faq-panel-${audience.id}`}
                     className={cn(
-                      'rounded-lg px-4 py-2.5 text-[0.95rem] font-medium transition-colors',
+                      'rounded-full px-4 py-2 text-[0.85rem] font-medium transition-all',
                       selected
-                        ? 'bg-[#4f8ef7] text-white shadow-sm'
-                        : 'text-slate-500 hover:text-slate-800',
+                        ? 'bg-[linear-gradient(180deg,#6EA8FE_0%,#4F9EE4_100%)] text-white shadow-[0_8px_18px_-6px_rgba(79,158,228,0.55)]'
+                        : 'text-[#5F6063] hover:text-[#020202]',
                     )}
                     onClick={() => setTab(audience.id)}
                   >
@@ -215,7 +211,7 @@ function FAQ({
                 role="tabpanel"
                 id={`faq-panel-${active.id}`}
                 aria-labelledby={`faq-tab-${active.id}`}
-                className="min-w-0 w-full"
+                className="min-w-0 w-full rounded-[26px] border border-black/[0.055] bg-white px-6 py-2 shadow-[0_18px_48px_-24px_rgba(34,70,212,0.1)]"
               >
                 <Accordion
                   key={active.id}
@@ -228,12 +224,12 @@ function FAQ({
                     <AccordionItem
                       key={item.question}
                       value={`${active.id}-${index}`}
-                      className="border-[#dbe7f8]"
+                      className="border-black/[0.06] last:border-b-0"
                     >
-                      <AccordionTrigger className="py-5 text-left text-[1.05rem] text-slate-900 hover:text-[#2563eb] sm:text-[1.1rem]">
+                      <AccordionTrigger className="py-5 text-left text-[0.98rem] font-medium text-[#020202] hover:text-[#4F9EE4] sm:text-[1.02rem]">
                         {item.question}
                       </AccordionTrigger>
-                      <AccordionContent className="text-[1rem] leading-relaxed text-slate-600 sm:text-[1.05rem]">
+                      <AccordionContent className="text-[0.92rem] leading-relaxed text-[#5F6063] sm:text-[0.96rem]">
                         {item.answer}
                       </AccordionContent>
                     </AccordionItem>

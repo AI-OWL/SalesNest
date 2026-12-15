@@ -12,7 +12,7 @@ export function TestimonialsSection() {
       <div className="relative mx-auto flex w-full max-w-6xl flex-col items-center px-5 sm:px-8">
         <div className="mx-auto mb-10 max-w-2xl text-center">
           <EyebrowPill>Proof</EyebrowPill>
-          <h2 className="mt-6 font-display text-[clamp(1.85rem,4vw,3.05rem)] font-normal leading-[1.1] tracking-[-0.032em] text-[#020202]">
+          <h2 className="mt-6 font-display text-[clamp(1.85rem,4vw,3.05rem)] font-semibold leading-[1.1] tracking-[-0.032em] text-[#020202]">
             Teams that{' '}
             <span className="text-[#8E8F98]">train everyone</span>
           </h2>

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { motion } from 'framer-motion'
 import { PhoneCall } from 'lucide-react'
 import {
   Accordion,
@@ -148,7 +149,7 @@ function FAQ({
             <span className="inline-flex w-fit items-center rounded-full border border-[#4F9EE4]/45 bg-white/80 px-4 py-1 text-[0.75rem] font-medium text-[#4F9EE4]">
               FAQ
             </span>
-            <h2 className="max-w-xl text-left font-display text-[clamp(1.85rem,3.6vw,2.9rem)] font-normal leading-[1.1] tracking-[-0.032em] text-[#020202]">
+            <h2 className="max-w-xl text-left font-display text-[clamp(1.85rem,3.6vw,2.9rem)] font-semibold leading-[1.1] tracking-[-0.032em] text-[#020202]">
               {title}
             </h2>
             <p className="max-w-xl text-left text-[0.98rem] leading-relaxed text-[#5F6063] sm:text-[1.04rem]">
@@ -193,14 +194,19 @@ function FAQ({
                     id={`faq-tab-${audience.id}`}
                     aria-controls={`faq-panel-${audience.id}`}
                     className={cn(
-                      'rounded-full px-4 py-2 text-[0.85rem] font-medium transition-all',
-                      selected
-                        ? 'bg-[linear-gradient(180deg,#6EA8FE_0%,#4F9EE4_100%)] text-white shadow-[0_8px_18px_-6px_rgba(79,158,228,0.55)]'
-                        : 'text-[#5F6063] hover:text-[#020202]',
+                      'relative isolate rounded-full px-4 py-2 text-[0.85rem] font-medium transition-colors',
+                      selected ? 'text-white' : 'text-[#5F6063] hover:text-[#020202]',
                     )}
                     onClick={() => setTab(audience.id)}
                   >
-                    {audience.label}
+                    {selected ? (
+                      <motion.span
+                        layoutId="faq-tab-pill"
+                        className="absolute inset-0 -z-10 rounded-full bg-[linear-gradient(180deg,#6EA8FE_0%,#4F9EE4_100%)] shadow-[0_8px_18px_-6px_rgba(79,158,228,0.55)]"
+                        transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+                      />
+                    ) : null}
+                    <span className="relative z-10">{audience.label}</span>
                   </button>
                 )
               })}

@@ -610,7 +610,7 @@ export function VoiceShowcase() {
               <span className="mb-5 inline-flex items-center self-start rounded-full border border-[#4F9EE4]/45 bg-[#F6F7FA] px-4 py-1 text-[0.75rem] font-medium text-[#4F9EE4]">
                 Voice practice
               </span>
-              <h2 className="m-0 mb-4 max-w-[18ch] text-balance font-display text-[clamp(1.8rem,3.4vw,2.9rem)] font-normal leading-[1.1] tracking-[-0.03em] text-[#020202]">
+              <h2 className="m-0 mb-4 max-w-[18ch] text-balance font-display text-[clamp(1.8rem,3.4vw,2.9rem)] font-semibold leading-[1.1] tracking-[-0.03em] text-[#020202]">
                 Practice that sounds like{' '}
                 <span className="text-[#8E8F98]">the real call</span>
               </h2>

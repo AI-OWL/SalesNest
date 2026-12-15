@@ -50,7 +50,7 @@ function PlayOverlay({
     >
       <span
         className={cn(
-          "flex h-16 w-16 items-center justify-center rounded-full border border-white/25 bg-black/55 text-white shadow-[0_0_32px_rgba(79,142,247,0.35)] backdrop-blur-sm",
+          "flex h-16 w-16 items-center justify-center rounded-full border border-white/60 bg-[linear-gradient(180deg,#6EA8FE_0%,#4F9EE4_100%)] text-white shadow-[0_14px_34px_-6px_rgba(79,158,228,0.75)] transition-transform duration-300 hover:scale-105",
           !speaking && !warming && "animate-pulse",
         )}
       >
@@ -62,7 +62,7 @@ function PlayOverlay({
           <Play className="h-7 w-7 translate-x-0.5" aria-hidden />
         )}
       </span>
-      <span className="rounded-full bg-black/50 px-3 py-1 text-sn-xs font-semibold tracking-wide text-white/90 backdrop-blur-sm">
+      <span className="rounded-full bg-white/90 px-3.5 py-1 text-sn-xs font-medium tracking-wide text-[#020202] shadow-sm backdrop-blur-sm">
         {label}
       </span>
     </button>
@@ -134,7 +134,7 @@ export function TestimonialCarousel({
   return (
     <div className={cn("mx-auto w-full max-w-5xl px-4", className)}>
       <div className="relative hidden items-center md:flex">
-        <div className="relative h-[min(42dvh,380px)] w-[min(42dvh,380px)] flex-shrink-0 overflow-hidden rounded-3xl bg-[#10141c] ring-1 ring-[#4f8ef7]/25 lg:h-[min(48dvh,440px)] lg:w-[min(48dvh,440px)]">
+        <div className="relative h-[min(42dvh,380px)] w-[min(42dvh,380px)] flex-shrink-0 overflow-hidden rounded-[28px] border border-black/[0.06] bg-[#EEF2F9] shadow-[0_24px_60px_-24px_rgba(34,70,212,0.16)] lg:h-[min(48dvh,430px)] lg:w-[min(48dvh,430px)]">
           <AnimatePresence mode="wait">
             <motion.div
               key={current.imageUrl}
@@ -163,25 +163,39 @@ export function TestimonialCarousel({
           />
         </div>
 
-        <div className="z-10 ml-[-72px] max-w-xl flex-1 rounded-3xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-8 shadow-[0_24px_80px_-24px_rgba(0,0,0,0.65),0_0_0_1px_rgba(79,142,247,0.12)]">
+        <div className="z-10 ml-[-64px] max-w-xl flex-1 rounded-[32px] border border-black/[0.055] bg-white p-8 shadow-[0_28px_68px_-28px_rgba(34,70,212,0.16)] lg:p-10">
           <AnimatePresence mode="wait">
             <motion.div
               key={current.id}
-              initial={{ opacity: 0, y: 8 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.35, ease: "easeInOut" }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
             >
-              <p className="mb-3 font-mono text-sn-xs font-medium uppercase tracking-[0.28em] text-[#4f8ef7]">
+              <span
+                className={cn(
+                  "mb-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[0.72rem] font-medium",
+                  speaking
+                    ? "bg-[#D8F79A] text-[#1A260D]"
+                    : "bg-[#EEF5FF] text-[#2246D4]",
+                )}
+              >
+                <span
+                  className={cn(
+                    "size-1.5 rounded-full",
+                    speaking ? "bg-[#1A260D]" : "bg-[#4F9EE4]",
+                  )}
+                  aria-hidden
+                />
                 {speaking ? "Live story" : ready ? "Tap photo to hear" : "Customer story"}
-              </p>
-              <h2 className="mb-1.5 font-display text-2xl font-bold tracking-tight text-[color:var(--text)]">
+              </span>
+              <h2 className="mb-1.5 font-display text-2xl font-semibold tracking-tight text-[#020202]">
                 {current.name}
               </h2>
-              <p className="mb-6 text-sm font-medium text-[color:var(--text-40)]">
+              <p className="mb-5 text-sm font-medium text-[#8E8F98]">
                 {current.title}
               </p>
-              <p className="text-base leading-relaxed text-[color:var(--text-60)]">
+              <p className="text-[0.98rem] leading-relaxed text-[#5F6063]">
                 {current.description}
               </p>
             </motion.div>
@@ -239,24 +253,24 @@ export function TestimonialCarousel({
         </AnimatePresence>
       </div>
 
-      <div className="mt-8 flex items-center justify-center gap-6">
+      <div className="mt-8 flex items-center justify-center gap-5">
         <button
           type="button"
           onClick={() => goTo(currentIndex - 1)}
           aria-label="Previous testimonial"
-          className="flex h-12 w-12 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--text)] shadow-md transition-colors hover:border-[#4f8ef7]/40 hover:bg-[#4f8ef7]/10"
+          className="flex h-11 w-11 items-center justify-center rounded-full border border-black/[0.07] bg-white text-[#5F6063] shadow-[0_8px_22px_-12px_rgba(34,70,212,0.16)] transition-colors hover:border-[#4F9EE4]/40 hover:text-[#020202]"
         >
-          <ChevronLeft className="h-6 w-6" />
+          <ChevronLeft className="h-5 w-5" />
         </button>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
           {testimonials.map((item, index) => (
             <button
               key={item.id}
               type="button"
               onClick={() => goTo(index)}
               className={cn(
-                "h-3 w-3 rounded-full transition-colors",
-                index === currentIndex ? "bg-[#4f8ef7]" : "bg-[color:var(--text-40)]/40",
+                "h-2 rounded-full transition-all duration-300",
+                index === currentIndex ? "w-7 bg-[#4F9EE4]" : "w-2 bg-[#D0D5E2] hover:bg-[#9BA5BC]",
               )}
               aria-label={`Go to testimonial ${index + 1}`}
             />
@@ -266,9 +280,9 @@ export function TestimonialCarousel({
           type="button"
           onClick={() => goTo(currentIndex + 1)}
           aria-label="Next testimonial"
-          className="flex h-12 w-12 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--text)] shadow-md transition-colors hover:border-[#4f8ef7]/40 hover:bg-[#4f8ef7]/10"
+          className="flex h-11 w-11 items-center justify-center rounded-full border border-black/[0.07] bg-white text-[#5F6063] shadow-[0_8px_22px_-12px_rgba(34,70,212,0.16)] transition-colors hover:border-[#4F9EE4]/40 hover:text-[#020202]"
         >
-          <ChevronRight className="h-6 w-6" />
+          <ChevronRight className="h-5 w-5" />
         </button>
       </div>
     </div>

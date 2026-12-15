@@ -95,7 +95,7 @@ export function CosmosLandingPage({ heroSubtitle }: CosmosLandingPageProps) {
             <PlatformImpactBand />
             <LandingFaq />
             <TestimonialsSection />
-            <PricingClose />
+            <PricingClose scrollRootRef={landingScrollRef} />
           </main>
 
           <div className="px-4 pb-8 pt-2 sm:px-6 lg:px-8">

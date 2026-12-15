@@ -2,7 +2,7 @@
 
 import { useRef, type RefObject } from 'react'
 import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'framer-motion'
-import { Headphones, Sparkles } from 'lucide-react'
+import { Headphones, Zap } from 'lucide-react'
 import { EyebrowPill } from '@/components/landing/DribbblePrimitives'
 
 type StatementToken =
@@ -88,7 +88,7 @@ function ScrollBadge({
       }
     >
       {tone === 'blue' ? (
-        <Sparkles className="size-[0.52em]" strokeWidth={2.2} />
+        <Zap className="size-[0.52em]" strokeWidth={2.2} />
       ) : (
         <Headphones className="size-[0.52em]" strokeWidth={2.2} />
       )}

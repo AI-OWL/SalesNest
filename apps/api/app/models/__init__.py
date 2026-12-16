@@ -77,13 +77,13 @@ from .hatch_module_content_blocks import HatchModuleContentBlock
 from .hatch_module_generation_job import HatchModuleGenerationJob
 from .hatch_module_progress import HatchModuleProgress
 from .hatch_module_snapshots import HatchModuleSnapshot
-from .hatch_visual_assets import HatchVisualAsset
 from .hatch_modules import HatchModule
 from .hatch_placement_attempts import HatchPlacementAttempt
 from .hatch_placement_config import HatchPlacementConfig
 from .hatch_quiz_attempt_items import HatchQuizAttemptItem
 from .hatch_quiz_attempts import HatchQuizAttempt
 from .hatch_time_events import HatchTimeEvent
+from .hatch_visual_assets import HatchVisualAsset
 from .landing_voice_leads import LandingVoiceLead
 from .leads import Lead
 from .open_house import (

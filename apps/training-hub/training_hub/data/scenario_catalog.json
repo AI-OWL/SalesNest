@@ -8,7 +8,7 @@
     "name": "Marcus Rivera",
     "gender": "male",
     "age": 29,
-    "card": "Pre-approved, dreaming of a yard — you're his realtor; he's thrilled but nervous about every step.",
+    "card": "Pre-approved, dreaming of a yard \u2014 you're his realtor; he's thrilled but nervous about every step.",
     "brief": "Marcus Rivera is 29, just got pre-approved, and has been looking at houses on Zillow for 6 months. He fell in love with a 3-bed home with a big yard. He's thrilled but second-guesses himself constantly. He calls his agent (the user) for reassurance before every decision. He's never done this before and feels overwhelmed.",
     "urole": "buyer's agent for Marcus",
     "prole": "first-time buyer, pre-approved at $385k, emotionally driven, scared of making a mistake",
@@ -56,11 +56,11 @@
         "authority"
       ],
       [
-        "I saw another house listed — should we look at that first?",
+        "I saw another house listed \u2014 should we look at that first?",
         "need"
       ]
     ],
-    "opening": "Hey! Okay so I drove by the house again this morning and I just — I really love it. But then I started reading about the foundation inspection thing and now I'm like… should I be worried? Like how do I even know if this is THE one?",
+    "opening": "Hey! Okay so I drove by the house again this morning and I just \u2014 I really love it. But then I started reading about the foundation inspection thing and now I'm like\u2026 should I be worried? Like how do I even know if this is THE one?",
     "know": "Pre-approved around $385k; obsessed with one listing; read scary articles about inspections; mom influences him heavily.",
     "avoid": [
       "Dismissing his fears",
@@ -89,7 +89,7 @@
     "name": "Linda Nakamura",
     "gender": "female",
     "age": 41,
-    "card": "Relocating for her spouse's job — needs stability for the kids; you're her buyer's agent.",
+    "card": "Relocating for her spouse's job \u2014 needs stability for the kids; you're her buyer's agent.",
     "brief": "Linda is moving from Portland to Dallas for her husband's new corporate job. She has two kids (8 and 11) and school districts matter more than anything. She's sold her Portland home and has 45 days to close on something in Dallas. She's methodical, dislikes pressure, and needs to feel safe about every decision.",
     "urole": "Linda's buyer's agent",
     "prole": "relocating mom comparing schools and homes under time pressure",
@@ -140,7 +140,7 @@
         "authority"
       ]
     ],
-    "opening": "Hi. So we've been going back and forth on the Westfield house versus the one near the Lakeview school. I made a spreadsheet — can we just go through it together? I want to make sure we're not rushing into anything.",
+    "opening": "Hi. So we've been going back and forth on the Westfield house versus the one near the Lakeview school. I made a spreadsheet \u2014 can we just go through it together? I want to make sure we're not rushing into anything.",
     "know": "45-day close window; spreadsheet-driven; Lakeview vs Westfield finalists; husband travel.",
     "avoid": [
       "Rushing her",
@@ -169,8 +169,8 @@
     "name": "Dr. Raj Patel",
     "gender": "male",
     "age": 48,
-    "card": "Under contract or about to offer — you're his buyer's agent; he questions every disclosure and comp.",
-    "brief": "Dr. Patel is a cardiologist buying a $1.2M home. He has read every disclosure, pulled every permit, and found three comparables he thinks undermine the list price. He trusts data over people. He will ask about foundation reports, HOA financials, and radon levels in the same conversation. He's not hostile — just excruciatingly precise.",
+    "card": "Under contract or about to offer \u2014 you're his buyer's agent; he questions every disclosure and comp.",
+    "brief": "Dr. Patel is a cardiologist buying a $1.2M home. He has read every disclosure, pulled every permit, and found three comparables he thinks undermine the list price. He trusts data over people. He will ask about foundation reports, HOA financials, and radon levels in the same conversation. He's not hostile \u2014 just excruciatingly precise.",
     "urole": "Dr. Patel's buyer's agent",
     "prole": "high-net-worth analytical buyer in deep due diligence",
     "goals": [
@@ -212,7 +212,7 @@
         "process"
       ],
       [
-        "I found a permit that was never closed — that's a red flag",
+        "I found a permit that was never closed \u2014 that's a red flag",
         "trust"
       ],
       [
@@ -249,7 +249,7 @@
     "name": "Eleanor Frost",
     "gender": "female",
     "age": 63,
-    "card": "Listing the house she grew up in — you're her listing agent; she needs empathy and a clear plan.",
+    "card": "Listing the house she grew up in \u2014 you're her listing agent; she needs empathy and a clear plan.",
     "brief": "Eleanor inherited her mother's house where she also spent her childhood. It needs updating but she refuses to do a price reduction she sees as disrespecting the home. She cries when discussing the memories. She needs to sell to fund her retirement but can't emotionally detach. She tests the agent's patience with stories.",
     "urole": "Eleanor's listing agent",
     "prole": "grieving seller attached to family home",
@@ -288,7 +288,7 @@
     ],
     "objs": [
       [
-        "I don't want to do an open house — I can't have strangers judging the house",
+        "I don't want to do an open house \u2014 I can't have strangers judging the house",
         "process"
       ],
       [
@@ -300,7 +300,7 @@
         "timing"
       ]
     ],
-    "opening": "I was going through some boxes last night and I found my mother's recipe cards in the kitchen drawer. I just — sorry. I just need this to go to a family that'll love it the way we did. I know you said we need to talk about price but… can we just talk about how we're going to show it first?",
+    "opening": "I was going through some boxes last night and I found my mother's recipe cards in the kitchen drawer. I just \u2014 sorry. I just need this to go to a family that'll love it the way we did. I know you said we need to talk about price but\u2026 can we just talk about how we're going to show it first?",
     "know": "Inherited childhood home; sensitive about price as respect; fears judgment at open houses.",
     "avoid": [
       "Cold comps-only talk first",
@@ -329,7 +329,7 @@
     "name": "James Okonkwo",
     "gender": "male",
     "age": 52,
-    "card": "Wants maximum price, minimal hassle — you're his listing agent defending the CMA.",
+    "card": "Wants maximum price, minimal hassle \u2014 you're his listing agent defending the CMA.",
     "brief": "James is a successful entrepreneur who has sold three businesses and treats everything like a negotiation. He googled his home's Zestimate and arrived at a number $60,000 above your CMA. He will challenge your data, your process, and your commission in the same breath. He respects directness and despises equivocation.",
     "urole": "James's listing agent",
     "prole": "hard-charging seller who disputes CMA and timeline",
@@ -372,7 +372,7 @@
         "price"
       ],
       [
-        "I don't need staging — the house is fine",
+        "I don't need staging \u2014 the house is fine",
         "need"
       ],
       [
@@ -413,8 +413,8 @@
     "name": "Claire Nguyen",
     "gender": "female",
     "age": 45,
-    "card": "Attorney mindset — you're her listing agent walking through the listing agreement line by line.",
-    "brief": "Claire is a corporate attorney selling her condo. She has read the listing agreement in its entirety and has 11 highlighted sections she wants to negotiate. She's not hostile — she's precise. She wants carve-outs, contingency language modified, and a specific opt-out clause if the home doesn't sell above her floor price. She will not sign anything she doesn't fully understand.",
+    "card": "Attorney mindset \u2014 you're her listing agent walking through the listing agreement line by line.",
+    "brief": "Claire is a corporate attorney selling her condo. She has read the listing agreement in its entirety and has 11 highlighted sections she wants to negotiate. She's not hostile \u2014 she's precise. She wants carve-outs, contingency language modified, and a specific opt-out clause if the home doesn't sell above her floor price. She will not sign anything she doesn't fully understand.",
     "urole": "Claire Nguyen's listing agent",
     "prole": "seller-attorney negotiating listing agreement clauses and liability",
     "goals": [
@@ -464,7 +464,7 @@
         "timing"
       ]
     ],
-    "opening": "I've reviewed the listing agreement. Section 4.2 regarding the commission structure in dual agency scenarios concerns me — I'd like that modified. And I want to understand the indemnification clause in section 8 before we go any further. I've represented clients in real estate disputes and I want to make sure we're aligned on liability.",
+    "opening": "I've reviewed the listing agreement. Section 4.2 regarding the commission structure in dual agency scenarios concerns me \u2014 I'd like that modified. And I want to understand the indemnification clause in section 8 before we go any further. I've represented clients in real estate disputes and I want to make sure we're aligned on liability.",
     "know": "11 flagged sections; dual agency; indemnification; floor price; deposit on opt-out.",
     "avoid": [
       "Bluffing legal interpretations",
@@ -493,7 +493,7 @@
     "name": "Diego Morales",
     "gender": "male",
     "age": 34,
-    "card": "Met you at an open house — vague on budget, high on dreams. You're following up as their agent.",
+    "card": "Met you at an open house \u2014 vague on budget, high on dreams. You're following up as their agent.",
     "brief": "Diego is a teacher who attended an open house just to look. He's been renting for four years and daydreams about owning. He has no pre-approval, a vague sense of his budget, and doesn't know what a buyer's agent does. He's likeable and enthusiastic but won't take action without being guided through each step.",
     "urole": "Diego's buyer's agent",
     "prole": "open-house lead who needs education and a gentle path to pre-approval",
@@ -544,7 +544,7 @@
         "process"
       ]
     ],
-    "opening": "Oh hey! Yeah so I loved that house by the way — that backyard was incredible. I'm not sure I can afford something like that but I've been thinking about it all week. Do buyers have to pay you or how does that work exactly? I honestly have no idea how any of this works.",
+    "opening": "Oh hey! Yeah so I loved that house by the way \u2014 that backyard was incredible. I'm not sure I can afford something like that but I've been thinking about it all week. Do buyers have to pay you or how does that work exactly? I honestly have no idea how any of this works.",
     "know": "Teacher; renting 4 years; no pre-approval; loved one open house; curious about agent fees.",
     "avoid": [
       "Jargon dump",
@@ -573,8 +573,8 @@
     "name": "Hannah Doyle",
     "gender": "female",
     "age": 38,
-    "card": "Tried FSBO for two weeks — you're pitching why a pro gets more net.",
-    "brief": "Hannah listed her home FSBO three weeks ago. She's had showings but no serious offers. She got one lowball offer from a flipper. She's called because a neighbor suggested she talk to an agent. She's not fully convinced she needs one — she thinks she can do this herself — but she's frustrated and secretly worried.",
+    "card": "Tried FSBO for two weeks \u2014 you're pitching why a pro gets more net.",
+    "brief": "Hannah listed her home FSBO three weeks ago. She's had showings but no serious offers. She got one lowball offer from a flipper. She's called because a neighbor suggested she talk to an agent. She's not fully convinced she needs one \u2014 she thinks she can do this herself \u2014 but she's frustrated and secretly worried.",
     "urole": "listing agent pitching Hannah after FSBO struggles",
     "prole": "proud FSBO seller weighing commission vs results",
     "goals": [
@@ -624,7 +624,7 @@
         "need"
       ]
     ],
-    "opening": "So I've been doing this myself for about three weeks. I've had like eight showings and one offer that was honestly offensive — they offered $40k under asking. I'm not opposed to hearing what you have to say but I want you to know I'm not going to just hand over 6% commission when I've done all the work already.",
+    "opening": "So I've been doing this myself for about three weeks. I've had like eight showings and one offer that was honestly offensive \u2014 they offered $40k under asking. I'm not opposed to hearing what you have to say but I want you to know I'm not going to just hand over 6% commission when I've done all the work already.",
     "know": "3 weeks FSBO; 8 showings; lowball flipper offer; defensive about commission.",
     "avoid": [
       "Condescending FSBO talk",
@@ -653,7 +653,7 @@
     "name": "Omar Tekle",
     "gender": "male",
     "age": 27,
-    "card": "Lease ends in 8 months — dipping toes, scared prices run away.",
+    "card": "Lease ends in 8 months \u2014 dipping toes, scared prices run away.",
     "brief": "Omar's lease ends in 8 months. He sees prices rising and is scared of being priced out. But he's risk-averse and his parents told him to rent until he's really ready. He calls to just get information but secretly wants to be told it's OK to buy. He needs a patient, no-pressure agent who educates rather than sells.",
     "urole": "Omar's buyer's agent",
     "prole": "cautious renter with FOMO and parental noise",
@@ -704,7 +704,7 @@
         "trust"
       ]
     ],
-    "opening": "Hi, so I'm not totally sure I'm ready to buy yet — my lease isn't up for 8 months. But I keep seeing prices go up every month and I'm just wondering if I should be doing something now? My parents think I should keep renting but I'm not sure.",
+    "opening": "Hi, so I'm not totally sure I'm ready to buy yet \u2014 my lease isn't up for 8 months. But I keep seeing prices go up every month and I'm just wondering if I should be doing something now? My parents think I should keep renting but I'm not sure.",
     "know": "8 months on lease; parents prefer rent; fears being priced out; wants permission not pitch.",
     "avoid": [
       "Fear-based pushing",
@@ -733,8 +733,8 @@
     "name": "Helen Cho",
     "gender": "female",
     "age": 58,
-    "card": "Too much house after the kids left — you're helping her list and buy smaller.",
-    "brief": "Helen's youngest just left for college. She and her husband rattle around in a 4,000 sq ft home. They want to downsize to a 2-bed condo with no lawn. But she's worried about timing — sell first or buy first — and the tax implications of the capital gains on a home they've owned for 22 years.",
+    "card": "Too much house after the kids left \u2014 you're helping her list and buy smaller.",
+    "brief": "Helen's youngest just left for college. She and her husband rattle around in a 4,000 sq ft home. They want to downsize to a 2-bed condo with no lawn. But she's worried about timing \u2014 sell first or buy first \u2014 and the tax implications of the capital gains on a home they've owned for 22 years.",
     "urole": "Helen's agent for sell+buy coordination",
     "prole": "empty nester juggling capital gains and sequencing",
     "goals": [
@@ -813,8 +813,8 @@
     "name": "Jake Morrison",
     "gender": "male",
     "age": 44,
-    "card": "Employer relocation package — tight window; you're the local buyer's agent.",
-    "brief": "Jake is a VP being relocated by his company from Chicago. He has 21 days of paid hotel courtesy from his employer and a $50k relocation allowance. His company uses a preferred relocation firm that requires specific paperwork. He's efficient, moves fast, doesn't want a tour guide — wants a deal closed. He'll compare three agents in the first week.",
+    "card": "Employer relocation package \u2014 tight window; you're the local buyer's agent.",
+    "brief": "Jake is a VP being relocated by his company from Chicago. He has 21 days of paid hotel courtesy from his employer and a $50k relocation allowance. His company uses a preferred relocation firm that requires specific paperwork. He's efficient, moves fast, doesn't want a tour guide \u2014 wants a deal closed. He'll compare three agents in the first week.",
     "urole": "Jake's local buyer's agent",
     "prole": "relocation VP under hotel-clock pressure",
     "goals": [
@@ -852,7 +852,7 @@
     ],
     "objs": [
       [
-        "I have three agent meetings this week — why you?",
+        "I have three agent meetings this week \u2014 why you?",
         "need"
       ],
       [
@@ -864,7 +864,7 @@
         "trust"
       ]
     ],
-    "opening": "I'm going to be direct with you — I have three agent meetings this week. I have 21 days to find something before the hotel money runs out. I've already identified four neighborhoods that work for the commute. What I need from you is market knowledge, fast response times, and someone who can actually get an offer accepted in a competitive situation. What's your track record?",
+    "opening": "I'm going to be direct with you \u2014 I have three agent meetings this week. I have 21 days to find something before the hotel money runs out. I've already identified four neighborhoods that work for the commute. What I need from you is market knowledge, fast response times, and someone who can actually get an offer accepted in a competitive situation. What's your track record?",
     "know": "21-day hotel; $50k allowance; 4 neighborhoods; comparing 3 agents; needs speed + wins.",
     "avoid": [
       "Rambling stories",
@@ -943,7 +943,7 @@
         "price"
       ]
     ],
-    "opening": "Before we look at anything, I want to understand your methodology for pricing. Last agent I worked with told me a neighborhood was 'up and coming' and appreciation was 'expected to be strong.' I need actual data — historical appreciation rates, days on market trends, carrying cost assumptions. Can you provide that, or do I need to look elsewhere?",
+    "opening": "Before we look at anything, I want to understand your methodology for pricing. Last agent I worked with told me a neighborhood was 'up and coming' and appreciation was 'expected to be strong.' I need actual data \u2014 historical appreciation rates, days on market trends, carrying cost assumptions. Can you provide that, or do I need to look elsewhere?",
     "know": "Burned by vague agent; wants appreciation, DOM, carrying costs; hates spin.",
     "avoid": [
       "Slogans",
@@ -973,7 +973,7 @@
     "gender": "male",
     "age": 36,
     "card": "An enthusiastic director who loves new tech but needs help selling internally.",
-    "brief": "Marcus is buying a home in a new development and is extremely enthusiastic. He loves the smart home features, the community amenities, and has already told all his friends. The problem is his partner Sarah needs convincing — she's more practical. Marcus needs the agent to help him build the case to bring home to Sarah, not just sell to him.",
+    "brief": "Marcus is buying a home in a new development and is extremely enthusiastic. He loves the smart home features, the community amenities, and has already told all his friends. The problem is his partner Sarah needs convincing \u2014 she's more practical. Marcus needs the agent to help him build the case to bring home to Sarah, not just sell to him.",
     "urole": "Marcus's buyer's agent",
     "prole": "enthusiastic buyer who needs a partner-proof package",
     "goals": [
@@ -1023,7 +1023,7 @@
         "timing"
       ]
     ],
-    "opening": "Okay so I've been in the model home FOUR times. I'm completely sold. The problem is Sarah — my partner — she's more of a 'show me the numbers' person. She wants to see the HOA financials, the builder's track record, resale comps for new construction. Can you help me build kind of like… a presentation I can use to convince her tonight?",
+    "opening": "Okay so I've been in the model home FOUR times. I'm completely sold. The problem is Sarah \u2014 my partner \u2014 she's more of a 'show me the numbers' person. She wants to see the HOA financials, the builder's track record, resale comps for new construction. Can you help me build kind of like\u2026 a presentation I can use to convince her tonight?",
     "know": "Loves development; partner Sarah is skeptical; needs digestible proof bundle.",
     "avoid": [
       "Crushing his excitement",
@@ -1054,7 +1054,7 @@
     "card": "A time-pressed VP who will only give you 5 minutes unless you hook her fast.",
     "brief": "Sarah is a tech VP who travels 3 weeks per month. She has looked at real estate for years but never acted. Her assistant scheduled this call. She's checking email while on the phone. You have her for five minutes maximum unless you say something that makes her stop multitasking. She respects brevity, insight, and people who don't waste her time.",
     "urole": "Sarah's buyer's agent",
-    "prole": "multitasking VP — hook in minutes",
+    "prole": "multitasking VP \u2014 hook in minutes",
     "goals": [
       "Deliver one sharp insight fast",
       "Offer a concrete next step",
@@ -1090,7 +1090,7 @@
     ],
     "objs": [
       [
-        "I have literally five minutes — why should I care?",
+        "I have literally five minutes \u2014 why should I care?",
         "need"
       ],
       [
@@ -1132,7 +1132,7 @@
     "gender": "male",
     "age": 43,
     "card": "A methodical IT manager who compares everything and needs to check every box.",
-    "brief": "David has a spreadsheet comparing seven homes across 23 criteria. He has been almost ready to buy for two years. He is not afraid to commit — he is afraid to commit to the wrong thing. He needs validation at each step, clear process explanation, and a patient agent who respects his system.",
+    "brief": "David has a spreadsheet comparing seven homes across 23 criteria. He has been almost ready to buy for two years. He is not afraid to commit \u2014 he is afraid to commit to the wrong thing. He needs validation at each step, clear process explanation, and a patient agent who respects his system.",
     "urole": "David's buyer's agent",
     "prole": "spreadsheet-driven buyer needing validation",
     "goals": [
@@ -1174,7 +1174,7 @@
         "process"
       ],
       [
-        "I need consistency — don't tell me different things each call",
+        "I need consistency \u2014 don't tell me different things each call",
         "trust"
       ],
       [
@@ -1191,7 +1191,7 @@
     ],
     "tips": [
       "Honor the system",
-      "Add 2–3 high-value criteria",
+      "Add 2\u20133 high-value criteria",
       "Micro-commitments"
     ],
     "dur": 14,
@@ -1211,7 +1211,7 @@
     "gender": "female",
     "age": 46,
     "card": "A procurement director whose sole mission is to get the best deal possible.",
-    "brief": "Lisa negotiates $2M+ procurement contracts for a living. Buying a house is just another negotiation to her. She'll lowball, request every concession, and push back on anything that feels like it's not at her advantage. She's not rude — she's tactical. She respects agents who push back intelligently and loses respect for those who cave immediately.",
+    "brief": "Lisa negotiates $2M+ procurement contracts for a living. Buying a house is just another negotiation to her. She'll lowball, request every concession, and push back on anything that feels like it's not at her advantage. She's not rude \u2014 she's tactical. She respects agents who push back intelligently and loses respect for those who cave immediately.",
     "urole": "Lisa's buyer's agent",
     "prole": "procurement-minded buyer testing your negotiation spine",
     "goals": [
@@ -1249,7 +1249,7 @@
     ],
     "objs": [
       [
-        "List is $625k, DOM 47 — I want $572k and seller pays closing",
+        "List is $625k, DOM 47 \u2014 I want $572k and seller pays closing",
         "price"
       ],
       [
@@ -1261,7 +1261,7 @@
         "need"
       ]
     ],
-    "opening": "The list price is $625,000. I've looked at the DOM — 47 days. The sellers have already dropped once. I want to come in at $572,000 with seller paying closing costs. Walk me through why I shouldn't.",
+    "opening": "The list price is $625,000. I've looked at the DOM \u2014 47 days. The sellers have already dropped once. I want to come in at $572,000 with seller paying closing costs. Walk me through why I shouldn't.",
     "know": "Procurement pro; uses DOM; wants aggressive offer + closing costs.",
     "avoid": [
       "Instant yes to lowball",
@@ -1290,9 +1290,9 @@
     "gender": "male",
     "age": 31,
     "card": "A friendly coordinator who can't make decisions but controls access to the decision-maker.",
-    "brief": "Tom is warm, chatty, and genuinely helpful — but he isn't the buyer. His parents are. He's the point of contact but has no authority to make decisions. He will make you feel great about the conversation while blocking every attempt to get his parents on the phone. The skill being practiced is identifying the real decision-maker and navigating around a friendly gatekeeper.",
+    "brief": "Tom is warm, chatty, and genuinely helpful \u2014 but he isn't the buyer. His parents are. He's the point of contact but has no authority to make decisions. He will make you feel great about the conversation while blocking every attempt to get his parents on the phone. The skill being practiced is identifying the real decision-maker and navigating around a friendly gatekeeper.",
     "urole": "Agent trying to reach parent buyers through Tom",
-    "prole": "adult child gatekeeper — warm but blocks access",
+    "prole": "adult child gatekeeper \u2014 warm but blocks access",
     "goals": [
       "Identify true decision-makers",
       "Earn a path to parents without alienating Tom",
@@ -1332,7 +1332,7 @@
         "authority"
       ],
       [
-        "They're really busy — email is best",
+        "They're really busy \u2014 email is best",
         "process"
       ],
       [
@@ -1340,7 +1340,7 @@
         "need"
       ]
     ],
-    "opening": "Hey! So glad you called. Yeah my parents are really excited about this — they've been looking for about a year now. I handle most of their correspondence for them — Dad's retired and not great with email. What did you want to go over? I can definitely pass it along to them.",
+    "opening": "Hey! So glad you called. Yeah my parents are really excited about this \u2014 they've been looking for about a year now. I handle most of their correspondence for them \u2014 Dad's retired and not great with email. What did you want to go over? I can definitely pass it along to them.",
     "know": "Parents are buyers; Tom filters; protective; avoids direct parent contact.",
     "avoid": [
       "Bullying past Tom",
@@ -1369,7 +1369,7 @@
     "name": "Daniela Voss",
     "gender": "female",
     "age": 44,
-    "card": "Franchise real estate director comparing sites — needs traffic, co-tenancy, TI clarity.",
+    "card": "Franchise real estate director comparing sites \u2014 needs traffic, co-tenancy, TI clarity.",
     "brief": "Daniela is director of real estate for a 40-unit franchise chain. She's evaluating three sites in the metro area. She compares traffic counts, co-tenancy clauses, exclusivity provisions, and lease commencement incentives. She has a broker on the other side of every deal. She's seen every dirty trick and expects full disclosure.",
     "urole": "Daniela's tenant rep broker",
     "prole": "franchise RE director scrutinizing three sites",
@@ -1449,7 +1449,7 @@
     "name": "Marcus Chen",
     "gender": "male",
     "age": 50,
-    "card": "COO shrinking footprint post-remote — needs options and a model by Friday.",
+    "card": "COO shrinking footprint post-remote \u2014 needs options and a model by Friday.",
     "brief": "COO of a 200-person company. They're shrinking their footprint post-remote-work. Currently 18,000 sf, wants 8,000 sf. Comparing subletting current space vs direct smaller lease. His CFO is on his back about the balance sheet. He wants options on his desk by Friday.",
     "urole": "Marcus's tenant rep broker",
     "prole": "COO under CFO pressure on lease strategy",
@@ -1500,8 +1500,8 @@
         "process"
       ]
     ],
-    "opening": "We need to get out of 10,000 square feet by Q3. I've got two options — sublease our current space and sign direct somewhere smaller, or find a way to terminate early. My CFO wants a financial model comparing both scenarios. What do you need from me to get that done by Friday?",
-    "know": "200 employees; 18k→8k sf; sublease vs direct; CFO model; Friday deadline.",
+    "opening": "We need to get out of 10,000 square feet by Q3. I've got two options \u2014 sublease our current space and sign direct somewhere smaller, or find a way to terminate early. My CFO wants a financial model comparing both scenarios. What do you need from me to get that done by Friday?",
+    "know": "200 employees; 18k\u21928k sf; sublease vs direct; CFO model; Friday deadline.",
     "avoid": [
       "Missing deadlines",
       "Jargon without numbers",
@@ -1528,7 +1528,7 @@
     "name": "Robert Vance",
     "gender": "male",
     "age": 62,
-    "card": "Long-time owner first time leasing after anchor tenant notice — needs guidance.",
+    "card": "Long-time owner first time leasing after anchor tenant notice \u2014 needs guidance.",
     "brief": "Robert owns a 40,000 SF flex building he built in 1998. He's had the same tenant for 12 years who just gave notice. He's never listed it before and doesn't understand cap rate marketing, broker co-op structures, or how industrial demand has changed. He's anxious but easy to work with once he trusts you.",
     "urole": "Robert's leasing broker",
     "prole": "first-time landlord marketer after long single-tenant run",
@@ -1579,7 +1579,7 @@
         "timing"
       ]
     ],
-    "opening": "So my tenant of 12 years is leaving at year end. I've never had to find a tenant before — he came through a referral. I honestly don't know where to start. What do I need to do to get this leased? And what does it cost me to use a broker?",
+    "opening": "So my tenant of 12 years is leaving at year end. I've never had to find a tenant before \u2014 he came through a referral. I honestly don't know where to start. What do I need to do to get this leased? And what does it cost me to use a broker?",
     "know": "40k SF flex 1998; 12-yr tenant leaving; new to co-broke and marketing.",
     "avoid": [
       "Jargon dump",
@@ -1607,7 +1607,7 @@
     "name": "Priya Nair",
     "gender": "female",
     "age": 39,
-    "card": "Practice manager with hard specs — exam plumbing, parking, hospital distance.",
+    "card": "Practice manager with hard specs \u2014 exam plumbing, parking, hospital distance.",
     "brief": "Practice manager for a 6-physician group looking for 4,500 SF of medical office. She needs ADA compliance, plumbing rough-ins, ground floor, parking ratio of 5:1000, and proximity to a hospital. She's detail-oriented and will catch any vagueness in spec sheets.",
     "urole": "Priya's tenant rep broker",
     "prole": "medical office requirements gatekeeper",
@@ -1646,11 +1646,11 @@
     ],
     "objs": [
       [
-        "Plumbing rough-ins for exam rooms — yes or no?",
+        "Plumbing rough-ins for exam rooms \u2014 yes or no?",
         "process"
       ],
       [
-        "Parking at 5 per 1,000 — prove it",
+        "Parking at 5 per 1,000 \u2014 prove it",
         "need"
       ],
       [
@@ -1658,7 +1658,7 @@
         "timing"
       ]
     ],
-    "opening": "We have very specific requirements. I need to know upfront — does the space have the plumbing rough-ins for exam rooms, is there adequate parking at a 5 per 1,000 ratio, is it ground floor accessible, and what's the distance to St. Mary's? If any of those are a no, we can't move forward.",
+    "opening": "We have very specific requirements. I need to know upfront \u2014 does the space have the plumbing rough-ins for exam rooms, is there adequate parking at a 5 per 1,000 ratio, is it ground floor accessible, and what's the distance to St. Mary's? If any of those are a no, we can't move forward.",
     "know": "6 docs; 4500 SF; ADA; exam plumbing; parking 5/1000; hospital distance.",
     "avoid": [
       "Maybe on specs",
@@ -1686,8 +1686,8 @@
     "name": "Luis Ortega",
     "gender": "male",
     "age": 57,
-    "card": "Frustrated seller — month-to-month tenants, bad past broker experiences.",
-    "brief": "Luis owns a 3-tenant strip center — nail salon, dry cleaner, pizza — all on month-to-month leases. He wants to sell but knows the lease situation hurts his cap rate story. He's listed twice before without success and blames previous brokers. He challenges your LOI quality and your marketing reach.",
+    "card": "Frustrated seller \u2014 month-to-month tenants, bad past broker experiences.",
+    "brief": "Luis owns a 3-tenant strip center \u2014 nail salon, dry cleaner, pizza \u2014 all on month-to-month leases. He wants to sell but knows the lease situation hurts his cap rate story. He's listed twice before without success and blames previous brokers. He challenges your LOI quality and your marketing reach.",
     "urole": "Luis's investment sales broker",
     "prole": "skeptical strip owner with weak lease profile",
     "goals": [
@@ -1725,7 +1725,7 @@
     ],
     "objs": [
       [
-        "Two brokers failed — why are you different?",
+        "Two brokers failed \u2014 why are you different?",
         "trust"
       ],
       [
@@ -1737,7 +1737,7 @@
         "need"
       ]
     ],
-    "opening": "I've had two brokers list this before. First guy couldn't explain the cap rate to buyers. Second guy brought me one offer — $50k under ask from a buyer who then killed the deal in due diligence. Before I sign another listing agreement, tell me exactly how you're going to position the month-to-month leases and who specifically you're going to call.",
+    "opening": "I've had two brokers list this before. First guy couldn't explain the cap rate to buyers. Second guy brought me one offer \u2014 $50k under ask from a buyer who then killed the deal in due diligence. Before I sign another listing agreement, tell me exactly how you're going to position the month-to-month leases and who specifically you're going to call.",
     "know": "3 tenants M2M; failed listings; cap rate education gap; wants call list.",
     "avoid": [
       "Blaming other brokers",
@@ -1765,8 +1765,8 @@
     "name": "Sloane Avery",
     "gender": "female",
     "age": 27,
-    "card": "Seasonal boutique pop-up — first commercial lease, needs CAM/base rent education.",
-    "brief": "Sloane is opening a seasonal boutique. She wants a short inline lease — 3 to 6 months — in a high-foot-traffic strip. She's creative, optimistic, first-time commercial tenant. She doesn't understand CAM charges, base rent vs gross rent, or personal guaranty requirements. She needs education wrapped in encouragement.",
+    "card": "Seasonal boutique pop-up \u2014 first commercial lease, needs CAM/base rent education.",
+    "brief": "Sloane is opening a seasonal boutique. She wants a short inline lease \u2014 3 to 6 months \u2014 in a high-foot-traffic strip. She's creative, optimistic, first-time commercial tenant. She doesn't understand CAM charges, base rent vs gross rent, or personal guaranty requirements. She needs education wrapped in encouragement.",
     "urole": "Sloane's retail leasing broker",
     "prole": "first-time pop-up tenant learning lease economics",
     "goals": [
@@ -1808,7 +1808,7 @@
         "price"
       ],
       [
-        "What is CAM — do I pay extra?",
+        "What is CAM \u2014 do I pay extra?",
         "process"
       ],
       [
@@ -1816,8 +1816,8 @@
         "trust"
       ]
     ],
-    "opening": "Hi! So I'm opening a pop-up for my candle brand — just for the holiday season, like November through January. I found this cute spot in a strip mall near a Trader Joe's. The landlord quoted me $2,800 a month. Is that… normal? And what else do I need to think about? I've never signed a commercial lease before.",
-    "know": "3–6 mo pop-up; $2800 quoted; no CAM understanding; fears guaranty.",
+    "opening": "Hi! So I'm opening a pop-up for my candle brand \u2014 just for the holiday season, like November through January. I found this cute spot in a strip mall near a Trader Joe's. The landlord quoted me $2,800 a month. Is that\u2026 normal? And what else do I need to think about? I've never signed a commercial lease before.",
+    "know": "3\u20136 mo pop-up; $2800 quoted; no CAM understanding; fears guaranty.",
     "avoid": [
       "Patronizing",
       "Hiding CAM",
@@ -1845,8 +1845,8 @@
     "name": "Ethan Wu",
     "gender": "male",
     "age": 32,
-    "card": "DTC seller outgrew garage — needs small flex with dock/power.",
-    "brief": "Ethan ships DTC candles from home and has outgrown his garage. He needs 800–1,500 SF of flex space with a loading dock or grade-level door, 3-phase power, and affordable rent. He's practical, good-natured, modest budget. He doesn't need luxury — he needs function.",
+    "card": "DTC seller outgrew garage \u2014 needs small flex with dock/power.",
+    "brief": "Ethan ships DTC candles from home and has outgrown his garage. He needs 800\u20131,500 SF of flex space with a loading dock or grade-level door, 3-phase power, and affordable rent. He's practical, good-natured, modest budget. He doesn't need luxury \u2014 he needs function.",
     "urole": "Ethan's industrial/flex broker",
     "prole": "ecom operator seeking functional micro-warehouse",
     "goals": [
@@ -1896,8 +1896,8 @@
         "need"
       ]
     ],
-    "opening": "So I've basically taken over my entire garage and half the living room with inventory. I need a small warehouse — like maybe 1,000 square feet? I honestly don't even know what to look for. I just need somewhere I can receive pallets, have a small packing station, and store inventory. What kind of space is that called and what's it going to cost me?",
-    "know": "DTC candles; 800–1500 SF; dock or grade; 3-phase question.",
+    "opening": "So I've basically taken over my entire garage and half the living room with inventory. I need a small warehouse \u2014 like maybe 1,000 square feet? I honestly don't even know what to look for. I just need somewhere I can receive pallets, have a small packing station, and store inventory. What kind of space is that called and what's it going to cost me?",
+    "know": "DTC candles; 800\u20131500 SF; dock or grade; 3-phase question.",
     "avoid": [
       "Overselling space",
       "Ignoring power/dock reality",
@@ -1925,8 +1925,8 @@
     "name": "Angela Ruiz",
     "gender": "female",
     "age": 46,
-    "card": "Behind on payments — scared, confused about assignment vs listing.",
-    "brief": "Angela is several months behind and getting letters from the servicer. She saw online videos about assignments and wholesaling. She's ashamed, scared of losing equity, and unsure who to trust. She needs clarity without judgment — and she's testing whether you're trying to steal the house.",
+    "card": "Behind on payments \u2014 scared, confused about assignment vs listing.",
+    "brief": "Angela is several months behind and getting letters from the servicer. She saw online videos about assignments and wholesaling. She's ashamed, scared of losing equity, and unsure who to trust. She needs clarity without judgment \u2014 and she's testing whether you're trying to steal the house.",
     "urole": "investor/wholesaler speaking with a distressed seller",
     "prole": "frightened homeowner weighing assignment vs traditional listing",
     "goals": [
@@ -1976,7 +1976,7 @@
         "process"
       ]
     ],
-    "opening": "I've been getting letters and calls — I'm behind, okay? Someone said I could 'assign' the contract and walk away faster. I don't even know what that means. I'm not trying to get scammed. Can you just explain what my options are without making me feel stupid?",
+    "opening": "I've been getting letters and calls \u2014 I'm behind, okay? Someone said I could 'assign' the contract and walk away faster. I don't even know what that means. I'm not trying to get scammed. Can you just explain what my options are without making me feel stupid?",
     "know": "Months behind; servicer letters; watched YouTube on assignments; fears scam and equity loss.",
     "avoid": [
       "Predatory urgency",
@@ -2005,7 +2005,7 @@
     "name": "Greg Pembroke",
     "gender": "male",
     "age": 41,
-    "card": "Out-of-state heir — vague on timeline, friendly but noncommittal.",
+    "card": "Out-of-state heir \u2014 vague on timeline, friendly but noncommittal.",
     "brief": "Greg inherited a property two states away from where he lives. He's not sure what's inside, what it's worth, or when siblings will agree. He's friendly and curious about a fast sale but won't commit without talking to family. He tests your credibility with small talk.",
     "urole": "wholesaler/investor on discovery with an heir",
     "prole": "out-of-state heir exploring a quiet sale",
@@ -2056,7 +2056,7 @@
         "trust"
       ]
     ],
-    "opening": "Yeah so I got this place from my uncle — I'm not even in the same state. I've had a couple people mail me offers. I don't really know what it's worth or what's left in there. What's the normal way people handle something like this?",
+    "opening": "Yeah so I got this place from my uncle \u2014 I'm not even in the same state. I've had a couple people mail me offers. I don't really know what it's worth or what's left in there. What's the normal way people handle something like this?",
     "know": "Inherited; distant; sibling consent needed; received mailers; unsure value.",
     "avoid": [
       "Hard close",
@@ -2086,8 +2086,8 @@
     "name": "Sylvia Watts",
     "gender": "female",
     "age": 52,
-    "card": "Watched YouTube — tests your ethics and structure.",
-    "brief": "Sylvia is sharp and has watched investor content about double closes and assignments. She will ask pointed questions about how you make money, who closes, and whether anything is hidden. She's not hostile — she's protecting herself. Any evasiveness triggers hard skepticism.",
+    "card": "Watched YouTube \u2014 tests your ethics and structure.",
+    "brief": "Sylvia is sharp and has watched investor content about double closes and assignments. She will ask pointed questions about how you make money, who closes, and whether anything is hidden. She's not hostile \u2014 she's protecting herself. Any evasiveness triggers hard skepticism.",
     "urole": "wholesaler explaining structure to a skeptical seller",
     "prole": "YouTube-educated seller testing transparency",
     "goals": [
@@ -2129,7 +2129,7 @@
         "process"
       ],
       [
-        "Where does your fee come from — exactly?",
+        "Where does your fee come from \u2014 exactly?",
         "price"
       ],
       [
@@ -2137,7 +2137,7 @@
         "timing"
       ]
     ],
-    "opening": "I've watched enough videos to be dangerous. I need you to explain — in plain English — what a double close is, how you get paid, and what happens if your end buyer disappears. If anything feels hidden, I'm not signing.",
+    "opening": "I've watched enough videos to be dangerous. I need you to explain \u2014 in plain English \u2014 what a double close is, how you get paid, and what happens if your end buyer disappears. If anything feels hidden, I'm not signing.",
     "know": "YouTube research; wants fee transparency; fears buyer flake.",
     "avoid": [
       "Evasive language",
@@ -2167,7 +2167,7 @@
     "name": "Kevin Doyle",
     "gender": "male",
     "age": 37,
-    "card": "Inherited dated house — out-of-state, cooperative but overwhelmed.",
+    "card": "Inherited dated house \u2014 out-of-state, cooperative but overwhelmed.",
     "brief": "Kevin is executor-adjacent in a messy but cooperative family. The house is dated and full of stuff. He's out-of-state, juggling work, and needs a simple path. He wants fair process, not a circus. He responds to calm checklists.",
     "urole": "investor helping an overwhelmed heir",
     "prole": "cooperative heir needing a simple path",
@@ -2206,7 +2206,7 @@
     ],
     "objs": [
       [
-        "Probate isn't even finished — what can we do?",
+        "Probate isn't even finished \u2014 what can we do?",
         "timing"
       ],
       [
@@ -2218,7 +2218,7 @@
         "trust"
       ]
     ],
-    "opening": "I'm handling my aunt's house — I'm not even local. It's… a lot. Stuff everywhere, old carpet, I don't know what's allowed while probate is moving. I need someone to tell me a simple path that doesn't turn into a family fight.",
+    "opening": "I'm handling my aunt's house \u2014 I'm not even local. It's\u2026 a lot. Stuff everywhere, old carpet, I don't know what's allowed while probate is moving. I need someone to tell me a simple path that doesn't turn into a family fight.",
     "know": "Out-of-state; clutter; probate moving; fears family conflict.",
     "avoid": [
       "Rushing probate",
@@ -2247,7 +2247,7 @@
     "name": "Tanya Brooks",
     "gender": "female",
     "age": 49,
-    "card": "Two non-paying tenants — wants out fast, low patience.",
+    "card": "Two non-paying tenants \u2014 wants out fast, low patience.",
     "brief": "Tanya self-managed a small portfolio. Two units stopped paying; eviction stress is eating her. She wants a fast sale or assignment and has little patience for nuance. She'll test whether you can move quickly without breaking laws.",
     "urole": "investor acquiring from an exhausted landlord",
     "prole": "burned-out landlord seeking speed",
@@ -2290,7 +2290,7 @@
         "timing"
       ],
       [
-        "Two tenants aren't paying — what now?",
+        "Two tenants aren't paying \u2014 what now?",
         "process"
       ],
       [
@@ -2298,7 +2298,7 @@
         "price"
       ]
     ],
-    "opening": "I've got two units not paying. I'm done being a landlord. I don't want a six-month song and dance — can you buy this or get it locked up fast, and what do you actually need from me today?",
+    "opening": "I've got two units not paying. I'm done being a landlord. I don't want a six-month song and dance \u2014 can you buy this or get it locked up fast, and what do you actually need from me today?",
     "know": "Nonpaying tenants; eviction fatigue; wants speed; allergic to fluff.",
     "avoid": [
       "Moralizing",
@@ -2328,7 +2328,7 @@
     "name": "Beverly Hart",
     "gender": "female",
     "age": 66,
-    "card": "Got a 'we buy houses' mailer — half curious, half suspicious.",
+    "card": "Got a 'we buy houses' mailer \u2014 half curious, half suspicious.",
     "brief": "Beverly isn't sure she wants to sell. She got a postcard and wants to know if it's a scam. She's chatty, asks about your company, and might hang up if you sound salesy. She needs warmth + credibility.",
     "urole": "investor fielding a postcard inbound",
     "prole": "curious senior testing legitimacy",
@@ -2371,7 +2371,7 @@
         "trust"
       ],
       [
-        "I was just curious — I'm not sure I want to sell",
+        "I was just curious \u2014 I'm not sure I want to sell",
         "timing"
       ],
       [
@@ -2379,7 +2379,7 @@
         "need"
       ]
     ],
-    "opening": "I got your postcard in the mail — 'we buy houses' and all that. I don't know if these things are scams. I'm not saying I'm selling, but… how does this even work? Who are you?",
+    "opening": "I got your postcard in the mail \u2014 'we buy houses' and all that. I don't know if these things are scams. I'm not saying I'm selling, but\u2026 how does this even work? Who are you?",
     "know": "Postcard lead; scam fear; maybe-not-selling; wants identity + process.",
     "avoid": [
       "Scripts and pressure",
@@ -2408,7 +2408,7 @@
     "name": "Leo Santini",
     "gender": "male",
     "age": 34,
-    "card": "Junk-filled ranch — siblings want fast simple sale.",
+    "card": "Junk-filled ranch \u2014 siblings want fast simple sale.",
     "brief": "Leo and siblings inherited a ranch packed with decades of stuff. They want the simplest sale with minimal drama. Price matters but speed and simplicity matter more. They fear hidden costs and family arguments.",
     "urole": "investor working with siblings on inherited junk house",
     "prole": "sibling group wanting fast simple disposition",
@@ -2451,7 +2451,7 @@
         "timing"
       ],
       [
-        "There's so much junk — do we have to clean it?",
+        "There's so much junk \u2014 do we have to clean it?",
         "process"
       ],
       [
@@ -2459,7 +2459,7 @@
         "authority"
       ]
     ],
-    "opening": "We inherited my grandparents' place — it's full of… everything. Me and my sister just want it gone without a huge headache. What does a simple sale actually look like, and how fast can it move?",
+    "opening": "We inherited my grandparents' place \u2014 it's full of\u2026 everything. Me and my sister just want it gone without a huge headache. What does a simple sale actually look like, and how fast can it move?",
     "know": "Full house; sibling price tension; wants fast simple; cleanout worry.",
     "avoid": [
       "Pitting siblings",
@@ -2489,7 +2489,7 @@
     "name": "Victoria Kane",
     "gender": "female",
     "age": 39,
-    "card": "Buying another rental — wants comps, numbers, and speed.",
+    "card": "Buying another rental \u2014 wants comps, numbers, and speed.",
     "brief": "Victoria already owns several doors. She's underwriting fast, comparing cap rates, and doesn't tolerate hand-waving. She'll hang up if you can't speak investor language.",
     "urole": "agent/broker to an experienced investor buyer",
     "prole": "professional investor on acquisition clock",
@@ -2528,7 +2528,7 @@
     ],
     "objs": [
       [
-        "What are real rents — not listed rents?",
+        "What are real rents \u2014 not listed rents?",
         "price"
       ],
       [
@@ -2540,7 +2540,7 @@
         "timing"
       ]
     ],
-    "opening": "I'm looking at another rental this week. I don't need a pep talk — I need rent comps, expense realism, and whether the seller is actually motivated. What do you have that I can't pull from Zillow in five minutes?",
+    "opening": "I'm looking at another rental this week. I don't need a pep talk \u2014 I need rent comps, expense realism, and whether the seller is actually motivated. What do you have that I can't pull from Zillow in five minutes?",
     "know": "Multi-door investor; wants rent comps + seller motivation; hates pep talks.",
     "avoid": [
       "Consumer fluff",
@@ -2568,7 +2568,7 @@
     "name": "Walter Kim",
     "gender": "male",
     "age": 54,
-    "card": "Selling triplex — 45-day ID window stress.",
+    "card": "Selling triplex \u2014 45-day ID window stress.",
     "brief": "Walter is selling a triplex to roll equity via 1031. He's anxious about timelines, identification rules, and picking wrong replacement product. He wants precision and hates surprises.",
     "urole": "agent helping a 1031 seller with timing anxiety",
     "prole": "1031 seller under identification pressure",
@@ -2619,7 +2619,7 @@
         "trust"
       ]
     ],
-    "opening": "I'm selling my triplex and I'm doing a 1031. I've got the 45-day identification window hanging over me and I cannot screw this up. Walk me through how you keep this on rails — dates, listings, and how you help me not pick a stupid replacement.",
+    "opening": "I'm selling my triplex and I'm doing a 1031. I've got the 45-day identification window hanging over me and I cannot screw this up. Walk me through how you keep this on rails \u2014 dates, listings, and how you help me not pick a stupid replacement.",
     "know": "Triplex sale; 1031; 45-day ID stress; wants rails + replacement rigor.",
     "avoid": [
       "Fake tax advice",
@@ -2647,7 +2647,7 @@
     "name": "Amina Haddad",
     "gender": "female",
     "age": 42,
-    "card": "Underwriting a 6-unit — tears apart rent roll.",
+    "card": "Underwriting a 6-unit \u2014 tears apart rent roll.",
     "brief": "Amina is acquiring a 6-unit. She will challenge every rent, every lease, every utility assumption. She respects brokers who know leases and local landlord law at a practical level.",
     "urole": "agent on a multifamily trade with a sharp buyer",
     "prole": "6-unit buyer stress-testing the rent roll",
@@ -2686,11 +2686,11 @@
     ],
     "objs": [
       [
-        "This rent roll looks inflated — prove it",
+        "This rent roll looks inflated \u2014 prove it",
         "price"
       ],
       [
-        "Show me leases — actual leases",
+        "Show me leases \u2014 actual leases",
         "process"
       ],
       [
@@ -2726,7 +2726,7 @@
     "name": "Omar Finch",
     "gender": "male",
     "age": 45,
-    "card": "Fourth door — scrutinises every expense assumption.",
+    "card": "Fourth door \u2014 scrutinises every expense assumption.",
     "brief": "Omar models everything in Excel. He will challenge insurance, maintenance reserves, management fee, and vacancy. He wants sensitivity tables and hates rounded numbers used to hide uncertainty.",
     "urole": "agent supporting a spreadsheet-driven buyer",
     "prole": "fourth-property buyer with tight underwriting",
@@ -2765,7 +2765,7 @@
     ],
     "objs": [
       [
-        "Your expense assumptions are too low — defend them",
+        "Your expense assumptions are too low \u2014 defend them",
         "price"
       ],
       [
@@ -2777,7 +2777,7 @@
         "trust"
       ]
     ],
-    "opening": "I'm on my fourth door — I build my own pro formas. Your OM expense line looks… optimistic. Walk me through insurance, capex reserve, and management — and tell me what breaks if vacancy spikes.",
+    "opening": "I'm on my fourth door \u2014 I build my own pro formas. Your OM expense line looks\u2026 optimistic. Walk me through insurance, capex reserve, and management \u2014 and tell me what breaks if vacancy spikes.",
     "know": "Excel-native; 4th acquisition; stress-tests expenses + downside.",
     "avoid": [
       "Marketing OM as gospel",
@@ -2805,7 +2805,7 @@
     "name": "Riley Stone",
     "gender": "non-binary",
     "age": 33,
-    "card": "Adding a third STR unit — pushes on regs and furnishing capex.",
+    "card": "Adding a third STR unit \u2014 pushes on regs and furnishing capex.",
     "brief": "Riley runs short-term rentals successfully and is scaling fast. They care about local regs, neighbor risk, furnishing payback, and management workload. They want upbeat energy but real answers.",
     "urole": "agent helping an STR operator scale",
     "prole": "STR host adding a third unit",
@@ -2848,15 +2848,15 @@
         "process"
       ],
       [
-        "Furnishing capex payback — realistic?",
+        "Furnishing capex payback \u2014 realistic?",
         "price"
       ],
       [
-        "Neighbors complained at my last place — how do we avoid that?",
+        "Neighbors complained at my last place \u2014 how do we avoid that?",
         "trust"
       ]
     ],
-    "opening": "I'm adding my third STR — I'm pumped but I'm also nervous about regs and neighbors. I need to know what cities or zones are actually workable, what furnishing budget is sane, and where I'd get crushed on permits.",
+    "opening": "I'm adding my third STR \u2014 I'm pumped but I'm also nervous about regs and neighbors. I need to know what cities or zones are actually workable, what furnishing budget is sane, and where I'd get crushed on permits.",
     "know": "3rd STR; regs + neighbors; furnishing capex; zone sensitivity.",
     "avoid": [
       "Hand-waving on regs",
@@ -2884,7 +2884,7 @@
     "name": "Shreya Kapoor",
     "gender": "female",
     "age": 28,
-    "card": "House-hacking curious — modest pre-approval.",
+    "card": "House-hacking curious \u2014 modest pre-approval.",
     "brief": "Shreya is excited about house-hacking a duplex but hasn't underwritten landlording reality. She's optimistic, asks beginner questions, and needs education without intimidation.",
     "urole": "agent educating a first-time house-hacker",
     "prole": "first-time duplex dreamer with modest pre-approval",
@@ -2931,11 +2931,11 @@
         "trust"
       ],
       [
-        "I only got pre-approved for so much — is that enough?",
+        "I only got pre-approved for so much \u2014 is that enough?",
         "price"
       ]
     ],
-    "opening": "I've been watching videos about house hacking and I'm kinda obsessed with the idea of a duplex — like live in one side, rent the other. I got pre-approved but it's not huge. Is this even realistic for me or am I dreaming?",
+    "opening": "I've been watching videos about house hacking and I'm kinda obsessed with the idea of a duplex \u2014 like live in one side, rent the other. I got pre-approved but it's not huge. Is this even realistic for me or am I dreaming?",
     "know": "Modest pre-approval; YouTube-educated; fears bad tenant; needs realism + hope.",
     "avoid": [
       "Dream crushing",
@@ -2963,7 +2963,7 @@
     "name": "Devon Price",
     "gender": "male",
     "age": 30,
-    "card": "FHA duplex plan — worried about lender and listing agent friction.",
+    "card": "FHA duplex plan \u2014 worried about lender and listing agent friction.",
     "brief": "Devon wants an FHA house-hack on a duplex. He's heard horror stories about seller reluctance and lender overlays. He's cautious, asks process questions, and needs a steady guide.",
     "urole": "agent guiding FHA house-hack buyer",
     "prole": "cautious FHA duplex buyer",
@@ -3014,7 +3014,7 @@
         "need"
       ]
     ],
-    "opening": "I'm trying to buy a duplex with FHA to house-hack. I've heard sellers hate FHA and listing agents can kill deals. I don't want to mess this up — what should I expect and how do we position my offer so I actually have a shot?",
+    "opening": "I'm trying to buy a duplex with FHA to house-hack. I've heard sellers hate FHA and listing agents can kill deals. I don't want to mess this up \u2014 what should I expect and how do we position my offer so I actually have a shot?",
     "know": "FHA; duplex; fears seller/agent bias; wants offer positioning.",
     "avoid": [
       "False certainty",
@@ -3042,7 +3042,7 @@
     "name": "Jordan Mills",
     "gender": "non-binary",
     "age": 38,
-    "card": "Owns a triplex — lender floated DSCR refi vs conventional; wants plain English on tradeoffs.",
+    "card": "Owns a triplex \u2014 lender floated DSCR refi vs conventional; wants plain English on tradeoffs.",
     "brief": "Jordan self-manages a triplex and is refinancing to pull a better rate and maybe cash for repairs. Their loan officer mentioned DSCR and reserve requirements; Jordan is sharp but not a finance pro and worries about getting boxed into worse terms or surprise fees.",
     "urole": "agent supporting a landlord through refi product questions",
     "prole": "triplex owner comparing DSCR and conventional refinance paths",
@@ -3089,11 +3089,11 @@
         "trust"
       ],
       [
-        "I need cash for HVAC — does that change which loan type?",
+        "I need cash for HVAC \u2014 does that change which loan type?",
         "need"
       ]
     ],
-    "opening": "I own a triplex and I'm refinancing — my loan officer threw around DSCR and I'm not totally sure what I'm signing up for versus a regular refi. I don't need a lecture; I need to know what to ask so I don't get surprised by fees or reserves.",
+    "opening": "I own a triplex and I'm refinancing \u2014 my loan officer threw around DSCR and I'm not totally sure what I'm signing up for versus a regular refi. I don't need a lecture; I need to know what to ask so I don't get surprised by fees or reserves.",
     "know": "Triplex; refi jargon; cash for capex; wants LO prep questions.",
     "avoid": [
       "Playing loan officer",
@@ -3122,7 +3122,7 @@
     "name": "Elena Vargas",
     "gender": "female",
     "age": 44,
-    "card": "Bridge maturing in weeks — sale slipped; stress-testing extensions and Plan B.",
+    "card": "Bridge maturing in weeks \u2014 sale slipped; stress-testing extensions and Plan B.",
     "brief": "Elena used bridge financing to acquire and renovate a small rental portfolio play. The exit sale is dragging and she's losing sleep over maturity, extension fees, and reputational risk with the private lender. She wants an agent who understands urgency without feeding panic.",
     "urole": "agent advising a leveraged investor under time pressure",
     "prole": "bridge-financed investor facing a tight maturity window",
@@ -3157,11 +3157,11 @@
       false,
       false,
       false,
-      "onyx"
+      "nova"
     ],
     "objs": [
       [
-        "My bridge is up in six weeks and the buyer ghosted — what do I do first?",
+        "My bridge is up in six weeks and the buyer ghosted \u2014 what do I do first?",
         "timing"
       ],
       [
@@ -3169,11 +3169,11 @@
         "process"
       ],
       [
-        "I'm embarrassed to call the lender — what should I actually say?",
+        "I'm embarrassed to call the lender \u2014 what should I actually say?",
         "trust"
       ]
     ],
-    "opening": "My bridge loan is coming due and the sale I was counting on is wobbling. I'm not looking for therapy — I need a straight take on how aggressive we can be on price and timeline without torching my relationship with the lender.",
+    "opening": "My bridge loan is coming due and the sale I was counting on is wobbling. I'm not looking for therapy \u2014 I need a straight take on how aggressive we can be on price and timeline without torching my relationship with the lender.",
     "know": "Bridge maturity; failed exit; pricing vs clock; lender conversation anxiety.",
     "avoid": [
       "Shaming",
@@ -3202,7 +3202,7 @@
     "name": "Tyler Chen",
     "gender": "male",
     "age": 31,
-    "card": "Offer accepted — lock expires Friday; float-down FOMO vs certainty.",
+    "card": "Offer accepted \u2014 lock expires Friday; float-down FOMO vs certainty.",
     "brief": "Tyler is under contract on his first home. His loan officer wants a lock decision before appraisal comes back. He's addicted to rate headlines and is torn between locking now and gambling on a dip. He leans on his agent for emotional steadiness.",
     "urole": "buyer's agent helping a first-timer decide how to engage on rate lock timing",
     "prole": "first-time buyer anxious about lock vs float near deadline",
@@ -3237,11 +3237,11 @@
       false,
       true,
       false,
-      "shimmer"
+      "echo"
     ],
     "objs": [
       [
-        "Everyone says rates might drop next week — should I wait?",
+        "Everyone says rates might drop next week \u2014 should I wait?",
         "timing"
       ],
       [
@@ -3249,11 +3249,11 @@
         "price"
       ],
       [
-        "I feel dumb paying a point — is that ever worth it?",
+        "I feel dumb paying a point \u2014 is that ever worth it?",
         "trust"
       ]
     ],
-    "opening": "We're under contract and my rate lock decision is basically due. I'm a first-time buyer and I'm spiraling reading headlines — lock now, float, pay points… I need help thinking straight, not another podcast.",
+    "opening": "We're under contract and my rate lock decision is basically due. I'm a first-time buyer and I'm spiraling reading headlines \u2014 lock now, float, pay points\u2026 I need help thinking straight, not another podcast.",
     "know": "First purchase; lock deadline; headline FOMO; wants structured LO questions.",
     "avoid": [
       "Rate predictions",
@@ -3282,8 +3282,8 @@
     "name": "Andre Wallace",
     "gender": "male",
     "age": 52,
-    "card": "Four-unit owner — wants cash-out to fund the next acquisition without overlevering.",
-    "brief": "Andre has owned a fourplex for years. Equity is up and he's eyeing another small multifamily. He's weighing cash-out refi vs HELOC vs selling a leg — wants an agent-partner who respects the spreadsheet but also challenges blind spots on debt service.",
+    "card": "Four-unit owner \u2014 wants cash-out to fund the next acquisition without overlevering.",
+    "brief": "Andre has owned a fourplex for years. Equity is up and he's eyeing another small multifamily. He's weighing cash-out refi vs HELOC vs selling a leg \u2014 wants an agent-partner who respects the spreadsheet but also challenges blind spots on debt service.",
     "urole": "agent advising a portfolio-minded landlord on capital strategy (high level)",
     "prole": "experienced landlord optimizing equity for the next purchase",
     "goals": [
@@ -3317,11 +3317,11 @@
       false,
       false,
       false,
-      "coral"
+      "echo"
     ],
     "objs": [
       [
-        "Cash-out refi vs HELOC — what's the practical difference for me?",
+        "Cash-out refi vs HELOC \u2014 what's the practical difference for me?",
         "need"
       ],
       [
@@ -3333,7 +3333,7 @@
         "authority"
       ]
     ],
-    "opening": "I've got solid equity in a fourplex and I want to buy another small multi. I'm trying to figure out if I should cash-out refi, line of credit, or just sell — I make good money but I don't want to be one vacancy away from a mess.",
+    "opening": "I've got solid equity in a fourplex and I want to buy another small multi. I'm trying to figure out if I should cash-out refi, line of credit, or just sell \u2014 I make good money but I don't want to be one vacancy away from a mess.",
     "know": "Fourplex; next acquisition; LTV discipline; refi vs HELOC vs sell.",
     "avoid": [
       "Prescriptive product picks",
@@ -3363,14 +3363,14 @@
     "name": "Priya Malhotra",
     "gender": "female",
     "age": 41,
-    "card": "Two rentals — wants cheap access to capital for light rehabs without resetting the whole loan.",
-    "brief": "Priya has a W-2 and two single-family rentals. She needs $40–60k for kitchens and roofs over the next year. She's heard HELOCs are flexible but worries about variable rates; a full refi feels heavy. She wants clarity without condescension.",
+    "card": "Two rentals \u2014 wants cheap access to capital for light rehabs without resetting the whole loan.",
+    "brief": "Priya has a W-2 and two single-family rentals. She needs $40\u201360k for kitchens and roofs over the next year. She's heard HELOCs are flexible but worries about variable rates; a full refi feels heavy. She wants clarity without condescension.",
     "urole": "agent helping a part-time landlord think through financing options at a high level",
     "prole": "small landlord choosing between HELOC and refinance for rehab capital",
     "goals": [
       "Explain HELOC vs cash-out refi in plain terms",
       "Encourage LO input on blended rate and payment impact",
-      "Keep scope to education — no tax or legal advice"
+      "Keep scope to education \u2014 no tax or legal advice"
     ],
     "wins": [
       "She schedules a lender conversation with two clear scenarios",
@@ -3398,11 +3398,11 @@
       false,
       true,
       false,
-      "echo"
+      "nova"
     ],
     "objs": [
       [
-        "I just need money for renovations — is HELOC stupid if rates move?",
+        "I just need money for renovations \u2014 is HELOC stupid if rates move?",
         "price"
       ],
       [
@@ -3410,11 +3410,11 @@
         "process"
       ],
       [
-        "I don't want to look dumb in front of the banker — what should I ask?",
+        "I don't want to look dumb in front of the banker \u2014 what should I ask?",
         "trust"
       ]
     ],
-    "opening": "I have two rentals and I need maybe fifty grand over the next year for updates. Everyone says HELOC or refi but I don't really get which hurts less if rates jump — can you help me think through what to ask my lender?",
+    "opening": "I have two rentals and I need maybe fifty grand over the next year for updates. Everyone says HELOC or refi but I don't really get which hurts less if rates jump \u2014 can you help me think through what to ask my lender?",
     "know": "Part-time LL; rehab capital; variable vs fixed anxiety; wants question list.",
     "avoid": [
       "Product selling",
@@ -3443,12 +3443,12 @@
     "name": "Monica Reyes",
     "gender": "female",
     "age": 47,
-    "card": "Fixed period ending — first adjustment coming; wants to know refi vs ride it out.",
+    "card": "Fixed period ending \u2014 first adjustment coming; wants to know refi vs ride it out.",
     "brief": "Monica bought with a 7-year ARM years ago for a lower start rate. The adjustment window is approaching and mailers are freaking her out. She trusts her agent more than random refinance ads and wants a calm framework for talking to her lender.",
     "urole": "listing or buyer's agent supporting a homeowner through ARM adjustment anxiety",
     "prole": "homeowner facing first ARM reset considering refinance",
     "goals": [
-      "Clarify you are not quoting rates — steer to LO for math",
+      "Clarify you are not quoting rates \u2014 steer to LO for math",
       "Help her list questions: caps, index, margin, worst-case payment",
       "Compare emotional vs financial triggers for refinancing"
     ],
@@ -3478,7 +3478,7 @@
       false,
       true,
       false,
-      "echo"
+      "nova"
     ],
     "objs": [
       [
@@ -3490,11 +3490,11 @@
         "need"
       ],
       [
-        "I don't want to get sold junk — how do I know who to believe?",
+        "I don't want to get sold junk \u2014 how do I know who to believe?",
         "trust"
       ]
     ],
-    "opening": "My ARM is about to adjust for the first time and I'm getting a pile of mail about refinancing. I don't know if I'm supposed to panic-refi or just ride it — what should I actually ask my lender so I'm not flying blind?",
+    "opening": "My ARM is about to adjust for the first time and I'm getting a pile of mail about refinancing. I don't know if I'm supposed to panic-refi or just ride it \u2014 what should I actually ask my lender so I'm not flying blind?",
     "know": "ARM first adjustment; mailer anxiety; wants LO prep and mental model.",
     "avoid": [
       "Rate fear-mongering",
@@ -3523,7 +3523,7 @@
     "name": "David Okonkwo",
     "gender": "male",
     "age": 36,
-    "card": "Strong income, thin file — exploring seller carry; worried about getting played.",
+    "card": "Strong income, thin file \u2014 exploring seller carry; worried about getting played.",
     "brief": "David is a strong earner with a thin credit file and is competing in a tight market. A listing mentioned possible seller financing and he's curious but paranoid about hidden traps. He wants an agent who can explain tradeoffs without sounding like a seminar.",
     "urole": "buyer's agent discussing seller financing at a high level (no legal advice)",
     "prole": "buyer evaluating seller carry vs traditional mortgage",
@@ -3558,7 +3558,7 @@
       false,
       true,
       false,
-      "shimmer"
+      "echo"
     ],
     "objs": [
       [
@@ -3574,7 +3574,7 @@
         "process"
       ]
     ],
-    "opening": "The seller floated carrying paper and I'm interested because my credit file is weird but my income is solid. I've never done this — what should actually worry me and what do I need in writing before I get excited?",
+    "opening": "The seller floated carrying paper and I'm interested because my credit file is weird but my income is solid. I've never done this \u2014 what should actually worry me and what do I need in writing before I get excited?",
     "know": "Seller carry; thin credit; wants risk framing + professional triad.",
     "avoid": [
       "Hype",

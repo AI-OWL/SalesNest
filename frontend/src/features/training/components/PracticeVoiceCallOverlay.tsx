@@ -12,6 +12,8 @@ import { MeetStyleCallSurface } from '@/features/voice/components/MeetStyleCallS
 import { PracticeCenteredLoader } from '@/features/training/components/PracticePersonaCard';
 import { MicPermissionPrompt } from '@/features/training/components/MicPermissionPrompt';
 import { abandonTrainingSession } from '@/features/training/api';
+import { learnerSpokeEnough } from '@/features/training/normalizeTranscript';
+import { useVoiceSessionStore } from '@/store/voiceSessionStore';
 import { useScenarioAmbientBed } from '@/features/voice/ambient/useScenarioAmbientBed';
 import type { AmbientSetting } from '@/features/voice/ambient/scenarioAmbient';
 
@@ -152,9 +154,14 @@ export function PracticeVoiceCallOverlay({
   const handleEndSession = useCallback(() => {
     if (isEnding) return;
     setIsEnding(true);
+    const localTranscript = useVoiceSessionStore.getState().transcript;
+    // Silent / near-silent hang-ups must not race into scoring — mark abandoned first.
+    if (!learnerSpokeEnough(localTranscript)) {
+      void abandonTrainingSession(sessionId).catch(() => undefined);
+    }
     hangUp();
     navigateToResults();
-  }, [isEnding, hangUp, navigateToResults]);
+  }, [isEnding, hangUp, navigateToResults, sessionId]);
 
   if (!open || !mounted) return null;
 

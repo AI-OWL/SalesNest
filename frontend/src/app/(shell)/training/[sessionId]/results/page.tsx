@@ -32,7 +32,10 @@ import {
 import { FlagOutdatedDialog } from '@/features/company-information/FlagOutdatedDialog';
 import { practiceFieldForSituation } from '@/features/company-information/fieldFlagging';
 import { api } from '@/lib/api/authFetch';
-import { normalizeTranscriptMessages } from '@/features/training/normalizeTranscript';
+import {
+  learnerSpokeEnough,
+  normalizeTranscriptMessages,
+} from '@/features/training/normalizeTranscript';
 import {
   buildPracticeAgainHref,
   parsePracticeAgainMeta,
@@ -44,6 +47,10 @@ import { parseUserTurnCoachingFromMetrics } from '@/features/training/coachingMe
 import { CallRecordingReplay } from '@/features/training/components/CallRecordingReplay';
 import { REP_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { PostCallBanner } from '@/components/training/PostCallBanner';
+import {
+  TooShortSessionNotice,
+  type SessionInsufficientReason,
+} from '@/components/post-call/TooShortSessionNotice';
 import { RepKpiCard } from '@/features/analytics/rep/RepKpiCard';
 import { repAnalyticsUi } from '@/features/analytics/rep/repAnalyticsUi';
 import { useAuthStore } from '@/store/authStore';
@@ -61,6 +68,8 @@ interface SessionData {
   session_type: string;
   status: string;
   created_at: string;
+  duration_seconds?: number | null;
+  duration?: number | null;
   metadata?: {
     flow?: string;
     mode?: string;
@@ -70,6 +79,8 @@ interface SessionData {
     prospect_name?: string;
     prospect_role?: string;
     module_title?: string;
+    evaluation_status?: string;
+    overall_score_suppressed?: boolean;
   };
 }
 
@@ -671,6 +682,8 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
   const [scoringError,      setScoringError]      = useState<string | null>(null);
   const [loadError,         setLoadError]         = useState<string | null>(null);
   const [flagDialogOpen,    setFlagDialogOpen]    = useState(false);
+  const [insufficientReason, setInsufficientReason] =
+    useState<SessionInsufficientReason | null>(null);
 
   const scoreTriggeredRef = useRef(false);
 
@@ -736,12 +749,24 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
           low.includes('timed out') ||
           low.includes('cancelled') ||
           res.status === 404;
+        if (
+          low.includes('insufficient conversation') ||
+          low.includes('too short') ||
+          low.includes('no speech') ||
+          low.includes('evaluation is unavailable') ||
+          low.includes('analyse') ||
+          low.includes('analyze')
+        ) {
+          setInsufficientReason(
+            low.includes('unavailable') ? 'evaluation_unavailable' : 'incomplete',
+          );
+          setScoringError(null);
+          return false;
+        }
         setScoringError(
-          low.includes('too short')
-            ? 'Your call was too short to grade. Try a longer conversation next time.'
-            : recoverable
-              ? "Analysis isn't ready yet. We'll keep checking. You can also tap Retry."
-              : err
+          recoverable
+            ? "Analysis isn't ready yet. We'll keep checking. You can also tap Retry."
+            : err
         );
         return false;
       }
@@ -808,6 +833,28 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
             : Promise.resolve(),
         ]);
 
+        const status = String(s.status || '').toLowerCase();
+        const evalStatus = String(s.metadata?.evaluation_status || '').toLowerCase();
+        if (status === 'abandoned' || evalStatus === 'incomplete') {
+          setInsufficientReason(evalStatus === 'incomplete' ? 'incomplete' : 'abandoned');
+          setIsGenerating(false);
+          return;
+        }
+        if (evalStatus === 'evaluation_unavailable') {
+          setInsufficientReason('evaluation_unavailable');
+          setIsGenerating(false);
+          return;
+        }
+
+        const scoresStatus = String(scoresRes.data?.status || '').toLowerCase();
+        if (scoresStatus === 'incomplete' || scoresStatus === 'evaluation_unavailable') {
+          setInsufficientReason(
+            scoresStatus === 'evaluation_unavailable' ? 'evaluation_unavailable' : 'incomplete',
+          );
+          setIsGenerating(false);
+          return;
+        }
+
         if (scoresRes.data?.status === 'ready' && scoresRes.data.scores) {
           const preview = scoresRes.data.scores.metrics?.source === 'report_card';
           // Never paint the debrief from a report-card preview — that short snapshot
@@ -820,6 +867,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
           }
         } else if (!scoreTriggeredRef.current) {
           // Kick scoring once; resilient poll below retries if this races transcript flush.
+          // Silent hang-ups are abandoned by the worker / overlay — poll stops on abandoned.
           scoreTriggeredRef.current = true;
           void triggerScoring();
         }
@@ -834,10 +882,11 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
     void load();
   }, [sessionId, getToken, triggerScoring, searchParams]);
 
-  // Poll scores (and re-trigger scoring) until ready — do not gate on session.status.
-  // Hang-up navigates here before the voice agent finishes persisting transcript/status.
+  // Poll scores (and re-trigger scoring) until ready — hang-up often lands here first.
+  // Stop immediately when the worker marks the call abandoned / silent.
   useEffect(() => {
     if (!sessionId || isLoading) return;
+    if (insufficientReason) return;
     if (scoreData && scoreData.metrics?.source !== 'report_card') return;
 
     let cancelled = false;
@@ -854,12 +903,39 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
       try {
         if (n === 1 || n % 5 === 0) {
           const sessionRes = await api.get<SessionData>(`/api/training/sessions/${sessionId}`);
-          if (sessionRes.data) setSession(sessionRes.data);
+          if (sessionRes.data) {
+            setSession(sessionRes.data);
+            const st = String(sessionRes.data.status || '').toLowerCase();
+            const ev = String(sessionRes.data.metadata?.evaluation_status || '').toLowerCase();
+            if (st === 'abandoned' || ev === 'incomplete' || ev === 'evaluation_unavailable') {
+              setInsufficientReason(
+                ev === 'evaluation_unavailable'
+                  ? 'evaluation_unavailable'
+                  : ev === 'incomplete'
+                    ? 'incomplete'
+                    : 'abandoned',
+              );
+              setIsGenerating(false);
+              cancelled = true;
+              if (intervalId) window.clearInterval(intervalId);
+              return;
+            }
+          }
         }
 
         const scoresRes = await api.get<{ status: string; scores?: ScoreData }>(
           `/api/scoring/sessions/${sessionId}/scores`
         );
+        const pollStatus = String(scoresRes.data?.status || '').toLowerCase();
+        if (pollStatus === 'incomplete' || pollStatus === 'evaluation_unavailable') {
+          setInsufficientReason(
+            pollStatus === 'evaluation_unavailable' ? 'evaluation_unavailable' : 'incomplete',
+          );
+          setIsGenerating(false);
+          cancelled = true;
+          if (intervalId) window.clearInterval(intervalId);
+          return;
+        }
         if (scoresRes.data?.status === 'ready' && scoresRes.data.scores) {
           const preview = scoresRes.data.scores.metrics?.source === 'report_card';
           if (!preview) {
@@ -915,11 +991,26 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
     };
     // scoreData is intentionally omitted: report-card previews should not reset the poll.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessionId, isLoading, triggerScoring]);
+  }, [sessionId, isLoading, triggerScoring, insufficientReason]);
+
+  // After transcript settles: silent calls must not keep a fake "analysis" loading state.
+  useEffect(() => {
+    if (!sessionId || isLoading || insufficientReason || scoreData) return;
+    if (String(session?.status || '').toLowerCase() === 'abandoned') {
+      setInsufficientReason('abandoned');
+      return;
+    }
+    if (transcript.length === 0) return;
+    if (!learnerSpokeEnough(transcript)) {
+      setInsufficientReason('no_speech');
+      setIsGenerating(false);
+    }
+  }, [sessionId, isLoading, insufficientReason, scoreData, session?.status, transcript]);
 
   // Poll transcript while analysis is still running (call just ended).
   useEffect(() => {
     if (!sessionId || transcript.length > 0) return;
+    if (insufficientReason) return;
     if (!isGenerating && scoreData) return;
 
     let cancelled = false;
@@ -1089,6 +1180,24 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
           </div>
         </div>
       </div>
+    );
+  }
+
+  if (insufficientReason && !scoreData) {
+    const durationSec =
+      Number(session.duration_seconds ?? session.duration ?? 0) || 0;
+    const noticeName =
+      (typeof session.metadata?.prospect_name === 'string' && session.metadata.prospect_name) ||
+      (typeof session.metadata?.scenario_title === 'string' && session.metadata.scenario_title) ||
+      persona?.name ||
+      'the prospect';
+    return (
+      <TooShortSessionNotice
+        durationSeconds={durationSec}
+        personaName={noticeName}
+        reason={insufficientReason}
+        onBackToTraining={() => router.push(safeReturnTo || '/training')}
+      />
     );
   }
 

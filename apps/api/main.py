@@ -63,7 +63,6 @@ from app.features.hatch_admin import monitoring_routes as hatch_monitoring_route
 from app.features.hatch_admin import routes as hatch_admin_routes
 from app.features.hatch_ai import routes as hatch_ai_routes
 from app.features.hatch_courses import routes as hatch_courses_routes
-from app.features.visual_assets import routes as visual_assets_routes
 from app.features.hatch_leaderboard import routes as hatch_leaderboard_routes
 from app.features.hatch_learning import routes as hatch_learning_routes
 from app.features.hatch_placement import routes as hatch_placement_routes
@@ -95,6 +94,7 @@ from app.features.team import calls_routes as team_calls_routes
 from app.features.teams import routes as teams_routes
 from app.features.training import routes as training_routes
 from app.features.user import routes as user_routes
+from app.features.visual_assets import routes as visual_assets_routes
 from app.features.webhooks import router as webhooks_router
 from app.features.work_board import routes as work_board_routes
 from app.features.workspace import routes as workspace_routes

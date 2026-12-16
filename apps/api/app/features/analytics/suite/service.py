@@ -161,6 +161,10 @@ def build_team_performance(
 
     # Average overall score in current vs prior window
     def _avg_scores(start: datetime, end: datetime) -> dict[UUID, float]:
+        # Exclude incomplete / unavailable practice — never treat suppressed scores as performance.
+        eval_status = func.coalesce(
+            TrainingSession.session_metadata["evaluation_status"].astext, "gradeable"
+        )
         rows = (
             db.query(TrainingSession.user_id, func.avg(SessionScore.overall_score))
             .join(SessionScore, SessionScore.session_id == TrainingSession.id)
@@ -169,6 +173,7 @@ def build_team_performance(
                 SessionScore.overall_score.isnot(None),
                 SessionScore.created_at >= start,
                 SessionScore.created_at <= end,
+                eval_status.notin_(("incomplete", "evaluation_unavailable")),
             )
             .group_by(TrainingSession.user_id)
             .all()

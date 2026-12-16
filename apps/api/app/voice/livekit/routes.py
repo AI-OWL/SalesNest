@@ -27,8 +27,6 @@ from app.voice.livekit.schemas import (
 )
 from app.voice.livekit.session_bridge import build_agent_config_for_session
 from app.voice.livekit.token_service import create_participant_token, room_name_for_session
-from app.voice.livekit.transcript import transcript_has_speech
-
 log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/voice/livekit", tags=["Voice — LiveKit"])
@@ -188,15 +186,6 @@ async def internal_session_complete(
     entries = body.transcript or []
     engine = TrainingEngine(token=None)
 
-    if not transcript_has_speech(entries):
-        try:
-            await engine.abandon_session(sid)
-        except Exception as exc:
-            log.warning("session.abandon_skip session_id=%s error=%s", sid, exc)
-        return LiveKitCompleteResponse(
-            ok=True, session_id=sid, summary={"duration_sec": body.duration_sec, "abandoned": True}
-        )
-
     try:
         existing = await engine.get_session(sid)
         if existing and str(existing.status or "").lower() == "abandoned":
@@ -208,46 +197,94 @@ async def internal_session_complete(
     except Exception as exc:
         log.warning("session.abandon_check_skip session_id=%s error=%s", sid, exc)
 
-    await run_in_threadpool(persist_voice_transcript_to_db, sid, entries)
-
+    session_meta: dict = {}
     session_mode = ""
     try:
         session_row = await engine.get_session(sid)
         if session_row:
-            session_mode = str(coerce_training_session_metadata(session_row).get("mode") or "")
+            session_meta = coerce_training_session_metadata(session_row)
+            session_mode = str(session_meta.get("mode") or "")
     except Exception as exc:
         log.warning("session.mode_read_skip session_id=%s error=%s", sid, exc)
 
-    if session_mode == "hatch_module_practice":
+    from app.features.scoring.gradeability import assess_gradeability
+    from app.features.training.data import TrainingData
+
+    gate = assess_gradeability(
+        entries,
+        body.duration_sec,
+        session_metadata=session_meta,
+    )
+
+    # Truly empty / never-spoke calls stay abandoned (hidden ghosts).
+    if gate.status == "incomplete" and gate.meaningful_turns == 0 and gate.user_turns == 0:
         try:
-            await engine.complete_session(
-                sid,
-                duration_seconds=body.duration_sec,
-            )
+            await engine.abandon_session(sid)
         except Exception as exc:
-            log.warning("session.complete_skip session_id=%s error=%s", sid, exc)
-        turn_count = sum(
-            1 for e in entries if isinstance(e, dict) and (e.get("role") or "").strip() == "user"
+            log.warning("session.abandon_skip session_id=%s error=%s", sid, exc)
+        await run_in_threadpool(
+            TrainingData.merge_session_metadata,
+            sid,
+            gate.as_metadata(),
         )
         return LiveKitCompleteResponse(
             ok=True,
             session_id=sid,
             summary={
                 "duration_sec": body.duration_sec,
-                "practice_only": True,
-                "turn_count": turn_count,
+                "abandoned": True,
+                "evaluation_status": gate.status,
+                "reason": gate.reason,
             },
         )
 
-    try:
-        from app.features.feedback.background import schedule_report_card_generation
-        from app.features.scoring.background import schedule_score_session
+    # Persist whatever we have so FE can show duration + incomplete copy (Example A).
+    if entries:
+        await run_in_threadpool(persist_voice_transcript_to_db, sid, entries)
 
-        # Score first so report-card can read session_scores when ready.
-        schedule_score_session(sid)
-        schedule_report_card_generation(sid)
-    except Exception as exc:
-        log.warning("post_call.schedule_skip session_id=%s error=%s", sid, exc)
+    await run_in_threadpool(TrainingData.merge_session_metadata, sid, gate.as_metadata())
+
+    if session_mode == "hatch_module_practice":
+        try:
+            await engine.complete_session(
+                sid,
+                duration_seconds=body.duration_sec,
+                schedule_evaluation=False,
+            )
+        except Exception as exc:
+            log.warning("session.complete_skip session_id=%s error=%s", sid, exc)
+        return LiveKitCompleteResponse(
+            ok=True,
+            session_id=sid,
+            summary={
+                "duration_sec": body.duration_sec,
+                "practice_only": True,
+                "evaluation_status": "incomplete",
+                "turn_count": gate.user_turns,
+            },
+        )
+
+    if not gate.is_gradeable:
+        # Incomplete / unavailable: never schedule score or report-card fabrication.
+        try:
+            await engine.complete_session(
+                sid,
+                duration_seconds=body.duration_sec,
+                schedule_evaluation=False,
+            )
+        except Exception as exc:
+            log.warning("session.complete_skip session_id=%s error=%s", sid, exc)
+        return LiveKitCompleteResponse(
+            ok=True,
+            session_id=sid,
+            summary={
+                "duration_sec": body.duration_sec,
+                "evaluation_status": gate.status,
+                "reason": gate.reason,
+                "meaningful_turns": gate.meaningful_turns,
+                "overall_score_suppressed": True,
+            },
+        )
 
     try:
         await engine.complete_session(sid, duration_seconds=body.duration_sec)
@@ -255,5 +292,11 @@ async def internal_session_complete(
         log.warning("session.complete_skip session_id=%s error=%s", sid, exc)
 
     return LiveKitCompleteResponse(
-        ok=True, session_id=sid, summary={"duration_sec": body.duration_sec}
+        ok=True,
+        session_id=sid,
+        summary={
+            "duration_sec": body.duration_sec,
+            "evaluation_status": "gradeable",
+            "meaningful_turns": gate.meaningful_turns,
+        },
     )

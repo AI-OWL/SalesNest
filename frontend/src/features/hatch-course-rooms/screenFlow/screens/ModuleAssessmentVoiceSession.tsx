@@ -11,6 +11,8 @@ import { useLiveKitVoiceCall } from "@/features/voice/useLiveKitVoiceCall";
 import { setLiveKitMicrophoneEnabled } from "@/features/voice/livekit/liveKitVoiceTransport";
 import { primeCallRecording } from "@/features/voice/livekit/callRecorder";
 import { abandonTrainingSession } from "@/features/training/api";
+import { learnerSpokeEnough } from "@/features/training/normalizeTranscript";
+import { useVoiceSessionStore } from "@/store/voiceSessionStore";
 import { Button } from "@/components/ui/button";
 import {
   MicPermissionPrompt,
@@ -130,9 +132,13 @@ export function ModuleAssessmentVoiceSession({
     if (sessionEndedRef.current) return;
     sessionEndedRef.current = true;
     setIsEnding(true);
+    const localTranscript = useVoiceSessionStore.getState().transcript;
+    if (!learnerSpokeEnough(localTranscript) && sessionId) {
+      void abandonTrainingSession(sessionId).catch(() => undefined);
+    }
     hangUp();
     onSessionFinished();
-  }, [hangUp, onSessionFinished]);
+  }, [hangUp, onSessionFinished, sessionId]);
 
   const handleExit = useCallback(() => {
     if (sessionEndedRef.current) return;

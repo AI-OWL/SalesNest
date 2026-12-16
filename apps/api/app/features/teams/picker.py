@@ -58,13 +58,20 @@ score_agg AS (
         SELECT ts.user_id, src.overall_score::float AS overall_score
         FROM training_sessions ts
         JOIN session_report_cards src ON src.session_id = ts.id
-        WHERE ts.status = 'completed' AND src.overall_score IS NOT NULL
+        WHERE ts.status = 'completed'
+          AND src.overall_score IS NOT NULL
+          AND COALESCE(ts.metadata->>'evaluation_status', 'gradeable') NOT IN
+              ('incomplete', 'evaluation_unavailable')
+          AND COALESCE((ts.metadata->>'overall_score_suppressed')::boolean, false) IS NOT TRUE
         UNION ALL
         SELECT ts.user_id, ss.overall_score::float AS overall_score
         FROM training_sessions ts
         JOIN session_scores ss ON ss.session_id = ts.id
         WHERE ts.status = 'completed'
           AND ss.overall_score IS NOT NULL
+          AND COALESCE(ts.metadata->>'evaluation_status', 'gradeable') NOT IN
+              ('incomplete', 'evaluation_unavailable')
+          AND COALESCE((ts.metadata->>'overall_score_suppressed')::boolean, false) IS NOT TRUE
           AND NOT EXISTS (
               SELECT 1 FROM session_report_cards rc
               WHERE rc.session_id = ts.id AND rc.overall_score IS NOT NULL

@@ -247,12 +247,29 @@ def _summarize_session(row: TrainingSession, xp_map: Dict[str, int]) -> SessionS
     )
 
 
+def _session_counts_toward_performance(row: TrainingSession) -> bool:
+    """Incomplete / unavailable practice must not dilute or invent manager averages."""
+    meta = getattr(row, "session_metadata", None)
+    if not isinstance(meta, dict):
+        meta = getattr(row, "metadata", None)
+    if not isinstance(meta, dict):
+        return True
+    status = str(meta.get("evaluation_status") or "").strip().lower()
+    if status in ("incomplete", "evaluation_unavailable"):
+        return False
+    if meta.get("overall_score_suppressed") is True:
+        return False
+    return True
+
+
 def _avg_scores_for_sessions(rows: List[TrainingSession]) -> Dict[str, float]:
     acc = {k: 0.0 for k in SKILL_KEYS}
     acc["overall"] = 0.0
     n = 0
     for row in rows:
         if not row.scores:
+            continue
+        if not _session_counts_toward_performance(row):
             continue
         n += 1
         s = row.scores
@@ -567,6 +584,8 @@ class WeeklyIntelligenceService:
                     return 0.0
                 sc = []
                 for r in rows:
+                    if not _session_counts_toward_performance(r):
+                        continue
                     if r.scores and r.scores.overall_score is not None:
                         sc.append(_float_or_zero(r.scores.overall_score))
                 if not sc:

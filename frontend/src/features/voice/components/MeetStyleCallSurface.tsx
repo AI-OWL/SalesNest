@@ -8,7 +8,7 @@
  * Mute/End + You PiP dock just above the lesson footer.
  */
 
-import { Loader2, Mic, MicOff, PhoneOff } from 'lucide-react';
+import { Loader2, Mic, MicOff, PhoneOff, Volume2, VolumeX } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   resolvePracticeCallStatus,
@@ -56,6 +56,12 @@ export type MeetStyleCallSurfaceProps = {
   /** Leave without finishing the scored handoff (hang up + abort). */
   onExit?: () => void;
   exitLabel?: string;
+  /** Optional live ambient HUD controls (never mutate persisted CallSetupConfig). */
+  ambientLabel?: string | null;
+  ambientMuted?: boolean;
+  ambientVolume?: number;
+  onToggleAmbientMute?: () => void;
+  onAmbientVolumeChange?: (volume: number) => void;
   className?: string;
 };
 
@@ -76,6 +82,11 @@ export function MeetStyleCallSurface({
   onEndCall,
   onExit,
   exitLabel = 'Leave',
+  ambientLabel = null,
+  ambientMuted = false,
+  ambientVolume = 0.75,
+  onToggleAmbientMute,
+  onAmbientVolumeChange,
   className,
 }: MeetStyleCallSurfaceProps) {
   const callStatus = isMuted
@@ -225,9 +236,45 @@ export function MeetStyleCallSurface({
         ) : null}
       </div>
 
-      {/* Floating controls — no banner; Mute/End center, You bottom-right */}
+      {/* Floating controls — Ambient HUD left, Mute/End center, You bottom-right */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 grid grid-cols-[1fr_auto_1fr] items-end gap-2 px-3 pb-2 pt-1 sm:px-4 sm:pb-3">
-        <div aria-hidden />
+        <div className="pointer-events-auto flex items-center">
+          {onToggleAmbientMute ? (
+            <div className="flex items-center gap-2 rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)]/92 px-3 py-1.5 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.35)] backdrop-blur-md">
+              <button
+                type="button"
+                onClick={onToggleAmbientMute}
+                className="flex size-7 items-center justify-center rounded-full text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+                aria-label={ambientMuted ? 'Unmute background audio' : 'Mute background audio'}
+                title={ambientMuted ? 'Unmute background audio' : 'Mute background audio'}
+              >
+                {ambientMuted ? (
+                  <VolumeX className="size-4 text-[color:var(--t3)]" aria-hidden />
+                ) : (
+                  <Volume2 className="size-4 text-[color:var(--blue)]" aria-hidden />
+                )}
+              </button>
+              {ambientLabel ? (
+                <span className="hidden text-sn-xs font-medium text-[color:var(--t2)] sm:inline">
+                  {ambientLabel}
+                </span>
+              ) : null}
+              {onAmbientVolumeChange ? (
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={ambientMuted ? 0 : Math.round(ambientVolume * 100)}
+                  onChange={(e) => onAmbientVolumeChange(Number(e.target.value) / 100)}
+                  aria-label="Background audio volume"
+                  className="hidden h-1.5 w-16 cursor-pointer accent-[color:var(--blue)] sm:block"
+                />
+              ) : null}
+            </div>
+          ) : (
+            <div aria-hidden />
+          )}
+        </div>
 
         <div className="pointer-events-auto flex items-center justify-center gap-3 rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)]/95 px-3.5 py-2.5 shadow-[0_12px_36px_-14px_rgba(0,0,0,0.4)] backdrop-blur-md sm:gap-4 sm:px-4 sm:py-3">
           <div className="flex flex-col items-center gap-1">

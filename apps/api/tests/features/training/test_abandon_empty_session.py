@@ -21,12 +21,16 @@ def test_transcript_has_speech_rejects_stt_junk_and_greetings():
 
 
 def test_transcript_has_speech_detects_learner_turns():
-    assert transcript_has_speech(
-        [{"role": "user", "text": "Can we talk about next week options?"}]
-    ) is True
-    assert transcript_has_speech(
-        [{"role": "user", "content": "I need something under five hundred a month."}]
-    ) is True
+    assert (
+        transcript_has_speech([{"role": "user", "text": "Can we talk about next week options?"}])
+        is True
+    )
+    assert (
+        transcript_has_speech(
+            [{"role": "user", "content": "I need something under five hundred a month."}]
+        )
+        is True
+    )
 
 
 def test_learner_speech_summary_counts_meaningful():

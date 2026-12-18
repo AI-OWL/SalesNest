@@ -46,13 +46,12 @@ async def score_session(
     4. Saves scores to database
     5. Returns detailed feedback
     """
-    from app.features.training.data import TrainingData
-
     from app.features.scoring.gradeability import (
         INCOMPLETE_MESSAGE,
         UNAVAILABLE_MESSAGE,
         evaluation_status_from_session,
     )
+    from app.features.training.data import TrainingData
 
     td = TrainingData(use_admin=True)
     sess = await td.get_session_by_id(session_id)
@@ -65,7 +64,11 @@ async def score_session(
     if eval_status in ("incomplete", "evaluation_unavailable"):
         raise HTTPException(
             status_code=422,
-            detail=UNAVAILABLE_MESSAGE if eval_status == "evaluation_unavailable" else INCOMPLETE_MESSAGE,
+            detail=(
+                UNAVAILABLE_MESSAGE
+                if eval_status == "evaluation_unavailable"
+                else INCOMPLETE_MESSAGE
+            ),
         )
 
     engine = ScoringEngine(openai_api_key=settings.OPENAI_API_KEY)

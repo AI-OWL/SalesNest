@@ -8,6 +8,16 @@ from typing import List, Literal, Optional
 from pydantic import BaseModel, Field
 
 from app.features.playground.dna_focus import PlaygroundFocusArea
+from app.voice.call_setup import (
+    CallDirectionLiteral,
+    CallScopeLiteral,
+    CallSetupConfig,
+    DifficultyLiteral,
+    GenderLiteral,
+    MoodLiteral,
+    PersonalityLiteral,
+    SituationLiteral,
+)
 
 
 class PersonaSummary(BaseModel):
@@ -56,8 +66,23 @@ class PlaygroundScenariosListResponse(BaseModel):
 class PlaygroundStartRequest(BaseModel):
     scenario_id: Optional[str] = None
     custom_prompt: Optional[str] = Field(None, max_length=2000)
-    call_direction: Literal["inbound", "outbound"] = "outbound"
+    call_direction: CallDirectionLiteral = "outbound"
     training_case: Literal["worst_case", "typical", "best_case"] = "typical"
+    difficulty: Optional[DifficultyLiteral] = None
+    customer_personality: Optional[PersonalityLiteral] = None
+    customer_gender: Optional[GenderLiteral] = None
+    customer_mood: Optional[MoodLiteral] = None
+    situation: Optional[SituationLiteral] = None
+    ambient_setting: Optional[str] = Field(
+        None,
+        max_length=32,
+        description="Situation / emotion mode: at_work, driving, rushed, at_home, gym, quiet, coffee_shop, airport.",
+    )
+    ambient_enabled: Optional[bool] = None
+    ambient_layers: Optional[List[str]] = None
+    ringtone_enabled: Optional[bool] = None
+    call_scope: Optional[CallScopeLiteral] = None
+    call_setup: Optional[CallSetupConfig] = None
     confirmed_scenario: Optional["PlaygroundConfirmedScenario"] = None
     dna_focus_id: Optional[str] = Field(
         None,

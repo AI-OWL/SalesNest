@@ -46,19 +46,42 @@ async def score_session(
     4. Saves scores to database
     5. Returns detailed feedback
     """
-    if force:
-        from app.features.training.data import TrainingData
+    from app.features.training.data import TrainingData
 
-        td = TrainingData(use_admin=True)
-        sess = await td.get_session_by_id(session_id)
+    from app.features.scoring.gradeability import (
+        INCOMPLETE_MESSAGE,
+        UNAVAILABLE_MESSAGE,
+        evaluation_status_from_session,
+    )
+
+    td = TrainingData(use_admin=True)
+    sess = await td.get_session_by_id(session_id)
+    if force:
         if not sess or str(sess.user_id) != str(current_user.id):
             raise HTTPException(status_code=403, detail="Not allowed to rescore this session")
+    if sess and str(getattr(sess, "status", "") or "").lower() == "abandoned":
+        raise HTTPException(status_code=422, detail=INCOMPLETE_MESSAGE)
+    eval_status = evaluation_status_from_session(sess) if sess else None
+    if eval_status in ("incomplete", "evaluation_unavailable"):
+        raise HTTPException(
+            status_code=422,
+            detail=UNAVAILABLE_MESSAGE if eval_status == "evaluation_unavailable" else INCOMPLETE_MESSAGE,
+        )
 
     engine = ScoringEngine(openai_api_key=settings.OPENAI_API_KEY)
 
     scores = await engine.score_session(session_id, force=force)
 
     if not scores:
+        # Re-read in case scoring stamped incomplete / unavailable.
+        sess = await td.get_session_by_id(session_id)
+        eval_status = evaluation_status_from_session(sess) if sess else None
+        if eval_status == "evaluation_unavailable":
+            raise HTTPException(status_code=422, detail=UNAVAILABLE_MESSAGE)
+        if eval_status == "incomplete" or (
+            sess and str(getattr(sess, "status", "") or "").lower() != "completed"
+        ):
+            raise HTTPException(status_code=422, detail=INCOMPLETE_MESSAGE)
         raise HTTPException(status_code=404, detail="Session not found or transcript unavailable")
 
     return scores
@@ -78,23 +101,62 @@ async def get_session_scores(session_id: str, current_user=Depends(get_current_u
     Returns 200 with status "ready" and scores when available.
     Returns 200 with status "pending" when scores are not generated yet (no 404).
     """
+    from app.features.scoring.gradeability import (
+        INCOMPLETE_MESSAGE,
+        UNAVAILABLE_MESSAGE,
+        evaluation_status_from_session,
+    )
+    from app.features.training.data import TrainingData
+
     engine = ScoringEngine(openai_api_key=settings.OPENAI_API_KEY)
 
     scores = await engine.get_session_scores(session_id)
 
+    td = TrainingData(use_admin=True)
+    sess = await td.get_session_by_id(session_id)
+    eval_status = evaluation_status_from_session(sess) if sess else None
+
+    if eval_status == "incomplete" or (
+        sess and str(getattr(sess, "status", "") or "").lower() == "abandoned"
+    ):
+        return GetScoresResponse(
+            status="incomplete",
+            scores=None,
+            message=INCOMPLETE_MESSAGE,
+            evaluation_status="incomplete",
+        )
+    if eval_status == "evaluation_unavailable":
+        return GetScoresResponse(
+            status="evaluation_unavailable",
+            scores=None,
+            message=UNAVAILABLE_MESSAGE,
+            evaluation_status="evaluation_unavailable",
+        )
+
     if scores:
-        return GetScoresResponse(status="ready", scores=scores)
+        return GetScoresResponse(
+            status="ready",
+            scores=scores,
+            evaluation_status=eval_status or "gradeable",
+        )
 
     # Transcript is often visible before session_scores lands. Kick scoring again
     # and surface a report-card snapshot if the feedback pipeline already finished.
     from app.features.scoring.background import schedule_score_session
 
+    if eval_status != "gradeable" and eval_status is not None:
+        return GetScoresResponse(
+            status="pending",
+            scores=None,
+            evaluation_status=eval_status,
+        )
+
     schedule_score_session(session_id)
     fallback = await run_in_threadpool(engine.scoring_data.scores_from_report_card, session_id)
     if fallback:
-        return GetScoresResponse(status="ready", scores=fallback)
+        return GetScoresResponse(status="ready", scores=fallback, evaluation_status="gradeable")
 
-    return GetScoresResponse(status="pending", scores=None)
+    return GetScoresResponse(status="pending", scores=None, evaluation_status=eval_status)
 
 
 @router.get("/leads/{lead_id}/practice-grades", response_model=List[PracticeGradeResponse])

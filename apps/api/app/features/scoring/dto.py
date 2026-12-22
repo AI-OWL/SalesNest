@@ -42,13 +42,25 @@ class GetScoresResponse(BaseModel):
     """
     Response for GET /sessions/{id}/scores.
     Returns 200 with status 'pending' when scores are not ready yet (no 404).
+    Incomplete / evaluation_unavailable never include fabricated scores.
     """
 
-    status: Literal["ready", "pending"] = Field(
-        ..., description="ready = scores available, pending = not generated yet"
+    status: Literal["ready", "pending", "incomplete", "evaluation_unavailable"] = Field(
+        ...,
+        description=(
+            "ready = scores available; pending = still processing; "
+            "incomplete = not enough evidence for an overall score; "
+            "evaluation_unavailable = transcript/eval could not be trusted"
+        ),
     )
     scores: Optional["SessionScoreResponse"] = Field(
         None, description="Present when status is ready"
+    )
+    message: Optional[str] = Field(
+        None, description="Rep-facing explanation when overall score is suppressed"
+    )
+    evaluation_status: Optional[str] = Field(
+        None, description="Mirrors training session metadata.evaluation_status when set"
     )
 
 

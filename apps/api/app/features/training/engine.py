@@ -206,11 +206,15 @@ class TrainingEngine:
         return session
 
     async def complete_session(
-        self, session_id: str, duration_seconds: Optional[int] = None
+        self,
+        session_id: str,
+        duration_seconds: Optional[int] = None,
+        *,
+        schedule_evaluation: bool = True,
     ) -> bool:
-        """Mark the session complete and enqueue scoring + report card generation."""
+        """Mark the session complete; optionally enqueue scoring + report card."""
         ok = await self.data.complete_session(session_id, duration_seconds=duration_seconds)
-        if ok:
+        if ok and schedule_evaluation:
             try:
                 from app.features.feedback.background import schedule_report_card_generation
                 from app.features.scoring.background import schedule_score_session

@@ -7,6 +7,8 @@ Combines transcript analysis with audio analysis for comprehensive grading.
 
 from typing import Any, Dict, Optional
 
+from starlette.concurrency import run_in_threadpool
+
 from app.ai.audio_analyzer import AudioAnalyzer
 from app.ai.transcript_analyzer import TranscriptAnalyzer
 from app.features.personas.engine import PersonaEngine
@@ -158,10 +160,25 @@ class ScoringEngine:
             print(f"Session {session_id} not found")
             return None
 
+        status = str(getattr(session, "status", "") or "").lower()
+        if status == "abandoned":
+            print(f"Session {session_id} abandoned — skipping score")
+            return None
+
+        meta = getattr(session, "metadata", None)
+        if isinstance(meta, dict) and str(meta.get("mode") or "") == "hatch_module_practice":
+            print(f"Session {session_id} is hatch practice-only — skipping score")
+            return None
+
         # Get transcript with retry logic (transcript may still be flushing after hang-up)
         transcript_data = None
         max_attempts = 18
         for attempt in range(max_attempts):
+            # Re-check abandon — hang-up often races FE score kickoff.
+            fresh = await self.training_data.get_session_by_id(session_id)
+            if fresh and str(getattr(fresh, "status", "") or "").lower() == "abandoned":
+                print(f"Session {session_id} abandoned during transcript wait — skipping score")
+                return None
             transcript_data = await self.training_data.get_session_transcript(session_id)
             if transcript_data and transcript_data.get("transcript"):
                 break
@@ -176,6 +193,26 @@ class ScoringEngine:
             return None
 
         transcript = transcript_data["transcript"]
+
+        from app.features.scoring.gradeability import assess_gradeability
+        from app.features.training.voice_persona_bridge import coerce_training_session_metadata
+
+        session_meta = coerce_training_session_metadata(session)
+        duration = getattr(session, "duration_seconds", None)
+        if duration is None:
+            duration = getattr(session, "duration", None)
+        gate = assess_gradeability(
+            transcript,
+            duration,
+            session_metadata=session_meta,
+        )
+        await run_in_threadpool(TrainingData.merge_session_metadata, session_id, gate.as_metadata())
+        if not gate.is_gradeable:
+            print(
+                f"Session {session_id} not gradeable ({gate.status}/{gate.reason}) — "
+                "suppressing overall score and feedback"
+            )
+            return None
 
         # Get persona details (lead sessions should always have persona_id; fallback avoids hard 404)
         persona = None
@@ -212,6 +249,26 @@ class ScoringEngine:
             ),
             self._analyze_session_audio(session_id, session.duration_seconds),
         )
+
+        # Never publish heuristic/fallback scores — that invents coaching without evidence.
+        if not transcript_analysis or not transcript_analysis.get("_from_api"):
+            await run_in_threadpool(
+                TrainingData.merge_session_metadata,
+                session_id,
+                {
+                    "evaluation_status": "evaluation_unavailable",
+                    "overall_score_suppressed": True,
+                    "gradeability": {
+                        "status": "evaluation_unavailable",
+                        "reason": "analyzer_fallback_or_failure",
+                    },
+                },
+            )
+            print(
+                f"Session {session_id} analyzer did not return evidence-backed scores — "
+                "evaluation unavailable (no fabricated feedback)"
+            )
+            return None
 
         # 3. Combine scores from both analyses (always 0–100 dimensions)
         combined_scores = self._combine_scores(transcript_analysis, audio_analysis)

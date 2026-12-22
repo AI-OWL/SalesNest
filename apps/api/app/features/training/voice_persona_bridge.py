@@ -33,6 +33,93 @@ log = structlog.get_logger(__name__)
 
 SCENARIO_PRACTICE_TAG = "[scenario_practice:no_bundle]"
 
+_MALE_OPENAI_VOICES = frozenset({"echo", "onyx", "fable"})
+_FEMALE_OPENAI_VOICES = frozenset({"nova", "shimmer", "coral", "sage"})
+
+
+def _normalize_persona_gender(raw: object) -> Optional[str]:
+    """Return male | female | nonbinary | None."""
+    g = str(raw or "").strip().lower().replace(" ", "").replace("_", "-")
+    if g in ("male", "m", "man"):
+        return "male"
+    if g in ("female", "f", "woman"):
+        return "female"
+    if g in ("nonbinary", "non-binary", "nb"):
+        return "nonbinary"
+    return None
+
+
+def _gender_from_preferred_openai_voice(voice: object) -> Optional[str]:
+    name = str(voice or "").strip().lower()
+    if name in _MALE_OPENAI_VOICES:
+        return "male"
+    if name in _FEMALE_OPENAI_VOICES:
+        return "female"
+    return None
+
+
+def _infer_gender_from_persona_name(name: object) -> Optional[str]:
+    """Best-effort first-name gender when catalog/persona gender is missing."""
+    full = str(name or "").strip()
+    if not full:
+        return None
+    first = full.split()[0]
+    if len(first) < 2:
+        return None
+    try:
+        import gender_guesser.detector as gender_detector  # type: ignore
+
+        guess = gender_detector.Detector(case_sensitive=False).get_gender(first)
+    except Exception:
+        return None
+    if guess in ("male", "mostly_male"):
+        return "male"
+    if guess in ("female", "mostly_female"):
+        return "female"
+    return None
+
+
+def resolve_livekit_voice_gender(
+    *,
+    persona: Optional[PersonaResponse],
+    session_metadata: Dict[str, Any],
+    display_name: str = "",
+) -> str:
+    """
+    LiveKit TTS pool key: male | female | neutral.
+
+    Prefer explicit scenario/persona gender, then metadata, then preferred OpenAI
+    voice gender, then first-name guess from the buyer persona name.
+    """
+    candidates: list[object] = []
+    if isinstance(persona, PersonaResponse) and persona.gender:
+        candidates.append(persona.gender)
+    candidates.append(session_metadata.get("persona_gender"))
+    candidates.append(session_metadata.get("gender"))
+    for raw in candidates:
+        g = _normalize_persona_gender(raw)
+        if g == "male":
+            return "male"
+        if g == "female":
+            return "female"
+        if g == "nonbinary":
+            return "neutral"
+
+    preferred = session_metadata.get("preferred_openai_voice")
+    from_voice = _gender_from_preferred_openai_voice(preferred)
+    if from_voice:
+        return from_voice
+
+    name = display_name or (
+        str(persona.name) if isinstance(persona, PersonaResponse) and persona.name else ""
+    )
+    if not name:
+        name = str(session_metadata.get("persona_name") or session_metadata.get("prospect_name") or "")
+    inferred = _infer_gender_from_persona_name(name)
+    if inferred:
+        return inferred
+    return "neutral"
+
 
 def coerce_training_session_metadata(ts: Any) -> Dict[str, Any]:
     """
@@ -536,22 +623,35 @@ async def resolve_voice_bundle_for_training_session(
     if emotion_profile is None and isinstance(persona, PersonaResponse):
         emotion_profile = _synthetic_emotion_from_persona_context(persona, session_metadata)
 
-    gender_result = None
-    if isinstance(persona, PersonaResponse) and persona.gender:
-        from app.services.gender.resolver import GenderResult
+    from app.services.gender.resolver import GenderResult
 
-        g = (persona.gender or "").lower().replace(" ", "")
-        if g == "male":
-            gender_result = GenderResult("male", 0.85, "persona_row")
-        elif g == "female":
-            gender_result = GenderResult("female", 0.85, "persona_row")
-        elif g in ("non-binary", "nonbinary"):
-            gender_result = GenderResult("nonbinary", 0.8, "persona_row")
+    resolved_voice_gender = resolve_livekit_voice_gender(
+        persona=persona if isinstance(persona, PersonaResponse) else None,
+        session_metadata=session_metadata,
+        display_name=str(display_name or ""),
+    )
+    gender_result: Optional[GenderResult]
+    if resolved_voice_gender == "male":
+        gender_result = GenderResult("male", 0.9, "voice_persona_bridge")
+    elif resolved_voice_gender == "female":
+        gender_result = GenderResult("female", 0.9, "voice_persona_bridge")
+    elif resolved_voice_gender == "neutral":
+        gender_result = GenderResult("nonbinary", 0.7, "voice_persona_bridge")
+    else:
+        gender_result = None
 
     from app.voice.persona.voice_selector import get_all_voice_params_enhanced
 
     voice_params: Dict[str, Any] = dict(
         get_all_voice_params_enhanced(ocean, emotion_profile, gender_result)
+    )
+    # LiveKit Inference selects Aura/Inworld/Cartesia by this key — always lock it.
+    voice_params["voice_gender"] = resolved_voice_gender
+    log.info(
+        "voice_persona.voice_gender",
+        voice_gender=resolved_voice_gender,
+        persona_name=str(display_name or ""),
+        mode=str(session_metadata.get("mode") or ""),
     )
 
     opening_line_override = resolve_scenario_opening_line_override(session_metadata)
@@ -572,38 +672,23 @@ async def resolve_voice_bundle_for_training_session(
                 max=_MAX_SCENARIO_TTS_OPENING_CHARS,
                 call_direction=normalize_call_direction(session_metadata.get("call_direction")),
             )
-    if session_metadata.get("mode") in (
-        "scenario_practice",
-        "hatch_module_assessment",
-        "hatch_module_practice",
-    ):
-        # Prefer explicit persona gender for TTS; never let a mismatched preferred
-        # OpenAI voice name flip the LiveKit gender pool (male echo on a female buyer).
-        persona_gender = ""
-        if isinstance(persona, PersonaResponse) and persona.gender:
-            persona_gender = str(persona.gender).lower().replace(" ", "").replace("-", "")
-        if persona_gender in ("male", "female"):
-            voice_params["voice_gender"] = persona_gender
-        elif persona_gender in ("nonbinary", "non-binary"):
-            voice_params["voice_gender"] = "neutral"
 
-        pvoice = session_metadata.get("preferred_openai_voice")
-        if isinstance(pvoice, str) and pvoice.strip():
-            preferred = pvoice.strip().lower()
-            _MALE_OPENAI = {"echo", "onyx", "fable"}
-            _FEMALE_OPENAI = {"nova", "shimmer", "coral", "sage"}
-            vg = str(voice_params.get("voice_gender") or "").lower()
-            conflicts = (vg == "female" and preferred in _MALE_OPENAI) or (
-                vg == "male" and preferred in _FEMALE_OPENAI
-            )
-            if not conflicts:
-                voice_params["openai_voice"] = preferred
-        srm = session_metadata.get("speech_rate_modifier")
-        if srm is not None:
-            try:
-                _apply_speech_rate_modifier(voice_params, float(srm))
-            except (TypeError, ValueError):
-                pass
+    # Preferred OpenAI voice is legacy metadata only — never override LiveKit gender pool.
+    pvoice = session_metadata.get("preferred_openai_voice")
+    if isinstance(pvoice, str) and pvoice.strip():
+        preferred = pvoice.strip().lower()
+        vg = str(voice_params.get("voice_gender") or "").lower()
+        conflicts = (vg == "female" and preferred in _MALE_OPENAI_VOICES) or (
+            vg == "male" and preferred in _FEMALE_OPENAI_VOICES
+        )
+        if not conflicts:
+            voice_params["openai_voice"] = preferred
+    srm = session_metadata.get("speech_rate_modifier")
+    if srm is not None:
+        try:
+            _apply_speech_rate_modifier(voice_params, float(srm))
+        except (TypeError, ValueError):
+            pass
 
     if str(session_metadata.get("mode") or "") == "open_house":
         from app.features.open_house.voice_prompt import locked_visitor_backstory

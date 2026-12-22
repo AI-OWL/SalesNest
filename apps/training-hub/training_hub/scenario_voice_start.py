@@ -165,10 +165,24 @@ def session_metadata_from_predefined(
     direction = normalize_call_direction(call_direction)
     if scenario.id == "auto_phone_appointment_come_inside":
         direction = "inbound"
+    persona_gender = (
+        scenario.persona_gender
+        if scenario.persona_gender in ("male", "female", "non-binary")
+        else None
+    )
+    # Keep preferred TTS gender-aligned so legacy OpenAI voice metadata cannot
+    # contradict the LiveKit male/female pool for this buyer.
+    if persona_gender == "male" and voice in ("nova", "shimmer", "coral", "sage"):
+        voice = "echo"
+    elif persona_gender == "female" and voice in ("echo", "onyx", "fable"):
+        voice = "nova"
+
     meta: dict = {
         "mode": "scenario_practice",
         "scenario_id": scenario.id,
         "scenario_title": scenario.title,
+        "persona_name": scenario.persona_name,
+        "persona_gender": persona_gender,
         "opening_line": scenario.opening_line,
         "difficulty": scenario.difficulty.value,
         "focus_area": scenario.focus_area.value,

@@ -93,6 +93,7 @@ def test_sources_are_tagged_with_topic_prompt_and_submission_date():
 def _stub_store(monkeypatch, scheduled):
     monkeypatch.setattr(rag_routes.store, "create_job", lambda sid, **kw: "job-qa")
     monkeypatch.setattr(rag_routes.store, "upsert_autofill_map", lambda *a, **k: None)
+    monkeypatch.setattr(rag_routes.store, "get_autofill_map", lambda sid: None)
     monkeypatch.setattr(rag_routes.store, "reset_gap_email_delivery", lambda sid: None)
 
     async def fake_run(job_id, session_id, sources):

@@ -533,6 +533,17 @@ class FakeStore:
         cur = self.maps.setdefault(session_id, {"status": "completed", "fields": {}})
         cur["fields"].update(new_fields)
 
+    def next_chunk_index(self, session_id):
+        return 0
+
+    def replace_documents_named(self, session_id, filenames):
+        names = set(filenames or [])
+        self.docs = [
+            d
+            for d in self.docs
+            if not (d.get("session_id") == session_id and d.get("filename") in names)
+        ]
+
     def append_unreadable_files(self, job_id, files):
         self.jobs.setdefault(job_id, {}).setdefault("unreadable_files", []).extend(files)
 
@@ -603,7 +614,8 @@ async def test_run_ingestion_small_tier_fills_map(monkeypatch):
     assert final["generated"] is True
     # One field per group, all auto_apply with sources.
     n_groups = len(field_registry.groups())
-    assert len(final["fields"]) == n_groups
+    # First pass fills one field per group; the empty-field second pass can fill more.
+    assert len(final["fields"]) >= n_groups
     for fv in final["fields"].values():
         assert fv["autofill"] == "auto_apply"
         assert fv["sources"], "expected a source citation"
@@ -668,11 +680,9 @@ async def test_refresh_single_field(monkeypatch):
         return [0.0] * 4
 
     monkeypatch.setattr(pipeline, "embed_query", fake_embed_query)
-    monkeypatch.setattr(
-        vector_store,
-        "search",
-        lambda sid, vec, k: [RetrievedChunk(1, 5, None, "document", "deck.pdf", "ctx", 0.1)],
-    )
+    hit = RetrievedChunk(1, 5, None, "document", "deck.pdf", "ctx", 0.1)
+    monkeypatch.setattr(vector_store, "search", lambda sid, vec, k: [hit])
+    monkeypatch.setattr(vector_store, "all_chunks", lambda sid, limit=2000: [hit])
 
     async def fake_extract_group(group_name, specs, chunks):
         return {specs[0].key: ExtractedField(value="refreshed", confidence=0.9, source_numbers=[1])}
@@ -700,6 +710,7 @@ def _upload(filename: str, data: bytes = b"x", content_type: str | None = None) 
 async def test_ingest_route_accepts_files_and_schedules_job(monkeypatch):
     monkeypatch.setattr(rag_routes.store, "create_job", lambda sid, **kw: "job-xyz")
     monkeypatch.setattr(rag_routes.store, "upsert_autofill_map", lambda *a, **k: None)
+    monkeypatch.setattr(rag_routes.store, "get_autofill_map", lambda sid: None)
     monkeypatch.setattr(rag_routes.store, "reset_gap_email_delivery", lambda sid: None)
 
     scheduled = {}
@@ -777,6 +788,7 @@ async def test_ingest_rejects_files_without_file_sections(monkeypatch):
 async def test_ingest_section_notes_create_per_section_sources(monkeypatch):
     monkeypatch.setattr(rag_routes.store, "create_job", lambda sid, **kw: "job-notes")
     monkeypatch.setattr(rag_routes.store, "upsert_autofill_map", lambda *a, **k: None)
+    monkeypatch.setattr(rag_routes.store, "get_autofill_map", lambda sid: None)
     monkeypatch.setattr(rag_routes.store, "reset_gap_email_delivery", lambda sid: None)
 
     scheduled = {}

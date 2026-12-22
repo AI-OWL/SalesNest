@@ -185,11 +185,18 @@ export async function ingestOnboardingDocuments(
     }
     for (const file of input.files) form.append('files', file);
 
-    const res = await fetch(`${BASE}/ingest`, {
-      method: 'POST',
-      body: form,
-      signal: AbortSignal.timeout(180_000),
-    });
+    const postIngest = () =>
+      fetch(`${BASE}/ingest`, {
+        method: 'POST',
+        body: form,
+        signal: AbortSignal.timeout(180_000),
+      });
+    let res = await postIngest();
+    for (const delayMs of [800, 2000]) {
+      if (res.ok || ![502, 503, 504].includes(res.status)) break;
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+      res = await postIngest();
+    }
     if (!res.ok) {
       const body = (await res.json().catch(() => ({}))) as IngestErrorBody;
       const detail = body.detail;

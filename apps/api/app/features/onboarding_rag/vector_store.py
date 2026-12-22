@@ -264,7 +264,7 @@ def search(
 
 def all_chunks(
     session_id: str,
-    limit: int = 80,
+    limit: int = 2000,
     *,
     organization_id: UUID | str | None = None,
 ) -> List[RetrievedChunk]:

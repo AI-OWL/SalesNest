@@ -137,7 +137,7 @@ class Settings(BaseSettings):
     ONBOARDING_RAG_TIER_SMALL_TOKENS: int = 20000
     ONBOARDING_RAG_TIER_MEDIUM_TOKENS: int = 60000
     # Retrieval: chunks fetched per field before per-group dedup.
-    ONBOARDING_RAG_TOP_K: int = 4
+    ONBOARDING_RAG_TOP_K: int = 8
     # Chunking window (characters) and overlap for indexed tiers.
     ONBOARDING_RAG_CHUNK_SIZE: int = 1200
     ONBOARDING_RAG_CHUNK_OVERLAP: int = 150

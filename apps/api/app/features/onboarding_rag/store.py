@@ -170,6 +170,51 @@ def add_document(
     return doc_id
 
 
+def next_chunk_index(session_id: str) -> int:
+    """Next chunk_index for a session so re-ingest does not collide with prior chunks."""
+    with get_db_session() as db:
+        value = db.execute(
+            text(
+                """
+                SELECT COALESCE(MAX(chunk_index), -1) + 1
+                FROM onboarding_rag_chunks
+                WHERE session_id = :sid
+                """
+            ),
+            {"sid": session_id},
+        ).scalar()
+    try:
+        return max(0, int(value or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
+def replace_documents_named(session_id: str, filenames: List[str]) -> None:
+    """Drop prior rows for these filenames so a retry replaces rather than duplicates."""
+    names = [str(name).strip() for name in filenames if str(name).strip()]
+    if not names:
+        return
+    with get_db_session() as db:
+        db.execute(
+            text(
+                """
+                DELETE FROM onboarding_rag_chunks
+                WHERE session_id = :sid AND filename = ANY(:names)
+                """
+            ),
+            {"sid": session_id, "names": names},
+        )
+        db.execute(
+            text(
+                """
+                DELETE FROM onboarding_rag_documents
+                WHERE session_id = :sid AND filename = ANY(:names)
+                """
+            ),
+            {"sid": session_id, "names": names},
+        )
+
+
 def list_documents(session_id: str) -> List[Dict[str, Any]]:
     with get_db_session() as db:
         rows = (

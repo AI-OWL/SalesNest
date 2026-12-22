@@ -185,14 +185,51 @@ function applyTeamSetupClientProfile(data: TeamOnboardingCompleteResponse) {
   });
 }
 
+function isGatewayTimeout(error: string | null, status: number): boolean {
+  return status === 502 || status === 503 || status === 504 || /status 50[234]|timed out/i.test(error || '');
+}
+
+async function recoverCompletedTeamSetup(): Promise<TeamOnboardingCompleteResponse | null> {
+  await useAuthStore.getState().fetchProfile({ force: true });
+  const profile = useAuthStore.getState().profile;
+  const orgId = profile?.organization_id ? String(profile.organization_id) : '';
+  // New accounts sit on a placeholder org until complete-team creates the real one.
+  if (!orgId || orgId === 'a0000000-0000-0000-0000-000000000001') return null;
+  return {
+    success: true,
+    onboarding_completed: Boolean(profile?.onboarding_completed),
+    organization_id: orgId,
+    redirect_to: `/onboarding/team/review?org=${orgId}`,
+  };
+}
+
 export async function completeTeamOnboarding(
   payload: CompleteTeamPayload,
 ): Promise<TeamOnboardingCompleteResponse> {
-  const { data, error } = await api.post<TeamOnboardingCompleteResponse>(
-    '/api/onboarding/complete-team',
-    payload,
-    { timeoutMs: 300_000 },
-  );
+  let data: TeamOnboardingCompleteResponse | null = null;
+  let error: string | null = null;
+  let status = 0;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const res = await api.post<TeamOnboardingCompleteResponse>(
+      '/api/onboarding/complete-team',
+      payload,
+      { timeoutMs: 90_000 },
+    );
+    data = res.data;
+    error = res.error;
+    status = res.status;
+    if (!error && data?.success) break;
+    if (!isGatewayTimeout(error, status) || attempt === 2) break;
+    // The load balancer can return 504 while the API is still finishing. If the
+    // org already exists, continue instead of asking the user to start over.
+    const recovered = await recoverCompletedTeamSetup();
+    if (recovered) {
+      data = recovered;
+      error = null;
+      break;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1500 * (attempt + 1)));
+  }
 
   if (error) throw new Error(error);
   if (!data?.success) throw new Error('complete-team returned no data');

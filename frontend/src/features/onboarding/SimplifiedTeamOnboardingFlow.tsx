@@ -418,7 +418,7 @@ export function SimplifiedTeamOnboardingFlow({
         }
         ragSessionId = ingestResult.sessionId;
         ragMap = await waitForRagAutofill(ingestResult.jobId, ingestResult.sessionId, {
-          timeoutMs: 180_000,
+          timeoutMs: 240_000,
         });
         const finishedJob = await getRagJobStatus(ingestResult.jobId);
         if (finishedJob?.unreadable_files?.length) {
@@ -515,8 +515,11 @@ export function SimplifiedTeamOnboardingFlow({
       setBackgroundStatus('complete');
       setPipelinePhase(null);
     } catch (e) {
+      const raw = e instanceof Error ? e.message : 'Could not complete setup. Please try again.';
       setBackgroundError(
-        e instanceof Error ? e.message : 'Could not complete setup. Please try again.',
+        /status 50[234]|timed out|upstream request timed out/i.test(raw)
+          ? 'Setup took too long to finish. Your documents may already be saved — tap Try again.'
+          : raw,
       );
       setBackgroundStatus('error');
       setPipelinePhase(null);

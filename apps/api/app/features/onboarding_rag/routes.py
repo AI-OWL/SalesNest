@@ -251,7 +251,11 @@ async def ingest(
 
     job_id = store.create_job(sid, unreadable_files=[u.model_dump() for u in unreadable])
     store.reset_gap_email_delivery(sid)
-    store.upsert_autofill_map(sid, job_id=job_id, status="pending", fields={})
+    # Keep previously extracted fields while the new job runs. A gap-fill or retry
+    # must not blank answers the earlier documents already grounded.
+    prior = store.get_autofill_map(sid) or {}
+    prior_fields = prior.get("fields") if isinstance(prior.get("fields"), dict) else {}
+    store.upsert_autofill_map(sid, job_id=job_id, status="pending", fields=dict(prior_fields))
     background_tasks.add_task(run_ingestion, job_id, sid, sources)
 
     return IngestResponse(

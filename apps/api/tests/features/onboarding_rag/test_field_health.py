@@ -337,6 +337,7 @@ def ingest_stubs(monkeypatch):
 
     monkeypatch.setattr(rag_routes.store, "create_job", fake_create_job)
     monkeypatch.setattr(rag_routes.store, "upsert_autofill_map", lambda *a, **k: None)
+    monkeypatch.setattr(rag_routes.store, "get_autofill_map", lambda sid: None)
     monkeypatch.setattr(rag_routes.store, "reset_gap_email_delivery", lambda sid: None)
     monkeypatch.setattr(rag_routes, "run_ingestion", fake_run)
     monkeypatch.setattr(rag_routes, "docling_is_available", lambda: False)

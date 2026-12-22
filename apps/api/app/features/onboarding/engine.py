@@ -364,6 +364,56 @@ class OnboardingEngine:
             if not reused_existing_org:
                 _reassign_placeholder_crm_connections(db, organization.id)
 
+            bootstrap_name = payload.organization_name
+            bootstrap_industry = payload.industry
+            bootstrap_selling = payload.what_selling
+            bootstrap_identity = payload.company_identity
+            bootstrap_sell = payload.what_you_sell_block
+            bootstrap_icp = payload.icp_block
+            bootstrap_great = payload.great_looks_block
+            bootstrap_culture = payload.culture_block
+            bootstrap_process = payload.sales_process_block
+            bootstrap_team = payload.sales_team_block
+            if rag_sid:
+                try:
+                    from app.features.onboarding_rag import store as rag_store
+                    from app.features.onboarding_rag.apply_to_dna import enrich_complete_team_fields
+
+                    rag_fields = (rag_store.get_autofill_map(rag_sid) or {}).get("fields")
+                    enriched = enrich_complete_team_fields(
+                        organization_name=payload.organization_name,
+                        industry=payload.industry,
+                        what_selling=payload.what_selling,
+                        company_identity=payload.company_identity,
+                        what_you_sell_block=payload.what_you_sell_block,
+                        icp_block=payload.icp_block,
+                        great_looks_block=payload.great_looks_block,
+                        culture_block=payload.culture_block,
+                        sales_team_block=payload.sales_team_block,
+                        sales_process_block=payload.sales_process_block,
+                        fields=rag_fields if isinstance(rag_fields, dict) else None,
+                    )
+                    bootstrap_name = enriched["organization_name"]
+                    bootstrap_industry = enriched["industry"]
+                    bootstrap_selling = enriched["what_selling"]
+                    bootstrap_identity = enriched["company_identity"]
+                    bootstrap_sell = enriched["what_you_sell_block"]
+                    bootstrap_icp = enriched["icp_block"]
+                    bootstrap_great = enriched["great_looks_block"]
+                    bootstrap_culture = enriched["culture_block"]
+                    bootstrap_process = enriched["sales_process_block"]
+                    bootstrap_team = enriched["sales_team_block"]
+                    if bootstrap_name and bootstrap_name != payload.organization_name:
+                        organization.name = str(bootstrap_name)[:255]
+                        onboarding_blob["organization_display_name"] = str(bootstrap_name)[:255]
+                    if bootstrap_industry:
+                        organization.industry = str(bootstrap_industry)[:255]
+                    if bootstrap_selling:
+                        organization.what_selling = str(bootstrap_selling)
+                    db.flush()
+                except Exception:  # noqa: BLE001
+                    logger.warning("onboarding.rag_payload_enrich_failed", exc_info=True)
+
             try:
                 from app.features.company_dna.onboarding_bootstrap import (
                     bootstrap_company_dna_from_team_onboarding,
@@ -372,20 +422,42 @@ class OnboardingEngine:
                 bootstrap_company_dna_from_team_onboarding(
                     db,
                     organization.id,
-                    organization_name=payload.organization_name,
-                    industry=payload.industry,
-                    what_selling=payload.what_selling,
-                    company_identity=payload.company_identity,
-                    what_you_sell_block=payload.what_you_sell_block,
-                    icp_block=payload.icp_block,
-                    great_looks_block=payload.great_looks_block,
-                    culture_block=payload.culture_block,
-                    sales_process_block=payload.sales_process_block,
-                    sales_team_block=payload.sales_team_block,
+                    organization_name=bootstrap_name,
+                    industry=bootstrap_industry,
+                    what_selling=bootstrap_selling,
+                    company_identity=bootstrap_identity,
+                    what_you_sell_block=bootstrap_sell,
+                    icp_block=bootstrap_icp,
+                    great_looks_block=bootstrap_great,
+                    culture_block=bootstrap_culture,
+                    sales_process_block=bootstrap_process,
+                    sales_team_block=bootstrap_team,
                     closing_notes=payload.onboarding_closing_notes,
                 )
             except Exception:
                 logger.warning("onboarding.bootstrap_company_dna_failed", exc_info=True)
+
+            if rag_sid:
+                try:
+                    from app.features.company_dna.service import recalculate_health_scores
+                    from app.features.onboarding_rag import store as rag_store
+                    from app.features.onboarding_rag.apply_to_dna import (
+                        attach_rag_documents_to_source_files,
+                    )
+                    from app.models.company_dna import CompanyDna
+
+                    dna_row = (
+                        db.query(CompanyDna)
+                        .filter(CompanyDna.organization_id == organization.id)
+                        .first()
+                    )
+                    if dna_row is not None and attach_rag_documents_to_source_files(
+                        dna_row, rag_store.list_documents(rag_sid)
+                    ):
+                        dna_row.health_scores = recalculate_health_scores(dna_row)
+                        db.flush()
+                except Exception:  # noqa: BLE001
+                    logger.warning("onboarding.rag_source_files_attach_failed", exc_info=True)
 
             try:
                 from app.features.company_dna.org_display_name import (
@@ -465,10 +537,7 @@ class OnboardingEngine:
 
             if rag_sid and (profile.email or "").strip():
                 try:
-                    from app.features.onboarding.gap_email_delivery import (
-                        set_gap_email_notify,
-                        try_deliver_gap_result_email,
-                    )
+                    from app.features.onboarding.gap_email_delivery import set_gap_email_notify
 
                     set_gap_email_notify(
                         rag_sid,
@@ -489,20 +558,17 @@ class OnboardingEngine:
                                 db.flush()
                         except Exception:  # noqa: BLE001
                             pass
-                    if isinstance(gap_report, dict):
-                        try_deliver_gap_result_email(rag_sid, gap_report)
+                    # Email + admin review run after the response. SMTP inside this
+                    # request was exceeding the load-balancer idle timeout (504).
                 except Exception:  # noqa: BLE001
                     logger.warning("onboarding.gap_email_exception", exc_info=True)
 
             try:
                 from app.features.onboarding.ops_submission_notification import (
                     queue_admin_review_without_rag,
-                    try_queue_admin_review,
                 )
 
-                if rag_sid:
-                    try_queue_admin_review(rag_sid)
-                else:
+                if not rag_sid:
                     queue_admin_review_without_rag(
                         organization_id=str(organization.id),
                         organization_name=payload.organization_name,

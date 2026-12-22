@@ -200,7 +200,7 @@ export async function submitOnboardingGapFill(input: {
     if (!ingest) throw new Error('Could not analyze your document. Try again.');
 
     const ragMap = await waitForRagAutofill(ingest.jobId, ingest.sessionId, {
-      timeoutMs: 90_000,
+      timeoutMs: 180_000,
       isReady: (map) => {
         const fields = map.fields ?? {};
         return Boolean(
@@ -209,7 +209,10 @@ export async function submitOnboardingGapFill(input: {
         );
       },
     });
-    if (ragMap?.status === 'failed') {
+    if (!ragMap) {
+      throw new Error('Document analysis timed out. Try again.');
+    }
+    if (ragMap.status === 'failed') {
       throw new Error('Document analysis failed. Try a different file or add text instead.');
     }
     const ragFields = { ...(ragMap?.fields ?? {}) };

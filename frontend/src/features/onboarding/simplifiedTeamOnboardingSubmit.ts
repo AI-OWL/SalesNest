@@ -400,7 +400,12 @@ export async function waitForRagAutofill(
     }
     await new Promise((r) => setTimeout(r, pollMs));
   }
-  return getRagAutofillMap(sessionId);
+  const timedOut = await getRagAutofillMap(sessionId);
+  // A partial map is not ready to save. Returning it made complete-team persist
+  // empty answers and the next screen re-asked questions the PDF already covered.
+  if (timedOut?.status === 'completed' || timedOut?.status === 'failed') return timedOut;
+  if (timedOut && opts?.isReady?.(timedOut)) return timedOut;
+  return null;
 }
 
 export type SimplifiedTeamSubmitResult = {

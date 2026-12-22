@@ -27,7 +27,13 @@ from .extraction import ExtractedDocument, approx_token_count, extract_document,
 from .extractor_llm import ContextChunk, ExtractedField, extract_group
 from .field_registry import FIELD_BY_KEY, FieldSpec, freshness_topic, groups
 from .freshness_check import parse_timestamp
-from .gap_check import evaluate_gap_report
+from .gap_check import _has_value, evaluate_gap_report
+from .retrieval import (
+    CORPUS_SCAN_LIMIT,
+    GROUP_CONTEXT_LIMIT,
+    merge_retrieved,
+    rank_chunks_for_queries,
+)
 from .schemas import AutofillFieldValue, AutofillSource, ConflictCandidate
 
 # filename -> the document's own date (None when undeterminable)
@@ -134,26 +140,38 @@ def _to_context_chunks(retrieved: Sequence) -> Tuple[List[ContextChunk], Dict[in
     return ctx, by_number
 
 
+def _chunk_key(hit: object) -> tuple:
+    return (getattr(hit, "filename", None), getattr(hit, "chunk_index", None), getattr(hit, "page_no", None))
+
+
 async def _retrieve_for_group(session_id: str, specs: Sequence[FieldSpec], tier: str):
-    """Return retrieved chunks for a group. Small tier uses all chunks; else ANN per field."""
+    """Return the chunks most likely to answer this field group.
+
+    Every tier ranks the session corpus by the group's queries. Small sessions
+    skip embeddings; larger sessions also take pgvector neighbors. Ranking
+    matters because the extractor prompt cannot hold an entire playbook, and a
+    prefix of the first pages used to hide objections, pricing, and process.
+    """
+    queries = [spec.query for spec in specs]
+    limit = max(settings.ONBOARDING_RAG_TOP_K * 3, GROUP_CONTEXT_LIMIT)
+    corpus = await asyncio.to_thread(vector_store.all_chunks, session_id, CORPUS_SCAN_LIMIT)
+    keyword_hits = rank_chunks_for_queries(corpus, queries, limit=limit)
     if tier == "small":
-        return vector_store.all_chunks(session_id, limit=120)
+        return keyword_hits or list(corpus)[:limit]
 
     top_k = settings.ONBOARDING_RAG_TOP_K
-    # Embed all field queries in this group in one batch, then search each.
-    queries = [spec.query for spec in specs]
     query_vecs = await embed_texts(queries)
 
-    seen: Dict[int, object] = {}
+    seen: Dict[tuple, object] = {}
     for vec in query_vecs:
         for hit in await asyncio.to_thread(vector_store.search, session_id, vec, top_k):
-            # keep the closest occurrence of each chunk
-            prev = seen.get(hit.chunk_index)
+            key = _chunk_key(hit)
+            prev = seen.get(key)
             if prev is None or hit.distance < prev.distance:
-                seen[hit.chunk_index] = hit
-    # Nested subsections need more than 4 hits per query.
-    ordered = sorted(seen.values(), key=lambda h: h.distance)[: max(top_k * 6, 24)]
-    return ordered
+                seen[key] = hit
+    ordered = sorted(seen.values(), key=lambda h: h.distance)
+    merged = merge_retrieved(ordered, keyword_hits, limit=limit)
+    return merged or keyword_hits
 
 
 def field_source_date(source_dates: Sequence[Optional[datetime]]) -> Optional[datetime]:
@@ -322,7 +340,13 @@ async def run_ingestion(job_id: str, session_id: str, sources: Sequence[SourceIn
             store.update_job(
                 job_id, status="failed", error="No readable text extracted from sources."
             )
-            store.upsert_autofill_map(session_id, job_id=job_id, status="failed", fields={})
+            kept = (store.get_autofill_map(session_id) or {}).get("fields") or {}
+            store.upsert_autofill_map(
+                session_id,
+                job_id=job_id,
+                status="failed",
+                fields=kept if isinstance(kept, dict) else {},
+            )
             return
 
         total_text = "\n\n".join(d.full_text for d in docs)
@@ -336,7 +360,15 @@ async def run_ingestion(job_id: str, session_id: str, sources: Sequence[SourceIn
         )
 
         # Persist documents + chunks (embed for medium/large).
-        chunk_offset = 0
+        # Replacing the same filename keeps retries from stacking duplicate chunks.
+        try:
+            store.replace_documents_named(session_id, [d.filename for d in docs if d.filename])
+        except Exception:  # noqa: BLE001
+            logger.warning("onboarding.replace_documents_failed session=%s", session_id, exc_info=True)
+        try:
+            chunk_offset = int(store.next_chunk_index(session_id))
+        except Exception:  # noqa: BLE001
+            chunk_offset = 0
         section_by_filename = {
             s.filename: s.section_id for s in sources if s.filename and s.section_id
         }
@@ -372,8 +404,12 @@ async def run_ingestion(job_id: str, session_id: str, sources: Sequence[SourceIn
 
         # Per-group retrieval + extraction, concurrently.
         group_specs = groups()
-        store.upsert_autofill_map(session_id, job_id=job_id, status="partial", fields={})
-        accumulated: Dict[str, dict] = {}
+        prior_map = store.get_autofill_map(session_id) or {}
+        prior_fields = prior_map.get("fields") if isinstance(prior_map.get("fields"), dict) else {}
+        accumulated: Dict[str, dict] = dict(prior_fields)
+        store.upsert_autofill_map(
+            session_id, job_id=job_id, status="partial", fields=dict(accumulated)
+        )
         evaluated_keys: List[str] = []
 
         async def do_group(
@@ -401,6 +437,39 @@ async def run_ingestion(job_id: str, session_id: str, sources: Sequence[SourceIn
                 store.upsert_autofill_map(
                     session_id, job_id=job_id, status="partial", fields=dict(accumulated)
                 )
+
+        # Second pass: required answers the first window missed, searched again
+        # against the same corpus with only the empty fields.
+        missing_specs = [
+            spec
+            for spec in FIELD_BY_KEY.values()
+            if not _has_value(accumulated.get(spec.key))
+        ]
+        if missing_specs:
+            missing_groups: Dict[str, List[FieldSpec]] = {}
+            for spec in missing_specs:
+                missing_groups.setdefault(spec.group, []).append(spec)
+            async def refill(group_name: str, specs: List[FieldSpec]):
+                retrieved = await _retrieve_for_group(session_id, specs, tier)
+                ctx, by_number = _to_context_chunks(retrieved)
+                extracted = await extract_group(group_name, specs, ctx)
+                return specs, extracted, by_number
+
+            refill_tasks = [
+                refill(group_name, specs) for group_name, specs in missing_groups.items()
+            ]
+            for specs, extracted, by_number in await asyncio.gather(*refill_tasks):
+                for spec in specs:
+                    ext = extracted.get(spec.key)
+                    if ext is None or _has_value(accumulated.get(spec.key)):
+                        continue
+                    payload = _field_payload(spec, ext, by_number, document_dates, extracted_at)
+                    if payload is not None:
+                        accumulated[spec.key] = payload
+                        evaluated_keys.append(spec.key)
+            store.upsert_autofill_map(
+                session_id, job_id=job_id, status="partial", fields=dict(accumulated)
+            )
 
         accumulated = _apply_conflict_state(session_id, accumulated, evaluated_keys)
 
@@ -460,7 +529,13 @@ async def run_ingestion(job_id: str, session_id: str, sources: Sequence[SourceIn
         logger.exception("onboarding_rag ingestion failed job=%s", job_id)
         store.update_job(job_id, status="failed", error=f"{type(exc).__name__}: {exc}")
         try:
-            store.upsert_autofill_map(session_id, job_id=job_id, status="failed", fields={})
+            kept = (store.get_autofill_map(session_id) or {}).get("fields") or {}
+            store.upsert_autofill_map(
+                session_id,
+                job_id=job_id,
+                status="failed",
+                fields=kept if isinstance(kept, dict) else {},
+            )
         except Exception:  # noqa: BLE001
             pass
 
@@ -476,8 +551,11 @@ async def refresh_single_field(session_id: str, field_key: str) -> Optional[Auto
     retrieved = await asyncio.to_thread(
         vector_store.search, session_id, vec, settings.ONBOARDING_RAG_TOP_K * 2
     )
+    corpus = vector_store.all_chunks(session_id, limit=CORPUS_SCAN_LIMIT)
+    keyword_hits = rank_chunks_for_queries(corpus, [spec.query], limit=GROUP_CONTEXT_LIMIT)
+    retrieved = merge_retrieved(retrieved, keyword_hits, limit=GROUP_CONTEXT_LIMIT)
     if not retrieved:
-        retrieved = vector_store.all_chunks(session_id, limit=40)
+        retrieved = corpus[:40]
     if not retrieved:
         return None
 

@@ -401,7 +401,26 @@ def complete_team(
             schedule_new_hire_program_sync(background_tasks, org_uuid, user_uuid)
         except Exception as e:  # noqa: BLE001
             logger.warning("Failed to schedule Sales Ramp after team onboarding: %s", e)
+    rag_sid = (payload.rag_session_id or "").strip()
+    if rag_sid:
+        background_tasks.add_task(_deliver_team_onboarding_followups, rag_sid)
     return result
+
+
+def _deliver_team_onboarding_followups(session_id: str) -> None:
+    """Gap email and admin review after complete-team has already returned."""
+    try:
+        from app.features.onboarding.gap_email_delivery import try_deliver_gap_result_email
+        from app.features.onboarding.ops_submission_notification import try_queue_admin_review
+        from app.features.onboarding_rag import store as rag_store
+
+        row = rag_store.get_autofill_map(session_id) or {}
+        report = row.get("gap_report")
+        if isinstance(report, dict):
+            try_deliver_gap_result_email(session_id, report)
+        try_queue_admin_review(session_id)
+    except Exception:  # noqa: BLE001
+        logger.warning("onboarding.complete_team_followups_failed session=%s", session_id, exc_info=True)
 
 
 @router.post("/complete")

@@ -19,7 +19,7 @@ from .field_registry import FieldSpec
 logger = logging.getLogger(__name__)
 
 # Keep the per-call context bounded for latency + cost.
-_MAX_CONTEXT_CHARS = 22_000
+_MAX_CONTEXT_CHARS = 28_000
 _MAX_CHUNK_CHARS = 1_600
 
 _SUGGEST_FLOOR = 0.45

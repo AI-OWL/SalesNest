@@ -17,7 +17,12 @@ from app.features.training.data import TrainingData
 
 from .data import ScoringData
 from .dto import SessionScoreResponse
-from .normalization import coerce_dimension_to_0_100, sanitize_audio_scores, sanitize_score_dict
+from .normalization import (
+    coerce_dimension_to_0_100,
+    compute_weighted_overall,
+    sanitize_audio_scores,
+    sanitize_score_dict,
+)
 
 
 class ScoringEngine:
@@ -413,11 +418,51 @@ class ScoringEngine:
         Returns:
             Combined score breakdown
         """
-        transcript_scores = sanitize_score_dict(transcript_analysis.get("scores"))
+        raw_scores = transcript_analysis.get("scores")
+        metrics = transcript_analysis.get("metrics") or {}
+        obj_applicable = metrics.get("objection_handling_applicable")
+        if obj_applicable is False:
+            allow_none_keys: frozenset[str] = frozenset({"objection_handling"})
+        elif obj_applicable is True:
+            allow_none_keys = frozenset()
+        elif isinstance(raw_scores, dict) and raw_scores.get("objection_handling") is None:
+            allow_none_keys = frozenset({"objection_handling"})
+        else:
+            allow_none_keys = frozenset()
 
-        # If no audio analysis, return transcript scores directly
+        transcript_scores = sanitize_score_dict(
+            raw_scores,
+            allow_none_keys=allow_none_keys,
+        )
+        if obj_applicable is False or (
+            obj_applicable is None
+            and isinstance(raw_scores, dict)
+            and raw_scores.get("objection_handling") is None
+        ):
+            transcript_scores["objection_handling"] = None
+
+        objection_handling = transcript_scores.get("objection_handling")
+        talk_listen_ratio = float(transcript_scores["talk_listen_ratio"])
+
+        # If no audio analysis, return transcript scores (overall recomputed for active dims).
         if not audio_analysis or audio_analysis.get("analysis_error"):
-            return {k: int(round(v)) for k, v in transcript_scores.items()}
+            overall = compute_weighted_overall(
+                tonality=float(transcript_scores["tonality"]),
+                pacing=float(transcript_scores["pacing"]),
+                talk_listen_ratio=talk_listen_ratio,
+                objection_handling=objection_handling,
+            )
+            return {
+                "tonality": int(round(transcript_scores["tonality"])),
+                "pacing": int(round(transcript_scores["pacing"])),
+                "objection_handling": (
+                    None
+                    if objection_handling is None
+                    else int(round(objection_handling))
+                ),
+                "talk_listen_ratio": int(round(talk_listen_ratio)),
+                "overall": int(round(overall)),
+            }
 
         audio_scores = sanitize_audio_scores(audio_analysis.get("scores"))
 
@@ -429,32 +474,22 @@ class ScoringEngine:
         sp = audio_scores.get("speaking_pace", transcript_scores["pacing"])
         pacing = coerce_dimension_to_0_100(sp * 0.7 + transcript_scores["pacing"] * 0.3)
 
-        # Objection handling: purely content-based from transcript
-        objection_handling = transcript_scores["objection_handling"]
-
-        # Talk/listen ratio: purely content-based from transcript
-        talk_listen_ratio = transcript_scores["talk_listen_ratio"]
-
-        # Calculate overall with weights
-        # - Tonality & confidence: 25%
-        # - Pacing & energy: 20%
-        # - Objection handling: 30%
-        # - Talk/listen ratio: 15%
-        # - Filler words (from audio): 10%
         filler_score = audio_scores.get("filler_words", 70.0)
 
-        overall = coerce_dimension_to_0_100(
-            tonality * 0.25
-            + pacing * 0.20
-            + objection_handling * 0.30
-            + talk_listen_ratio * 0.15
-            + filler_score * 0.10
+        overall = compute_weighted_overall(
+            tonality=tonality,
+            pacing=pacing,
+            talk_listen_ratio=talk_listen_ratio,
+            objection_handling=objection_handling,
+            filler_words=filler_score,
         )
 
         return {
             "tonality": int(round(tonality)),
             "pacing": int(round(pacing)),
-            "objection_handling": int(round(objection_handling)),
+            "objection_handling": (
+                None if objection_handling is None else int(round(objection_handling))
+            ),
             "talk_listen_ratio": int(round(talk_listen_ratio)),
             "overall": int(round(overall)),
         }

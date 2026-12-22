@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -159,6 +159,11 @@ function BillingLoaded({
   const [error, setError] = useState<string | null>(null);
   const [invoiceHtml, setInvoiceHtml] = useState<string | null>(null);
   const [adjustOpen, setAdjustOpen] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('adjust') === 'seats') setAdjustOpen(true);
+  }, []);
   const [usageCycle, setUsageCycle] = useState('current');
 
   const plans = data.plans.length

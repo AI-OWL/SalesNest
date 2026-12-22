@@ -70,10 +70,7 @@ export function useTeamInviteWorkspace(presetInviteEmail?: string | null) {
     [invitations],
   );
 
-  const rosterMembers = useMemo(
-    () => members.filter((member) => !member.is_current_user),
-    [members],
-  );
+  const rosterMembers = members;
 
   const repCount = useMemo(
     () => members.filter((member) => isRepRole(member.role)).length,

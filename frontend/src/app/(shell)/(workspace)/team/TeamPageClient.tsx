@@ -19,6 +19,7 @@ import {
   type TeamManagerTabId,
 } from '@/features/team/TeamManagerTabBar';
 import { useAuthStore } from '@/store/authStore';
+import { useInvitationsStore } from '@/store/invitationsStore';
 import { isStaffRole } from '@/lib/auth/roles';
 import { TeamSampleDataPill } from '@/features/team/TeamRosterSummaryStrip';
 import { cn } from '@/lib/utils';
@@ -70,6 +71,12 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { role, profile } = useAuthStore();
+  const { paywallStatus, checkPaywall } = useInvitationsStore();
+  const outOfSeats = Boolean(paywallStatus?.requires_payment);
+
+  useEffect(() => {
+    if (role === 'admin' || role === 'owner') void checkPaywall();
+  }, [role, checkPaywall]);
 
   const isManagerView = role !== 'salesrep' && role != null;
   const isAdmin = role === 'admin';
@@ -218,11 +225,21 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
                       <Users className="size-4" aria-hidden />
                       Manage members
                     </button>
-                    <Link href="/team/invite" className={teamInviteButtonClass}>
-                      <UserPlus className="size-4" aria-hidden />
-                      Invite member
-                    </Link>
+                    {outOfSeats ? (
+                      <Link href="/billing?adjust=seats" className={teamInviteButtonClass}>
+                        Upgrade seats
+                      </Link>
+                    ) : (
+                      <Link href="/team/invite" className={teamInviteButtonClass}>
+                        <UserPlus className="size-4" aria-hidden />
+                        Invite member
+                      </Link>
+                    )}
                   </>
+                ) : outOfSeats ? (
+                  <Link href="/billing?adjust=seats" className={teamInviteButtonClass}>
+                    Upgrade seats
+                  </Link>
                 ) : (
                   <Link href="/team/invite" className={teamInviteButtonClass}>
                     <UserPlus className="size-4" aria-hidden />

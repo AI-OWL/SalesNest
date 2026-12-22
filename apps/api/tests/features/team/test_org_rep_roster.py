@@ -21,23 +21,12 @@ def test_invited_accepted_rep_clause_includes_legacy_rep_role():
     assert "salesrep" in compiled
 
 
-def test_org_team_roster_includes_admin_or_invited_rep():
-    org_id = uuid4()
-    clause = org_team_roster_clause(org_id)
-    assert clause is not None
-
-
-def test_org_team_roster_includes_legacy_admin_roles():
+def test_org_team_roster_includes_every_workspace_member():
     org_id = uuid4()
     clause = org_team_roster_clause(org_id)
     compiled = str(clause.compile(compile_kwargs={"literal_binds": True})).lower()
-    for role in ("owner", "manager", "superadmin", "admin"):
-        assert role in compiled
-
-
-def test_org_team_roster_includes_org_salesreps():
-    org_id = uuid4()
-    clause = org_team_roster_clause(org_id)
-    compiled = str(clause.compile(compile_kwargs={"literal_binds": True})).lower()
-    assert "salesrep" in compiled
-    assert "rep" in compiled
+    assert "organization_id" in compiled
+    assert org_id.hex in compiled
+    # Role labels must not drop admins or accepted reps from My Team.
+    assert "salesrep" not in compiled
+    assert "manager" not in compiled

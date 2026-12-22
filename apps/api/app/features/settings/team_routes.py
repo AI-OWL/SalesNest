@@ -16,6 +16,7 @@ from app.database import get_db
 from app.features.auth import AuthContext, UserRole, get_auth_context, require_minimum_role_ctx
 from app.features.invitations.service import (
     normalize_invite_role,
+    reattach_accepted_invite_members,
     sync_pending_invites_for_joined_members,
 )
 from app.features.settings.profile_email import resolve_profile_email
@@ -89,6 +90,7 @@ def list_team_members(
         raise HTTPException(status_code=400, detail="User has no organization")
 
     updated = sync_pending_invites_for_joined_members(db, auth.org_id)
+    updated += reattach_accepted_invite_members(db, auth.org_id)
     if updated:
         db.commit()
 
@@ -98,6 +100,11 @@ def list_team_members(
         .order_by(Profile.created_at.asc())
         .all()
     )
+
+    # The signed-in admin always belongs on their own team list.
+    if auth.profile and all(str(profile.id) != str(auth.user_id) for profile in profiles):
+        if auth.profile.organization_id == auth.org_id:
+            profiles = [auth.profile, *profiles]
 
     members: list[TeamMemberResponse] = []
     for profile in profiles:

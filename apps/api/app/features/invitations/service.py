@@ -264,6 +264,41 @@ def _find_invitee_profile_by_email(db: Session, email_norm: str) -> Optional[Pro
     return None
 
 
+def reattach_accepted_invite_members(db: Session, org_id: UUID) -> int:
+    """Put accepted invitees back on the workspace roster when their profile lost the org.
+
+    Skips people who already belong to a different real workspace.
+    """
+    accepted = (
+        db.query(TeamInvitation)
+        .filter(
+            TeamInvitation.organization_id == org_id,
+            TeamInvitation.status == "accepted",
+            TeamInvitation.accepted_by_id.isnot(None),
+        )
+        .all()
+    )
+    updated = 0
+    for invitation in accepted:
+        profile = db.query(Profile).filter(Profile.id == invitation.accepted_by_id).first()
+        if not profile or profile.organization_id == org_id:
+            continue
+        if (
+            profile.organization_id
+            and profile.organization_id != ONBOARDING_PLACEHOLDER_ORG_ID
+        ):
+            continue
+        profile.organization_id = org_id
+        if not (profile.role or "").strip():
+            profile.role = normalize_invite_role(invitation.role or "salesrep")
+        profile.account_type = profile.account_type or "team"
+        profile.onboarding_path = profile.onboarding_path or "team"
+        updated += 1
+    if updated:
+        db.flush()
+    return updated
+
+
 def sync_pending_invites_for_joined_members(db: Session, org_id: UUID) -> int:
     """Mark pending email invites accepted when the invitee already has a login profile."""
     pending_count = (

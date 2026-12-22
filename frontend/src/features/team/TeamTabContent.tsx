@@ -18,6 +18,7 @@ import type { SkillRadarRepSeries } from '@/features/hatch-admin/types/commandCe
 import {
   canManageMember,
   formatRoleLabel,
+  isLeaderRole,
   isRepRole,
   memberRoleMatches,
   memberToSkillRep,
@@ -356,7 +357,7 @@ type TeamTabContentProps = {
 export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTabContentProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { role: actorRole, initialized, user } = useAuthStore()
+  const { role: actorRole, initialized, user, profile } = useAuthStore()
   const queryClient = useQueryClient()
   const { toast, show: showToast }   = useToast()
   const { flaggedRepIds } = useRepFlags()
@@ -395,14 +396,15 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
     [router, searchParams],
   )
 
-  const { invitations, fetchInvitations, revokeInvitation } = useInvitationsStore()
+  const { invitations, fetchInvitations, revokeInvitation, checkPaywall, paywallStatus } =
+    useInvitationsStore()
 
   const metricsEnabled = !USE_MOCK_TEAM_TAB
   const { metrics: repMetrics, hatchEnrollmentCount, refetch: refetchRepMetrics } =
     useTeamRepMetrics(metricsEnabled)
 
   const membersQuery = useQuery({
-    queryKey: [...teamMembersQueryKey, user?.id],
+    queryKey: [...teamMembersQueryKey, user?.id, actorRole],
     queryFn: async () => {
       if (USE_MOCK_TEAM_TAB) return MOCK_TEAM_MEMBERS
       return loadTeamMembers()
@@ -416,7 +418,28 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
     },
   })
 
-  const members = useMemo(() => membersQuery.data ?? [], [membersQuery.data])
+  const members = useMemo(() => {
+    const loaded = membersQuery.data ?? []
+    if (!user?.id || loaded.some((member) => member.id === user.id || member.is_current_user)) {
+      return loaded
+    }
+    const fullName =
+      (typeof profile?.full_name === 'string' && profile.full_name.trim()) ||
+      (typeof user.email === 'string' ? user.email.split('@')[0] : '') ||
+      'You'
+    const email =
+      (typeof profile?.email === 'string' && profile.email) ||
+      (typeof user.email === 'string' ? user.email : '')
+    const self: TeamMember = {
+      id: user.id,
+      full_name: fullName,
+      email,
+      role: actorRole === 'salesrep' ? 'rep' : 'admin',
+      status: 'active',
+      is_current_user: true,
+    }
+    return [...loaded, self]
+  }, [membersQuery.data, user, profile, actorRole])
   const rosterReady = USE_MOCK_TEAM_TAB || membersQuery.isFetched
   const pageLoading = !rosterReady && (membersQuery.isPending || membersQuery.isFetching)
   useAppTopLoader(driveTopLoader && pageLoading)
@@ -433,8 +456,11 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
   }, [membersQuery.error, showToast])
 
   useEffect(() => {
-    if (!USE_MOCK_TEAM_TAB) void fetchInvitations(false)
-  }, [fetchInvitations])
+    if (!USE_MOCK_TEAM_TAB) {
+      void fetchInvitations(false)
+      void checkPaywall()
+    }
+  }, [fetchInvitations, checkPaywall])
 
   // count: pending invitation records (not unique members)
   const pendingInvites = useMemo(
@@ -532,7 +558,7 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
   // admin and salesrep in roster data; multi-role display needs a backend change.
   const reps = useMemo(() => members.filter((m) => isRepRole(m.role)), [members])
   // count: unique members with team-management roles (manager/admin/owner)
-  const leaders = useMemo(() => members.filter((m) => !isRepRole(m.role)), [members])
+  const leaders = useMemo(() => members.filter((m) => isLeaderRole(m.role)), [members])
 
   // Attention breakdown from getRepStatus (shared with table badges). Zero sessions alone ≠ attention.
   const attentionBreakdown = useMemo(() => {
@@ -621,7 +647,7 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
     )
   }
 
-  if (membersQuery.isError && !hasTeam && pendingInvites.length === 0) {
+  if (membersQuery.isError) {
     return (
       <div id="team-roster" className="mx-auto w-full min-w-0 max-w-none space-y-5 px-4 pb-10 pt-4 sm:px-7">
         <TeamPageEmptyPanel
@@ -668,6 +694,20 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-none space-y-6 px-4 pb-10 pt-2 sm:px-7">
+
+      {paywallStatus?.requires_payment ? (
+        <div className="flex flex-col gap-3 rounded-[12px] border border-[color:color-mix(in_oklab,var(--a)_25%,var(--line2))] bg-[color:color-mix(in_oklab,var(--a)_6%,var(--s2))] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
+            {paywallStatus.message || 'This workspace is out of seats.'}
+          </p>
+          <Link
+            href="/billing?adjust=seats"
+            className="inline-flex shrink-0 items-center justify-center rounded-[10px] bg-[color:var(--blue)] px-4 py-2 text-sn-sm font-semibold text-white hover:brightness-110 active:scale-[0.98]"
+          >
+            Upgrade seats
+          </Link>
+        </div>
+      ) : null}
 
       <TeamRosterSummaryStrip
         ariaLabel="Team overview"

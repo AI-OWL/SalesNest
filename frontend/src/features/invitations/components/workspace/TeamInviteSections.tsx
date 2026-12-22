@@ -17,11 +17,19 @@ type TeamInvitePaywallNoticeProps = {
 export function TeamInvitePaywallNotice({ message }: TeamInvitePaywallNoticeProps) {
   return (
     <div className="rounded-xl border border-[color:color-mix(in_oklab,var(--a)_25%,var(--line2))] bg-[color:color-mix(in_oklab,var(--a)_6%,var(--s2))] px-4 py-3">
-      <div className="flex gap-2.5">
-        <Shield className="mt-0.5 size-4 shrink-0 text-[color:var(--a)]" />
-        <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
-          {message || 'Upgrade your plan to invite more team members.'}
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex gap-2.5">
+          <Shield className="mt-0.5 size-4 shrink-0 text-[color:var(--a)]" />
+          <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
+            {message || 'This workspace is out of seats. Upgrade to invite more people.'}
+          </p>
+        </div>
+        <Link
+          href="/billing?adjust=seats"
+          className="inline-flex shrink-0 items-center justify-center rounded-[10px] bg-[color:var(--blue)] px-4 py-2 text-sn-sm font-semibold text-white hover:brightness-110"
+        >
+          Upgrade seats
+        </Link>
       </div>
     </div>
   );

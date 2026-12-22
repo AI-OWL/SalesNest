@@ -14,16 +14,11 @@ from sqlalchemy import and_, exists, func, or_
 from sqlalchemy.orm import Query, Session
 
 from app.features.auth.role_model import (
-    LEGACY_ADMIN_ROLES,
-    LEGACY_OWNER_ROLES,
     LEGACY_REP_ROLES,
     is_admin_role,
     normalize_role,
 )
 from app.models import Profile, TeamInvitation
-
-# Staff roles for org roster SQL (owners + dealership admins, including legacy labels).
-_ORG_STAFF_ROLES = frozenset(LEGACY_OWNER_ROLES | LEGACY_ADMIN_ROLES)
 
 # SQL role token normalization (spaces / hyphen / underscore) — mirrors normalize_role().
 _COLLAPSED_ROLE = func.lower(
@@ -69,14 +64,12 @@ def invited_accepted_rep_clause(org_id: UUID):
 
 
 def org_team_roster_clause(org_id: UUID):
-    """Admins plus sales reps in the org (team portal roster + course assignment)."""
-    return and_(
-        Profile.organization_id == org_id,
-        or_(
-            func.lower(func.trim(Profile.role)).in_(_ORG_STAFF_ROLES),
-            org_sales_rep_role_clause(),
-        ),
-    )
+    """Everyone who belongs to the workspace, including admins and accepted reps.
+
+    Role filters used to hide members whose stored role did not match a known
+    staff or sales-rep label, which made My Team show zero people.
+    """
+    return Profile.organization_id == org_id
 
 
 def apply_invited_accepted_rep_filter(query: Query, org_id: UUID) -> Query:

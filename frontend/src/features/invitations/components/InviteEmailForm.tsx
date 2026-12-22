@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Loader2, Mail, Plus, Send, ShieldCheck, UserCog, Users, X } from 'lucide-react';
 import type { InvitePersonInput, SendInvitationsResponse } from '@/features/invitations/api';
 import {
@@ -335,11 +336,19 @@ export function InviteEmailForm({
         ) : null}
 
         {disabled ? (
-          <div className="flex items-start gap-2 rounded-[10px] border border-[color:color-mix(in_oklab,var(--a)_25%,var(--line2))] bg-[color:color-mix(in_oklab,var(--a)_6%,var(--s2))] px-3 py-2">
-            <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-[color:var(--a)]" aria-hidden />
-            <p className="text-sn-xs leading-relaxed text-[color:var(--t2)]">
-              Upgrade your plan to invite more team members.
-            </p>
+          <div className="flex flex-col gap-2 rounded-[10px] border border-[color:color-mix(in_oklab,var(--a)_25%,var(--line2))] bg-[color:color-mix(in_oklab,var(--a)_6%,var(--s2))] px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-2">
+              <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-[color:var(--a)]" aria-hidden />
+              <p className="text-sn-xs leading-relaxed text-[color:var(--t2)]">
+                This workspace is out of seats.
+              </p>
+            </div>
+            <Link
+              href="/billing?adjust=seats"
+              className="inline-flex shrink-0 items-center justify-center rounded-[8px] bg-[color:var(--blue)] px-3 py-1.5 text-sn-xs font-semibold text-white hover:brightness-110"
+            >
+              Upgrade seats
+            </Link>
           </div>
         ) : null}
       </div>

@@ -7,9 +7,14 @@ import type { TeamMember } from '@/features/settings/api';
 import type { AssignedRep } from '@/types/module';
 import { initialsFromLabel } from '@/app/(shell)/(workspace)/analytics/skills/teamSkillsRepUtils';
 
-export function isRepRole(role: string): boolean {
-  const normalized = role.trim().toLowerCase().replace(/[\s_-]+/g, '');
+export function isRepRole(role: string | null | undefined): boolean {
+  const normalized = (role ?? '').trim().toLowerCase().replace(/[\s_-]+/g, '');
+  if (!normalized) return true;
   return normalized === 'salesrep' || normalized === 'rep' || normalized === 'learner';
+}
+
+export function isLeaderRole(role: string | null | undefined): boolean {
+  return !isRepRole(role);
 }
 
 const ROLE_LABELS: Record<string, string> = {

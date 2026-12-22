@@ -114,7 +114,9 @@ def resolve_livekit_voice_gender(
         str(persona.name) if isinstance(persona, PersonaResponse) and persona.name else ""
     )
     if not name:
-        name = str(session_metadata.get("persona_name") or session_metadata.get("prospect_name") or "")
+        name = str(
+            session_metadata.get("persona_name") or session_metadata.get("prospect_name") or ""
+        )
     inferred = _infer_gender_from_persona_name(name)
     if inferred:
         return inferred

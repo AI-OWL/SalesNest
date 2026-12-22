@@ -5,6 +5,18 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
+/**
+ * Remove hyphens and dashes (`-`, `–`, `—`) from user-visible text, collapsing
+ * the surrounding whitespace. Standing rule for SalesNest copy/data — see
+ * `.cursor/rules/70-copy-no-dashes.mdc`.
+ *
+ * Display text only: never pass URLs, hrefs, emails, UUIDs/IDs, code
+ * identifiers, or negative numbers through this.
+ */
+export function stripHyphensAndDashes(text: string): string {
+  return text.replace(/\s*[-–—]+\s*/g, ' ').replace(/\s{2,}/g, ' ').trim()
+}
+
 export function formatDate(dateString: string | number | Date): string {
   return new Date(dateString).toLocaleDateString('en-US', {
     month: 'short',

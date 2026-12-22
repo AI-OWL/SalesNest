@@ -30,7 +30,7 @@ import { A_CARD_TITLE } from '@/components/analytics/analyticsUi';
 import { specificRecommendation } from '@/lib/wording/kpiMath';
 import { wording } from '@/lib/wording/wording';
 import { RepPracticeInsights } from '@/features/analytics/rep/RepPracticeInsights';
-import { BuyerStylesScoreList, type BuyerStylePersona } from '@/features/analytics/rep/RepBuyerStylesPanel';
+import { BuyerStylesWheel, type BuyerStylePersona } from '@/features/analytics/rep/RepBuyerStylesPanel';
 import {
   REP_ANALYTICS_DELTA_PILL_CLASS,
   REP_ANALYTICS_PRIMARY_BTN_CLASS,
@@ -96,7 +96,7 @@ type GoldenPatternItem = { title: string; body: string; badge: string };
 // ─── Persona Compatibility ────────────────────────────────────────────────────
 
 function PersonaMatrix({ personas }: { personas: PersonaCompatibilityItem[] }) {
-  return <BuyerStylesScoreList personas={personas as BuyerStylePersona[]} />;
+  return <BuyerStylesWheel personas={personas as BuyerStylePersona[]} />;
 }
 
 // ─── Friction Cloud ───────────────────────────────────────────────────────────
@@ -470,7 +470,11 @@ function HatchLearnAnalyticsPageContent() {
     retry: 1,
   });
 
-  const { data: allSessions = [], isError: sessionsFailed } = useQuery({
+  const {
+    data: allSessions = [],
+    isLoading: sessionsLoading,
+    isError: sessionsFailed,
+  } = useQuery({
     queryKey: ['analytics-training-sessions', user?.id],
     queryFn: async ({ signal }) => {
       const res = await authFetch<unknown>('/api/training/sessions?limit=200', {
@@ -497,7 +501,7 @@ function HatchLearnAnalyticsPageContent() {
     retry: 2,
   });
 
-  const { data: personaData } = useQuery({
+  const { data: personaData, isLoading: personasLoading } = useQuery({
     queryKey: repAnalyticsQueryKey('persona-compat', user?.id, dateRange),
     queryFn: async () => {
       const r = await authFetch<{ personas: PersonaCompatibilityItem[] }>(
@@ -771,6 +775,8 @@ function HatchLearnAnalyticsPageContent() {
                       sessions={periodSessions}
                       personas={personaData?.personas}
                       showRecentCalls={false}
+                      sessionsLoading={sessionsLoading}
+                      personasLoading={personasLoading}
                     />
                     </Reveal>
             </section>

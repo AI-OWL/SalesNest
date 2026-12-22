@@ -80,7 +80,9 @@ async def generate_report_card_background(session_id: str) -> None:
 
         stamped = evaluation_status_from_session(session_dto)
         if stamped in ("incomplete", "evaluation_unavailable"):
-            logger.info("report_card: skip %s session_id=%s", stamped, session_id)
+            logger.info(
+                "report_card: skip %s session_id=%s", stamped, session_id
+            )
             return
 
         # Transcript commit from the voice WS may lag this task by a few ms; retry briefly
@@ -198,15 +200,6 @@ async def generate_report_card_background(session_id: str) -> None:
             )
             return
 
-        # Anchor report card overall score to SessionScore whenever available so
-        # Results, Teams, Leaderboards, and Analytics always show the exact same score.
-        latest_snap = await run_in_threadpool(get_session_score_snapshot_sync, session_id)
-        snap = latest_snap or score_snap
-        if snap and snap.get("overall") is not None:
-            anchored = max(0, min(100, int(round(float(snap["overall"])))))
-            report.overall_score = anchored
-            report.overall_grade = _score_to_grade_static(anchored)
-
         await run_in_threadpool(save_report_card_sync, report, user_id)
     except Exception:
         logger.exception("report_card background failed session_id=%s", session_id)
@@ -302,13 +295,10 @@ def build_minimal_report_card(
     highlights: list = []
     if frustration_summary:
         highlights = rg._frustration_to_highlights(frustration_summary)  # noqa: SLF001
-        # Keep report-card overall anchored to SessionScore when score_snap exists
-        # so Teams, Leaderboards, and Results never show conflicting scores.
-        if not (score_snap and score_snap.get("overall") is not None):
-            fh = rg._score_frustration_handling(frustration_summary)  # noqa: SLF001
-            overall = int(round(overall * 0.80 + fh * 0.20))
-            overall = max(0, min(100, overall))
-            grade = _score_to_grade_static(overall)
+        fh = rg._score_frustration_handling(frustration_summary)  # noqa: SLF001
+        overall = int(round(overall * 0.80 + fh * 0.20))
+        overall = max(0, min(100, overall))
+        grade = _score_to_grade_static(overall)
     delta = (overall - previous_score) if previous_score is not None else None
 
     growth_insights = rg._heuristic_growth_insights(  # noqa: SLF001

@@ -7,6 +7,7 @@ import { setLiveKitMicrophoneEnabled } from "@/features/voice/livekit/liveKitVoi
 import { primeCallRecording } from "@/features/voice/livekit/callRecorder";
 import { abandonTrainingSession } from "@/features/training/api";
 import { learnerSpokeEnough } from "@/features/training/normalizeTranscript";
+import { useVoiceSessionStore } from "@/store/voiceSessionStore";
 import { Button } from "@/components/ui/button";
 import {
   MicPermissionPrompt,

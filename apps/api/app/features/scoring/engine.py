@@ -170,9 +170,9 @@ class ScoringEngine:
             print(f"Session {session_id} is hatch practice-only — skipping score")
             return None
 
-        # Get transcript with tight retry logic (transcript may still be flushing after hang-up)
+        # Get transcript with retry logic (transcript may still be flushing after hang-up)
         transcript_data = None
-        max_attempts = 16
+        max_attempts = 18
         for attempt in range(max_attempts):
             # Re-check abandon — hang-up often races FE score kickoff.
             fresh = await self.training_data.get_session_by_id(session_id)
@@ -182,7 +182,7 @@ class ScoringEngine:
             transcript_data = await self.training_data.get_session_transcript(session_id)
             if transcript_data and transcript_data.get("transcript"):
                 break
-            wait = min(0.8, 0.2 * (1.25**attempt))
+            wait = min(2.0, 0.35 * (1.35**attempt))
             print(
                 f"Transcript not ready for session {session_id}, attempt {attempt + 1}/{max_attempts} (sleep {wait:.2f}s)"
             )
@@ -232,39 +232,7 @@ class ScoringEngine:
                 )
             persona = SimpleNamespace(name=customer_name, disc_type="S")
 
-        call_outcome_note = ""
-        end_reason = str(session_meta.get("call_end_reason") or "").strip().lower()
-        if end_reason == "customer_hung_up_irritated":
-            call_outcome_note = (
-                "IMPORTANT CALL OUTCOME: The customer hung up arrogantly mid-call because the rep "
-                "irritated them, pushed too hard, or failed to listen. Grade composure/tonality strictly "
-                "and explicitly explain in what_happened and improvements what caused the customer to hang up."
-            )
-        elif end_reason == "silence_timeout":
-            call_outcome_note = (
-                "IMPORTANT CALL OUTCOME: The rep went silent for over 8 seconds twice and the customer "
-                "checked in and hung up due to dead air. Penalize pacing strictly and coach how to keep "
-                "momentum without freezing."
-            )
-        setup_note = ""
-        from app.voice.call_setup import build_call_setup_config
-
-        cfg = build_call_setup_config(session_meta)
-        voice_id = session_meta.get("selected_voice_id")
-        setup_note = (
-            f"Call configuration selected by rep (setup_hash={cfg.setup_hash()}): "
-            f"difficulty={cfg.difficulty}, customer_personality={cfg.customer_personality}, "
-            f"customer_mood={cfg.customer_mood}, customer_gender={cfg.customer_gender}, "
-            f"situation={cfg.situation}, call_scope={cfg.call_scope}, "
-            f"call_direction={cfg.call_direction}"
-            + (f", selected_voice_id={voice_id}" if voice_id else "")
-            + ". Evaluate whether the rep actually adapted to this buyer's situation and mood "
-            "(for example, keeping turns concise when driving, rushed, or at an airport, and matching tone to mood)."
-        )
-
         extra_parts = [
-            setup_note,
-            call_outcome_note,
             self._hatch_assessment_scoring_context(session),
             self._uploaded_call_scoring_context(session),
             await self._uploaded_call_rag_context(session_id, session, transcript),
@@ -425,56 +393,68 @@ class ScoringEngine:
         self,
         transcript_analysis: Dict[str, Any],
         audio_analysis: Optional[Dict[str, Any]],
-    ) -> Dict[str, Optional[int]]:
+    ) -> Dict[str, int]:
         """
         Combine transcript and audio scores into final scores.
 
-        Strict evidence-gated rule:
-        - If no objections occurred (`objection_handling` is None / `objection_handling_applicable` is False),
-          `objection_handling` remains None and `overall` is strictly computed over the active dimensions.
+        Scoring logic:
+        - Tonality: 70% audio vocal_confidence + 30% transcript tonality
+        - Pacing: 70% audio speaking_pace + 30% transcript pacing
+        - Objection handling: 100% transcript (content-based)
+        - Talk/listen ratio: 100% transcript (content-based)
+        - Overall: Weighted average
+
+        If no audio, falls back to transcript-only scores.
+
+        Args:
+            transcript_analysis: Results from transcript analyzer
+            audio_analysis: Results from audio analyzer (optional)
+
+        Returns:
+            Combined score breakdown
         """
-        from app.features.scoring.normalization import compute_weighted_overall
+        transcript_scores = sanitize_score_dict(transcript_analysis.get("scores"))
 
-        transcript_scores = sanitize_score_dict(
-            transcript_analysis.get("scores"),
-            allow_none_keys=frozenset({"objection_handling"}),
-        )
-        metrics = transcript_analysis.get("metrics") or {}
-        obj_applicable = metrics.get("objection_handling_applicable")
-        raw_obj = transcript_scores.get("objection_handling")
-        if obj_applicable is False or raw_obj is None:
-            objection_handling: Optional[float] = None
-        else:
-            objection_handling = float(raw_obj)
+        # If no audio analysis, return transcript scores directly
+        if not audio_analysis or audio_analysis.get("analysis_error"):
+            return {k: int(round(v)) for k, v in transcript_scores.items()}
 
-        tonality = float(transcript_scores.get("tonality") or 50.0)
-        pacing = float(transcript_scores.get("pacing") or 50.0)
-        talk_listen_ratio = float(transcript_scores.get("talk_listen_ratio") or 50.0)
-        filler_score: Optional[float] = None
+        audio_scores = sanitize_audio_scores(audio_analysis.get("scores"))
 
-        if audio_analysis and not audio_analysis.get("analysis_error"):
-            audio_scores = sanitize_audio_scores(audio_analysis.get("scores"))
-            av = audio_scores.get("vocal_confidence", tonality)
-            tonality = coerce_dimension_to_0_100(av * 0.7 + tonality * 0.3)
-            sp = audio_scores.get("speaking_pace", pacing)
-            pacing = coerce_dimension_to_0_100(sp * 0.7 + pacing * 0.3)
-            if "filler_words" in audio_scores:
-                filler_score = float(audio_scores["filler_words"])
+        # Combine tonality: prioritize audio (actual voice) over transcript inference
+        av = audio_scores.get("vocal_confidence", transcript_scores["tonality"])
+        tonality = coerce_dimension_to_0_100(av * 0.7 + transcript_scores["tonality"] * 0.3)
 
-        overall = compute_weighted_overall(
-            tonality=tonality,
-            pacing=pacing,
-            talk_listen_ratio=talk_listen_ratio,
-            objection_handling=objection_handling,
-            filler_words=filler_score,
+        # Combine pacing: prioritize audio (actual pace) over transcript inference
+        sp = audio_scores.get("speaking_pace", transcript_scores["pacing"])
+        pacing = coerce_dimension_to_0_100(sp * 0.7 + transcript_scores["pacing"] * 0.3)
+
+        # Objection handling: purely content-based from transcript
+        objection_handling = transcript_scores["objection_handling"]
+
+        # Talk/listen ratio: purely content-based from transcript
+        talk_listen_ratio = transcript_scores["talk_listen_ratio"]
+
+        # Calculate overall with weights
+        # - Tonality & confidence: 25%
+        # - Pacing & energy: 20%
+        # - Objection handling: 30%
+        # - Talk/listen ratio: 15%
+        # - Filler words (from audio): 10%
+        filler_score = audio_scores.get("filler_words", 70.0)
+
+        overall = coerce_dimension_to_0_100(
+            tonality * 0.25
+            + pacing * 0.20
+            + objection_handling * 0.30
+            + talk_listen_ratio * 0.15
+            + filler_score * 0.10
         )
 
         return {
             "tonality": int(round(tonality)),
             "pacing": int(round(pacing)),
-            "objection_handling": (
-                int(round(objection_handling)) if objection_handling is not None else None
-            ),
+            "objection_handling": int(round(objection_handling)),
             "talk_listen_ratio": int(round(talk_listen_ratio)),
             "overall": int(round(overall)),
         }

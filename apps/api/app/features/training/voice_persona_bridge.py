@@ -92,11 +92,6 @@ def resolve_livekit_voice_gender(
     voice gender, then first-name guess from the buyer persona name.
     """
     candidates: list[object] = []
-    nested_setup = session_metadata.get("call_setup")
-    if isinstance(nested_setup, dict) and nested_setup.get("customer_gender"):
-        candidates.append(nested_setup.get("customer_gender"))
-    if session_metadata.get("customer_gender"):
-        candidates.append(session_metadata.get("customer_gender"))
     if isinstance(persona, PersonaResponse) and persona.gender:
         candidates.append(persona.gender)
     candidates.append(session_metadata.get("persona_gender"))
@@ -119,9 +114,7 @@ def resolve_livekit_voice_gender(
         str(persona.name) if isinstance(persona, PersonaResponse) and persona.name else ""
     )
     if not name:
-        name = str(
-            session_metadata.get("persona_name") or session_metadata.get("prospect_name") or ""
-        )
+        name = str(session_metadata.get("persona_name") or session_metadata.get("prospect_name") or "")
     inferred = _infer_gender_from_persona_name(name)
     if inferred:
         return inferred
@@ -464,15 +457,13 @@ def _synthetic_emotion_from_persona_context(
     else:
         valence, arousal, dominance = 0.52, 0.50, 0.50
 
-    from app.voice.call_setup import build_call_setup_config, personality_vad_delta
-
-    cfg = build_call_setup_config(meta)
-    dv, da, dd, dom_override = personality_vad_delta(
-        cfg.customer_personality, cfg.difficulty, cfg.customer_mood
-    )
-    valence = _clamp_vad(valence + dv)
-    arousal = _clamp_vad(arousal + da)
-    dominance = _clamp_vad(dominance + dd)
+    diff = str(meta.get("difficulty") or "").lower()
+    if diff == "easy":
+        arousal = max(0.12, arousal - 0.07)
+        dominance = max(0.12, dominance - 0.06)
+    elif diff == "hard":
+        arousal = min(0.92, arousal + 0.10)
+        dominance = min(0.92, dominance + 0.08)
 
     tone = (persona.tone or "").lower()
     if any(w in tone for w in ("impatient", "blunt", "direct", "results")):
@@ -485,7 +476,7 @@ def _synthetic_emotion_from_persona_context(
         arousal = max(0.12, arousal - 0.05)
         valence = max(0.12, valence - 0.04)
 
-    dom_em = dom_override or "neutral"
+    dom_em = "neutral"
     if arousal > 0.82 and dominance > 0.78:
         dom_em = "anger"
 

@@ -1,20 +1,17 @@
 """
 Transcript Analyzer
 
-Uses OpenAI to analyze sales conversation transcripts and generate performance scores.
-Evaluates: tonality, pacing, objection handling, talk/listen ratio.
+Uses OpenAI (fast GPT-4o-mini) to analyze sales conversation transcripts and generate
+strict, transcript-grounded performance scores and coaching.
+Evaluates: tonality, pacing, objection handling (strictly evidence-gated), talk/listen ratio.
 """
 
 import json
+import os
 from typing import Any, Dict, List
 
 from openai import AsyncOpenAI
 
-from app.features.scoring.normalization import (
-    normalize_objections,
-    objection_handling_from_details,
-    sanitize_score_dict,
-)
 from app.lib.human_copy import humanize_scoring_payload
 from app.prompts.coach_voice import COACH_VOICE_RULES
 
@@ -23,98 +20,90 @@ from app.prompts.coach_voice import COACH_VOICE_RULES
 _LONG_TRANSCRIPT_CHARS = 72_000
 _SLICE_CHARS = 28_000
 
+# Fast, non-reasoning model so post-call analysis loads in ~2–4 seconds instead of 30–60s.
+_SCORING_MODEL = (os.getenv("OPENAI_SCORING_MODEL") or "gpt-4o-mini").strip()
+
 
 class TranscriptAnalyzer:
     """
     Analyzes sales training transcripts using OpenAI.
 
-    Generates detailed performance scores across multiple dimensions.
+    Generates strict, evidence-backed performance scores and verbatim-grounded coaching.
     """
 
     SCORING_PROMPT = (
-        """You are a top-performing sales rep with 20+ years in the field, now coaching a junior rep. You analyze training conversations between a sales rep and a buyer persona.
+        """You are a demanding, 20-year VP of Sales coaching a rep immediately after a live role-play call. You ONLY grade on concrete evidence from the transcript — never vague platitudes, never inflated scores.
 
 """
         + COACH_VOICE_RULES
         + """
 
-Analyze the transcript and provide scores (0-100) for these dimensions:
+Analyze the transcript strictly and provide scores (0–100) for these dimensions:
 
-1. **Tonality & Confidence** (0-100)
-   - Voice confidence and assertiveness
-   - Professional yet personable tone
-   - Energy level and enthusiasm
-   - Ability to build rapport
+1. **Tonality & Confidence** (0–100)
+   - Composure, clarity, and directness (no apologetic hedging, filler rambling, or robotic pitch)
+   - Adapting tone to the buyer's personality and mood
+   - Staying calm and respectful — if the rep irritated the buyer or triggered a hang-up, penalize sharply (≤ 45)
 
-2. **Pacing & Energy** (0-100)
-   - Appropriate conversation speed
-   - Natural pauses and listening
-   - Energy matching the buyer's style
-   - Engagement throughout the call
+2. **Pacing & Energy** (0–100)
+   - Conversational rhythm and concise turns (not info-dumping monologues)
+   - Natural progression from opener → discovery → value → next step
+   - If the call ended due to dead air / silence timeout, penalize pacing strictly (≤ 40)
 
-3. **Objection Handling** (0-100)
-   - How well they addressed concerns
-   - Empathy before responding
-   - Turning objections into opportunities
-   - Not being defensive
-   IMPORTANT: Carefully identify EVERY objection the buyer raised. An objection is any concern, pushback, hesitation, or reason not to buy. Count them all.
-   Mark overcome=true when the rep acknowledged the concern and the conversation progressed (buyer softened, shared more, or moved toward a next step) — even if the buyer did not instantly say "yes." Do NOT leave total_overcome at 0 when details show overcome=true. Reward progression after a handled objection.
+3. **Objection Handling** (0–100 OR `null`) — **STRICT EVIDENCE GATE**
+   - ONLY count genuine buyer pushback/objections (price, timing, competitor, authority, trust, need) that ACTUALLY appeared verbatim in the buyer's lines AND gave the rep a chance to respond.
+   - **IF ZERO OBJECTIONS WERE RAISED OR HANDLED ON THIS CALL**: set `"objection_handling": null` and `"objections": {"total_raised": 0, "total_overcome": 0, "details": []}`. NEVER invent objections and NEVER give a default/free score like 70 or 75 when no objection happened!
+   - **IF OBJECTIONS WERE RAISED**: score STRICTLY:
+     - 0 overcome / rep dodged, got defensive, or gave up → score 10–30.
+     - Partial acknowledgment without uncovering the root cause or moving forward → score 35–59.
+     - Empathy + clarifying question + concrete reframe that progressed the buyer → score 75–95.
+   - Always make `total_raised` and `total_overcome` match `details[]` exactly.
 
-4. **Talk/Listen Ratio** (0-100)
-   - Appropriate balance (ideal: ~40% talk / 60% listen when the buyer is forthcoming)
-   - Asking discovery questions and giving space after them
-   - Not dominating the conversation with monologues
-   - If the buyer gave very short replies, do NOT harshly punish a higher talk share — judge whether the rep asked real discovery questions and listened to what came back
+4. **Talk/Listen Ratio** (0–100)
+   - Ideal balance (~40% rep / 60% buyer) with open-ended discovery questions
+   - Penalize pitching before asking discovery questions or lecturing over the buyer
+   - If the buyer was intentionally terse/introverted, judge whether the rep asked sharp open-ended questions to draw them out
 
-Also provide:
-- **Overall Score**: Weighted average (0-100)
-- **Key Strengths**: 2-3 things they did well
-- **Areas for Improvement**: 2-3 specific things to work on
-- **Next Steps**: 1–2 recommendations to start another practice call with the Hatch voice bot, naming the exact skills from their gaps to focus on (e.g. objection handling, discovery questions). Do NOT suggest pen-and-paper exercises, offline script writing, or reviewing without practicing live with the bot.
-- **What happened** (`what_happened`): 4–6 sentences that retell this call in order, from the opening through the last turn. Name what the customer raised and how the rep responded. Quote only short phrases that appear in the transcript. Do not invent events.
-- **User line coaching** (`user_turn_coaching`): For substantive **user** (sales rep) turns (up to **12** entries), provide coaching. Prioritize turns that are unclear, pushy, weak on discovery, or miss rapport. `user_said` must be an **exact or near-verbatim quote** from the transcript (do not invent lines). For each: `what_was_wrong` (one short sentence — what happened at that moment) and `better_approach` (the line the rep should have spoken instead; conversational, ready to say out loud). If the rep only had one short turn, still coach it unless it is already excellent. If there were zero user turns, return [].
-- **Objection Analysis**: For EACH objection raised by the buyer, provide:
-  - The objection itself (what they said)
-  - Whether it was overcome (true/false)
-  - How the rep responded
-  - A better way they could have responded (if not overcome well)
+Also provide **PRECISE, TRANSCRIPT-GROUNDED COACHING** (ZERO VAGUE FILLER):
+- **Key Strengths** (`strengths`, 2–4 items): Every bullet MUST reference a specific moment or short verbatim quote from the rep's actual words AND explain why it worked with this buyer. BANNED vague phrases: "Great rapport building", "Strong opening", "Good tone".
+- **Areas for Improvement** (`improvements`, 2–4 items): Every bullet MUST name the exact mistake/missed moment (quoting what the rep said or failed to ask), explain what it cost them on this call, AND give the exact line or move to try next time. BANNED vague phrases: "Listen more", "Ask better questions", "Handle objections better".
+- **Next Steps** (`next_steps`, 1–2 items): Concrete live practice drills to run next with the voice bot, naming the exact skill and moment to fix.
+- **What happened** (`what_happened`): 4–6 crisp sentences retelling the call chronologically from greeting to outcome (including if the customer hung up arrogantly or due to silence), citing short phrases from the transcript.
+- **Turn-by-turn coaching ("What went wrong")** (`user_turn_coaching`): Provide **2 to 10** concrete entries for the rep's turns whenever the rep spoke (or 1 entry if only 1 turn). Prioritize the exact turns that went wrong, lost control, missed discovery, irritated the buyer, or left an objection unanswered. Each entry MUST have:
+  - `user_said`: exact or near-verbatim quote from the Sales Rep in the transcript
+  - `what_was_wrong`: specific 1–2 sentence diagnosis of what failed at that exact moment and how the buyer reacted
+  - `better_approach`: exact word-for-word spoken line the rep should have said instead (natural, ready to say aloud)
+- **Objection Analysis** (`objections`): Only real objections raised by the buyer, each with `objection`, `overcome` (true/false), `rep_response`, and `better_response` (specific spoken script whenever `overcome` is false or could be sharper).
 
 Respond in JSON format only:
 {
   "scores": {
-    "tonality": 85,
-    "pacing": 90,
-    "objection_handling": 75,
-    "talk_listen_ratio": 80,
-    "overall": 82
+    "tonality": 74,
+    "pacing": 68,
+    "objection_handling": null,
+    "talk_listen_ratio": 62,
+    "overall": 68
   },
   "objections": {
-    "total_raised": 3,
-    "total_overcome": 2,
-    "details": [
-      {
-        "objection": "I don't have the budget for this right now",
-        "overcome": true,
-        "rep_response": "I understand budget is a concern. Let me show you the ROI...",
-        "better_response": null
-      },
-      {
-        "objection": "We're already working with a competitor",
-        "overcome": false,
-        "rep_response": "Oh, okay...",
-        "better_response": "That's great that you're already investing in this area. What made you choose them? I'd love to understand what's working and what might be missing..."
-      }
-    ]
+    "total_raised": 0,
+    "total_overcome": 0,
+    "details": []
   },
-  "strengths": ["Great rapport building", "Strong opening"],
-  "improvements": ["Listen more", "Address price objection directly"],
-  "next_steps": ["Practice handling budget concerns", "Try the '3 questions' technique"],
-  "what_happened": "The rep opened with a reason for the call. The buyer pushed back on budget. The rep acknowledged it and asked what would need to be true to keep talking.",
+  "strengths": [
+    "When you opened with 'I know you're between meetings, can I take 30 seconds?', you respected the buyer's clock and earned permission to continue."
+  ],
+  "improvements": [
+    "When you jumped straight into 'We have an AI platform that boosts revenue 40%' before asking a single question, the buyer went defensive — open by asking what's currently slowing their team down first."
+  ],
+  "next_steps": [
+    "Replay this scenario in Hardcore mode and ask 2 open-ended discovery questions before mentioning your product."
+  ],
+  "what_happened": "The rep opened with a quick greeting and immediately pitched features without checking what the buyer needed. The buyer pushed back on timing and cut the call short.",
   "user_turn_coaching": [
     {
-      "user_said": "Hey, how are you interested?",
-      "what_was_wrong": "The question is confusing and does not establish who you are or why you are calling.",
-      "better_approach": "Hi, this is Alex with Metro Realty — I'm following up on your inquiry about the Oak Lane listing. Do you have two minutes?"
+      "user_said": "Hey, we have an AI platform that boosts revenue 40% — want to see a demo?",
+      "what_was_wrong": "You pitched a generic claim before diagnosing any pain, which made the buyer immediately skeptical and guarded.",
+      "better_approach": "Before I tell you what we do, how are you currently ramping new reps on tough cold-call objections?"
     }
   ]
 }"""
@@ -127,7 +116,7 @@ Respond in JSON format only:
         Args:
             api_key: OpenAI API key
         """
-        self.client = AsyncOpenAI(api_key=api_key)
+        self.client = AsyncOpenAI(api_key=api_key, timeout=25.0)
 
     async def analyze_transcript(
         self,
@@ -138,19 +127,8 @@ Respond in JSON format only:
     ) -> Dict[str, Any]:
         """
         Analyze a conversation transcript and generate scores.
-
-        Args:
-            transcript: List of transcript entries with role and content
-            persona_name: Name of the AI persona
-            persona_disc_type: DISC type of the persona
-
-        Returns:
-            Dict with scores, strengths, improvements, next_steps
         """
-        # Format transcript for analysis
         formatted_transcript = self._format_transcript(transcript)
-
-        # Calculate basic metrics
         basic_metrics = self._calculate_basic_metrics(transcript)
 
         if len(formatted_transcript) > _LONG_TRANSCRIPT_CHARS:
@@ -163,9 +141,8 @@ Respond in JSON format only:
             )
 
         extra = (extra_context or "").strip()
-        extra_block = f"\n\nModule / situation grading brief:\n{extra}\n" if extra else ""
+        extra_block = f"\n\nCall context & grading brief:\n{extra}\n" if extra else ""
 
-        # Build analysis prompt
         analysis_prompt = f"""Persona: {persona_name} ({persona_disc_type} type - {'Dominant' if persona_disc_type == 'D' else 'Influential' if persona_disc_type == 'I' else 'Steady' if persona_disc_type == 'S' else 'Conscientious'})
 
 Talk Time: User {basic_metrics['user_word_count']} words, AI {basic_metrics['ai_word_count']} words
@@ -175,12 +152,14 @@ Duration: {basic_metrics.get('duration_seconds', 0)} seconds
 Transcript:
 {formatted_transcript}
 
-Analyze this sales conversation and provide scores. If a module brief was provided, grade the rep against THAT situation, the skills they studied, and how they actually performed on the call — not a generic sales script."""
+Grade strictly on what actually happened in this transcript. Remember:
+- If NO real objection was raised by the buyer, return objections.total_raised = 0, objections.details = [], and scores.objection_handling = null.
+- Quote exact rep lines in strengths, improvements, and user_turn_coaching so the rep learns concretely what went wrong and what to say instead."""
 
         try:
-            # Call OpenAI for analysis
             response = await self.client.chat.completions.create(
-                model="gpt-5-mini-2025-08-07",
+                model=_SCORING_MODEL,
+                temperature=0.2,
                 messages=[
                     {"role": "system", "content": self.SCORING_PROMPT},
                     {"role": "user", "content": analysis_prompt},
@@ -188,16 +167,14 @@ Analyze this sales conversation and provide scores. If a module brief was provid
                 response_format={"type": "json_object"},
             )
 
-            # Parse response
             result = json.loads(response.choices[0].message.content)
-            _finalize_transcript_analysis(result, basic_metrics)
-            result["_from_api"] = True  # Mark as real score (not fallback)
+            _finalize_transcript_analysis(result, basic_metrics, transcript=transcript)
+            result["_from_api"] = True
 
             return humanize_scoring_payload(result)
 
         except Exception as e:
             print(f"[TranscriptAnalyzer] OpenAI analysis failed, using fallback scores: {e!r}")
-            # Return fallback scores so the session still gets a result
             fallback = self._generate_fallback_scores(basic_metrics)
             fallback["_from_api"] = False
             return humanize_scoring_payload(fallback)
@@ -217,7 +194,8 @@ Analyze this sales conversation and provide scores. If a module brief was provid
         for index, chunk in enumerate(slices, start=1):
             try:
                 response = await self.client.chat.completions.create(
-                    model="gpt-5-mini-2025-08-07",
+                    model=_SCORING_MODEL,
+                    temperature=0.2,
                     response_format={"type": "json_object"},
                     messages=[
                         {
@@ -243,7 +221,7 @@ Analyze this sales conversation and provide scores. If a module brief was provid
                 notes.append(chunk[:4000])
 
         extra = (extra_context or "").strip()
-        extra_block = f"\n\nModule / situation grading brief:\n{extra}\n" if extra else ""
+        extra_block = f"\n\nCall context & grading brief:\n{extra}\n" if extra else ""
         joined_notes = "\n\n".join(
             f"--- Slice {i} ---\n{note}" for i, note in enumerate(notes, start=1)
         )
@@ -257,10 +235,11 @@ The full call was read in {len(slices)} ordered slices. Use every slice. Do not 
 Slice notes:
 {joined_notes}
 
-Analyze this sales conversation and provide scores. If a module brief was provided, grade the rep against THAT situation, the skills they studied, and how they actually performed on the call — not a generic sales script."""
+Grade strictly on what actually happened. If zero objections occurred, set scores.objection_handling = null and objections.details = []."""
         try:
             response = await self.client.chat.completions.create(
-                model="gpt-5-mini-2025-08-07",
+                model=_SCORING_MODEL,
+                temperature=0.2,
                 messages=[
                     {"role": "system", "content": self.SCORING_PROMPT},
                     {"role": "user", "content": analysis_prompt},
@@ -278,38 +257,15 @@ Analyze this sales conversation and provide scores. If a module brief was provid
             return humanize_scoring_payload(fallback)
 
     def _format_transcript(self, transcript: List[Dict[str, Any]]) -> str:
-        """
-        Format transcript entries into readable text.
-
-        Args:
-            transcript: List of transcript entries
-
-        Returns:
-            Formatted transcript string
-        """
         lines = []
-
         for entry in transcript:
             role = entry.get("role", "unknown")
             content = entry.get("content", "")
-
-            # Clean up role names
             speaker = "Sales Rep" if role == "user" else "Buyer"
-
             lines.append(f"{speaker}: {content}")
-
         return "\n\n".join(lines)
 
     def _calculate_basic_metrics(self, transcript: List[Dict[str, Any]]) -> Dict[str, int]:
-        """
-        Calculate basic conversation metrics.
-
-        Args:
-            transcript: List of transcript entries
-
-        Returns:
-            Dict with word counts and turn counts
-        """
         user_words = 0
         ai_words = 0
         turn_count = len(transcript)
@@ -318,7 +274,6 @@ Analyze this sales conversation and provide scores. If a module brief was provid
             role = entry.get("role", "")
             content = entry.get("content", "")
             word_count = len(content.split())
-
             if role == "user":
                 user_words += word_count
             elif role == "assistant":
@@ -332,117 +287,168 @@ Analyze this sales conversation and provide scores. If a module brief was provid
         }
 
     def _generate_fallback_scores(self, basic_metrics: Dict[str, int]) -> Dict[str, Any]:
-        """
-        Generate fallback scores if OpenAI analysis fails.
-        Caller can check result.get("_from_api") to know if scores are real or fallback.
-
-        Args:
-            basic_metrics: Basic conversation metrics
-
-        Returns:
-            Dict with estimated scores
-        """
         print(
             "[TranscriptAnalyzer] Returning FALLBACK (mocked) scores - transcript analysis API failed. "
             "Check model name and API key if you expect real scores."
         )
-        # Simple heuristic-based scoring
         total_words = basic_metrics["total_words"]
         user_words = basic_metrics["user_word_count"]
-        ai_words = basic_metrics["ai_word_count"]
 
-        # Talk/listen ratio score (ideal is 40/60)
         user_ratio = (user_words / total_words * 100) if total_words > 0 else 50
-        ratio_score = 100 - abs(user_ratio - 40) * 2  # Penalty for deviation from 40%
-        ratio_score = max(0, min(100, ratio_score))
-
-        # Bounded engagement proxy (never let raw word counts become unbounded scores)
+        ratio_score = max(0.0, min(100.0, 100.0 - abs(user_ratio - 40.0) * 2.0))
         engagement_score = min(100.0, 35.0 + min(65.0, float(total_words) / 25.0))
+        tonality = engagement_score * 0.9
+        pacing = engagement_score * 0.85
+        overall = compute_weighted_overall(
+            tonality=tonality,
+            pacing=pacing,
+            talk_listen_ratio=ratio_score,
+            objection_handling=None,
+        )
 
         return {
             "scores": sanitize_score_dict(
                 {
-                    "tonality": engagement_score * 0.9,
-                    "pacing": engagement_score * 0.85,
-                    "objection_handling": 70.0,
+                    "tonality": tonality,
+                    "pacing": pacing,
+                    "objection_handling": None,
                     "talk_listen_ratio": float(ratio_score),
-                    "overall": (
-                        engagement_score * 0.9 + engagement_score * 0.85 + 70.0 + float(ratio_score)
-                    )
-                    / 4.0,
-                }
+                    "overall": overall,
+                },
+                allow_none_keys=frozenset({"objection_handling"}),
             ),
+            "objections": {"total_raised": 0, "total_overcome": 0, "details": []},
             "strengths": [
-                "You finished the practice call",
-                f'You kept the conversation going with {basic_metrics["turn_count"]} back and forths',
+                "You completed the practice call",
+                f'You kept the conversation going across {basic_metrics["turn_count"]} turns',
             ],
             "improvements": [
-                "Run another round and stretch the conversation a bit longer",
-                "Work on handling pushback when the buyer hesitates",
+                "Run another round and ask open-ended discovery questions before pitching",
             ],
             "next_steps": [
-                "Jump back in with Hatch and practice handling budget concerns out loud",
                 "Try the same scenario again and lead with two discovery questions before you pitch",
             ],
             "metrics": {
                 **basic_metrics,
+                "objection_handling_applicable": False,
                 "user_turn_coaching": [],
-            },  # list of {user_said, what_was_wrong, better_approach}
+            },
         }
 
 
-def _finalize_transcript_analysis(result: Dict[str, Any], basic_metrics: Dict[str, int]) -> None:
-    """Sanitize scores, recompute objection totals, attach metrics/story."""
-    result["objections"] = normalize_objections(result.get("objections"))
+def _finalize_transcript_analysis(
+    result: Dict[str, Any],
+    basic_metrics: Dict[str, int],
+    *,
+    transcript: List[Dict[str, Any]] | None = None,
+) -> None:
+    """Enforce strict evidence-gated objection scoring and deterministic weighted overall."""
+    from app.features.scoring.normalization import (
+        compute_weighted_overall,
+        normalize_objections,
+        objection_handling_from_details,
+        sanitize_score_dict,
+    )
+
+    objections = normalize_objections(result.get("objections"))
+    result["objections"] = objections
+
     scores = result.get("scores") if isinstance(result.get("scores"), dict) else {}
-    scores = sanitize_score_dict(scores)
-    # If details show overcomes but the dimension score collapsed to ~0, lift it.
-    derived = objection_handling_from_details(result.get("objections"))
-    if derived is not None and scores.get("objection_handling", 50.0) < 25.0:
-        scores["objection_handling"] = derived
-        # Rebalance overall lightly so a zeroed objection dim doesn't tank the call.
-        scores["overall"] = (
-            scores["tonality"] * 0.25
-            + scores["pacing"] * 0.20
-            + scores["objection_handling"] * 0.30
-            + scores["talk_listen_ratio"] * 0.25
-        )
-        scores = sanitize_score_dict(scores)
+    scores = sanitize_score_dict(scores, allow_none_keys=frozenset({"objection_handling"}))
+
+    total_raised = int(objections.get("total_raised") or 0)
+    total_overcome = int(objections.get("total_overcome") or 0)
+    objection_applicable = total_raised > 0
+
+    if not objection_applicable:
+        # Strict: do NOT award or deduct objection points when no objections occurred.
+        scores["objection_handling"] = None
+    else:
+        raw_obj = scores.get("objection_handling")
+        derived = objection_handling_from_details(objections)
+        if raw_obj is None:
+            raw_obj = derived if derived is not None else 15.0
+        # Enforce strict consistency between actual outcomes and numeric score:
+        if total_overcome == 0:
+            raw_obj = min(float(raw_obj), 30.0)
+        else:
+            if derived is not None and float(raw_obj) < 25.0:
+                raw_obj = derived
+            if total_overcome < total_raised:
+                ratio = total_overcome / total_raised
+                strict_cap = round(45.0 + 50.0 * ratio, 1)
+                raw_obj = min(float(raw_obj), strict_cap)
+        scores["objection_handling"] = max(0.0, min(100.0, round(float(raw_obj), 1)))
+
+    # Deterministic overall strictly computed from the active dimensions.
+    scores["overall"] = compute_weighted_overall(
+        tonality=float(scores.get("tonality") or 50.0),
+        pacing=float(scores.get("pacing") or 50.0),
+        talk_listen_ratio=float(scores.get("talk_listen_ratio") or 50.0),
+        objection_handling=scores.get("objection_handling"),
+    )
+
     result["scores"] = scores
-    result["metrics"] = dict(basic_metrics)
-    _attach_call_story(result)
+    metrics = dict(basic_metrics)
+    metrics["objection_handling_applicable"] = objection_applicable
+    result["metrics"] = metrics
+    _attach_call_story(result, transcript=transcript)
 
 
-def _attach_call_story(result: Dict[str, Any]) -> None:
+def _attach_call_story(
+    result: Dict[str, Any], *, transcript: List[Dict[str, Any]] | None = None
+) -> None:
     """Keep the call narrative and the lines the rep should have spoken."""
     metrics = result.setdefault("metrics", {})
     story = str(result.get("what_happened") or "").strip()
     if story:
         metrics["what_happened"] = story[:2000]
     coaching_turns = result.get("user_turn_coaching")
-    if not isinstance(coaching_turns, list):
-        return
     cleaned = []
-    for item in coaching_turns[:12]:
-        if not isinstance(item, dict):
-            continue
-        said = str(item.get("user_said") or item.get("they_said") or "").strip()
-        wrong = str(item.get("what_was_wrong") or item.get("issue") or "").strip()
-        better = str(
-            item.get("better_approach")
-            or item.get("should_have_said")
-            or item.get("coaching")
-            or ""
-        ).strip()
-        if said and (wrong or better):
+    if isinstance(coaching_turns, list):
+        for item in coaching_turns[:12]:
+            if not isinstance(item, dict):
+                continue
+            said = str(item.get("user_said") or item.get("they_said") or "").strip()
+            wrong = str(item.get("what_was_wrong") or item.get("issue") or "").strip()
+            better = str(
+                item.get("better_approach")
+                or item.get("should_have_said")
+                or item.get("coaching")
+                or ""
+            ).strip()
+            if said and (wrong or better):
+                cleaned.append(
+                    {
+                        "user_said": said[:500],
+                        "what_was_wrong": wrong[:600]
+                        or "This moment did not move the call forward.",
+                        "better_approach": better[:600]
+                        or "Say the point in one clear sentence tied to why you called.",
+                    }
+                )
+
+    # Guarantee "What went wrong" always surfaces when improvements exist even if the model left user_turn_coaching empty.
+    if not cleaned and transcript:
+        user_lines = [
+            str(e.get("content") or "").strip()
+            for e in transcript
+            if str(e.get("role") or "") == "user" and str(e.get("content") or "").strip()
+        ]
+        improvements = result.get("improvements") or []
+        if user_lines and improvements:
             cleaned.append(
                 {
-                    "user_said": said[:500],
-                    "what_was_wrong": wrong[:600] or "This moment did not move the call forward.",
-                    "better_approach": better[:600]
-                    or "Say the point in one clear sentence tied to why you called.",
+                    "user_said": user_lines[0][:500],
+                    "what_was_wrong": str(improvements[0])[:600],
+                    "better_approach": (
+                        str(improvements[1])[:600]
+                        if len(improvements) > 1
+                        else "Lead with a short, specific discovery question before pitching."
+                    ),
                 }
             )
+
     if cleaned:
         metrics["user_turn_coaching"] = cleaned
 

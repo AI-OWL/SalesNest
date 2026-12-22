@@ -72,6 +72,17 @@ async def generate_report_card_background(session_id: str) -> None:
             logger.warning("report_card: session dto missing %s", session_id)
             return
 
+        if str(getattr(session_dto, "status", "") or "").lower() == "abandoned":
+            logger.info("report_card: skip abandoned session_id=%s", session_id)
+            return
+
+        from app.features.scoring.gradeability import evaluation_status_from_session
+
+        stamped = evaluation_status_from_session(session_dto)
+        if stamped in ("incomplete", "evaluation_unavailable"):
+            logger.info("report_card: skip %s session_id=%s", stamped, session_id)
+            return
+
         # Transcript commit from the voice WS may lag this task by a few ms; retry briefly
         # so we don't generate from an empty transcript while the user is still on the feedback form.
         raw = None
@@ -87,6 +98,27 @@ async def generate_report_card_background(session_id: str) -> None:
                 logger.warning(
                     "report_card: transcript still empty after retries session_id=%s", session_id
                 )
+
+        from app.features.scoring.gradeability import assess_gradeability
+
+        duration_seconds = int(
+            getattr(session_dto, "duration_seconds", None)
+            or getattr(session_dto, "duration", None)
+            or 0
+        )
+        gate = assess_gradeability(
+            transcript or [],
+            duration_seconds,
+            session_metadata=meta if isinstance(meta, dict) else {},
+        )
+        if not gate.is_gradeable:
+            logger.info(
+                "report_card: skip not gradeable session_id=%s status=%s reason=%s",
+                session_id,
+                gate.status,
+                gate.reason,
+            )
+            return
 
         if isinstance(meta, dict) and meta.get("mode") == "uploaded_call":
             persona_name = meta.get("prospect_name") or meta.get("persona_name") or "Customer"
@@ -143,20 +175,37 @@ async def generate_report_card_background(session_id: str) -> None:
             try:
                 report = await _run_generator()
             except Exception as exc2:
-                logger.warning("report_card: LLM path failed (%s), using heuristic report", exc2)
+                logger.warning(
+                    "report_card: LLM path failed (%s) — withholding fabricated heuristic",
+                    exc2,
+                )
                 report = None
         if report is None:
-            report = build_minimal_report_card(
-                session_id=session_id,
-                transcript=transcript,
-                scenario_title=str(scenario_title),
-                persona_name=str(persona_name),
-                difficulty=str(difficulty),
-                duration_seconds=duration_seconds,
-                previous_score=prev,
-                frustration_summary=frustration_summary,
-                score_snapshot=score_snap,
+            # Spec: never invent strengths/scores when evaluation cannot be trusted.
+            from app.features.training.data import TrainingData as _TD
+
+            await run_in_threadpool(
+                _TD.merge_session_metadata,
+                session_id,
+                {
+                    "evaluation_status": "evaluation_unavailable",
+                    "overall_score_suppressed": True,
+                    "gradeability": {
+                        "status": "evaluation_unavailable",
+                        "reason": "report_card_llm_failure",
+                    },
+                },
             )
+            return
+
+        # Anchor report card overall score to SessionScore whenever available so
+        # Results, Teams, Leaderboards, and Analytics always show the exact same score.
+        latest_snap = await run_in_threadpool(get_session_score_snapshot_sync, session_id)
+        snap = latest_snap or score_snap
+        if snap and snap.get("overall") is not None:
+            anchored = max(0, min(100, int(round(float(snap["overall"])))))
+            report.overall_score = anchored
+            report.overall_grade = _score_to_grade_static(anchored)
 
         await run_in_threadpool(save_report_card_sync, report, user_id)
     except Exception:
@@ -253,10 +302,13 @@ def build_minimal_report_card(
     highlights: list = []
     if frustration_summary:
         highlights = rg._frustration_to_highlights(frustration_summary)  # noqa: SLF001
-        fh = rg._score_frustration_handling(frustration_summary)  # noqa: SLF001
-        overall = int(round(overall * 0.80 + fh * 0.20))
-        overall = max(0, min(100, overall))
-        grade = _score_to_grade_static(overall)
+        # Keep report-card overall anchored to SessionScore when score_snap exists
+        # so Teams, Leaderboards, and Results never show conflicting scores.
+        if not (score_snap and score_snap.get("overall") is not None):
+            fh = rg._score_frustration_handling(frustration_summary)  # noqa: SLF001
+            overall = int(round(overall * 0.80 + fh * 0.20))
+            overall = max(0, min(100, overall))
+            grade = _score_to_grade_static(overall)
     delta = (overall - previous_score) if previous_score is not None else None
 
     growth_insights = rg._heuristic_growth_insights(  # noqa: SLF001

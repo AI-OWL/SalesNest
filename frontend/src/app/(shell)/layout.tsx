@@ -14,6 +14,7 @@ function pathUsesEnterpriseFrame(pathname: string): boolean {
     pathname.startsWith('/home/') ||
     pathname.startsWith('/training') ||
     pathname.startsWith('/hatch/learn') ||
+    pathname.startsWith('/practice') ||
     pathname.startsWith('/library') ||
     pathname.startsWith('/companydna') ||
     pathname.startsWith('/company-dna') ||
@@ -54,6 +55,7 @@ function loadingLabelForPath(pathname: string): string {
   if (pathname.startsWith('/open-house')) return 'Loading practice desk';
   if (pathname.startsWith('/profile')) return 'Loading profile';
   if (pathname.startsWith('/hatch/learn')) return 'Loading learning program';
+  if (pathname.startsWith('/practice')) return 'Loading practice';
   if (pathname.startsWith('/home/programs')) return 'Loading your courses';
   if (pathname.startsWith('/owner')) return '';
   if (pathname.startsWith('/ops')) return 'Loading platform ops';

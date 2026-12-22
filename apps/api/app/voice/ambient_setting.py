@@ -10,12 +10,35 @@ from __future__ import annotations
 import re
 from typing import Any, Mapping, Optional
 
-AmbientSetting = str  # office | home | driving | gym | dealership | cafe | quiet
+AmbientSetting = str  # office | home | driving | gym | dealership | cafe | airport | rushed | quiet
 
-_VALID = frozenset({"office", "home", "driving", "gym", "dealership", "cafe", "quiet"})
+_VALID = frozenset(
+    {"office", "home", "driving", "gym", "dealership", "cafe", "airport", "rushed", "quiet"}
+)
+
+_ALIASES = {
+    "work": "office",
+    "at_work": "office",
+    "at work": "office",
+    "busy": "rushed",
+    "stressed": "rushed",
+    "in_a_rush": "rushed",
+    "commuting": "driving",
+    "car": "driving",
+    "coffee": "cafe",
+    "coffee_shop": "cafe",
+    "coffee shop": "cafe",
+    "at_home": "home",
+    "at home": "home",
+    "relaxed": "home",
+    "calm": "quiet",
+    "terminal": "airport",
+    "flight": "airport",
+}
 
 _PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("driving", re.compile(r"driv|\bcar\b|\bcommute\b|\btraffic\b", re.I)),
+    ("airport", re.compile(r"\bairport\b|\bterminal\b|\bboarding\b|\bgate\b", re.I)),
     ("gym", re.compile(r"\bgym\b|workout|treadmill|fitness", re.I)),
     ("dealership", re.compile(r"dealership|\blot\b|showroom|walk[- ]?in|test drive", re.I)),
     ("cafe", re.compile(r"\bcafe\b|coffee shop|\bcoffee\b", re.I)),
@@ -24,23 +47,35 @@ _PATTERNS: list[tuple[str, re.Pattern[str]]] = [
 ]
 
 _LABELS = {
-    "office": "an office (faint desk chatter, HVAC)",
-    "home": "home (quiet domestic room)",
-    "driving": "a car while driving (road noise, brief attention splits)",
-    "gym": "a gym (music / machines in the background)",
+    "office": "an office at work (faint desk chatter, keyboard clacks, back-to-back tasks)",
+    "home": "home (quiet domestic room, relaxed setting)",
+    "driving": "a car while driving (road hum, turn signals, hands-free speakerphone, brief attention splits)",
+    "gym": "a gym (workout energy, weight clinks, music in the background)",
     "dealership": "a dealership floor or lot (showroom energy)",
-    "cafe": "a cafe (soft public noise)",
-    "quiet": "a quiet place",
+    "cafe": "a busy coffee shop (espresso hiss, soft public chatter)",
+    "airport": "an airport terminal (soft traveler murmur, boarding PA chimes, tight clock)",
+    "rushed": "between back-to-back meetings (rushed, distracted, checking the clock)",
+    "quiet": "a quiet place (focused, undistracted)",
 }
 
 
 def resolve_ambient_setting(meta: Optional[Mapping[str, Any]]) -> AmbientSetting:
     meta = meta or {}
+    nested = meta.get("call_setup") if isinstance(meta.get("call_setup"), Mapping) else {}
     explicit = (
-        str(meta.get("ambient_setting") or meta.get("setting") or meta.get("location") or "")
+        str(
+            nested.get("situation")
+            or meta.get("situation")
+            or meta.get("ambient_setting")
+            or meta.get("emotion_mode")
+            or meta.get("setting")
+            or meta.get("location")
+            or ""
+        )
         .strip()
         .lower()
     )
+    explicit = _ALIASES.get(explicit, explicit)
     if explicit in _VALID:
         return explicit
 

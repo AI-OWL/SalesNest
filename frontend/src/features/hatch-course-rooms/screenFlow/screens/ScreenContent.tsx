@@ -28,6 +28,7 @@ import type { ModuleAssessmentUiPhase } from "./ModuleAssessment";
 import { ModulePracticeCall } from "./ModulePracticeCall";
 import type { ModulePracticeUiPhase } from "./ModulePracticeCall";
 import { ModuleAssessmentReport } from "./ModuleAssessmentReport";
+import { LessonSequenceScreen } from "./lessonSequence/LessonSequenceScreen";
 import { renderActivityScreen } from "../renderActivityScreen";
 import { PracticeActivityHost } from "../PracticeActivityHost";
 import { isReadScreenType } from "../standardReadTypes";
@@ -109,6 +110,8 @@ export interface ScreenContentProps {
   overviewProgressPercent?: number;
   /** Full module title for the intro heading (preferred over payload title split). */
   moduleTitle?: string | null;
+  /** Intro overview: this module's lesson titles, in order. */
+  lessonTitles?: string[];
   /** Intro / immersive screens: return to editor or module map. */
   onBack?: () => void;
   backLabel?: string;
@@ -165,6 +168,7 @@ export function ScreenContent({
   videoMinutes = null,
   overviewProgressPercent = 0,
   moduleTitle = null,
+  lessonTitles,
   nextScreenType = null,
   resumeReadAtLastPage = false,
   reviewLocked = false,
@@ -224,6 +228,7 @@ export function ScreenContent({
           estimatedMinutes={estimatedMinutes}
           videoMinutes={videoMinutes}
           progressPercent={overviewProgressPercent}
+          lessonTitles={lessonTitles}
         />
       );
     case "tutor_welcome":
@@ -331,6 +336,22 @@ export function ScreenContent({
             />
           )}
         </PracticeActivityHost>
+      );
+    case "lesson_sequence":
+      return (
+        <>
+          {contentReviewMode ? (
+            <AdminContentFallbackStrip payload={screen.payload as unknown as Record<string, unknown>} />
+          ) : null}
+          <LessonSequenceScreen
+            key={screen.id}
+            screen={screen}
+            moduleId={moduleId}
+            preview={contentReviewMode}
+            onStepComplete={() => onStepComplete()}
+            onRegisterTutorNav={onRegisterTutorNav}
+          />
+        </>
       );
     case "activity_so_what":
       return renderActivityScreen(

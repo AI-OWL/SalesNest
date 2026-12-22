@@ -100,8 +100,8 @@ export function ModuleOverviewBriefing({
     return `${primary} ${accent}`.trim()
   })())
 
-  const objectives = learningObjectives.slice(0, 3)
-  const pathSteps = steps.slice(0, 3)
+  const objectives = learningObjectives.slice(0, 4)
+  const pathSteps = steps.slice(0, 6)
   const pct = Math.min(100, Math.max(0, Math.round(progressPercent)))
   const moduleLabel =
     moduleIndex != null && totalModules != null && totalModules > 0

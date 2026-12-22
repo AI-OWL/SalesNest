@@ -65,6 +65,17 @@ from .block_registry import build_single_block_prompt, get_block_prompt
 from .context_builder import build_company_context
 from .course_pedagogy import admin_subject_text
 from .generation_prompts import planner_system_prompt, screen_system_prompt
+from .lesson_sequence import (
+    COURSE_SOURCE_EXCERPT_META_KEY,
+    LESSON_PLANS_META_KEY,
+    LESSON_SEQUENCE_BLOCK,
+    flow_uses_lesson_sequence,
+    is_lesson_sequence_block,
+    lesson_plan_from_payload,
+    lesson_plan_is_usable,
+    lesson_sequence_brief,
+    normalize_lesson_plan,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -985,13 +996,43 @@ async def plan_module_content(
             "Use those names and concepts when the new module is a review or test."
         )
 
-    result = await _call_llm(
-        api_key=api_key,
-        messages=[
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt},
-        ],
+    lesson_task = (
+        _plan_lesson_sequence_briefs(
+            api_key=api_key,
+            module_title=module_title,
+            module_description=module_description,
+            block_flow=block_flow,
+            company_context=company_context,
+            source_document=source_document,
+            module_metadata=module_metadata,
+            course_prior_material=course_prior_material,
+        )
+        if flow_uses_lesson_sequence(block_flow)
+        else None
     )
+    if lesson_task is not None and all(is_lesson_sequence_block(bt) for bt in block_flow):
+        result: Dict[str, Any] = {"briefs": []}
+        lesson_briefs = await lesson_task
+    elif lesson_task is not None:
+        result, lesson_briefs = await asyncio.gather(
+            _call_llm(
+                api_key=api_key,
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ],
+            ),
+            lesson_task,
+        )
+    else:
+        lesson_briefs = {}
+        result = await _call_llm(
+            api_key=api_key,
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+        )
 
     briefs = result.get("briefs", [])
 
@@ -1011,7 +1052,73 @@ async def plan_module_content(
             )
         briefs = briefs[: len(block_flow)]
 
+    for slot, lesson_brief in lesson_briefs.items():
+        if slot < len(briefs):
+            briefs[slot] = lesson_brief
     return briefs
+
+
+def _lesson_source_document(source_document: Optional[str], meta: Dict[str, Any]) -> Optional[str]:
+    """Module document first, else the admin's course material stored at persist time."""
+    if (source_document or "").strip():
+        return source_document
+    excerpt = meta.get(COURSE_SOURCE_EXCERPT_META_KEY)
+    return excerpt if isinstance(excerpt, str) and excerpt.strip() else None
+
+
+async def _plan_lesson_sequence_briefs(
+    *,
+    api_key: str,
+    module_title: str,
+    module_description: str,
+    block_flow: List[str],
+    company_context: str,
+    source_document: Optional[str],
+    module_metadata: Optional[Dict[str, Any]],
+    course_prior_material: str,
+) -> Dict[int, Dict[str, Any]]:
+    """Briefs for ``lesson_sequence`` slots: admin-approved plans first, LLM plans for the rest."""
+    from .lesson_sequence_generator import (
+        grounding_context,
+        merge_approved_plans,
+        plan_lessons_for_module,
+    )
+
+    meta = module_metadata if isinstance(module_metadata, dict) else {}
+    source_document = _lesson_source_document(source_document, meta)
+    slots = [i for i, bt in enumerate(block_flow) if is_lesson_sequence_block(bt)]
+    topics = [str(t).strip() for t in (meta.get("lesson_topics") or []) if str(t).strip()]
+    titles = [
+        topics[n] if n < len(topics) else f"{module_title}: part {n + 1}" for n in range(len(slots))
+    ]
+    ground = grounding_context(company_context, source_document)
+    plans = merge_approved_plans(
+        meta.get(LESSON_PLANS_META_KEY) or [], lesson_titles=titles, context=ground
+    )
+    missing = [n for n, p in enumerate(plans) if p is None]
+    if missing:
+        planned = await plan_lessons_for_module(
+            api_key=api_key,
+            module_title=module_title,
+            module_description=module_description,
+            lesson_titles=[titles[n] for n in missing],
+            lesson_indices=missing,
+            company_context=company_context,
+            source_document=source_document,
+            course_prior_material=course_prior_material,
+            admin_subject=admin_subject_text(module_description, meta),
+        )
+        for n, plan in zip(missing, planned):
+            plans[n] = plan
+    resolved = [p for p in plans if p is not None]
+    out: Dict[int, Dict[str, Any]] = {}
+    for slot, plan in zip(slots, plans):
+        if plan is None:
+            continue
+        brief = lesson_sequence_brief(plan)
+        brief["sibling_plans"] = resolved
+        out[slot] = brief
+    return out
 
 
 # ============================================================
@@ -1181,6 +1288,18 @@ async def generate_single_screen(
     ``taught_points`` (optional): when set for quiz screens, Prompt B grounding
     is appended so generation tests only those module-taught points.
     """
+    if is_lesson_sequence_block(block_type):
+        return await _generate_lesson_sequence_screen(
+            api_key=api_key,
+            brief=brief,
+            company_context=company_context,
+            module_title=module_title,
+            module_description=module_description,
+            module_metadata=module_metadata,
+            source_document=source_document,
+            semaphore=semaphore,
+            block_index=block_index,
+        )
     payload = await _generate_single_screen_raw(
         api_key=api_key,
         block_type=block_type,
@@ -1225,6 +1344,47 @@ async def generate_single_screen(
         tease_checkpoint=False,
         block_flow=block_flow,
         block_index=block_index,
+    )
+
+
+async def _generate_lesson_sequence_screen(
+    *,
+    api_key: str,
+    brief: Dict[str, Any],
+    company_context: str,
+    module_title: str,
+    module_description: str,
+    module_metadata: Optional[Dict[str, Any]],
+    source_document: Optional[str],
+    semaphore: Optional[asyncio.Semaphore],
+    block_index: int,
+) -> Dict[str, Any]:
+    """Full context → core → why → guided → open → check sequence for one lesson."""
+    from .lesson_sequence_generator import generate_lesson_sequence, grounding_context
+
+    meta = module_metadata if isinstance(module_metadata, dict) else {}
+    source_document = _lesson_source_document(source_document, meta)
+    plan = (brief or {}).get("lesson_plan")
+    if not isinstance(plan, dict) or not lesson_plan_is_usable(plan):
+        topic = str((brief or {}).get("topic") or module_title)
+        plan = normalize_lesson_plan(
+            {"title": topic, "key_points": (brief or {}).get("key_points") or []},
+            title=topic,
+            index=block_index,
+            context=grounding_context(company_context, source_document),
+            fallback_key_points=[module_description or topic, f"How {topic} applies on the job"],
+        )
+    return await generate_lesson_sequence(
+        api_key=api_key,
+        plan=plan,
+        module_title=module_title,
+        module_description=module_description,
+        company_context=company_context,
+        source_document=source_document,
+        course_prior_material=str(meta.get("_course_prior_material") or ""),
+        admin_subject=admin_subject_text(module_description, meta),
+        sibling_plans=(brief or {}).get("sibling_plans") or [],
+        semaphore=semaphore,
     )
 
 
@@ -1569,6 +1729,9 @@ KEY POINTS TO COVER:
 
 def _finalize_block_content(block_type: str, payload: Any, topic: str) -> dict:
     """Coerce activity payloads; fall back to registry placeholder when invalid."""
+    if is_lesson_sequence_block(block_type):
+        # Already humanized field-by-field; generic humanize would rewrite step ids/enums.
+        return payload if isinstance(payload, dict) else _get_placeholder(block_type, topic)
     if block_type.startswith("activity_"):
         coerced = coerce_activity_payload(block_type, payload)
         if not _activity_payload_valid(block_type, coerced):
@@ -1662,6 +1825,13 @@ def _get_placeholder(block_type: str, topic: str) -> dict:
             "personalityTypes": ["Driver", "Expressive", "Analytical", "Amiable"],
         },
         "quiz": _placeholder_quiz(topic),
+        # Empty steps fail the completion gate so the module stays draft and is retried.
+        LESSON_SEQUENCE_BLOCK: {
+            "version": 1,
+            "title": topic,
+            "steps": [],
+            "__contentFallback": True,
+        },
         "knowledge_check": {
             "version": 1,
             "title": "Knowledge check",
@@ -2257,7 +2427,9 @@ class ContentGenerator:
             meta = (
                 snap.get("module_metadata") if isinstance(snap.get("module_metadata"), dict) else {}
             )
-            if should_enforce_examples_gate(meta):
+            if flow_uses_lesson_sequence(flow):
+                snap["block_flow"] = ensure_pre_assessment_practice(flow)
+            elif should_enforce_examples_gate(meta):
                 snap["block_flow"] = ensure_canonical_custom_module_flow(
                     flow,
                     module_title=str(snap.get("title") or ""),
@@ -2577,6 +2749,9 @@ class ContentGenerator:
             if isinstance(plan_result, Exception):
                 continue
             plan, block_flow, briefs, source_document = plan_result
+            if flow_uses_lesson_sequence(block_flow):
+                # guided_practice / open_practice replace the good-vs-bad examples screen.
+                continue
             if should_audit_new_hire_typed_examples(plan.module_metadata):
                 for ex_idx, bt in examples_blocks_in_flow(block_flow):
                     await _ensure_examples_at_index(
@@ -3322,6 +3497,9 @@ class ContentGenerator:
                 title=clamp_hatch_block_title(_strip_null_bytes(raw_title)),
                 content=_strip_null_bytes(raw_content),
             )
+            if is_lesson_sequence_block(block_data["type"]) and isinstance(raw_content, dict):
+                block.lesson_key = str(raw_content.get("lessonKey") or "")[:128] or None
+                block.lesson_title = clamp_hatch_block_title(str(raw_content.get("title") or ""))
             db.add(block)
 
         if milestone_config is not None:
@@ -3429,6 +3607,18 @@ class ContentGenerator:
                 ).text
                 if prior_text:
                     regen_meta["_course_prior_material"] = prior_text
+
+            if is_lesson_sequence_block(block_type):
+                existing_plan = lesson_plan_from_payload(block.content, index=idx)
+                lesson_title = (
+                    (existing_plan or {}).get("title") or block.lesson_title or block.title or ""
+                )
+                regen_meta["lesson_topics"] = [lesson_title] if lesson_title else []
+                regen_meta[LESSON_PLANS_META_KEY] = (
+                    [existing_plan]
+                    if existing_plan and lesson_plan_is_usable(existing_plan)
+                    else []
+                )
 
             briefs = await plan_module_content(
                 api_key=self.api_key,

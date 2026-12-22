@@ -28,13 +28,15 @@ from livekit import rtc
 from livekit.agents import AgentServer, JobContext, cli, room_io
 
 from salesnest_agent.agent_name import resolved_agent_name
-from salesnest_agent.api_client import complete_session
+from salesnest_agent.api_client import complete_session, report_voice_selection
 from salesnest_agent.assistant import SalesNestProspectAgent
 from salesnest_agent.config_loader import load_agent_config
 from salesnest_agent.pipeline import (
     attach_console_debug,
+    attach_silence_watchdog,
     attach_transcript_collector,
     build_agent_session,
+    resolve_session_voice,
 )
 from salesnest_agent.room_utils import is_console_room, session_id_from_room
 
@@ -174,16 +176,58 @@ async def entrypoint(ctx: JobContext) -> None:
         return
 
     scenario = config.get("scenario_title") or config.get("persona_display_name")
+    setup_hash = str(config.get("setup_hash") or "").strip() or None
+    voice_seed = str(config.get("voice_seed") or session_id or "session").strip()
+
+    # Validate dispatch metadata setup_hash against loaded config (fail loudly in strict dev/test mode).
+    try:
+        dispatch_raw = getattr(ctx.job, "metadata", "") or ""
+        if dispatch_raw:
+            dispatch_meta = json.loads(dispatch_raw)
+            dispatch_hash = str(dispatch_meta.get("setup_hash") or "").strip()
+            if dispatch_hash and setup_hash and dispatch_hash != setup_hash:
+                msg = (
+                    f"call_setup_hash_mismatch session_id={session_id} "
+                    f"dispatch={dispatch_hash} api={setup_hash}"
+                )
+                if (os.getenv("VOICE_AGENT_STRICT_SETUP") or "").strip() in (
+                    "1",
+                    "true",
+                    "yes",
+                ):
+                    raise RuntimeError(msg)
+                logger.warning(msg)
+    except RuntimeError:
+        raise
+    except Exception:
+        pass
+
+    chosen_voice = resolve_session_voice(config)
     logger.info(
-        "session_start session_id=%s scenario=%s persona=%s",
+        "session_start session_id=%s scenario=%s persona=%s setup_hash=%s voice_id=%s provider=%s",
         session_id,
         scenario,
         config.get("persona_display_name"),
+        setup_hash,
+        chosen_voice.voice,
+        chosen_voice.provider,
     )
+
+    if not is_console and session_id:
+        asyncio.create_task(
+            report_voice_selection(
+                session_id,
+                selected_voice_id=chosen_voice.voice,
+                selected_voice_provider=chosen_voice.provider,
+                selected_voice_label=chosen_voice.label,
+                voice_seed=voice_seed,
+                setup_hash=setup_hash,
+            )
+        )
 
     started = time.monotonic()
     transcript_entries: list[dict[str, str]] = []
-    session = build_agent_session(config, console=is_console)
+    session = build_agent_session(config, console=is_console, chosen_voice=chosen_voice)
     attach_transcript_collector(
         session,
         transcript_entries,
@@ -197,10 +241,9 @@ async def entrypoint(ctx: JobContext) -> None:
         )
         attach_console_debug(session)
 
-    agent = SalesNestProspectAgent(config)
-    _wire_pickup_handler(ctx.room, agent)
-
     completed = False
+    call_end_state: dict[str, str | None] = {"reason": None, "message": None}
+    ending_triggered = False
 
     async def _finalize() -> None:
         """Persist transcript as soon as the call ends (not only on job teardown)."""
@@ -214,19 +257,91 @@ async def entrypoint(ctx: JobContext) -> None:
                 session_id or "",
                 transcript=transcript_entries,
                 duration_sec=duration,
+                call_end_reason=call_end_state["reason"],
+                call_end_message=call_end_state["message"],
+                selected_voice_id=chosen_voice.voice,
+                selected_voice_provider=chosen_voice.provider,
+                voice_seed=voice_seed,
+                setup_hash=setup_hash,
             )
             logger.info(
-                "session_complete_ok session_id=%s turns=%s duration_sec=%.1f",
+                "session_complete_ok session_id=%s turns=%s duration_sec=%.1f reason=%s voice=%s",
                 session_id,
                 len(transcript_entries),
                 duration,
+                call_end_state["reason"],
+                chosen_voice.label,
             )
         except Exception:
             completed = False  # allow shutdown retry
             logger.exception("session_complete_failed session_id=%s", session_id)
 
+    async def _trigger_call_end(reason: str, message: str = "") -> None:
+        """End the call from the customer side (arrogant hang-up, silence timeout, or natural close)."""
+        nonlocal ending_triggered
+        if ending_triggered:
+            return
+        ending_triggered = True
+        call_end_state["reason"] = reason
+        call_end_state["message"] = message or None
+
+        logger.info(
+            "customer_ended_call session_id=%s reason=%s message=%r",
+            session_id,
+            reason,
+            (message or "")[:120],
+        )
+
+        # Notify the frontend immediately over the LiveKit data channel.
+        if ctx.room is not None and ctx.room.local_participant is not None:
+            try:
+                if reason == "customer_hung_up_irritated":
+                    frust_payload = json.dumps(
+                        {"type": "frustration_update", "level": 100, "call_lost": True}
+                    ).encode("utf-8")
+                    await ctx.room.local_participant.publish_data(
+                        frust_payload, reliable=True
+                    )
+                end_payload = json.dumps(
+                    {
+                        "type": "call_ended",
+                        "reason": reason,
+                        "message": message,
+                    }
+                ).encode("utf-8")
+                await ctx.room.local_participant.publish_data(
+                    end_payload, reliable=True
+                )
+            except Exception:
+                logger.warning("livekit_call_ended_publish_failed", exc_info=True)
+
+        await _finalize()
+        # Give the reliable data packet a brief moment to arrive before disconnecting.
+        await asyncio.sleep(0.35)
+        try:
+            await session.aclose()
+        except Exception:
+            logger.debug("session_aclose_ignored", exc_info=True)
+        try:
+            await ctx.room.disconnect()
+        except Exception:
+            logger.debug("room_disconnect_ignored", exc_info=True)
+
+    agent = SalesNestProspectAgent(config, on_call_end=_trigger_call_end)
+    _wire_pickup_handler(ctx.room, agent)
+
+    stop_silence_watchdog = attach_silence_watchdog(
+        session,
+        config=config,
+        is_ready=lambda: agent.greeted and not ending_triggered,
+        on_silence_hangup=_trigger_call_end,
+        nudge_seconds=float(config.get("silence_nudge_seconds") or 8.0),
+        hangup_seconds=float(config.get("silence_hangup_seconds") or 8.0),
+    )
+
     @session.on("close")
     def _on_session_close(_ev: object) -> None:
+        stop_silence_watchdog()
         asyncio.create_task(_finalize())
 
     ctx.add_shutdown_callback(_finalize)
@@ -238,6 +353,21 @@ async def entrypoint(ctx: JobContext) -> None:
             audio_input=room_io.AudioInputOptions(),
         ),
     )
+
+    if ctx.room is not None and ctx.room.local_participant is not None:
+        try:
+            ready_payload = json.dumps(
+                {
+                    "type": "agent_ready",
+                    "setup_hash": setup_hash,
+                    "selected_voice_id": chosen_voice.voice,
+                    "selected_voice_provider": chosen_voice.provider,
+                    "selected_voice_label": chosen_voice.label,
+                }
+            ).encode("utf-8")
+            await ctx.room.local_participant.publish_data(ready_payload, reliable=True)
+        except Exception:
+            logger.debug("livekit_agent_ready_publish_failed", exc_info=True)
 
 
 if __name__ == "__main__":

@@ -103,16 +103,35 @@ def humanize_display_list(items: Optional[Iterable[Any]]) -> List[str]:
     return out
 
 
-def humanize_nested_strings(value: Any, *, depth: int = 0) -> Any:
-    """Recursively humanize string leaves in generated JSON payloads."""
-    if depth > 12:
+# Identifiers and enums the frontend switches on ("core_knowledge", "best_response", file
+# names); rewriting underscores/hyphens in these breaks rendering and grading.
+_MACHINE_KEYS = frozenset(
+    {
+        "id",
+        "type",
+        "kind",
+        "format",
+        "version",
+        "lessonKey",
+        "keyPointId",
+        "assetId",
+        "model",
+        "images",
+        "block_type",
+    }
+)
+
+
+def humanize_nested_strings(value: Any, *, depth: int = 0, key: str = "") -> Any:
+    """Recursively humanize string leaves in generated JSON payloads (machine keys untouched)."""
+    if depth > 12 or key in _MACHINE_KEYS:
         return value
     if isinstance(value, str):
         return humanize_display_text(value) or ""
     if isinstance(value, list):
-        return [humanize_nested_strings(v, depth=depth + 1) for v in value]
+        return [humanize_nested_strings(v, depth=depth + 1, key=key) for v in value]
     if isinstance(value, dict):
-        return {k: humanize_nested_strings(v, depth=depth + 1) for k, v in value.items()}
+        return {k: humanize_nested_strings(v, depth=depth + 1, key=k) for k, v in value.items()}
     return value
 
 

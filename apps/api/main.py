@@ -42,6 +42,9 @@ from app.core.http_helpers import (
     internal_error_message,
     json_error_body,
 )
+from app.features.adaptive_review import admin_routes as adaptive_review_admin_routes
+from app.features.adaptive_review import internal_routes as adaptive_review_internal_routes
+from app.features.adaptive_review import routes as adaptive_review_routes
 from app.features.admin_dashboard import router as admin_dashboard_router
 from app.features.analytics import routes as analytics_routes
 from app.features.auth import routes as auth_routes
@@ -91,6 +94,7 @@ from app.features.team import calls_routes as team_calls_routes
 from app.features.teams import routes as teams_routes
 from app.features.training import routes as training_routes
 from app.features.user import routes as user_routes
+from app.features.visual_assets import routes as visual_assets_routes
 from app.features.webhooks import router as webhooks_router
 from app.features.work_board import routes as work_board_routes
 from app.features.workspace import routes as workspace_routes
@@ -185,6 +189,20 @@ async def start_teams_jobs() -> None:
     from app.features.teams.scheduler import start_teams_reminder_scheduler
 
     start_teams_reminder_scheduler()
+
+
+@app.on_event("startup")
+async def start_adaptive_review_jobs() -> None:
+    from app.features.adaptive_review.scheduler import start_adaptive_review_scheduler
+
+    start_adaptive_review_scheduler()
+
+
+@app.on_event("startup")
+async def start_visual_asset_jobs() -> None:
+    from app.features.visual_assets.scheduler import start_visual_asset_scheduler
+
+    start_visual_asset_scheduler()
 
 
 def _error_cors_headers(request: Request) -> dict[str, str]:
@@ -309,6 +327,19 @@ app.include_router(deal_feed_routes.router, prefix="/api/feed", tags=["Deal Feed
 app.include_router(pulse_routes.router, prefix="/api/pulse", tags=["Pulse"])
 app.include_router(open_house_routes.router, prefix="/api/open-house", tags=["Open House"])
 app.include_router(practice_desk_routes.router, prefix="/api/practice-desk", tags=["Practice Desk"])
+app.include_router(
+    adaptive_review_routes.router, prefix="/api/practice", tags=["Adaptive Practice"]
+)
+app.include_router(
+    adaptive_review_admin_routes.router,
+    prefix="/api/practice/admin",
+    tags=["Adaptive Practice Admin"],
+)
+app.include_router(
+    adaptive_review_internal_routes.router,
+    prefix="/api/internal/adaptive-review",
+    tags=["Adaptive Review Jobs"],
+)
 app.include_router(intelligence_routes.router, prefix="/api/intelligence", tags=["Intelligence"])
 app.include_router(
     location_intel_router, prefix="/api/intelligence", tags=["Location Intelligence"]
@@ -392,6 +423,11 @@ app.include_router(
     hatch_courses_routes.router,
     prefix="/api/hatch/courses",
     tags=["Hatch Courses"],
+)
+app.include_router(
+    visual_assets_routes.router,
+    prefix="/api/hatch/visual-assets",
+    tags=["Hatch Visual Assets"],
 )
 # Browser calls /api/landing/* (same-origin). Prod ALB routes /api/* to this
 # service, so those paths must exist here — Next.js landing proxies are local-only.

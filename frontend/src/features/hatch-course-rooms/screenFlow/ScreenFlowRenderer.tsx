@@ -206,6 +206,13 @@ export function ScreenFlowRenderer({
     () => filterTutorWelcomeIfCoachOff(filterLessonVideoScreens(fullScreens), coachEnabled),
     [fullScreens, coachEnabled],
   );
+  const lessonTitles = useMemo(
+    () =>
+      fullScreens
+        .flatMap((s) => (s.type === "lesson_sequence" ? [s.payload?.title?.trim() ?? ""] : []))
+        .filter(Boolean),
+    [fullScreens],
+  );
   const completedSet = useMemo(
     () => new Set((completedBlockIds ?? []).map((id) => id.trim()).filter(Boolean)),
     [completedBlockIds],
@@ -243,6 +250,8 @@ export function ScreenFlowRenderer({
   } | null>(null);
   const [navContinueLabel, setNavContinueLabel] = useState<string | null>(null);
   const [tutorContinueDisabled, setTutorContinueDisabled] = useState(false);
+  /** Lesson sequences unlock Continue only once their step handlers are registered. */
+  const [tutorNavActive, setTutorNavActive] = useState(false);
   const wasCoachReadRef = useRef(false);
   /** Prevents double Continue (intro CTA + footer / rapid clicks) skipping a screen. */
   const continueLockRef = useRef(false);
@@ -286,6 +295,7 @@ export function ScreenFlowRenderer({
   const clearTutorNav = useCallback(() => {
     tutorNavRef.current = null;
     setTutorContinueDisabled(false);
+    setTutorNavActive(false);
   }, []);
 
   // Remount / module switch: restore session id so mentor debrief is not empty.
@@ -327,6 +337,7 @@ export function ScreenFlowRenderer({
       tutorNavRef.current = handlers;
       setNavContinueLabel(handlers?.continueLabel ?? null);
       setTutorContinueDisabled(Boolean(handlers?.continueDisabled));
+      setTutorNavActive(Boolean(handlers));
     },
     [],
   );
@@ -512,7 +523,9 @@ export function ScreenFlowRenderer({
     screen?.type === "arena_mentor";
   const isKnowledgeCheckScreen = screen?.type === "knowledge_check";
   const isPreAssessmentQuiz = screen?.type === "quiz";
+  const isLessonSequenceScreen = screen?.type === "lesson_sequence";
   const canContinueWithoutStep =
+    (isLessonSequenceScreen && tutorNavActive && !tutorContinueDisabled) ||
     screen?.type === "arena_intro" ||
     screen?.type === "arena_call" ||
     screen?.type === "arena_mentor" ||
@@ -1097,6 +1110,7 @@ export function ScreenFlowRenderer({
                 onBack={onBack}
                 backLabel={backLabel ?? "Back to course"}
                 moduleTitle={progressSource?.module.title ?? null}
+                lessonTitles={isIntroScreen ? lessonTitles : undefined}
                 moduleIndex={moduleIndex}
                 totalModules={totalModules}
                 estimatedMinutes={progressSource?.module.estMinutes ?? null}

@@ -22,12 +22,13 @@ from app.voice.livekit.schemas import (
     LiveKitCompleteRequest,
     LiveKitCompleteResponse,
     LiveKitTokenResponse,
+    LiveKitVoiceSelectionRequest,
+    LiveKitVoiceSelectionResponse,
     PracticeCoachHintRequest,
     PracticeCoachHintResponse,
 )
 from app.voice.livekit.session_bridge import build_agent_config_for_session
 from app.voice.livekit.token_service import create_participant_token, room_name_for_session
-from app.voice.livekit.transcript import transcript_has_speech
 
 log = logging.getLogger(__name__)
 
@@ -61,18 +62,26 @@ async def mint_livekit_token(
     if not livekit_settings.LIVEKIT_URL:
         raise HTTPException(status_code=503, detail="LIVEKIT_URL not configured")
 
+    meta = prep.get("session_metadata") or {}
+    from app.voice.ambient_setting import resolve_ambient_setting
+    from app.voice.call_setup import build_call_setup_config
+
+    cfg = build_call_setup_config(meta)
+    setup_dict = cfg.model_dump()
+    setup_dict["ambient_layers"] = cfg.resolved_ambient_layers()
+    setup_hash = cfg.setup_hash()
+
     try:
         lk_token = create_participant_token(
             session_id=sid,
             user_id=str(auth.user_id),
             display_name=prep.get("persona_display_name"),
             defer_greeting=defer_greeting,
+            call_setup=setup_dict,
+            setup_hash=setup_hash,
         )
     except ValueError as e:
         raise HTTPException(status_code=503, detail=str(e)) from e
-
-    meta = prep.get("session_metadata") or {}
-    from app.voice.ambient_setting import resolve_ambient_setting
 
     return LiveKitTokenResponse(
         session_id=sid,
@@ -80,12 +89,50 @@ async def mint_livekit_token(
         livekit_url=livekit_settings.LIVEKIT_URL.rstrip("/"),
         token=lk_token,
         persona_name=prep.get("persona_display_name"),
-        call_direction=meta.get("call_direction"),
+        call_direction=cfg.call_direction,
         training_case=meta.get("training_case"),
         scenario_title=meta.get("scenario_title") or meta.get("title"),
         ambient_setting=resolve_ambient_setting(meta),
+        situation=cfg.situation,
+        difficulty=cfg.difficulty,
+        customer_personality=cfg.customer_personality,
+        customer_gender=cfg.customer_gender,
+        customer_mood=cfg.customer_mood,
+        call_scope=cfg.call_scope,
+        ambient_enabled=cfg.ambient_enabled,
+        ambient_layers=cfg.resolved_ambient_layers(),
+        ringtone_enabled=cfg.ringtone_enabled,
+        call_setup=setup_dict,
+        setup_hash=setup_hash,
         defer_greeting=defer_greeting,
     )
+
+
+@router.post(
+    "/internal/sessions/{session_id}/voice-selection",
+    response_model=LiveKitVoiceSelectionResponse,
+)
+async def internal_persist_voice_selection(
+    session_id: UUID,
+    body: LiveKitVoiceSelectionRequest,
+    _: None = Depends(_require_agent_secret),
+):
+    """Worker-only: persist chosen voice_id / provider / seed once per session."""
+    sid = str(session_id)
+    from app.features.training.data import TrainingData
+
+    patch = {
+        "selected_voice_id": body.selected_voice_id,
+        "selected_voice_provider": body.selected_voice_provider,
+    }
+    if body.selected_voice_label:
+        patch["selected_voice_label"] = body.selected_voice_label
+    if body.voice_seed:
+        patch["voice_seed"] = body.voice_seed
+    if body.setup_hash:
+        patch["setup_hash"] = body.setup_hash
+    await run_in_threadpool(TrainingData.merge_session_metadata, sid, patch)
+    return LiveKitVoiceSelectionResponse(ok=True, session_id=sid)
 
 
 @router.get("/internal/sessions/{session_id}/agent-config")
@@ -188,15 +235,6 @@ async def internal_session_complete(
     entries = body.transcript or []
     engine = TrainingEngine(token=None)
 
-    if not transcript_has_speech(entries):
-        try:
-            await engine.abandon_session(sid)
-        except Exception as exc:
-            log.warning("session.abandon_skip session_id=%s error=%s", sid, exc)
-        return LiveKitCompleteResponse(
-            ok=True, session_id=sid, summary={"duration_sec": body.duration_sec, "abandoned": True}
-        )
-
     try:
         existing = await engine.get_session(sid)
         if existing and str(existing.status or "").lower() == "abandoned":
@@ -208,46 +246,107 @@ async def internal_session_complete(
     except Exception as exc:
         log.warning("session.abandon_check_skip session_id=%s error=%s", sid, exc)
 
-    await run_in_threadpool(persist_voice_transcript_to_db, sid, entries)
-
+    session_meta: dict = {}
     session_mode = ""
     try:
         session_row = await engine.get_session(sid)
         if session_row:
-            session_mode = str(coerce_training_session_metadata(session_row).get("mode") or "")
+            session_meta = coerce_training_session_metadata(session_row)
+            session_mode = str(session_meta.get("mode") or "")
     except Exception as exc:
         log.warning("session.mode_read_skip session_id=%s error=%s", sid, exc)
 
-    if session_mode == "hatch_module_practice":
+    from app.features.scoring.gradeability import assess_gradeability
+    from app.features.training.data import TrainingData
+
+    gate = assess_gradeability(
+        entries,
+        body.duration_sec,
+        session_metadata=session_meta,
+    )
+
+    # Truly empty / never-spoke calls stay abandoned (hidden ghosts).
+    if gate.status == "incomplete" and gate.meaningful_turns == 0 and gate.user_turns == 0:
         try:
-            await engine.complete_session(
-                sid,
-                duration_seconds=body.duration_sec,
-            )
+            await engine.abandon_session(sid)
         except Exception as exc:
-            log.warning("session.complete_skip session_id=%s error=%s", sid, exc)
-        turn_count = sum(
-            1 for e in entries if isinstance(e, dict) and (e.get("role") or "").strip() == "user"
+            log.warning("session.abandon_skip session_id=%s error=%s", sid, exc)
+        await run_in_threadpool(
+            TrainingData.merge_session_metadata,
+            sid,
+            gate.as_metadata(),
         )
         return LiveKitCompleteResponse(
             ok=True,
             session_id=sid,
             summary={
                 "duration_sec": body.duration_sec,
-                "practice_only": True,
-                "turn_count": turn_count,
+                "abandoned": True,
+                "evaluation_status": gate.status,
+                "reason": gate.reason,
             },
         )
 
-    try:
-        from app.features.feedback.background import schedule_report_card_generation
-        from app.features.scoring.background import schedule_score_session
+    # Persist whatever we have so FE can show duration + incomplete copy (Example A).
+    if entries:
+        await run_in_threadpool(persist_voice_transcript_to_db, sid, entries)
 
-        # Score first so report-card can read session_scores when ready.
-        schedule_score_session(sid)
-        schedule_report_card_generation(sid)
-    except Exception as exc:
-        log.warning("post_call.schedule_skip session_id=%s error=%s", sid, exc)
+    meta_patch = dict(gate.as_metadata())
+    if body.call_end_reason:
+        meta_patch["call_end_reason"] = str(body.call_end_reason)[:80]
+    if body.call_end_message:
+        meta_patch["call_end_message"] = str(body.call_end_message)[:300]
+    if body.selected_voice_id:
+        meta_patch["selected_voice_id"] = str(body.selected_voice_id)[:160]
+    if body.selected_voice_provider:
+        meta_patch["selected_voice_provider"] = str(body.selected_voice_provider)[:120]
+    if body.voice_seed:
+        meta_patch["voice_seed"] = str(body.voice_seed)[:160]
+    if body.setup_hash:
+        meta_patch["setup_hash"] = str(body.setup_hash)[:64]
+    await run_in_threadpool(TrainingData.merge_session_metadata, sid, meta_patch)
+
+    if session_mode == "hatch_module_practice":
+        try:
+            await engine.complete_session(
+                sid,
+                duration_seconds=body.duration_sec,
+                schedule_evaluation=False,
+            )
+        except Exception as exc:
+            log.warning("session.complete_skip session_id=%s error=%s", sid, exc)
+        return LiveKitCompleteResponse(
+            ok=True,
+            session_id=sid,
+            summary={
+                "duration_sec": body.duration_sec,
+                "practice_only": True,
+                "evaluation_status": "incomplete",
+                "turn_count": gate.user_turns,
+            },
+        )
+
+    if not gate.is_gradeable:
+        # Incomplete / unavailable: never schedule score or report-card fabrication.
+        try:
+            await engine.complete_session(
+                sid,
+                duration_seconds=body.duration_sec,
+                schedule_evaluation=False,
+            )
+        except Exception as exc:
+            log.warning("session.complete_skip session_id=%s error=%s", sid, exc)
+        return LiveKitCompleteResponse(
+            ok=True,
+            session_id=sid,
+            summary={
+                "duration_sec": body.duration_sec,
+                "evaluation_status": gate.status,
+                "reason": gate.reason,
+                "meaningful_turns": gate.meaningful_turns,
+                "overall_score_suppressed": True,
+            },
+        )
 
     try:
         await engine.complete_session(sid, duration_seconds=body.duration_sec)
@@ -255,5 +354,11 @@ async def internal_session_complete(
         log.warning("session.complete_skip session_id=%s error=%s", sid, exc)
 
     return LiveKitCompleteResponse(
-        ok=True, session_id=sid, summary={"duration_sec": body.duration_sec}
+        ok=True,
+        session_id=sid,
+        summary={
+            "duration_sec": body.duration_sec,
+            "evaluation_status": "gradeable",
+            "meaningful_turns": gate.meaningful_turns,
+        },
     )

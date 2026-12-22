@@ -1883,6 +1883,17 @@ class PlaygroundService:
         confirmed_scenario=None,
         call_direction: str = "outbound",
         training_case: str = "typical",
+        difficulty: Optional[str] = None,
+        customer_personality: Optional[str] = None,
+        customer_gender: Optional[str] = None,
+        customer_mood: Optional[str] = None,
+        situation: Optional[str] = None,
+        ambient_setting: Optional[str] = None,
+        ambient_enabled: Optional[bool] = None,
+        ambient_layers: Optional[list[str]] = None,
+        ringtone_enabled: Optional[bool] = None,
+        call_scope: Optional[str] = None,
+        call_setup=None,
         auth_token: Optional[str] = None,
         dna_focus_id: Optional[str] = None,
     ) -> PlaygroundStartResponse:
@@ -1893,11 +1904,49 @@ class PlaygroundService:
         from training_hub.data.real_estate_scenarios import get_scenario_by_id
         from training_hub.scenario_voice_start import start_predefined_scenario_session
 
+        from app.voice.call_setup import (
+            build_call_setup_config,
+            difficulty_to_training_case,
+            situation_to_ambient_setting,
+        )
         from app.voice.training_call_case import normalize_training_case
         from app.voice.training_call_direction import normalize_call_direction
 
-        direction = normalize_call_direction(call_direction)
-        tcase = normalize_training_case(training_case)
+        nested_setup = (
+            call_setup.model_dump()
+            if hasattr(call_setup, "model_dump")
+            else (dict(call_setup) if isinstance(call_setup, dict) else {})
+        )
+        raw_setup_input = {
+            **nested_setup,
+            **({"scenario_id": scenario_id} if scenario_id else {}),
+            **({"difficulty": difficulty} if difficulty else {}),
+            **({"customer_personality": customer_personality} if customer_personality else {}),
+            **({"customer_gender": customer_gender} if customer_gender else {}),
+            **({"customer_mood": customer_mood} if customer_mood else {}),
+            **(
+                {"situation": situation or ambient_setting}
+                if (situation or ambient_setting)
+                else {}
+            ),
+            **({"call_scope": call_scope} if call_scope else {}),
+            "call_direction": normalize_call_direction(
+                nested_setup.get("call_direction") or call_direction
+            ),
+            **({"ambient_enabled": ambient_enabled} if ambient_enabled is not None else {}),
+            **({"ambient_layers": ambient_layers} if ambient_layers is not None else {}),
+            **({"ringtone_enabled": ringtone_enabled} if ringtone_enabled is not None else {}),
+        }
+        resolved_cfg = build_call_setup_config({"call_setup": raw_setup_input})
+        direction = resolved_cfg.call_direction
+        tcase = (
+            difficulty_to_training_case(resolved_cfg.difficulty)
+            if (difficulty or nested_setup.get("difficulty"))
+            else normalize_training_case(training_case)
+        )
+        resolved_ambient = situation_to_ambient_setting(resolved_cfg.situation)
+        setup_dict = resolved_cfg.model_dump()
+        setup_dict["ambient_layers"] = resolved_cfg.resolved_ambient_layers()
 
         if scenario_id:
             predefined = get_scenario_by_id(scenario_id)
@@ -1917,6 +1966,17 @@ class PlaygroundService:
                         training_case=tcase,
                         organization_id=org_id,
                         dna_focus_id=dna_focus_id,
+                        difficulty=resolved_cfg.difficulty,
+                        customer_personality=resolved_cfg.customer_personality,
+                        customer_gender=resolved_cfg.customer_gender,
+                        customer_mood=resolved_cfg.customer_mood,
+                        situation=resolved_cfg.situation,
+                        ambient_setting=resolved_ambient,
+                        ambient_enabled=resolved_cfg.ambient_enabled,
+                        ambient_layers=resolved_cfg.resolved_ambient_layers(),
+                        ringtone_enabled=resolved_cfg.ringtone_enabled,
+                        call_scope=resolved_cfg.call_scope,
+                        call_setup=setup_dict,
                     )
                 except ValueError as e:
                     raise ValueError(str(e)) from e
@@ -1932,14 +1992,47 @@ class PlaygroundService:
                     "or ask an admin to add you to an organization."
                 )
             return await self._start_from_scenario(
-                user_id, org_id, scenario_id, direction, tcase, dna_focus_id=dna_focus_id
+                user_id,
+                org_id,
+                scenario_id,
+                direction,
+                tcase,
+                dna_focus_id=dna_focus_id,
+                difficulty=resolved_cfg.difficulty,
+                customer_personality=resolved_cfg.customer_personality,
+                ambient_setting=resolved_ambient,
+                call_scope=resolved_cfg.call_scope,
+                call_setup=setup_dict,
+                setup_hash=resolved_cfg.setup_hash(),
             )
         if confirmed_scenario is not None:
             return await self._start_from_confirmed(
-                user_id, org_id, confirmed_scenario, direction, tcase, dna_focus_id=dna_focus_id
+                user_id,
+                org_id,
+                confirmed_scenario,
+                direction,
+                tcase,
+                dna_focus_id=dna_focus_id,
+                difficulty=resolved_cfg.difficulty,
+                customer_personality=resolved_cfg.customer_personality,
+                ambient_setting=resolved_ambient,
+                call_scope=resolved_cfg.call_scope,
+                call_setup=setup_dict,
+                setup_hash=resolved_cfg.setup_hash(),
             )
         return await self._start_from_custom(
-            user_id, org_id, custom_prompt, direction, tcase, dna_focus_id=dna_focus_id
+            user_id,
+            org_id,
+            custom_prompt,
+            direction,
+            tcase,
+            dna_focus_id=dna_focus_id,
+            difficulty=resolved_cfg.difficulty,
+            customer_personality=resolved_cfg.customer_personality,
+            ambient_setting=resolved_ambient,
+            call_scope=resolved_cfg.call_scope,
+            call_setup=setup_dict,
+            setup_hash=resolved_cfg.setup_hash(),
         )
 
     async def create_scenario_draft(
@@ -2048,6 +2141,12 @@ class PlaygroundService:
         call_direction: str = "outbound",
         training_case: str = "typical",
         dna_focus_id: Optional[str] = None,
+        difficulty: Optional[str] = None,
+        customer_personality: Optional[str] = None,
+        ambient_setting: Optional[str] = None,
+        call_scope: Optional[str] = None,
+        call_setup: Optional[dict] = None,
+        setup_hash: Optional[str] = None,
     ) -> PlaygroundStartResponse:
         """Start session from a user-reviewed scenario draft."""
         with get_db_session() as db:
@@ -2123,12 +2222,19 @@ class PlaygroundService:
                     "custom_prompt": user_described[:2000],
                     "scenario_title": confirmed.title[:200],
                     "scenario_description": (confirmed.description or "")[:2000],
+                    "persona_name": persona_data.get("name") or confirmed.persona_name,
+                    "persona_gender": persona_data.get("gender") or confirmed.gender,
                     "opening_line": (confirmed.opening_line or "")[:2000],
                     "situation_brief": (confirmed.situation_brief or "")[:4000],
                     "document_summary": (confirmed.document_summary or "")[:2000],
                     "scenario_source": confirmed.source or "document",
                     "inbound_reason": user_described[:2000],
-                    "difficulty": confirmed.difficulty or "custom",
+                    "difficulty": difficulty or confirmed.difficulty or "medium",
+                    "customer_personality": customer_personality or "generic",
+                    "call_scope": call_scope or "full_call",
+                    **({"ambient_setting": ambient_setting} if ambient_setting else {}),
+                    **({"call_setup": call_setup} if call_setup else {}),
+                    **({"setup_hash": setup_hash} if setup_hash else {}),
                     "call_direction": call_direction,
                     "training_case": training_case,
                 },
@@ -2168,6 +2274,12 @@ class PlaygroundService:
         call_direction: str = "outbound",
         training_case: str = "typical",
         dna_focus_id: Optional[str] = None,
+        difficulty: Optional[str] = None,
+        customer_personality: Optional[str] = None,
+        ambient_setting: Optional[str] = None,
+        call_scope: Optional[str] = None,
+        call_setup: Optional[dict] = None,
+        setup_hash: Optional[str] = None,
     ) -> PlaygroundStartResponse:
         """Start session from a pre-generated scenario card (org DB UUID)."""
         try:
@@ -2244,7 +2356,14 @@ class PlaygroundService:
                 "scenario_id": str(scenario.id),
                 "scenario_title": scenario.title,
                 "scenario_description": (scenario.description or "")[:2000],
-                "difficulty": scenario.difficulty,
+                "persona_name": persona.name,
+                "persona_gender": persona.gender,
+                "difficulty": difficulty or scenario.difficulty,
+                "customer_personality": customer_personality or "generic",
+                "call_scope": call_scope or "full_call",
+                **({"ambient_setting": ambient_setting} if ambient_setting else {}),
+                **({"call_setup": call_setup} if call_setup else {}),
+                **({"setup_hash": setup_hash} if setup_hash else {}),
                 "call_direction": call_direction,
                 "training_case": training_case,
                 **({"opening_line": opening_line[:2000]} if opening_line else {}),
@@ -2295,6 +2414,12 @@ class PlaygroundService:
         call_direction: str = "outbound",
         training_case: str = "typical",
         dna_focus_id: Optional[str] = None,
+        difficulty: Optional[str] = None,
+        customer_personality: Optional[str] = None,
+        ambient_setting: Optional[str] = None,
+        call_scope: Optional[str] = None,
+        call_setup: Optional[dict] = None,
+        setup_hash: Optional[str] = None,
     ) -> PlaygroundStartResponse:
         """Start session from a custom user prompt."""
         with get_db_session() as db:
@@ -2326,8 +2451,15 @@ class PlaygroundService:
                     "mode": "playground",
                     "custom_prompt": custom_prompt[:2000],
                     "scenario_title": f"Custom: {persona.name}",
+                    "persona_name": persona.name,
+                    "persona_gender": persona_data.get("gender") or persona.gender,
                     "inbound_reason": custom_prompt[:2000],
-                    "difficulty": "custom",
+                    "difficulty": difficulty or "medium",
+                    "customer_personality": customer_personality or "generic",
+                    "call_scope": call_scope or "full_call",
+                    **({"ambient_setting": ambient_setting} if ambient_setting else {}),
+                    **({"call_setup": call_setup} if call_setup else {}),
+                    **({"setup_hash": setup_hash} if setup_hash else {}),
                     "call_direction": call_direction,
                     "training_case": training_case,
                 },

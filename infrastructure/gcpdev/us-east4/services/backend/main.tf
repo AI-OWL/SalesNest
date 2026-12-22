@@ -26,6 +26,7 @@ locals {
     "LIVEKIT_API_SECRET",
     "VOICE_AGENT_INTERNAL_SECRET",
     "DEEPGRAM_API_KEY",
+    "ADAPTIVE_REVIEW_INTERNAL_JOB_TOKEN",
   ]
 
   secret_env = {

@@ -121,6 +121,52 @@ export async function generatePlaygroundScenarios(
 
 import type { PlaygroundConfirmedScenario } from '@/features/training/api/playgroundScenarioDraft';
 
+export type CallDifficulty = 'easy' | 'medium' | 'hard' | 'hardcore';
+export type CustomerPersonality =
+  | 'kind'
+  | 'generic'
+  | 'introvert'
+  | 'aggressive'
+  | 'analytical'
+  | 'skeptical'
+  | 'time_pressed'
+  | 'price_sensitive';
+export type CustomerGender = 'female' | 'male' | 'neutral';
+export type CustomerMood =
+  | 'calm'
+  | 'annoyed'
+  | 'rushed'
+  | 'distracted'
+  | 'guarded'
+  | 'curious'
+  | 'stressed';
+export type CallSituation =
+  | 'at_work'
+  | 'driving'
+  | 'rushed'
+  | 'at_home'
+  | 'gym'
+  | 'quiet'
+  | 'coffee_shop'
+  | 'airport';
+export type CallAmbientMode = CallSituation | 'office' | 'home' | 'cafe';
+export type CallScope = 'full_call' | 'direct_scenario';
+
+export interface ScenarioCallSetup {
+  scenario_id: string;
+  difficulty: CallDifficulty;
+  customer_personality: CustomerPersonality;
+  customer_gender: CustomerGender;
+  customer_mood: CustomerMood;
+  situation: CallSituation;
+  ambient_setting: CallAmbientMode;
+  call_scope: CallScope;
+  call_direction: 'inbound' | 'outbound';
+  ambient_enabled: boolean;
+  ambient_layers: string[];
+  ringtone_enabled: boolean;
+}
+
 export async function startPlaygroundSession(
   data: {
     scenario_id?: string;
@@ -128,6 +174,17 @@ export async function startPlaygroundSession(
     confirmed_scenario?: PlaygroundConfirmedScenario;
     call_direction?: 'inbound' | 'outbound';
     training_case?: 'worst_case' | 'typical' | 'best_case';
+    difficulty?: CallDifficulty;
+    customer_personality?: CustomerPersonality;
+    customer_gender?: CustomerGender;
+    customer_mood?: CustomerMood;
+    situation?: CallSituation;
+    ambient_setting?: CallAmbientMode;
+    ambient_enabled?: boolean;
+    ambient_layers?: string[];
+    ringtone_enabled?: boolean;
+    call_scope?: CallScope;
+    call_setup?: ScenarioCallSetup;
     /** DNA focus chip id from Training Hub (objections, pricing, etc.) */
     dna_focus_id?: string;
   },

@@ -10,6 +10,17 @@ export type LiveKitTokenPayload = {
   training_case?: string | null;
   scenario_title?: string | null;
   ambient_setting?: string | null;
+  situation?: string | null;
+  difficulty?: string | null;
+  customer_personality?: string | null;
+  customer_gender?: string | null;
+  customer_mood?: string | null;
+  call_scope?: string | null;
+  ambient_enabled?: boolean;
+  ambient_layers?: string[];
+  ringtone_enabled?: boolean;
+  call_setup?: Record<string, unknown> | null;
+  setup_hash?: string | null;
   defer_greeting?: boolean;
 };
 

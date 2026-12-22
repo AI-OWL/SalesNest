@@ -105,7 +105,9 @@ def persona_payload_from_predefined(
         age_range=age_range,
         tone=scenario.personality_type.value,
         objection_patterns=objections,
-        background=scenario.situation_brief[:8000] if scenario.situation_brief else None,
+        background=(
+            scenario.situation_brief[:8000] if scenario.situation_brief else None
+        ),
         system_prompt=system_prompt,
         is_active=True,
         big5_traits=dict(_BIG5_BY_DISC[disc]),
@@ -159,25 +161,90 @@ def session_metadata_from_predefined(
     call_direction: str,
     training_case: str,
     user_name: Optional[str] = None,
+    difficulty: Optional[str] = None,
+    customer_personality: Optional[str] = None,
+    customer_gender: Optional[str] = None,
+    customer_mood: Optional[str] = None,
+    situation: Optional[str] = None,
+    ambient_setting: Optional[str] = None,
+    ambient_enabled: Optional[bool] = None,
+    ambient_layers: Optional[list[str]] = None,
+    ringtone_enabled: Optional[bool] = None,
+    call_scope: Optional[str] = None,
+    call_setup: Optional[dict] = None,
 ) -> dict:
+    from app.voice.call_setup import (
+        build_call_setup_config,
+        situation_to_ambient_setting,
+    )
+
     vd = scenario.voice_directives
     voice = (vd.preferred_tts_voice or "").strip().lower()
     direction = normalize_call_direction(call_direction)
     if scenario.id == "auto_phone_appointment_come_inside":
         direction = "inbound"
+    persona_gender = (
+        scenario.persona_gender
+        if scenario.persona_gender in ("male", "female", "non-binary")
+        else None
+    )
+
+    raw_setup: dict = {
+        "scenario_id": scenario.id,
+        "difficulty": difficulty or scenario.difficulty.value,
+        "customer_personality": customer_personality or "generic",
+        "customer_gender": customer_gender or persona_gender or "neutral",
+        "customer_mood": customer_mood or "calm",
+        "situation": situation or ambient_setting or "at_work",
+        "call_scope": call_scope or "full_call",
+        "call_direction": direction,
+        "ambient_enabled": True if ambient_enabled is None else bool(ambient_enabled),
+        "ambient_layers": list(ambient_layers or []),
+        "ringtone_enabled": (
+            True if ringtone_enabled is None else bool(ringtone_enabled)
+        ),
+    }
+    if isinstance(call_setup, dict):
+        raw_setup.update({k: v for k, v in call_setup.items() if v is not None})
+        raw_setup["scenario_id"] = scenario.id
+
+    cfg = build_call_setup_config({"call_setup": raw_setup})
+    effective_gender = (
+        cfg.customer_gender
+        if cfg.customer_gender in ("male", "female")
+        else persona_gender
+    )
+    if effective_gender == "male" and voice in ("nova", "shimmer", "coral", "sage"):
+        voice = "echo"
+    elif effective_gender == "female" and voice in ("echo", "onyx", "fable"):
+        voice = "nova"
+
     meta: dict = {
         "mode": "scenario_practice",
         "scenario_id": scenario.id,
         "scenario_title": scenario.title,
+        "persona_name": scenario.persona_name,
+        "persona_gender": effective_gender,
+        "customer_gender": cfg.customer_gender,
         "opening_line": scenario.opening_line,
-        "difficulty": scenario.difficulty.value,
+        "difficulty": cfg.difficulty,
+        "customer_personality": cfg.customer_personality,
+        "customer_mood": cfg.customer_mood,
+        "situation": cfg.situation,
+        "ambient_setting": situation_to_ambient_setting(cfg.situation),
+        "ambient_enabled": cfg.ambient_enabled,
+        "ambient_layers": cfg.resolved_ambient_layers(),
+        "ringtone_enabled": cfg.ringtone_enabled,
+        "call_scope": cfg.call_scope,
+        "call_setup": cfg.model_dump(),
+        "setup_hash": cfg.setup_hash(),
         "focus_area": scenario.focus_area.value,
         "preferred_openai_voice": voice or None,
         "speech_rate_modifier": float(vd.speech_rate_modifier),
         "interrupts_user": bool(vd.interrupts_user),
         "long_silences": bool(vd.long_silences),
         "talks_over_emotions": bool(vd.talks_over_emotions),
-        "call_direction": direction,
+        "call_direction": cfg.call_direction,
         "training_case": training_case,
         "scenario_goals": list(scenario.goals or []),
         "objectives": list(scenario.goals or []),
@@ -185,7 +252,7 @@ def session_metadata_from_predefined(
     }
     if user_name:
         meta["practice_user_name"] = user_name.strip()[:200]
-    if direction == "inbound":
+    if cfg.call_direction == "inbound":
         reason = (scenario.card_description or scenario.title or "").strip()
         if reason:
             meta["inbound_reason"] = reason[:500]
@@ -202,6 +269,17 @@ async def start_predefined_scenario_session(
     training_case: str,
     organization_id: Optional[UUID] = None,
     dna_focus_id: Optional[str] = None,
+    difficulty: Optional[str] = None,
+    customer_personality: Optional[str] = None,
+    customer_gender: Optional[str] = None,
+    customer_mood: Optional[str] = None,
+    situation: Optional[str] = None,
+    ambient_setting: Optional[str] = None,
+    ambient_enabled: Optional[bool] = None,
+    ambient_layers: Optional[list[str]] = None,
+    ringtone_enabled: Optional[bool] = None,
+    call_scope: Optional[str] = None,
+    call_setup: Optional[dict] = None,
 ) -> tuple[str, str]:
     """
     Create persona + training session for a catalog scenario id.
@@ -229,6 +307,17 @@ async def start_predefined_scenario_session(
         call_direction=direction,
         training_case=tcase,
         user_name=user_name,
+        difficulty=difficulty,
+        customer_personality=customer_personality,
+        customer_gender=customer_gender,
+        customer_mood=customer_mood,
+        situation=situation,
+        ambient_setting=ambient_setting,
+        ambient_enabled=ambient_enabled,
+        ambient_layers=ambient_layers,
+        ringtone_enabled=ringtone_enabled,
+        call_scope=call_scope,
+        call_setup=call_setup,
     )
     if org_id is not None:
         from app.features.company_dna.voice_dna_context import stamp_voice_dna_metadata

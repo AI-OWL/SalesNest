@@ -45,5 +45,21 @@ export function invalidateTrainingDashboard() {
     queryClientRef.invalidateQueries({ queryKey: [...TRAINING_DASHBOARD_QUERY_PREFIX] }),
     queryClientRef.invalidateQueries({ queryKey: [...TRAINING_SESSIONS_LIST_QUERY_PREFIX] }),
     queryClientRef.invalidateQueries({ queryKey: [...RECENT_TRAINING_SESSIONS_QUERY_PREFIX] }),
+    // Propagate updated scores immediately across Teams, Leaderboards, Gamification, and Analytics
+    queryClientRef.invalidateQueries({
+      predicate: (query) => {
+        const head = String(query.queryKey[0] ?? '').toLowerCase()
+        return (
+          head.includes('team') ||
+          head.includes('leader') ||
+          head.includes('gamif') ||
+          head.includes('analytic') ||
+          head.includes('score') ||
+          head.includes('rep-') ||
+          head.includes('org-') ||
+          head.includes('hatch')
+        )
+      },
+    }),
   ])
 }

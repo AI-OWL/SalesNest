@@ -12,7 +12,12 @@ class ScoreBreakdown(BaseModel):
 
     tonality: int = Field(..., ge=0, le=100, description="Tonality & confidence score")
     pacing: int = Field(..., ge=0, le=100, description="Pacing & energy score")
-    objection_handling: int = Field(..., ge=0, le=100, description="Objection handling score")
+    objection_handling: Optional[int] = Field(
+        None,
+        ge=0,
+        le=100,
+        description="Objection handling score (null when no objections occurred on the call)",
+    )
     talk_listen_ratio: int = Field(..., ge=0, le=100, description="Talk/listen balance score")
     overall: int = Field(..., ge=0, le=100, description="Overall weighted score")
 
@@ -42,13 +47,25 @@ class GetScoresResponse(BaseModel):
     """
     Response for GET /sessions/{id}/scores.
     Returns 200 with status 'pending' when scores are not ready yet (no 404).
+    Incomplete / evaluation_unavailable never include fabricated scores.
     """
 
-    status: Literal["ready", "pending"] = Field(
-        ..., description="ready = scores available, pending = not generated yet"
+    status: Literal["ready", "pending", "incomplete", "evaluation_unavailable"] = Field(
+        ...,
+        description=(
+            "ready = scores available; pending = still processing; "
+            "incomplete = not enough evidence for an overall score; "
+            "evaluation_unavailable = transcript/eval could not be trusted"
+        ),
     )
     scores: Optional["SessionScoreResponse"] = Field(
         None, description="Present when status is ready"
+    )
+    message: Optional[str] = Field(
+        None, description="Rep-facing explanation when overall score is suppressed"
+    )
+    evaluation_status: Optional[str] = Field(
+        None, description="Mirrors training session metadata.evaluation_status when set"
     )
 
 

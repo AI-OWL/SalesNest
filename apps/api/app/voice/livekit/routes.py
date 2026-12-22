@@ -27,6 +27,7 @@ from app.voice.livekit.schemas import (
 )
 from app.voice.livekit.session_bridge import build_agent_config_for_session
 from app.voice.livekit.token_service import create_participant_token, room_name_for_session
+
 log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/voice/livekit", tags=["Voice — LiveKit"])

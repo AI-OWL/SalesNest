@@ -80,9 +80,7 @@ async def generate_report_card_background(session_id: str) -> None:
 
         stamped = evaluation_status_from_session(session_dto)
         if stamped in ("incomplete", "evaluation_unavailable"):
-            logger.info(
-                "report_card: skip %s session_id=%s", stamped, session_id
-            )
+            logger.info("report_card: skip %s session_id=%s", stamped, session_id)
             return
 
         # Transcript commit from the voice WS may lag this task by a few ms; retry briefly

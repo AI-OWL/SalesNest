@@ -13,6 +13,10 @@ from __future__ import annotations
 import logging
 from typing import Any, Dict, List, Optional, Sequence
 
+from app.features.hatch_courses.lesson_sequence import (
+    is_lesson_sequence_block,
+    taught_points_from_lesson_sequence,
+)
 from app.prompts.loader import render_prompt
 
 logger = logging.getLogger(__name__)
@@ -229,6 +233,13 @@ def condense_module_taught_points(
         label = title or btype.replace("_", " ").strip()
         if label:
             _add(f"[{btype}] {label}")
+
+        if is_lesson_sequence_block(btype):
+            for point in taught_points_from_lesson_sequence(content):
+                _add(point)
+                if len(points) >= max_points:
+                    return points[:max_points]
+            continue
 
         for chunk in _collect_text_chunks(content, limit=_MAX_CHUNKS_PER_BLOCK):
             _add(chunk)

@@ -4,6 +4,21 @@ Database Models - SQLAlchemy models mapping to Supabase tables
 
 from app.database import Base
 
+from .adaptive_review import (
+    ArAttempt,
+    ArConcept,
+    ArConceptPrerequisite,
+    ArItemConcept,
+    ArKnowledgeItem,
+    ArLlmCache,
+    ArLlmUsageLog,
+    ArNotificationPreferences,
+    ArNotificationQueue,
+    ArQuestion,
+    ArReviewSession,
+    ArUserConceptMastery,
+    ArUserItemState,
+)
 from .analytics import BlockEngagement, LearningEvent, LearningSession, QuizAnswerAnalysis
 from .analytics_rollups import AnalyticsRepDaily, AnalyticsVoiceSession
 from .audit_logs import AuditLog
@@ -56,6 +71,7 @@ from .hatch_config import HatchConfig
 from .hatch_course_conversations import HatchCourseConversation
 from .hatch_courses import HatchCourse
 from .hatch_enrollments import HatchEnrollment
+from .hatch_lesson_step_attempts import HatchLessonStepAttempt
 from .hatch_library_course_generation_job import HatchLibraryCourseGenerationJob
 from .hatch_module_content_blocks import HatchModuleContentBlock
 from .hatch_module_generation_job import HatchModuleGenerationJob
@@ -67,6 +83,7 @@ from .hatch_placement_config import HatchPlacementConfig
 from .hatch_quiz_attempt_items import HatchQuizAttemptItem
 from .hatch_quiz_attempts import HatchQuizAttempt
 from .hatch_time_events import HatchTimeEvent
+from .hatch_visual_assets import HatchVisualAsset
 from .landing_voice_leads import LandingVoiceLead
 from .leads import Lead
 from .open_house import (
@@ -140,6 +157,19 @@ from .workspace import (
 from .workspace_coaching import WorkspaceCoachingAlert, WorkspaceIdentityLink
 
 __all__ = [
+    "ArAttempt",
+    "ArConcept",
+    "ArConceptPrerequisite",
+    "ArItemConcept",
+    "ArKnowledgeItem",
+    "ArLlmCache",
+    "ArLlmUsageLog",
+    "ArNotificationPreferences",
+    "ArNotificationQueue",
+    "ArQuestion",
+    "ArReviewSession",
+    "ArUserConceptMastery",
+    "ArUserItemState",
     "RepMonthlyGoal",
     "WorkBoardItem",
     "WorkBoardDigestLog",
@@ -215,6 +245,8 @@ __all__ = [
     "HatchModuleSnapshot",
     "HatchEnrollment",
     "HatchModuleProgress",
+    "HatchLessonStepAttempt",
+    "HatchVisualAsset",
     "HatchQuizAttempt",
     "HatchQuizAttemptItem",
     "HatchTimeEvent",

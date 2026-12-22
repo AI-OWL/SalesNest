@@ -536,6 +536,12 @@ class FakeStore:
     def append_unreadable_files(self, job_id, files):
         self.jobs.setdefault(job_id, {}).setdefault("unreadable_files", []).extend(files)
 
+    def list_document_ids_for_replace(self, session_id, filename, *, source_type="document"):
+        return []
+
+    def delete_superseded_documents(self, session_id, filename, keep_document_id, superseded_ids):
+        return 0
+
 
 def _patch_pipeline(monkeypatch, *, tier_chunks, extract_result):
     from app.features.onboarding_rag import gap_check
@@ -569,6 +575,58 @@ def _patch_pipeline(monkeypatch, *, tier_chunks, extract_result):
 
     monkeypatch.setattr(pipeline, "extract_group", fake_extract_group)
     return fake
+
+
+async def test_run_ingestion_small_tier_embeds_chunks(monkeypatch):
+    from app.config import settings
+    from app.features.onboarding_rag.embeddings import EmbeddingError
+
+    monkeypatch.setattr(settings, "ONBOARDING_RAG_TIER_SMALL_TOKENS", 10_000_000)
+    calls = {"store_chunks": 0, "text_only": 0}
+
+    tier_chunks = [RetrievedChunk(1, 1, None, "note", "notes.txt", "context text", 0.0)]
+
+    def extract_result(group_name, specs, chunks):
+        first = specs[0]
+        return {
+            first.key: ExtractedField(value="grounded value", confidence=0.95, source_numbers=[1])
+        }
+
+    fake = _patch_pipeline(monkeypatch, tier_chunks=tier_chunks, extract_result=extract_result)
+
+    def counting_store_chunks(*a, **k):
+        calls["store_chunks"] += 1
+        return 1
+
+    def counting_text_only(*a, **k):
+        calls["text_only"] += 1
+        return 1
+
+    monkeypatch.setattr(vector_store, "store_chunks", counting_store_chunks)
+    monkeypatch.setattr(vector_store, "store_chunks_text_only", counting_text_only)
+
+    sources = [
+        pipeline.SourceInput(
+            text="Some company context. " * 20, filename="notes.txt", source_type="note"
+        )
+    ]
+    await pipeline.run_ingestion("job-small-embed", "sess-small-embed", sources)
+
+    assert fake.jobs["job-small-embed"]["tier"] == "small"
+    assert calls["store_chunks"] >= 1
+    assert calls["text_only"] == 0
+
+    async def fail_embed(texts):
+        raise EmbeddingError("embed unavailable")
+
+    monkeypatch.setattr(pipeline, "embed_texts", fail_embed)
+    calls["store_chunks"] = 0
+    calls["text_only"] = 0
+    await pipeline.run_ingestion("job-small-fallback", "sess-small-fallback", sources)
+
+    assert calls["text_only"] >= 1
+    assert calls["store_chunks"] == 0
+    assert fake.jobs["job-small-fallback"]["status"] == "completed"
 
 
 async def test_run_ingestion_small_tier_fills_map(monkeypatch):

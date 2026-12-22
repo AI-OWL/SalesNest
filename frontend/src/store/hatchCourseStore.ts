@@ -32,6 +32,7 @@ export type ContentBlockType =
   | 'icp_profile_highlight' | 'signal_match' | 'phrase_picker'
   | 'reflection' | 'debrief' | 'module_intro' | 'concept'
   | 'checkpoint' | 'good_bad' | 'roleplay'
+  | 'lesson_sequence'
   | 'complete'
   | 'module_assessment' | 'module_assessment_report'
   | 'arena_intro' | 'arena_mentor' | 'situation_brief' | 'situation_brief_2'

@@ -181,9 +181,27 @@ Production URLs and secrets are configured in GitHub repository variables/secret
 |----------|----------|
 | [`docs/LOCAL_SETUP.md`](docs/LOCAL_SETUP.md) | **Local servers, env files, landing orb** |
 | [`docs/SECRETS.md`](docs/SECRETS.md) | **Env vars & GitHub secrets — read before pushing** |
+| [`docs/ADAPTIVE_REVIEW_SPEC.md`](docs/ADAPTIVE_REVIEW_SPEC.md) | Adaptive knowledge testing / spaced review |
+| [`docs/REPO_AUDIT.md`](docs/REPO_AUDIT.md) | Integration map for adaptive review |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Adaptive review ADRs / deviations |
+| [`docs/SRS_SIMULATION.md`](docs/SRS_SIMULATION.md) | Half-life scheduler simulation summary |
+| [`docs/ROLLOUT.md`](docs/ROLLOUT.md) | Adaptive review flag rollout / rollback |
 | [`frontend/README.md`](frontend/README.md) | Web app setup and structure |
 | [`apps/api/README.md`](apps/api/README.md) | API setup, Docker, tests |
 | [`apps/README.md`](apps/README.md) | All deployable apps |
+
+### Adaptive practice (quick start)
+
+```bash
+# API
+cd apps/api
+PYTHONPATH=. python scripts/apply_adaptive_review_migration.py --apply
+PYTHONPATH=. python scripts/seed_adaptive_review.py --apply
+# set ADAPTIVE_REVIEW_ENABLED=true in apps/api/.env
+make -C apps/api test   # includes tests/features/adaptive_review
+
+# FE — Practice Hub at /practice ; admin queue at /hatch/admin/practice/questions
+```
 
 ---
 

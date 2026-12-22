@@ -38,6 +38,7 @@ import {
 } from 'lucide-react'
 import type { ModuleSummary } from '@/features/hatch-learning/api'
 import { formatLibraryCourseTitle } from '@/lib/library/libraryCourseDisplay'
+import { VisualAssetsPanel } from '@/features/visual-learning/admin/VisualAssetsPanel'
 import {
   getLearnerOutlineLessonAccess,
   isModuleUnlocked,
@@ -873,6 +874,14 @@ export function LibraryCourseCurriculum({
           <Plus className="size-4" aria-hidden />
           Add module
         </button>
+      ) : null}
+
+      {canEdit ? (
+        <VisualAssetsPanel
+          courseId={courseId}
+          modules={displayModules.map((m) => ({ id: m.id, title: m.title }))}
+          className="mt-6 border-t border-[color:var(--line2)] pt-6"
+        />
       ) : null}
 
       <Dialog

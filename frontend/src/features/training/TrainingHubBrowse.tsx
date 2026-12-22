@@ -21,6 +21,7 @@ import {
   startPlaygroundSession,
   type PlaygroundFocusArea,
   type PlaygroundScenario,
+  type ScenarioCallSetup,
 } from '@/features/playground/api';
 import { ScenarioGrid } from '@/features/playground/components/ScenarioGrid';
 import {
@@ -436,7 +437,7 @@ export function TrainingHubBrowse({
     setActiveCallSessionId(sessionId);
   }, [getToken]);
 
-  const handleConfirmPreviewStart = useCallback(async () => {
+  const handleConfirmPreviewStart = useCallback(async (setup: ScenarioCallSetup) => {
     if (!previewScenario) return;
     setPreviewStarting(true);
     try {
@@ -446,43 +447,30 @@ export function TrainingHubBrowse({
       const result = await startPlaygroundSession(
         {
           scenario_id: previewScenario.id,
-          call_direction: callPracticeDirection,
-          training_case: trainingPracticeCase,
+          call_direction: setup.call_direction,
+          difficulty: setup.difficulty,
+          customer_personality: setup.customer_personality,
+          customer_gender: setup.customer_gender,
+          customer_mood: setup.customer_mood,
+          situation: setup.situation,
+          ambient_setting: setup.ambient_setting,
+          ambient_enabled: setup.ambient_enabled,
+          ambient_layers: setup.ambient_layers,
+          ringtone_enabled: setup.ringtone_enabled,
+          call_scope: setup.call_scope,
+          call_setup: setup,
         },
         token,
       );
       setPreviewScenario(null);
       await beginPracticeCall(result.session_id);
     } finally { setPreviewStarting(false); }
-  }, [previewScenario, getToken, beginPracticeCall, callPracticeDirection, trainingPracticeCase]);
+  }, [previewScenario, getToken, beginPracticeCall]);
 
   const handleStartRecommended = useCallback(async () => {
     if (!recommendedScenario) return;
-    setRecommendedStarting(true);
-    try {
-      const token = await getToken();
-      if (!token) return;
-      useVoiceSessionStore.getState().disconnect();
-      const result = await startPlaygroundSession(
-        {
-          scenario_id: recommendedScenario.id,
-          call_direction: callPracticeDirection,
-          training_case: trainingPracticeCase,
-        },
-        token,
-      );
-      setRecommendedDismissed(true);
-      await beginPracticeCall(result.session_id);
-    } finally {
-      setRecommendedStarting(false);
-    }
-  }, [
-    recommendedScenario,
-    getToken,
-    beginPracticeCall,
-    callPracticeDirection,
-    trainingPracticeCase,
-  ]);
+    setPreviewScenario(recommendedScenario);
+  }, [recommendedScenario]);
 
   const handleCustomSubmit = useCallback(async (prompt: string) => {
     if (isAdmin) {

@@ -114,6 +114,7 @@ const SCREEN_TYPES: ScreenType[] = [
   'read_pitch_engagement_practice',
   'quiz',
   'knowledge_check',
+  'lesson_sequence',
   'complete',
   'activity_so_what',
   'activity_pitch_judge',
@@ -222,13 +223,9 @@ function contentToPayload(
       feedbackWrong: (q.feedbackWrong as string) ?? '',
     };
   }
-  // Legacy intro (old block shape) → intro payload
+  // Flat intro (body + objectives / companyOverview / outcomes at top level) — keep every field.
   if (screenType === 'intro' && content.body && !content.payload) {
-    return normalizeIntroPayload({
-      title: (content.title as string) ?? 'Welcome',
-      body: content.body as string,
-      whatYoullDo: content.whatYoullDo as string[] | undefined,
-    }) as unknown as Record<string, unknown>;
+    return normalizeIntroPayload({ title: 'Welcome', ...content }) as unknown as Record<string, unknown>;
   }
   if (screenType === 'intro') {
     return normalizeIntroPayload(content) as unknown as Record<string, unknown>;

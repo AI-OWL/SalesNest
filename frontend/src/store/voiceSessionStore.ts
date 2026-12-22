@@ -26,7 +26,10 @@ export interface CoachHintEntry {
   receivedAt: string;
 }
 
+export type VoiceCallPhase = 'idle' | 'connecting' | 'ringing' | 'connected' | 'ended';
+
 export interface VoiceSessionState {
+  callPhase: VoiceCallPhase;
   isConnected: boolean;
   isConnecting: boolean;
   connectionError: string | null;
@@ -51,6 +54,17 @@ export interface VoiceSessionState {
   sessionTrainingCase: 'worst_case' | 'typical' | 'best_case' | null;
   scenarioTitle: string | null;
   ambientSetting: string | null;
+  situation: string | null;
+  difficulty: string | null;
+  customerPersonality: string | null;
+  customerGender: string | null;
+  customerMood: string | null;
+  callScope: string | null;
+  ambientEnabled: boolean;
+  ambientLayers: string[];
+  ringtoneEnabled: boolean;
+  setupHash: string | null;
+  selectedVoiceId: string | null;
   liveUserEmotion: {
     primary: string;
     secondary: string | null;
@@ -85,6 +99,7 @@ export interface VoiceSessionState {
 }
 
 const initialCallState = {
+  callPhase: 'idle' as VoiceCallPhase,
   isConnected: false,
   isConnecting: false,
   connectionError: null as string | null,
@@ -108,6 +123,17 @@ const initialCallState = {
   sessionTrainingCase: null as VoiceSessionState['sessionTrainingCase'],
   scenarioTitle: null as string | null,
   ambientSetting: null as string | null,
+  situation: null as string | null,
+  difficulty: null as string | null,
+  customerPersonality: null as string | null,
+  customerGender: null as string | null,
+  customerMood: null as string | null,
+  callScope: null as string | null,
+  ambientEnabled: true,
+  ambientLayers: [] as string[],
+  ringtoneEnabled: true,
+  setupHash: null as string | null,
+  selectedVoiceId: null as string | null,
   liveUserEmotion: null,
   livePersonaEmotion: null,
 };
@@ -122,9 +148,12 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
       return;
     }
 
+    const preserveIncomingRing = get().isRinging;
     void disconnectLiveKitVoice();
     set({
       ...initialCallState,
+      callPhase: preserveIncomingRing ? 'ringing' : 'connecting',
+      isRinging: preserveIncomingRing,
       isConnecting: true,
       sessionId,
     });
@@ -133,23 +162,56 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
       const maxAttempts = 2;
       for (let attempt = 1; attempt <= maxAttempts; attempt++) {
         try {
+          if (get().sessionId !== sessionId) return;
           const deferGreeting = get().isRinging;
           const payload = await fetchLiveKitToken(sessionId, { deferGreeting });
+          if (get().sessionId !== sessionId) return;
+          set({
+            callPhase: 'ringing',
+            personaName: payload.persona_name ?? null,
+            scenarioTitle: payload.scenario_title ?? null,
+            ambientSetting: payload.ambient_setting ?? null,
+            situation: payload.situation ?? payload.ambient_setting ?? null,
+            difficulty: payload.difficulty ?? null,
+            customerPersonality: payload.customer_personality ?? null,
+            customerGender: payload.customer_gender ?? null,
+            customerMood: payload.customer_mood ?? null,
+            callScope: payload.call_scope ?? null,
+            ambientEnabled: payload.ambient_enabled ?? true,
+            ambientLayers: Array.isArray(payload.ambient_layers) ? payload.ambient_layers : [],
+            ringtoneEnabled: payload.ringtone_enabled ?? true,
+            setupHash: payload.setup_hash ?? null,
+          });
           await connectLiveKitVoice(payload, {
             onConnected: (p) => {
+              if (get().sessionId !== sessionId) {
+                void disconnectLiveKitVoice();
+                return;
+              }
               const d = p.call_direction;
               const sessionCallDirection =
                 d === 'inbound' || d === 'outbound' ? d : null;
               const tc = p.training_case;
               const sessionTrainingCase =
                 tc === 'worst_case' || tc === 'typical' || tc === 'best_case' ? tc : null;
-              // Stay in "connecting" until the voice worker joins the room.
+              // Stay in "ringing" until the remote customer audio track or agent_ready arrives.
               set({
+                callPhase: 'ringing',
                 personaName: p.persona_name ?? null,
                 sessionCallDirection,
                 sessionTrainingCase,
                 scenarioTitle: p.scenario_title ?? null,
                 ambientSetting: p.ambient_setting ?? null,
+                situation: p.situation ?? p.ambient_setting ?? null,
+                difficulty: p.difficulty ?? null,
+                customerPersonality: p.customer_personality ?? null,
+                customerGender: p.customer_gender ?? null,
+                customerMood: p.customer_mood ?? null,
+                callScope: p.call_scope ?? null,
+                ambientEnabled: p.ambient_enabled ?? true,
+                ambientLayers: Array.isArray(p.ambient_layers) ? p.ambient_layers : [],
+                ringtoneEnabled: p.ringtone_enabled ?? true,
+                setupHash: p.setup_hash ?? null,
                 isWsReady: true,
                 isConnecting: true,
               });
@@ -158,6 +220,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
               // Ignore disconnect from a failed join attempt we are about to retry.
               if (get().isConnecting && get().sessionId === sessionId) return;
               set({
+                callPhase: 'ended',
                 isConnected: false,
                 isConnecting: false,
                 isRinging: false,
@@ -174,6 +237,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
                 return;
               }
               set({
+                callPhase: 'ended',
                 connectionError: message,
                 isConnecting: false,
                 isConnected: false,
@@ -186,11 +250,22 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
             },
             onAgentJoined: () =>
               set({
+                callPhase: get().isRinging ? 'ringing' : 'connected',
                 connectionError: null,
                 isWsReady: true,
                 isConnecting: false,
                 isConnected: !get().isRinging,
               }),
+            onAgentReady: (info) =>
+              set((prev) => ({
+                callPhase: prev.isRinging ? 'ringing' : 'connected',
+                connectionError: null,
+                isWsReady: true,
+                isConnecting: false,
+                isConnected: !prev.isRinging,
+                setupHash: info.setup_hash ?? prev.setupHash,
+                selectedVoiceId: info.selected_voice_id ?? prev.selectedVoiceId,
+              })),
             onAgentSpeaking: (speaking) => set({ isAISpeaking: speaking, isAIThinking: false }),
             onUserSpeaking: (active) => set({ userSpeechActive: active }),
             onTranscript: (role, content) => {
@@ -207,9 +282,47 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
                 content,
               });
             },
+            onFrustrationUpdate: (level, callLost) => {
+              set((prev) => ({
+                frustrationLevel: level,
+                frustrationScore: level,
+                frustrationDirection:
+                  level > prev.frustrationLevel
+                    ? 'up'
+                    : level < prev.frustrationLevel
+                      ? 'down'
+                      : 'stable',
+                frustrationCallLost: prev.frustrationCallLost || callLost,
+              }));
+            },
+            onCallEnded: (reason, message) => {
+              const irritated = reason === 'customer_hung_up_irritated';
+              set({
+                callPhase: 'ended',
+                prospectHungUp: true,
+                frustrationCallLost: irritated || get().frustrationCallLost,
+                isAISpeaking: false,
+                isAIThinking: false,
+                userSpeechActive: false,
+              });
+              void disconnectLiveKitVoice();
+              window.setTimeout(() => {
+                if (get().sessionId !== sessionId) return;
+                set({
+                  callPhase: 'ended',
+                  isConnected: false,
+                  sessionSummary: {
+                    ended_by: 'customer',
+                    reason,
+                    message: message ?? null,
+                  },
+                });
+              }, 1400);
+            },
           });
           return;
         } catch (err) {
+          if (get().sessionId !== sessionId) return;
           const message = err instanceof Error ? err.message : 'Failed to connect';
           const canRetry = attempt < maxAttempts && /did not join/i.test(message);
           log.error('livekit_connect_failed', {
@@ -220,14 +333,16 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
           });
           await disconnectLiveKitVoice();
           if (canRetry) {
-            set({ isConnecting: true, connectionError: null, isWsReady: false });
+            set({ callPhase: 'ringing', isConnecting: true, connectionError: null, isWsReady: false });
             await new Promise((r) => setTimeout(r, 800));
             continue;
           }
           set({
+            callPhase: 'ended',
             connectionError: message,
             isConnecting: false,
             isConnected: false,
+            isRinging: false,
             isWsReady: false,
           });
           return;
@@ -242,7 +357,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   },
 
   confirmPickup: () => {
-    set({ isRinging: false, isConnected: true });
+    set({ callPhase: 'connected', isRinging: false, isConnected: true });
     void sendLiveKitPickup();
   },
 
@@ -262,7 +377,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
 
   endSession: () => {
     void endLiveKitVoice();
-    set({ isConnected: false, sessionSummary: { ended_by: 'user' } });
+    set({ callPhase: 'ended', isConnected: false, sessionSummary: { ended_by: 'user' } });
   },
 
   sendPing: () => {},

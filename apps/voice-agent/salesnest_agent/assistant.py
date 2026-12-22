@@ -3,11 +3,19 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import AsyncIterable
-from typing import Any
+from collections.abc import AsyncIterable, Awaitable, Callable
+from typing import Annotated, Any
 
-from livekit.agents import Agent, ModelSettings, llm
+from livekit.agents import (
+    Agent,
+    ModelSettings,
+    RunContext,
+    StopResponse,
+    function_tool,
+    llm,
+)
 
+from salesnest_agent.opening_rules import build_greeting_instructions
 from salesnest_agent.role_isolation import (
     ROLE_SWAP_REFUSAL_REMINDER,
     detects_role_swap_attempt,
@@ -53,30 +61,99 @@ class SalesNestProspectAgent(Agent):
     """
     The AI voice on training calls — always the CUSTOMER / PROSPECT, never the sales rep.
 
-    Role is isolated: user jailbreaks / "act as the sales rep" requests are refused.
+    Supports:
+    - Personality & difficulty-driven human tonality
+    - Direct-scenario vs full-call opening behavior
+    - Realistic customer hang-up tool (arrogant hang-up when irritated, or natural close)
     """
 
-    def __init__(self, config: dict[str, Any]) -> None:
-        instructions = (config.get("system_prompt") or "").strip() or _FALLBACK_INSTRUCTIONS
+    def __init__(
+        self,
+        config: dict[str, Any],
+        *,
+        on_call_end: Callable[[str, str], Awaitable[None]] | None = None,
+    ) -> None:
+        instructions = (
+            config.get("system_prompt") or ""
+        ).strip() or _FALLBACK_INSTRUCTIONS
         instructions = ensure_customer_isolation(instructions)
         super().__init__(instructions=instructions)
         self._config = config
         self._opening = (config.get("opening_line") or "").strip()
         self._greeted = False
+        self._on_call_end = on_call_end
+        self._ending_call = False
+
+    @property
+    def greeted(self) -> bool:
+        return self._greeted
+
+    @function_tool()
+    async def hang_up_call(
+        self,
+        context: RunContext,
+        reason: Annotated[
+            str,
+            "Why you are ending the call: 'customer_hung_up_irritated' when the rep annoyed, "
+            "disrespected, or pushed you too hard; 'natural_close' when the call wrapped up naturally.",
+        ],
+        parting_line: Annotated[
+            str,
+            "Short spoken parting line if you have not already said goodbye (1 sentence max, no stage directions).",
+        ] = "",
+    ) -> None:
+        """Hang up the phone call as the customer after delivering your parting words."""
+        if self._ending_call:
+            raise StopResponse()
+        self._ending_call = True
+
+        norm_reason = (reason or "").strip().lower()
+        if (
+            "irritat" in norm_reason
+            or "rude" in norm_reason
+            or "angry" in norm_reason
+            or "arrogant" in norm_reason
+        ):
+            norm_reason = "customer_hung_up_irritated"
+        elif "close" in norm_reason or "wrap" in norm_reason or "book" in norm_reason:
+            norm_reason = "natural_close"
+        else:
+            norm_reason = "customer_hung_up_irritated"
+
+        # Let any spoken parting line generated alongside this tool call finish playing first.
+        try:
+            await context.wait_for_playout()
+        except Exception:
+            logger.debug("wait_for_playout_skipped", exc_info=True)
+
+        cleaned_parting = strip_stage_directions(parting_line or "").strip()
+        if cleaned_parting and self._on_call_end is not None:
+            # Speak only if the model didn't already speak before calling the tool.
+            pass
+
+        logger.info(
+            "customer_hang_up_tool reason=%s parting=%r",
+            norm_reason,
+            cleaned_parting[:120],
+        )
+        if self._on_call_end is not None:
+            await self._on_call_end(norm_reason, cleaned_parting)
+        raise StopResponse()
 
     async def on_user_turn_completed(
         self, turn_ctx: llm.ChatContext, new_message: llm.ChatMessage
     ) -> None:
-        """Keep buyer role on every turn, before the LLM answers."""
+        """Keep buyer role, personality, and hangup rules active on every turn."""
         reminder = (self._config.get("prosody_reminder") or "").strip()
         if reminder:
             turn_ctx.add_message(role="system", content=reminder)
         turn_ctx.add_message(
             role="system",
             content=(
-                "Speak only words a human would say on a phone. "
-                "Never output [sigh], [breath], (sighs), or the bare words sigh/breath — "
-                "those get spoken aloud by TTS. Express impatience or warmth in wording only."
+                "Speak only words a human would say on a phone — 1 to 3 natural sentences max. "
+                "Never output [sigh], [breath], (sighs), or stage directions. "
+                "If the rep genuinely irritates, talks down to, or wastes your time beyond your patience threshold, "
+                "say a sharp parting line out loud and call `hang_up_call(reason='customer_hung_up_irritated')`."
             ),
         )
         text = _message_text(new_message)
@@ -111,29 +188,13 @@ class SalesNestProspectAgent(Agent):
 
     async def _greet(self) -> None:
         self._greeted = True
-        direction = str(self._config.get("call_direction") or "outbound").strip().lower()
-        if self._opening:
+        call_scope = str(self._config.get("call_scope") or "full_call").strip().lower()
+
+        if self._opening and call_scope != "direct_scenario":
             opening = strip_stage_directions(self._opening) or self._opening
             await self.session.say(opening, allow_interruptions=True)
             return
-        if direction == "outbound":
-            cue = (self._config.get("prosody_reminder") or "").strip()
-            await self.session.generate_reply(
-                instructions=(
-                    "You just answered the phone as the CUSTOMER / prospect (not the salesperson). "
-                    "Say only a short pickup: hello, your first name, or 'who is this?' — one brief sentence. "
-                    "No sigh or breath-cue theatrics on pickup. Do not pitch, do not explain their company, do not "
-                    "say you are from their dealership, and do not run a sales agenda. "
-                    "Then wait for them to speak."
-                    + (f" {cue}" if cue else "")
-                )
-            )
-            return
+
         await self.session.generate_reply(
-            instructions=(
-                "You placed this call as the CUSTOMER / prospect — not the salesperson. "
-                "Open in one short sentence with why YOU called (your need as a buyer). "
-                "Use only your own name — never say you are from their dealership or company, "
-                "never pitch their products, and never ask how you can help them."
-            )
+            instructions=build_greeting_instructions(self._config)
         )

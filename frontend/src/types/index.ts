@@ -64,7 +64,7 @@ export interface TranscriptEntry {
 export interface SessionScores {
   tonality: number
   pacing: number
-  objection_handling: number
+  objection_handling: number | null
   talk_listen_ratio: number
   overall: number
 }

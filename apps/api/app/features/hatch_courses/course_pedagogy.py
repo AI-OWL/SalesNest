@@ -15,6 +15,11 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List, Optional, Sequence
 
+from app.features.hatch_courses.lesson_sequence import (
+    build_lesson_sequence_module_flow,
+    flow_uses_lesson_sequence,
+)
+
 PEDAGOGY_SUFFIX: List[str] = [
     "module_assessment",
     "module_assessment_report",
@@ -186,8 +191,11 @@ def ensure_canonical_custom_module_flow(
     intro → reads → examples → [activity…] → knowledge_check → module_practice_call → cert → complete.
 
     Strips mid-module ``checkpoint_*`` screens (post-read checks nest on reads).
+    ``lesson_sequence`` flows are left as-is (practice lives inside each lesson).
     """
     raw = [str(x).strip() for x in content_types if str(x).strip()]
+    if flow_uses_lesson_sequence(raw):
+        return ensure_pre_assessment_practice(raw, practice_type=CANONICAL_RECALL_BLOCK)
     raw = [x for x in raw if not x.startswith(_CHECKPOINT_PREFIX)]
 
     parts = _extract_flow_parts(raw)
@@ -433,15 +441,22 @@ def build_module_block_flow_for_format(
     *,
     activity: Optional[str] = None,
     module_title: str = "",
+    lesson_sequence_enabled: bool = False,
 ) -> List[str]:
     """
     Admin-selected practice format from the create-course wizard.
 
-    ``mixed`` keeps Sales Ramp reads + examples + activity + module quiz + voice cert.
+    ``mixed`` builds one structured ``lesson_sequence`` per lesson (context → core
+    knowledge → why it matters → guided → open practice → check) + knowledge check +
+    voice cert. With ``lesson_sequence`` disabled it keeps Sales Ramp reads + examples +
+    activity + module quiz + voice cert.
     """
     fmt = normalize_library_format_pref(format_pref)
     n = max(1, min(_MAX_LESSONS_PER_MODULE, int(num_lessons or 3)))
     act = activity or pick_module_activity(module_title)
+
+    if fmt == "mixed" and lesson_sequence_enabled:
+        return build_lesson_sequence_module_flow(n, max_lessons=_MAX_LESSONS_PER_MODULE)
 
     if fmt == "quiz":
         inner = ["quiz"] * n

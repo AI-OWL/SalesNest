@@ -25,10 +25,17 @@ import { companyDnaQueryKeys, companyDnaStaleMs, loadCompanyDnaWire } from '@/li
 import {
   postLibraryCourseImproveField,
   postLibraryCoursePlanOutline,
+  postLibraryCoursePreviewLessons,
   postLibraryCourseSuggestDetails,
   postStartLibraryCourseJob,
   type LibraryCoursePlanOutlineWire,
+  type LibraryCourseSuggestDetailsWire,
 } from '@/lib/api/companyDna'
+import {
+  LessonPlanEditor,
+  LessonPlanPreviewBar,
+  cleanLessonPlan,
+} from '@/components/library/module-create/LessonPlanEditor'
 import { authFetch } from '@/lib/api/authFetch'
 import { typeTextIntoField } from '@/lib/library/typeTextIntoField'
 import { fetchLibraryCourseById, verifyLibraryCourseExists } from '@/lib/library/fetchLibraryCourseById'
@@ -46,6 +53,8 @@ import {
   saveLibraryCourseJob,
 } from '@/lib/library/libraryCourseGenerationJob'
 import { CreateCourseComposerField } from '@/components/library/module-create/CreateCourseComposerField'
+import { linkVisualAsset } from '@/features/visual-learning/api'
+import { VisualAssetsPanel } from '@/features/visual-learning/admin/VisualAssetsPanel'
 import {
   AudienceExtraContext,
   mergeAudienceContextIntoNotes,
@@ -220,6 +229,22 @@ const TEAM_OPTIONS = [
     icon: '💼',
   },
 ]
+
+/** Topic / situation / skill options generated for a course the admin named themselves. */
+type SubjectSuggestions = {
+  courseName: string
+  topics: string[]
+  sellingSituations: string[]
+  skillFocus: string[]
+}
+
+const EMPTY_SUBJECT_SUGGESTIONS: LibraryCourseSuggestDetailsWire = {
+  goal: '',
+  expectations: '',
+  selling_situations: [],
+  skill_focus: [],
+  topics: [],
+}
 
 // ─── DNA topic suggestions ────────────────────────────────────────────────────
 
@@ -1022,6 +1047,14 @@ function suggestedCourseName(companyName: string | undefined, audienceType: stri
   return company ? `${company} Sales Training` : 'Sales Training Course'
 }
 
+function readOnboardingRagSessionId(): string | null {
+  try {
+    return getOnboardingRagSessionId()
+  } catch {
+    return null
+  }
+}
+
 function applyCustomCourseDefaults(setState: Dispatch<SetStateAction<WizardState>>) {
   setState((p) => ({
     ...p,
@@ -1076,6 +1109,7 @@ export function CourseCreationWizard({
   const router = useRouter()
   const searchParams = useSearchParams()
   const [step, setStep] = useState<WizardStep>(0)
+  const [visualAssetIds, setVisualAssetIds] = useState<string[]>([])
   const [state, setState] = useState<WizardState>(INITIAL)
   const [customAudienceText, setCustomAudienceText] = useState('')
   const [showCustomAudience, setShowCustomAudience] = useState(false)
@@ -1107,6 +1141,9 @@ export function CourseCreationWizard({
   const [typingBusy, setTypingBusy] = useState(false)
   const [goalUserTouched, setGoalUserTouched] = useState(false)
   const [outcomesUserTouched, setOutcomesUserTouched] = useState(false)
+  const [topicsUserTouched, setTopicsUserTouched] = useState(false)
+  const [chipsUserTouched, setChipsUserTouched] = useState(false)
+  const [subjectSuggestions, setSubjectSuggestions] = useState<SubjectSuggestions | null>(null)
   const [planOutline, setPlanOutline] = useState<LibraryCoursePlanOutlineWire | null>(null)
   const [planFingerprint, setPlanFingerprint] = useState<string | null>(null)
   const [planning, setPlanning] = useState(false)
@@ -1149,6 +1186,11 @@ export function CourseCreationWizard({
     if (!draft) return
     setStep(draft.step)
     setState(draft.state)
+    lastAutofillNameRef.current = draft.state.courseName.trim()
+    if (draft.state.courseGoal.trim()) setGoalUserTouched(true)
+    if (draft.state.expectations.trim()) setOutcomesUserTouched(true)
+    if (draft.state.learningFocus.length) setTopicsUserTouched(true)
+    if (draft.state.sellingSituations.length || draft.state.skillFocus.length) setChipsUserTouched(true)
     setCustomAudienceText(draft.customAudienceText)
     setShowCustomAudience(draft.showCustomAudience)
     setNewHireScopeMode(draft.newHireScopeMode)
@@ -1193,16 +1235,68 @@ export function CourseCreationWizard({
   })
   const suggestions = buildSuggestions(dna)
 
+  // A course the admin named themselves (not the audience default like "Acme New Hire Onboarding")
+  // gets topics / situations / skills generated for its subject instead of the sales presets.
+  const defaultCourseNames = useMemo(
+    () =>
+      [dna?.company_name, undefined].map((c) =>
+        suggestedCourseName(c, state.audienceType, state.audienceCustom).trim().toLowerCase(),
+      ),
+    [dna?.company_name, state.audienceType, state.audienceCustom],
+  )
+  const isSubjectCourseName = useCallback(
+    (name: string) => {
+      const n = name.trim().toLowerCase()
+      return n.length >= 3 && !defaultCourseNames.includes(n)
+    },
+    [defaultCourseNames],
+  )
+  const subjectCourse = isSubjectCourseName(state.courseName)
+  const activeSubject =
+    subjectCourse && subjectSuggestions?.courseName === state.courseName.trim() ? subjectSuggestions : null
+  const topicOptions = activeSubject?.topics.length ? activeSubject.topics : subjectCourse ? [] : suggestions
+  const sellingOptions = activeSubject?.sellingSituations.length
+    ? activeSubject.sellingSituations
+    : SELLING_SITUATIONS
+  const skillOptions = activeSubject?.skillFocus.length ? activeSubject.skillFocus : SKILL_FOCUS_OPTIONS
+
   // Seed practice topics from Company Information when the user reaches the topics step
   useEffect(() => {
-    if (step !== 3) return
+    if (step !== 3 || subjectCourse) return
     setState((p) => {
       if (p.learningFocus.length > 0) return p
       const seed = suggestions.slice(0, Math.min(3, TOPIC_SELECT_MAX))
       if (!seed.length) return p
       return { ...p, learningFocus: seed }
     })
-  }, [step, suggestions])
+  }, [step, suggestions, subjectCourse])
+
+  const applySubjectSuggestions = useCallback(
+    (courseName: string, data: LibraryCourseSuggestDetailsWire) => {
+      const topics = (data.topics ?? []).slice(0, 8)
+      const selling = (data.selling_situations ?? []).slice(0, 3)
+      const skills = (data.skill_focus ?? []).slice(0, 4)
+      setSubjectSuggestions({ courseName, topics, sellingSituations: selling, skillFocus: skills })
+      setState((p) => ({
+        ...p,
+        learningFocus: topicsUserTouched ? p.learningFocus : topics.slice(0, 3),
+        sellingSituations: chipsUserTouched ? p.sellingSituations : selling,
+        skillFocus: chipsUserTouched ? p.skillFocus : skills,
+      }))
+    },
+    [topicsUserTouched, chipsUserTouched],
+  )
+
+  const restoreAudiencePresets = useCallback(() => {
+    const seed = audienceAutofillSeed(state.audienceType, state.audienceCustom)
+    setSubjectSuggestions(null)
+    setState((p) => ({
+      ...p,
+      learningFocus: topicsUserTouched ? p.learningFocus : seed.topicSeeds.slice(0, TOPIC_SELECT_MAX),
+      sellingSituations: chipsUserTouched ? p.sellingSituations : seed.sellingSituations,
+      skillFocus: chipsUserTouched ? p.skillFocus : seed.skillFocus,
+    }))
+  }, [state.audienceType, state.audienceCustom, topicsUserTouched, chipsUserTouched])
 
   const upd = useCallback(
     <K extends keyof WizardState>(k: K, v: WizardState[K]) =>
@@ -1326,15 +1420,22 @@ export function CourseCreationWizard({
     [state, improvingField, typingBusy, upd, audienceForBrief],
   )
 
-  // Title → autofill empty goal / outcomes
+  // Title → (re)fill goal / outcomes the admin has not edited; text written for an older title is replaced
   useEffect(() => {
     if (step !== 1) return
     const name = state.courseName.trim()
     if (name.length < 3) return
     if (name === lastAutofillNameRef.current) return
-    const needGoal = !state.courseGoal.trim() && !goalUserTouched
-    const needOutcomes = !state.expectations.trim() && !outcomesUserTouched
-    if (!needGoal && !needOutcomes) {
+    const subject = isSubjectCourseName(name)
+    if (!subject) restoreAudiencePresets()
+    if (subject && brandNewHire && newHireScopeMode === 'standard') {
+      setNewHireScopeMode('custom')
+      applyCustomCourseDefaults(setState)
+    }
+    const needGoal = !goalUserTouched
+    const needOutcomes = !outcomesUserTouched
+    const needSubject = subject && !(topicsUserTouched && chipsUserTouched)
+    if (!needGoal && !needOutcomes && !needSubject) {
       lastAutofillNameRef.current = name
       return
     }
@@ -1352,38 +1453,54 @@ export function CourseCreationWizard({
             difficulty: state.difficulty,
             fill_goal: needGoal,
             fill_expectations: needOutcomes,
+            source_context: notesWithAudienceContext.slice(0, 16000),
+            rag_session_id: readOnboardingRagSessionId(),
           })
-          if (ac.signal.aborted || res.error || !res.data) return
+          if (ac.signal.aborted) return
+          // On failure this clears the sales presets; the admin adds topics by hand.
+          if (needSubject) applySubjectSuggestions(name, res.data ?? EMPTY_SUBJECT_SUGGESTIONS)
+          if (res.error || !res.data) return
+          if (!needGoal && !needOutcomes) return
           setTypingBusy(true)
           typeAbortRef.current?.abort()
           const typeAc = new AbortController()
           typeAbortRef.current = typeAc
-          if (needGoal && res.data.goal?.trim()) {
-            await typeTextIntoField((v) => upd('courseGoal', v), res.data.goal.trim(), {
-              signal: typeAc.signal,
-              charsPerTick: 3,
-              tickMs: 14,
-            })
+          const goal = res.data.goal?.trim() ?? ''
+          const outcomes = res.data.expectations?.trim() ?? ''
+          if (needGoal) {
+            if (goal) {
+              await typeTextIntoField((v) => upd('courseGoal', v), goal, {
+                signal: typeAc.signal,
+                charsPerTick: 3,
+                tickMs: 14,
+              })
+            } else {
+              upd('courseGoal', '')
+            }
           }
-          if (needOutcomes && res.data.expectations?.trim() && !typeAc.signal.aborted) {
-            await typeTextIntoField((v) => upd('expectations', v), res.data.expectations.trim(), {
-              signal: typeAc.signal,
-              charsPerTick: 3,
-              tickMs: 14,
-            })
+          if (needOutcomes && !typeAc.signal.aborted) {
+            if (outcomes) {
+              await typeTextIntoField((v) => upd('expectations', v), outcomes, {
+                signal: typeAc.signal,
+                charsPerTick: 3,
+                tickMs: 14,
+              })
+            } else {
+              upd('expectations', '')
+            }
           }
-          if (
-            state.sellingSituations.length === 0 &&
-            (res.data.selling_situations?.length ?? 0) > 0 &&
-            !typeAc.signal.aborted
-          ) {
-            upd('sellingSituations', res.data.selling_situations.slice(0, 3))
-          }
-          if (state.skillFocus.length === 0 && (res.data.skill_focus?.length ?? 0) > 0 && !typeAc.signal.aborted) {
-            upd('skillFocus', res.data.skill_focus.slice(0, 4))
+          if (!subject && !chipsUserTouched && !typeAc.signal.aborted) {
+            const data = res.data
+            setState((p) => ({
+              ...p,
+              sellingSituations: p.sellingSituations.length
+                ? p.sellingSituations
+                : (data.selling_situations ?? []).slice(0, 3),
+              skillFocus: p.skillFocus.length ? p.skillFocus : (data.skill_focus ?? []).slice(0, 4),
+            }))
           }
         } catch {
-          /* silent — user can type manually */
+          if (needSubject && !ac.signal.aborted) applySubjectSuggestions(name, EMPTY_SUBJECT_SUGGESTIONS)
         } finally {
           setTypingBusy(false)
         }
@@ -1449,12 +1566,7 @@ export function CourseCreationWizard({
       failedPlanFpRef.current = fp
       setPlanOutline(null)
       setPlanFingerprint(null)
-      const raw = e instanceof Error ? e.message : 'Could not plan course structure'
-      setPlanError(
-        /timed out|cancelled/i.test(raw)
-          ? 'Planning took too long while the server was busy. Wait a moment, then try again.'
-          : raw,
-      )
+      setPlanError(humanizeCourseGenerationError(e instanceof Error ? e.message : undefined))
     } finally {
       planInFlightRef.current = false
       setPlanning(false)
@@ -1700,14 +1812,20 @@ export function CourseCreationWizard({
     (audienceType: string, audienceCustom: string) => {
       const seed = audienceAutofillSeed(audienceType, audienceCustom)
       const company = dna?.company_name
+      const name =
+        state.courseName.trim().length >= 3 ? state.courseName.trim() : seed.courseNameHint(company)
+      // Admin already named a different course: the sales presets do not apply to it.
+      const subject = name.toLowerCase() !== seed.courseNameHint(company).trim().toLowerCase()
       setState((p) => {
-        const name =
-          p.courseName.trim().length >= 3 ? p.courseName : seed.courseNameHint(company)
+        const hasName = p.courseName.trim().length >= 3
+        if (subject) {
+          return { ...p, team: 'sales', courseName: name, generateFormat: seed.generateFormat }
+        }
         return {
           ...p,
           team: 'sales',
           courseName: name,
-          difficulty: p.courseName.trim().length >= 3 ? p.difficulty : seed.difficulty,
+          difficulty: hasName ? p.difficulty : seed.difficulty,
           generateFormat: seed.generateFormat,
           courseGoal: p.courseGoal.trim() || seed.goalSeed,
           expectations: p.expectations.trim() || seed.expectationsSeed,
@@ -1720,24 +1838,29 @@ export function CourseCreationWizard({
               : seed.topicSeeds.slice(0, TOPIC_SELECT_MAX),
         }
       })
-      lastAutofillNameRef.current = seed.courseNameHint(company)
+      lastAutofillNameRef.current = name
       audienceAutofilledRef.current = true
 
       // Refine goal/outcomes with LLM + DNA when user has not edited them yet
       void (async () => {
         setAutofillingFromAudience(true)
         try {
-          const name = seed.courseNameHint(company)
           const fillGoal = !goalUserTouched
           const fillOutcomes = !outcomesUserTouched
-          if (!fillGoal && !fillOutcomes) return
+          const fillSubject = subject && !(topicsUserTouched && chipsUserTouched)
+          if (!fillGoal && !fillOutcomes && !fillSubject) return
           const res = await postLibraryCourseSuggestDetails({
-            course_name: name.length >= 3 ? name : seed.courseNameHint(company),
+            course_name: name,
             audience: audienceCustom || audienceType,
             difficulty: seed.difficulty,
             fill_goal: fillGoal,
             fill_expectations: fillOutcomes,
+            source_context: notesWithAudienceContext.slice(0, 16000),
+            rag_session_id: readOnboardingRagSessionId(),
           })
+          // Admin retitled while this was in flight; the title effect owns the fill now.
+          if (lastAutofillNameRef.current !== name) return
+          if (fillSubject) applySubjectSuggestions(name, res.data ?? EMPTY_SUBJECT_SUGGESTIONS)
           if (res.error || !res.data) return
           typeAbortRef.current?.abort()
           const ac = new AbortController()
@@ -1756,14 +1879,14 @@ export function CourseCreationWizard({
               tickMs: 12,
             })
           }
-          if (res.data.selling_situations?.length) {
+          if (!subject && res.data.selling_situations?.length) {
             setState((p) =>
               p.sellingSituations.length
                 ? p
                 : { ...p, sellingSituations: res.data!.selling_situations.slice(0, 3) },
             )
           }
-          if (res.data.skill_focus?.length) {
+          if (!subject && res.data.skill_focus?.length) {
             setState((p) =>
               p.skillFocus.length ? p : { ...p, skillFocus: res.data!.skill_focus.slice(0, 4) },
             )
@@ -1775,7 +1898,17 @@ export function CourseCreationWizard({
         }
       })()
     },
-    [dna?.company_name, goalUserTouched, outcomesUserTouched, upd],
+    [
+      dna?.company_name,
+      state.courseName,
+      goalUserTouched,
+      outcomesUserTouched,
+      topicsUserTouched,
+      chipsUserTouched,
+      notesWithAudienceContext,
+      applySubjectSuggestions,
+      upd,
+    ],
   )
 
   const advance = () => {
@@ -1791,6 +1924,7 @@ export function CourseCreationWizard({
     }
     if (step === 3 && topicInput.trim().length >= 3) {
       const t = topicInput.trim()
+      setTopicsUserTouched(true)
       setState((p) => {
         if (p.learningFocus.includes(t) || p.learningFocus.length >= TOPIC_SELECT_MAX) return p
         return { ...p, learningFocus: [...p.learningFocus, t] }
@@ -1803,7 +1937,8 @@ export function CourseCreationWizard({
     setStep((s) => Math.min(4, s + 1) as WizardStep)
   }
 
-  const toggleTopic = (t: string) =>
+  const toggleTopic = (t: string) => {
+    setTopicsUserTouched(true)
     setState((p) => {
       if (p.learningFocus.includes(t)) {
         return { ...p, learningFocus: p.learningFocus.filter((x) => x !== t) }
@@ -1811,12 +1946,20 @@ export function CourseCreationWizard({
       if (p.learningFocus.length >= TOPIC_SELECT_MAX) return p
       return { ...p, learningFocus: [...p.learningFocus, t] }
     })
+  }
 
-  const toggleInList = (field: 'sellingSituations' | 'skillFocus', v: string) =>
+  const toggleInList = (field: 'sellingSituations' | 'skillFocus', v: string) => {
+    setChipsUserTouched(true)
     setState((p) => ({
       ...p,
       [field]: p[field].includes(v) ? p[field].filter((x) => x !== v) : [...p[field], v],
     }))
+  }
+
+  const addToList = (field: 'sellingSituations' | 'skillFocus', v: string) => {
+    setChipsUserTouched(true)
+    setState((p) => (p[field].includes(v) ? p : { ...p, [field]: [...p[field], v] }))
+  }
 
   const updatePlanOutline = useCallback(
     (mutator: (prev: LibraryCoursePlanOutlineWire) => LibraryCoursePlanOutlineWire) => {
@@ -1827,6 +1970,78 @@ export function CourseCreationWizard({
     },
     [state.generateFormat],
   )
+
+  const [previewingLessons, setPreviewingLessons] = useState(false)
+  const [lessonPreviewError, setLessonPreviewError] = useState<string | null>(null)
+  const [openLessonPlanKey, setOpenLessonPlanKey] = useState<string | null>(null)
+  const lessonPlansSupported = state.generateFormat === 'all'
+
+  const requestLessonPlans = useCallback(async () => {
+    if (!planOutline?.modules?.length || previewingLessons) return
+    setPreviewingLessons(true)
+    setLessonPreviewError(null)
+    try {
+      let ragSessionId: string | null = null
+      try {
+        ragSessionId = getOnboardingRagSessionId()
+      } catch {
+        ragSessionId = null
+      }
+      const resolvedCourseName =
+        state.courseName.trim().length >= 3
+          ? state.courseName.trim()
+          : suggestedCourseName(dna?.company_name, state.audienceType, state.audienceCustom)
+      const modules = planOutline.modules
+        .map((m) => ({
+          ...m,
+          title: (m.title || '').trim(),
+          description: (m.description || '').trim(),
+          lessons: (m.lessons || [])
+            .map((l, i) => ({ ...l, title: (l.title || '').trim(), order: i, plan: null }))
+            .filter((l) => l.title.length > 0),
+        }))
+        .filter((m) => m.title.length > 0 && m.lessons.length > 0)
+      if (!modules.length) {
+        throw new Error('Add module and lesson titles first.')
+      }
+      const res = await postLibraryCoursePreviewLessons({
+        modules,
+        wizard_brief: buildWizardBrief(resolvedCourseName),
+        pasted_text: notesWithAudienceContext || '',
+        rag_session_id: ragSessionId,
+      })
+      if (res.error || !res.data) throw new Error(res.error ?? 'Could not preview lessons')
+      const planned = res.data.modules
+      updatePlanOutline((p) => ({
+        ...p,
+        modules: p.modules.map((m) => {
+          const match = planned.find((pm) => pm.title === (m.title || '').trim())
+          if (!match) return m
+          return {
+            ...m,
+            lessons: (m.lessons || []).map((l) => {
+              const pl = match.lessons.find((x) => x.title === (l.title || '').trim())
+              return pl?.plan ? { ...l, plan: pl.plan } : l
+            }),
+          }
+        }),
+      }))
+    } catch (e) {
+      setLessonPreviewError(e instanceof Error ? e.message : 'Could not preview lessons')
+    } finally {
+      setPreviewingLessons(false)
+    }
+  }, [
+    planOutline,
+    previewingLessons,
+    state.courseName,
+    state.audienceType,
+    state.audienceCustom,
+    dna?.company_name,
+    buildWizardBrief,
+    notesWithAudienceContext,
+    updatePlanOutline,
+  ])
 
   const generate = useCallback(async () => {
     if (planning || !planOutline?.modules?.length) {
@@ -1844,6 +2059,7 @@ export function CourseCreationWizard({
             ...l,
             title: (l.title || '').trim(),
             order: i,
+            plan: lessonPlansSupported ? cleanLessonPlan(l.plan) : undefined,
           }))
           .filter((l) => l.title.length > 0),
       }))
@@ -1948,6 +2164,9 @@ export function CourseCreationWizard({
           courseId: res.data.course_id,
           startedAt: Date.now(),
         })
+        const newCourseId = res.data.course_id
+        // Visuals attach once both the lessons and the asset are ready (server job).
+        void Promise.allSettled(visualAssetIds.map((id) => linkVisualAsset(id, newCourseId)))
         window.dispatchEvent(new CustomEvent('library-modules-changed'))
       } else {
         throw new Error(res.error ?? 'Failed to start job')
@@ -1961,7 +2180,16 @@ export function CourseCreationWizard({
       setFatalGenerationError(friendly)
       setError(friendly)
     }
-  }, [state, dna?.company_name, buildWizardBrief, planOutline, planning, notesWithAudienceContext])
+  }, [
+    state,
+    dna?.company_name,
+    buildWizardBrief,
+    planOutline,
+    planning,
+    notesWithAudienceContext,
+    lessonPlansSupported,
+    visualAssetIds,
+  ])
 
   // ── Step content ─────────────────────────────────────────────────────────
 
@@ -2196,30 +2424,20 @@ export function CourseCreationWizard({
         <div>
           <FieldMeta label="Selling situation" />
           <ChipSelectWithCustom
-            options={SELLING_SITUATIONS}
+            options={sellingOptions}
             selected={state.sellingSituations}
             onToggle={(v) => toggleInList('sellingSituations', v)}
-            onAddCustom={(v) =>
-              setState((p) =>
-                p.sellingSituations.includes(v)
-                  ? p
-                  : { ...p, sellingSituations: [...p.sellingSituations, v] },
-              )
-            }
+            onAddCustom={(v) => addToList('sellingSituations', v)}
             addLabel="Add situation"
           />
         </div>
         <div>
           <FieldMeta label="Skill focus" />
           <ChipSelectWithCustom
-            options={SKILL_FOCUS_OPTIONS}
+            options={skillOptions}
             selected={state.skillFocus}
             onToggle={(v) => toggleInList('skillFocus', v)}
-            onAddCustom={(v) =>
-              setState((p) =>
-                p.skillFocus.includes(v) ? p : { ...p, skillFocus: [...p.skillFocus, v] },
-              )
-            }
+            onAddCustom={(v) => addToList('skillFocus', v)}
             addLabel="Add skill"
           />
         </div>
@@ -2277,7 +2495,7 @@ export function CourseCreationWizard({
               You can add or remove modules after the course is generated.
             </p>
           </div>
-          {brandNewHire ? (
+          {brandNewHire && !subjectCourse ? (
             <button
               type="button"
               onClick={() => {
@@ -2338,7 +2556,7 @@ export function CourseCreationWizard({
     }
 
     if (step === 3) {
-      const customTopics = state.learningFocus.filter((f) => !suggestions.includes(f))
+      const customTopics = state.learningFocus.filter((f) => !topicOptions.includes(f))
       const topicCount = state.learningFocus.length
       const atTopicMax = topicCount >= TOPIC_SELECT_MAX
       const topicLimitHint = `You can pick up to ${TOPIC_SELECT_MAX} skill areas. Deselect one to choose another.`
@@ -2391,10 +2609,15 @@ export function CourseCreationWizard({
             />
             <p className="mb-4 text-sn-sm text-[color:var(--t2)]">
               Pick {TOPIC_SELECT_MIN} to {TOPIC_SELECT_MAX} skill areas.
+              {activeSubject?.topics.length
+                ? ` Suggested for “${activeSubject.courseName}” from your course material and Company Information.`
+                : subjectCourse
+                  ? ` Add the skill areas “${state.courseName.trim()}” should cover.`
+                  : null}
             </p>
             {atTopicMax ? <p className="mb-3 text-sn-sm text-[color:var(--t3)]">{topicLimitHint}</p> : null}
             <div className="grid grid-cols-1 sm:grid-cols-2 sm:gap-x-8">
-              {suggestions.map((s) => renderTopicCheck(s))}
+              {topicOptions.map((s) => renderTopicCheck(s))}
               {customTopics.map((f) => renderTopicCheck(f, true))}
             </div>
           </div>
@@ -2413,7 +2636,7 @@ export function CourseCreationWizard({
                 }}
                 disabled={atTopicMax}
                 title={atTopicMax ? topicLimitHint : undefined}
-                placeholder="Discovery call structure"
+                placeholder={subjectCourse ? 'A skill area this course should cover' : 'Discovery call structure'}
                 maxLength={100}
                 className={cn(fieldBase, 'flex-1', atTopicMax && 'cursor-not-allowed opacity-40')}
               />
@@ -2653,6 +2876,14 @@ export function CourseCreationWizard({
                 Add module
               </button>
             </div>
+            {lessonPlansSupported ? (
+              <LessonPlanPreviewBar
+                modules={planOutline.modules}
+                busy={previewingLessons}
+                error={lessonPreviewError}
+                onPreview={() => void requestLessonPlans()}
+              />
+            ) : null}
             <div className="flex flex-col gap-2">
               {planOutline.modules.map((mod, idx) => {
                 const open = openModuleIdx === idx
@@ -2767,60 +2998,104 @@ export function CourseCreationWizard({
                     {open ? (
                       <div className="border-t border-[color:var(--line2)] bg-[color:var(--s2)]/35 px-4 py-3">
                         <ol className="flex flex-col gap-2">
-                          {(mod.lessons || []).map((les, li) => (
-                            <li key={`lesson-${idx}-${li}`} className="flex items-center gap-2">
-                              <span className="w-5 shrink-0 text-right text-sn-xs tabular-nums text-[color:var(--t3)]">
-                                {li + 1}
-                              </span>
-                              <input
-                                type="text"
-                                value={les.title}
-                                onChange={(e) => {
-                                  const title = e.target.value
-                                  updatePlanOutline((p) => ({
-                                    ...p,
-                                    modules: p.modules.map((m, i) =>
-                                      i === idx
-                                        ? {
-                                            ...m,
-                                            lessons: (m.lessons || []).map((l, j) =>
-                                              j === li ? { ...l, title } : l,
-                                            ),
-                                          }
-                                        : m,
-                                    ),
-                                  }))
-                                }}
-                                className={cn(STRUCTURE_INPUT, 'flex-1 py-1.5')}
-                                maxLength={200}
-                                placeholder={`Lesson ${li + 1} title`}
-                                aria-label={`Module ${idx + 1} lesson ${li + 1} title`}
-                              />
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if ((mod.lessons || []).length <= 1) return
-                                  updatePlanOutline((p) => ({
-                                    ...p,
-                                    modules: p.modules.map((m, i) =>
-                                      i === idx
-                                        ? {
-                                            ...m,
-                                            lessons: (m.lessons || []).filter((_, j) => j !== li),
-                                          }
-                                        : m,
-                                    ),
-                                  }))
-                                }}
-                                disabled={(mod.lessons || []).length <= 1}
-                                className="rounded-md p-1.5 text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s1)] hover:text-[color:var(--r)] disabled:cursor-not-allowed disabled:opacity-30"
-                                aria-label={`Remove lesson ${li + 1}`}
-                                title="Remove lesson"
-                              >
-                                <Trash2 className="size-3.5" aria-hidden />
-                              </button>
-                            </li>
-                          ))}
+                          {(mod.lessons || []).map((les, li) => {
+                            const planKey = `${idx}-${li}`
+                            const planOpen = openLessonPlanKey === planKey
+                            return (
+                              <li key={`lesson-${idx}-${li}`}>
+                                <div className="flex items-center gap-2">
+                                  <span className="w-5 shrink-0 text-right text-sn-xs tabular-nums text-[color:var(--t3)]">
+                                    {li + 1}
+                                  </span>
+                                  <input
+                                    type="text"
+                                    value={les.title}
+                                    onChange={(e) => {
+                                      const title = e.target.value
+                                      updatePlanOutline((p) => ({
+                                        ...p,
+                                        modules: p.modules.map((m, i) =>
+                                          i === idx
+                                            ? {
+                                                ...m,
+                                                lessons: (m.lessons || []).map((l, j) =>
+                                                  j === li ? { ...l, title } : l,
+                                                ),
+                                              }
+                                            : m,
+                                        ),
+                                      }))
+                                    }}
+                                    className={cn(STRUCTURE_INPUT, 'flex-1 py-1.5')}
+                                    maxLength={200}
+                                    placeholder={`Lesson ${li + 1} title`}
+                                    aria-label={`Module ${idx + 1} lesson ${li + 1} title`}
+                                  />
+                                  {lessonPlansSupported && les.plan ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => setOpenLessonPlanKey(planOpen ? null : planKey)}
+                                      aria-expanded={planOpen}
+                                      className={cn(
+                                        'shrink-0 rounded-md px-2 py-1 text-sn-xs font-medium tabular-nums transition-colors',
+                                        planOpen
+                                          ? 'bg-[color:var(--s1)] text-[color:var(--t1)] shadow-[inset_0_0_0_1px_var(--line2)]'
+                                          : 'text-[color:var(--t2)] hover:bg-[color:var(--s1)] hover:text-[color:var(--t1)]',
+                                      )}
+                                    >
+                                      {les.plan.key_points.length} key points
+                                    </button>
+                                  ) : null}
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if ((mod.lessons || []).length <= 1) return
+                                      updatePlanOutline((p) => ({
+                                        ...p,
+                                        modules: p.modules.map((m, i) =>
+                                          i === idx
+                                            ? {
+                                                ...m,
+                                                lessons: (m.lessons || []).filter((_, j) => j !== li),
+                                              }
+                                            : m,
+                                        ),
+                                      }))
+                                    }}
+                                    disabled={(mod.lessons || []).length <= 1}
+                                    className="rounded-md p-1.5 text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s1)] hover:text-[color:var(--r)] disabled:cursor-not-allowed disabled:opacity-30"
+                                    aria-label={`Remove lesson ${li + 1}`}
+                                    title="Remove lesson"
+                                  >
+                                    <Trash2 className="size-3.5" aria-hidden />
+                                  </button>
+                                </div>
+                                {lessonPlansSupported && les.plan && planOpen ? (
+                                  <div className="pl-7">
+                                    <LessonPlanEditor
+                                      plan={les.plan}
+                                      label={`Module ${idx + 1} lesson ${li + 1}`}
+                                      onChange={(next) =>
+                                        updatePlanOutline((p) => ({
+                                          ...p,
+                                          modules: p.modules.map((m, i) =>
+                                            i === idx
+                                              ? {
+                                                  ...m,
+                                                  lessons: (m.lessons || []).map((l, j) =>
+                                                    j === li ? { ...l, plan: next } : l,
+                                                  ),
+                                                }
+                                              : m,
+                                          ),
+                                        }))
+                                      }
+                                    />
+                                  </div>
+                                ) : null}
+                              </li>
+                            )
+                          })}
                         </ol>
                         <button
                           type="button"
@@ -2856,6 +3131,15 @@ export function CourseCreationWizard({
               })}
             </div>
           </div>
+        ) : null}
+
+        {!planning && planOutline ? (
+          <VisualAssetsPanel
+            assetIds={visualAssetIds}
+            onAssetIdsChange={setVisualAssetIds}
+            sourceText={notesWithAudienceContext}
+            className="rounded-xl border border-[color:var(--line2)] p-4"
+          />
         ) : null}
 
         {error ? (

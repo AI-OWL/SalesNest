@@ -9,12 +9,11 @@ import {
   generatePlaygroundScenarios,
   startPlaygroundSession,
   type PlaygroundScenario,
+  type ScenarioCallSetup,
 } from '../api';
 import { useVoiceSessionStore } from '@/store/voiceSessionStore';
 import { ScenarioGrid } from './ScenarioGrid';
 import { CustomScenarioInput } from './CustomScenarioInput';
-import { CallDirectionSelector, type CallDirection } from '@/features/training/components/CallDirectionSelector';
-import { TrainingCaseSelector, type TrainingCallCase } from '@/features/training/components/TrainingCaseSelector';
 import { ScenarioPreviewDialog } from '@/features/training/components/ScenarioPreviewDialog';
 import { PracticeVoiceCallOverlay } from '@/features/training/components/PracticeVoiceCallOverlay';
 
@@ -23,8 +22,6 @@ export function PlaygroundView() {
   const { getToken } = useAuthStore();
 
   const [scenarios, setScenarios] = useState<PlaygroundScenario[]>([]);
-  const [callPracticeDirection, setCallPracticeDirection] = useState<CallDirection>('outbound');
-  const [trainingPracticeCase, setTrainingPracticeCase] = useState<TrainingCallCase>('typical');
   const [hasCompanyDna, setHasCompanyDna] = useState(true);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
@@ -78,7 +75,7 @@ export function PlaygroundView() {
     }
   };
 
-  const handleConfirmPreviewStart = useCallback(async () => {
+  const handleConfirmPreviewStart = useCallback(async (setup: ScenarioCallSetup) => {
     if (!previewScenario) return;
     setPreviewStarting(true);
     try {
@@ -88,17 +85,27 @@ export function PlaygroundView() {
       const result = await startPlaygroundSession(
         {
           scenario_id: previewScenario.id,
-          call_direction: callPracticeDirection,
-          training_case: trainingPracticeCase,
+          call_direction: setup.call_direction,
+          difficulty: setup.difficulty,
+          customer_personality: setup.customer_personality,
+          customer_gender: setup.customer_gender,
+          customer_mood: setup.customer_mood,
+          situation: setup.situation,
+          ambient_setting: setup.ambient_setting,
+          ambient_enabled: setup.ambient_enabled,
+          ambient_layers: setup.ambient_layers,
+          ringtone_enabled: setup.ringtone_enabled,
+          call_scope: setup.call_scope,
+          call_setup: setup,
         },
-        token
+        token,
       );
       setPreviewScenario(null);
       await beginPracticeCall(result.session_id);
     } finally {
       setPreviewStarting(false);
     }
-  }, [previewScenario, getToken, beginPracticeCall, callPracticeDirection, trainingPracticeCase]);
+  }, [previewScenario, getToken, beginPracticeCall]);
 
   const openScenarioPreview = useCallback(async (scenario: PlaygroundScenario) => {
     setPreviewScenario(scenario);
@@ -107,14 +114,13 @@ export function PlaygroundView() {
   const handleCustomSubmit = async (prompt: string) => {
     const token = await getToken();
     if (!token) return;
-    useVoiceSessionStore.getState().disconnect(); // Clear stale session state
+    useVoiceSessionStore.getState().disconnect();
     const result = await startPlaygroundSession(
       {
         custom_prompt: prompt,
-        call_direction: callPracticeDirection,
-        training_case: trainingPracticeCase,
+        call_direction: 'outbound',
       },
-      token
+      token,
     );
     await beginPracticeCall(result.session_id);
   };
@@ -123,24 +129,6 @@ export function PlaygroundView() {
   if (!loading && !hasCompanyDna && scenarios.length === 0) {
     return (
       <div className="space-y-6">
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:items-start lg:gap-10">
-          <div className="min-w-0 lg:pr-2">
-            <CallDirectionSelector
-              idPrefix="playground-dna"
-              value={callPracticeDirection}
-              onChange={setCallPracticeDirection}
-              cardLayout="stacked"
-            />
-          </div>
-          <div className="min-w-0 border-t border-border/60 pt-8 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
-            <TrainingCaseSelector
-              idPrefix="playground-dna-case"
-              value={trainingPracticeCase}
-              onChange={setTrainingPracticeCase}
-              cardLayout="stacked"
-            />
-          </div>
-        </div>
         <CustomScenarioInput onSubmit={handleCustomSubmit} />
 
         <div className="bg-card rounded-2xl border border-border shadow-card p-8 text-center">
@@ -172,24 +160,6 @@ export function PlaygroundView() {
 
   return (
     <div className="space-y-6 not-italic font-sans">
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:items-start lg:gap-10">
-        <div className="min-w-0 lg:pr-2">
-          <CallDirectionSelector
-            idPrefix="playground-main"
-            value={callPracticeDirection}
-            onChange={setCallPracticeDirection}
-            cardLayout="stacked"
-          />
-        </div>
-        <div className="min-w-0 border-t border-border/60 pt-8 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
-          <TrainingCaseSelector
-            idPrefix="playground-main-case"
-            value={trainingPracticeCase}
-            onChange={setTrainingPracticeCase}
-            cardLayout="stacked"
-          />
-        </div>
-      </div>
       <CustomScenarioInput onSubmit={handleCustomSubmit} />
 
       {/* Error state */}

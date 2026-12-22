@@ -12,6 +12,9 @@ const MINUTES_BY_BLOCK: Record<string, number> = {
   intro: 3,
   read: 8,
   quiz: 6,
+  lesson_sequence: 12,
+  knowledge_check: 6,
+  module_practice_call: 12,
   module_assessment: 15,
   module_assessment_report: 5,
   complete: 2,
@@ -154,9 +157,9 @@ export function deriveCourseIncludes(modules: CourseDetailModule[]): CourseInclu
       const t = b.block_type.toLowerCase()
       if (t === 'lesson_video') continue
       out.lessons += 1
-      if (t.startsWith('activity_')) out.rolePlays += 1
-      if (t.includes('quiz')) out.quizzes += 1
-      if (t.startsWith('read') || t === 'read') out.readings += 1
+      if (t.startsWith('activity_') || t === 'module_practice_call') out.rolePlays += 1
+      if (t.includes('quiz') || t === 'knowledge_check') out.quizzes += 1
+      if (t.startsWith('read') || t === 'lesson_sequence') out.readings += 1
       if (t.includes('module_assessment') && !t.includes('report')) out.assessments += 1
       if (t.includes('voice') || t === 'module_assessment') out.voiceCertifications += 1
     }

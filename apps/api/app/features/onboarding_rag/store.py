@@ -11,7 +11,7 @@ import json
 import logging
 import uuid
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Sequence
 
 from sqlalchemy import text
 
@@ -168,6 +168,57 @@ def add_document(
             },
         )
     return doc_id
+
+
+def list_document_ids_for_replace(
+    session_id: str, filename: str, *, source_type: str = "document"
+) -> List[str]:
+    """Document row ids that a same-name uploaded file would supersede (snapshot before insert)."""
+    with get_db_session() as db:
+        rows = (
+            db.execute(
+                text(
+                    """
+                SELECT id::text AS id
+                FROM onboarding_rag_documents
+                WHERE session_id = :sid
+                  AND filename = :fn
+                  AND source_type = :st
+                ORDER BY created_at ASC
+                """
+                ),
+                {"sid": session_id, "fn": filename, "st": source_type},
+            )
+            .mappings()
+            .all()
+        )
+    return [str(r["id"]) for r in rows]
+
+
+def delete_superseded_documents(
+    session_id: str,
+    filename: str,
+    keep_document_id: str,
+    superseded_ids: Sequence[str],
+) -> int:
+    """Remove prior document rows (chunks cascade). Never deletes keep_document_id or unknown ids."""
+    drop = [str(i) for i in superseded_ids if str(i) and str(i) != str(keep_document_id)]
+    if not drop:
+        return 0
+    with get_db_session() as db:
+        result = db.execute(
+            text(
+                """
+                DELETE FROM onboarding_rag_documents
+                WHERE session_id = :sid
+                  AND filename = :fn
+                  AND id::text = ANY(:ids)
+                  AND id::text <> :keep
+                """
+            ),
+            {"sid": session_id, "fn": filename, "ids": drop, "keep": str(keep_document_id)},
+        )
+    return int(result.rowcount or 0)
 
 
 def list_documents(session_id: str) -> List[Dict[str, Any]]:

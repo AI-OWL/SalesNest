@@ -166,6 +166,9 @@ def _dna_context_block(wire: CompanyDnaWire) -> str:
     return base
 
 
+_LESSON_TITLE_PREFIX = re.compile(r"^\s*lesson\s*(topic|\d+)?\s*:\s*", re.IGNORECASE)
+
+
 def _normalize_lesson(
     raw: Dict[str, Any],
     idx: int,
@@ -173,6 +176,7 @@ def _normalize_lesson(
     default_duration: int = 8,
 ) -> LibraryCourseLessonOutline:
     title = humanize_course_label(str(raw.get("title") or f"Lesson {idx + 1}"))[:200]
+    title = _LESSON_TITLE_PREFIX.sub("", title).strip() or f"Lesson {idx + 1}"
     t = str(raw.get("type") or "voice_drill").strip()
     if t not in _ALLOWED_LESSON_TYPES:
         t = "voice_drill"
@@ -634,9 +638,58 @@ _TEAM_HINTS: Dict[str, str] = {
 }
 
 
-def _audience_guidance_block(audience_type: str, team: str) -> str:
+# When the admin named the course subject, audience only sets depth and tone.
+_AUDIENCE_TONE_HINTS: Dict[str, str] = {
+    "new_hire": (
+        "Learners are BRAND NEW HIRES: assume zero prior knowledge of this company; "
+        "keep language welcoming and foundational."
+    ),
+    "experienced_new_hire": (
+        "Learners are EXPERIENCED professionals new to THIS company: skip generic basics, "
+        "focus on how this company does it."
+    ),
+    "existing_employee": (
+        "Learners are EXISTING EMPLOYEES: skip onboarding basics, target growth and gaps."
+    ),
+}
+
+
+def _subject_prompt_block(course_title: str, goal: str, expectations: str) -> str:
+    """Admin-set course subject; overrides the default sales-ramp structure."""
+    title = (course_title or "").strip()[:200]
+    if not title:
+        return ""
+    lines = [
+        "COURSE SUBJECT (set by the admin, binding; overrides the default sales ramp structure):",
+        f"- Title: {title}",
+    ]
+    g = (goal or "").strip()
+    if g and g != title:
+        lines.append(f"- Goal: {g[:600]}")
+    e = (expectations or "").strip()
+    if e and e != g:
+        lines.append(f"- Expected outcomes: {e[:800]}")
+    lines.extend(
+        [
+            "- Every module and lesson must teach THIS subject. Do not add modules on other "
+            "topics (product, ICP, pricing, sales methodology, objection handling, company "
+            "overview) unless the title or goal asks for them.",
+            "- Use Company Information and source material for facts about this subject at this "
+            "company (values, policies, culture, processes, real examples). If they say little "
+            "about it, teach the subject itself at the right depth without inventing company "
+            "specifics.",
+            '- The "Company Information: Overview" first module rule applies only when the '
+            "subject is company onboarding.",
+            f'- Set "course_title" to exactly: {title}',
+        ]
+    )
+    return "\n".join(lines)
+
+
+def _audience_guidance_block(audience_type: str, team: str, *, subject_locked: bool = False) -> str:
     lines: List[str] = []
-    hint = _AUDIENCE_TYPE_HINTS.get(audience_type.lower().strip(), "")
+    hints = _AUDIENCE_TONE_HINTS if subject_locked else _AUDIENCE_TYPE_HINTS
+    hint = hints.get(audience_type.lower().strip(), "")
     if hint:
         lines.append(f"AUDIENCE TYPE: {hint}")
     team_hint = _TEAM_HINTS.get(team.lower().strip().replace(" ", "_").replace("-", "_"), "")
@@ -666,6 +719,57 @@ async def generate_library_course_outline(
     lessons_per_module: Optional[int] = None,
     duration_per_lesson: Optional[int] = None,
     rag_session_id: str | None = None,
+    course_title: str = "",
+    expectations: str = "",
+) -> LibraryCourseGenResponse:
+    outline = await _generate_library_course_outline(
+        wire,
+        pasted_text=pasted_text,
+        wizard_brief=wizard_brief,
+        file_name=file_name,
+        file_bytes=file_bytes,
+        file_content_type=file_content_type,
+        extract_goals=extract_goals,
+        audience=audience,
+        outcome=outcome,
+        format_pref=format_pref,
+        difficulty=difficulty,
+        audience_type=audience_type,
+        team=team,
+        num_modules=num_modules,
+        lessons_per_module=lessons_per_module,
+        duration_per_lesson=duration_per_lesson,
+        rag_session_id=rag_session_id,
+        course_title=course_title,
+        expectations=expectations,
+    )
+    title = (course_title or "").strip()[:200]
+    if title:
+        outline = outline.model_copy(update={"course_title": title})
+    return outline
+
+
+async def _generate_library_course_outline(
+    wire: CompanyDnaWire,
+    *,
+    pasted_text: str,
+    wizard_brief: str,
+    file_name: str | None,
+    file_bytes: bytes | None,
+    file_content_type: str | None,
+    extract_goals: List[str],
+    audience: List[str],
+    outcome: str,
+    format_pref: str,
+    difficulty: str,
+    audience_type: str,
+    team: str,
+    num_modules: Optional[int],
+    lessons_per_module: Optional[int],
+    duration_per_lesson: Optional[int],
+    rag_session_id: str | None,
+    course_title: str,
+    expectations: str,
 ) -> LibraryCourseGenResponse:
     user_parts: List[str] = []
     pt = (pasted_text or "").strip()
@@ -685,9 +789,11 @@ async def generate_library_course_outline(
         wb, num_modules, lessons_per_module, duration_per_lesson
     )
     depth = normalize_course_difficulty(difficulty)
+    subject_block = _subject_prompt_block(course_title, outcome, expectations)
     scope_block = "\n".join(
         part
         for part in (
+            subject_block,
             _DNA_PRIMARY,
             _difficulty_prompt_block(depth),
             _scope_prompt_block(scope_nm, scope_lpm, scope_dpl),
@@ -715,7 +821,9 @@ async def generate_library_course_outline(
         meta["duration_per_lesson"] = scope_dpl
     meta_blob = json.dumps(meta, ensure_ascii=False)
     dna_block = _dna_context_block(wire)
-    audience_block = _audience_guidance_block(audience_type, team)
+    audience_block = _audience_guidance_block(
+        audience_type, team, subject_locked=bool(subject_block)
+    )
     if audience_block:
         dna_block = audience_block + "\n\n" + dna_block
     if audience_type:
@@ -726,6 +834,7 @@ async def generate_library_course_outline(
     rag_query = " ".join(
         part
         for part in (
+            (course_title or "").strip(),
             (outcome or "").strip(),
             (wizard_brief or "").strip()[:800],
             wire.company_name or "",

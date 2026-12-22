@@ -456,9 +456,7 @@ class ScoringEngine:
                 "tonality": int(round(transcript_scores["tonality"])),
                 "pacing": int(round(transcript_scores["pacing"])),
                 "objection_handling": (
-                    None
-                    if objection_handling is None
-                    else int(round(objection_handling))
+                    None if objection_handling is None else int(round(objection_handling))
                 ),
                 "talk_listen_ratio": int(round(talk_listen_ratio)),
                 "overall": int(round(overall)),

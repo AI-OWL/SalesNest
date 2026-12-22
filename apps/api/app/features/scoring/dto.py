@@ -12,7 +12,12 @@ class ScoreBreakdown(BaseModel):
 
     tonality: int = Field(..., ge=0, le=100, description="Tonality & confidence score")
     pacing: int = Field(..., ge=0, le=100, description="Pacing & energy score")
-    objection_handling: int = Field(..., ge=0, le=100, description="Objection handling score")
+    objection_handling: Optional[int] = Field(
+        None,
+        ge=0,
+        le=100,
+        description="Objection handling score (null when no objections occurred on the call)",
+    )
     talk_listen_ratio: int = Field(..., ge=0, le=100, description="Talk/listen balance score")
     overall: int = Field(..., ge=0, le=100, description="Overall weighted score")
 

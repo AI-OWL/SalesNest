@@ -87,16 +87,45 @@ async def build_agent_config_for_session(
     system_prompt = f"{physiology}\n\n{system_prompt}"
 
     from app.voice.ambient_setting import ambient_prompt_block, resolve_ambient_setting
+    from app.voice.call_setup import (
+        build_call_setup_config,
+        call_setup_prosody_hint,
+        compile_call_setup_prompt,
+        personality_voice_style,
+    )
 
+    cfg = build_call_setup_config(meta)
+    setup_hash = cfg.setup_hash()
     ambient_setting = resolve_ambient_setting(meta)
-    system_prompt = f"{system_prompt}\n\n{ambient_prompt_block(ambient_setting)}"
+    ambient_layers = cfg.resolved_ambient_layers()
+    recent_voice_ids = _recent_voice_ids_for_session_owner(
+        prep.get("user_id"),
+        exclude_session_id=session_id,
+    )
+
+    system_prompt = (
+        f"{system_prompt}\n\n"
+        f"{ambient_prompt_block(ambient_setting)}\n\n"
+        f"{compile_call_setup_prompt(cfg)}"
+    )
     min_endpoint, max_endpoint = endpointing_budget(emotion_persona)
 
     opening = _resolve_livekit_opening_line(
         prep.get("opening_line_override"),
         meta,
-        call_direction,
+        cfg.call_direction,
     )
+    base_prosody = prosody_reminder(emotion_persona, bind_dave_identity=bind_dave)
+    setup_prosody = call_setup_prosody_hint(meta)
+    combined_prosody = f"{base_prosody} {setup_prosody}".strip()
+
+    effective_voice_gender = (
+        cfg.customer_gender
+        if cfg.customer_gender in ("male", "female")
+        else (voice_params.get("voice_gender") or "neutral")
+    )
+    setup_dict = cfg.model_dump()
+    setup_dict["ambient_layers"] = ambient_layers
 
     return {
         "ok": True,
@@ -106,15 +135,39 @@ async def build_agent_config_for_session(
         "defer_greeting": defer_greeting,
         "persona_display_name": prep.get("persona_display_name"),
         "scenario_title": meta.get("scenario_title") or meta.get("title"),
-        "scenario_id": meta.get("scenario_id"),
+        "scenario_id": cfg.scenario_id or meta.get("scenario_id"),
         "ambient_setting": ambient_setting,
+        "ambient_enabled": cfg.ambient_enabled,
+        "ambient_layers": ambient_layers,
+        "ambient_profile": {
+            "situation": cfg.situation,
+            "ambient_setting": ambient_setting,
+            "enabled": cfg.ambient_enabled,
+            "layers": ambient_layers,
+            "mood": cfg.customer_mood,
+            "difficulty": cfg.difficulty,
+        },
+        "ringtone_enabled": cfg.ringtone_enabled,
         "openai_voice": voice_params.get("openai_voice") or voice_settings.TTS_OPENAI_DEFAULT_VOICE,
-        "voice_gender": voice_params.get("voice_gender") or "neutral",
+        "voice_gender": effective_voice_gender,
+        "customer_gender": cfg.customer_gender,
         "llm_model": voice_settings.LLM_MODEL or "gpt-4o-mini",
-        "call_direction": call_direction,
+        "call_direction": cfg.call_direction,
         "training_case": training_case,
+        "difficulty": cfg.difficulty,
+        "customer_personality": cfg.customer_personality,
+        "customer_mood": cfg.customer_mood,
+        "situation": cfg.situation,
+        "personality_voice_style": personality_voice_style(cfg.customer_personality),
+        "call_scope": cfg.call_scope,
+        "call_setup": setup_dict,
+        "setup_hash": setup_hash,
+        "voice_seed": f"{session_id}:{setup_hash}",
+        "recent_voice_ids": recent_voice_ids,
+        "silence_nudge_seconds": 8.0,
+        "silence_hangup_seconds": 8.0,
         "emotion_persona": emotion_persona.value,
-        "prosody_reminder": prosody_reminder(emotion_persona, bind_dave_identity=bind_dave),
+        "prosody_reminder": combined_prosody,
         "min_endpointing_delay": min_endpoint,
         "max_endpointing_delay": max_endpoint,
         "deepgram_endpointing_ms": DEEPGRAM_ENDPOINTING_MS,
@@ -175,6 +228,48 @@ async def _prepare_from_session_row(
             session_metadata=meta,
         )
 
-    return await resolve_voice_bundle_for_training_session(
+    res = await resolve_voice_bundle_for_training_session(
         session_row, defer_greeting=defer_greeting
     )
+    if isinstance(res, dict):
+        res["user_id"] = str(session_row.user_id) if session_row.user_id else None
+    return res
+
+
+def _recent_voice_ids_for_session_owner(
+    user_id: Any,
+    *,
+    exclude_session_id: Optional[str] = None,
+    limit: int = 8,
+) -> list[str]:
+    """Fetch recent selected_voice_id values for this user so we rotate voices across calls."""
+    if not user_id:
+        return []
+    try:
+        from app.database import get_db_session
+        from app.models.training_sessions import TrainingSession
+
+        uid = UUID(str(user_id))
+        excl = UUID(str(exclude_session_id)) if exclude_session_id else None
+        with get_db_session() as db:
+            q = (
+                db.query(TrainingSession.session_metadata)
+                .filter(TrainingSession.user_id == uid)
+                .order_by(TrainingSession.created_at.desc())
+            )
+            if excl is not None:
+                q = q.filter(TrainingSession.id != excl)
+            rows = q.limit(limit * 3).all()
+        seen: list[str] = []
+        for (raw_meta,) in rows:
+            if not isinstance(raw_meta, dict):
+                continue
+            vid = str(raw_meta.get("selected_voice_id") or "").strip()
+            if vid and vid not in seen:
+                seen.append(vid)
+                if len(seen) >= limit:
+                    break
+        return seen
+    except Exception as exc:
+        log.debug("recent_voice_ids_lookup_skip user_id=%s err=%s", user_id, exc)
+        return []

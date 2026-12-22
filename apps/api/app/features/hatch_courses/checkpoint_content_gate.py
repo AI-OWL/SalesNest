@@ -9,6 +9,10 @@ from app.features.hatch_courses.course_pedagogy import (
     is_knowledge_check_block,
     is_lesson_read_block,
 )
+from app.features.hatch_courses.lesson_sequence import (
+    is_lesson_sequence_block,
+    validate_lesson_sequence_payload,
+)
 
 CONTENT_FALLBACK_FLAG = "__contentFallback"
 _PLACEHOLDER_ID_RE = re.compile(r"^(kc-)?placeholder-\d+$", re.IGNORECASE)
@@ -75,7 +79,8 @@ def module_checkpoint_content_satisfied(
     sorted_rows: Sequence[Any],
     planned: Sequence[str],
 ) -> Tuple[bool, str]:
-    """Every knowledge_check slot and every lesson read must have lesson-grounded checks."""
+    """Every knowledge_check slot and lesson read has grounded checks; every lesson_sequence
+    has all six steps with valid practice fields."""
     if len(sorted_rows) < len(planned):
         return False, "missing content blocks for planned flow"
 
@@ -91,6 +96,11 @@ def module_checkpoint_content_satisfied(
 
         if is_lesson_read_block(block_type):
             ok, err = read_block_post_read_check_is_real(content)
+            if not ok:
+                return False, f"slot {i} ({block_type}): {err}"
+
+        if is_lesson_sequence_block(block_type):
+            ok, err = validate_lesson_sequence_payload(content)
             if not ok:
                 return False, f"slot {i} ({block_type}): {err}"
 

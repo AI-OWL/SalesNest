@@ -22,11 +22,14 @@ from app.voice.livekit.schemas import (
     LiveKitCompleteRequest,
     LiveKitCompleteResponse,
     LiveKitTokenResponse,
+    LiveKitVoiceSelectionRequest,
+    LiveKitVoiceSelectionResponse,
     PracticeCoachHintRequest,
     PracticeCoachHintResponse,
 )
 from app.voice.livekit.session_bridge import build_agent_config_for_session
 from app.voice.livekit.token_service import create_participant_token, room_name_for_session
+
 log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/voice/livekit", tags=["Voice — LiveKit"])
@@ -59,18 +62,26 @@ async def mint_livekit_token(
     if not livekit_settings.LIVEKIT_URL:
         raise HTTPException(status_code=503, detail="LIVEKIT_URL not configured")
 
+    meta = prep.get("session_metadata") or {}
+    from app.voice.ambient_setting import resolve_ambient_setting
+    from app.voice.call_setup import build_call_setup_config
+
+    cfg = build_call_setup_config(meta)
+    setup_dict = cfg.model_dump()
+    setup_dict["ambient_layers"] = cfg.resolved_ambient_layers()
+    setup_hash = cfg.setup_hash()
+
     try:
         lk_token = create_participant_token(
             session_id=sid,
             user_id=str(auth.user_id),
             display_name=prep.get("persona_display_name"),
             defer_greeting=defer_greeting,
+            call_setup=setup_dict,
+            setup_hash=setup_hash,
         )
     except ValueError as e:
         raise HTTPException(status_code=503, detail=str(e)) from e
-
-    meta = prep.get("session_metadata") or {}
-    from app.voice.ambient_setting import resolve_ambient_setting
 
     return LiveKitTokenResponse(
         session_id=sid,
@@ -78,12 +89,50 @@ async def mint_livekit_token(
         livekit_url=livekit_settings.LIVEKIT_URL.rstrip("/"),
         token=lk_token,
         persona_name=prep.get("persona_display_name"),
-        call_direction=meta.get("call_direction"),
+        call_direction=cfg.call_direction,
         training_case=meta.get("training_case"),
         scenario_title=meta.get("scenario_title") or meta.get("title"),
         ambient_setting=resolve_ambient_setting(meta),
+        situation=cfg.situation,
+        difficulty=cfg.difficulty,
+        customer_personality=cfg.customer_personality,
+        customer_gender=cfg.customer_gender,
+        customer_mood=cfg.customer_mood,
+        call_scope=cfg.call_scope,
+        ambient_enabled=cfg.ambient_enabled,
+        ambient_layers=cfg.resolved_ambient_layers(),
+        ringtone_enabled=cfg.ringtone_enabled,
+        call_setup=setup_dict,
+        setup_hash=setup_hash,
         defer_greeting=defer_greeting,
     )
+
+
+@router.post(
+    "/internal/sessions/{session_id}/voice-selection",
+    response_model=LiveKitVoiceSelectionResponse,
+)
+async def internal_persist_voice_selection(
+    session_id: UUID,
+    body: LiveKitVoiceSelectionRequest,
+    _: None = Depends(_require_agent_secret),
+):
+    """Worker-only: persist chosen voice_id / provider / seed once per session."""
+    sid = str(session_id)
+    from app.features.training.data import TrainingData
+
+    patch = {
+        "selected_voice_id": body.selected_voice_id,
+        "selected_voice_provider": body.selected_voice_provider,
+    }
+    if body.selected_voice_label:
+        patch["selected_voice_label"] = body.selected_voice_label
+    if body.voice_seed:
+        patch["voice_seed"] = body.voice_seed
+    if body.setup_hash:
+        patch["setup_hash"] = body.setup_hash
+    await run_in_threadpool(TrainingData.merge_session_metadata, sid, patch)
+    return LiveKitVoiceSelectionResponse(ok=True, session_id=sid)
 
 
 @router.get("/internal/sessions/{session_id}/agent-config")
@@ -242,7 +291,20 @@ async def internal_session_complete(
     if entries:
         await run_in_threadpool(persist_voice_transcript_to_db, sid, entries)
 
-    await run_in_threadpool(TrainingData.merge_session_metadata, sid, gate.as_metadata())
+    meta_patch = dict(gate.as_metadata())
+    if body.call_end_reason:
+        meta_patch["call_end_reason"] = str(body.call_end_reason)[:80]
+    if body.call_end_message:
+        meta_patch["call_end_message"] = str(body.call_end_message)[:300]
+    if body.selected_voice_id:
+        meta_patch["selected_voice_id"] = str(body.selected_voice_id)[:160]
+    if body.selected_voice_provider:
+        meta_patch["selected_voice_provider"] = str(body.selected_voice_provider)[:120]
+    if body.voice_seed:
+        meta_patch["voice_seed"] = str(body.voice_seed)[:160]
+    if body.setup_hash:
+        meta_patch["setup_hash"] = str(body.setup_hash)[:64]
+    await run_in_threadpool(TrainingData.merge_session_metadata, sid, meta_patch)
 
     if session_mode == "hatch_module_practice":
         try:

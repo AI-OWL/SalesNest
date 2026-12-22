@@ -50,14 +50,50 @@ def sanitize_score_dict(
         "talk_listen_ratio",
         "overall",
     ),
-) -> dict[str, float]:
+    allow_none_keys: frozenset[str] = frozenset(),
+) -> dict[str, Optional[float]]:
     """Return a new dict with known keys clamped/coerced to 0–100."""
-    out: dict[str, float] = {}
+    out: dict[str, Optional[float]] = {}
     if not scores:
-        return {k: 50.0 for k in keys}
+        return {k: (None if k in allow_none_keys else 50.0) for k in keys}
     for k in keys:
-        out[k] = coerce_dimension_to_0_100(scores.get(k))
+        raw = scores.get(k)
+        if raw is None and k in allow_none_keys:
+            out[k] = None
+        else:
+            out[k] = coerce_dimension_to_0_100(raw)
     return out
+
+
+def compute_weighted_overall(
+    *,
+    tonality: float,
+    pacing: float,
+    talk_listen_ratio: float,
+    objection_handling: Optional[float] = None,
+    filler_words: Optional[float] = None,
+) -> float:
+    """Deterministic weighted overall strictly over active (scored) dimensions.
+
+    When `objection_handling` is None (no objections occurred on the call), its weight
+    is excluded from the denominator so the rep is never given free or penalized
+    points on objections they did not perform.
+    """
+    weighted_terms: list[tuple[float, float]] = [
+        (float(tonality), 0.25),
+        (float(pacing), 0.20),
+        (float(talk_listen_ratio), 0.15 if filler_words is not None else 0.25),
+    ]
+    if objection_handling is not None:
+        weighted_terms.append((float(objection_handling), 0.30))
+    if filler_words is not None:
+        weighted_terms.append((float(filler_words), 0.10))
+
+    total_weight = sum(w for _, w in weighted_terms)
+    if total_weight <= 0:
+        return 0.0
+    raw = sum(val * w for val, w in weighted_terms) / total_weight
+    return max(0.0, min(100.0, round(raw, 1)))
 
 
 def sanitize_audio_scores(scores: Optional[Mapping[str, Any]]) -> dict[str, float]:
@@ -112,7 +148,11 @@ def normalize_objections(raw: Optional[Union[Mapping[str, Any], list]]) -> dict[
         for item in details_in:
             if not isinstance(item, Mapping):
                 continue
+            obj_text = str(item.get("objection") or "").strip()
+            if not obj_text:
+                continue
             row = dict(item)
+            row["objection"] = obj_text
             if "overcome" not in row and "handled" in row:
                 row["overcome"] = _coerce_overcome_flag(row.get("handled"))
             else:
@@ -123,15 +163,9 @@ def normalize_objections(raw: Optional[Union[Mapping[str, Any], list]]) -> dict[
         total_raised = len(details)
         total_overcome = sum(1 for d in details if d.get("overcome"))
     else:
-        try:
-            total_raised = max(0, int(base.get("total_raised") or 0))
-        except (TypeError, ValueError):
-            total_raised = 0
-        try:
-            total_overcome = max(0, int(base.get("total_overcome") or 0))
-        except (TypeError, ValueError):
-            total_overcome = 0
-        total_overcome = min(total_overcome, total_raised)
+        # Strict: without concrete objection detail rows, treat as 0 objections raised.
+        total_raised = 0
+        total_overcome = 0
 
     return {
         **base,
@@ -144,21 +178,21 @@ def normalize_objections(raw: Optional[Union[Mapping[str, Any], list]]) -> dict[
 def objection_handling_from_details(
     objections: Mapping[str, Any] | None,
     *,
-    fallback: float = 50.0,
+    fallback: Optional[float] = None,
 ) -> Optional[float]:
     """
-    When the model scores objection_handling at ~0 but marked overcomes in details,
-    derive a fairer dimension score from the overcome ratio.
+    Strictly derive an objection-handling score from actual raised/overcome details.
+    Returns None when zero objections were raised (not applicable).
     """
     if not objections:
-        return None
+        return fallback
     details = objections.get("details") if isinstance(objections, Mapping) else None
     if not isinstance(details, list) or not details:
-        return None
+        return fallback
     raised = len(details)
     if raised <= 0:
-        return None
+        return fallback
     overcome = sum(1 for d in details if isinstance(d, Mapping) and d.get("overcome"))
-    # Floor at 35 when any objection was engaged; scale up with overcome ratio.
     ratio = overcome / raised
-    return coerce_dimension_to_0_100(35.0 + (ratio * 65.0)) if raised else fallback
+    # Strict: 0% overcome starts at 15 (no generous 35 floor); scales linearly to 100 at 100% overcome.
+    return coerce_dimension_to_0_100(15.0 + (ratio * 85.0))

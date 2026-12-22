@@ -110,17 +110,76 @@ async def fetch_practice_coach_hint(
         return {}
 
 
+async def report_voice_selection(
+    session_id: str,
+    *,
+    selected_voice_id: str,
+    selected_voice_provider: str,
+    selected_voice_label: str | None = None,
+    voice_seed: str | None = None,
+    setup_hash: str | None = None,
+) -> None:
+    """Persist chosen voice metadata once at call start so replays & audits record who spoke."""
+    if not session_id:
+        return
+    payload: dict[str, Any] = {
+        "selected_voice_id": selected_voice_id,
+        "selected_voice_provider": selected_voice_provider,
+    }
+    if selected_voice_label:
+        payload["selected_voice_label"] = selected_voice_label
+    if voice_seed:
+        payload["voice_seed"] = voice_seed
+    if setup_hash:
+        payload["setup_hash"] = setup_hash
+    try:
+        async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as client:
+            r = await client.post(
+                f"{API_URL}/api/voice/livekit/internal/sessions/{session_id}/voice-selection",
+                headers={**_headers(), "Content-Type": "application/json"},
+                json=payload,
+            )
+            if r.is_error:
+                logger.warning(
+                    "voice_selection_report_http status=%s session_id=%s",
+                    r.status_code,
+                    session_id,
+                )
+    except Exception as exc:
+        logger.warning(
+            "voice_selection_report_skip session_id=%s err=%s", session_id, exc
+        )
+
+
 async def complete_session(
     session_id: str,
     *,
     transcript: list[dict[str, str]] | None = None,
     duration_sec: float | None = None,
+    call_end_reason: str | None = None,
+    call_end_message: str | None = None,
+    selected_voice_id: str | None = None,
+    selected_voice_provider: str | None = None,
+    voice_seed: str | None = None,
+    setup_hash: str | None = None,
 ) -> dict[str, Any]:
     payload: dict[str, Any] = {}
     if transcript:
         payload["transcript"] = transcript
     if duration_sec is not None:
         payload["duration_sec"] = duration_sec
+    if call_end_reason:
+        payload["call_end_reason"] = call_end_reason
+    if call_end_message:
+        payload["call_end_message"] = call_end_message
+    if selected_voice_id:
+        payload["selected_voice_id"] = selected_voice_id
+    if selected_voice_provider:
+        payload["selected_voice_provider"] = selected_voice_provider
+    if voice_seed:
+        payload["voice_seed"] = voice_seed
+    if setup_hash:
+        payload["setup_hash"] = setup_hash
     async with httpx.AsyncClient(timeout=60.0, follow_redirects=True) as client:
         r = await client.post(
             f"{API_URL}/api/voice/livekit/internal/sessions/{session_id}/complete",

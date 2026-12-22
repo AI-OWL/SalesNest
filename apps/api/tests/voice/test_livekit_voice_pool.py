@@ -13,12 +13,16 @@ _spec.loader.exec_module(pool)
 
 
 def test_catalog_is_large_and_skips_monotone_voices():
-    assert len(pool.VOICES) >= 100
+    # Curated realistic Cartesia Sonic + Inworld pool (50+ verified voices, zero robotic Aura-2 or theatrical rejects).
+    assert len(pool.VOICES) >= 50
+    assert all("aura-2" not in item.model.lower() for item in pool.VOICES)
     labels = {item.voice.lower() for item in pool.VOICES}
     assert "dominus" not in labels
     assert "pixie" not in labels
     assert "nova" not in labels
     assert "echo" not in labels
+    assert "hades" not in labels
+    assert "mortimer" not in labels
 
 
 def test_gender_is_respected_and_a_session_keeps_its_voice():

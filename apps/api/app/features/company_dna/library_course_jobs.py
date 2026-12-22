@@ -467,7 +467,8 @@ async def run_library_course_job(
                 lessons_per_module=lessons_per_module,
                 duration_per_lesson=duration_per_lesson,
                 rag_session_id=rag_session_id,
-                organization_id=organization_id,
+                course_title=user_course_title,
+                expectations=expectations,
             )
         else:
             _patch_job(
@@ -478,6 +479,18 @@ async def run_library_course_job(
             )
         if _stop_if_cancelled():
             return
+
+        from app.features.company_dna.library_course_wizard import collect_course_source_excerpt
+
+        course_source_excerpt = await collect_course_source_excerpt(
+            pasted_text=pasted_text or "",
+            file_name=file_name,
+            file_bytes=file_bytes,
+            file_content_type=file_content_type,
+            rag_session_id=rag_session_id,
+            query=(wizard_brief or outcome or "")[:800],
+            organization_id=organization_id,
+        )
 
         _patch_job(
             jid,
@@ -507,6 +520,7 @@ async def run_library_course_job(
                 difficulty=(difficulty or "standard").strip()[:32],
                 expectations=(expectations or "").strip(),
                 format_pref=format_pref or "mixed",
+                course_source_excerpt=course_source_excerpt,
             )
 
         result = await run_in_threadpool(_persist)

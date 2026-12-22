@@ -224,13 +224,32 @@ def _apply_schema_or_object(
 ) -> bool:
     """Attach response_format. Returns True when strict json_schema is used."""
     if schema_model is None:
-        payload["response_format"] = {"type": "json_object"}
+        _use_json_object(payload, None)
         return False
     from app.llm_guardrails.openai_strict import openai_response_format
 
     name = schema_name or getattr(schema_model, "__name__", "payload")
     payload["response_format"] = openai_response_format(schema_model, name=name)
     return True
+
+
+def _use_json_object(payload: Dict[str, Any], schema_model: Optional[Type[Any]]) -> None:
+    """Switch to json_object mode.
+
+    OpenAI 400s json_object unless a message mentions "json", and json_object does not
+    enforce shape, so the schema (when known) is spelled out in the system message.
+    """
+    payload["response_format"] = {"type": "json_object"}
+    messages = payload["messages"]
+    system = messages[0]
+    if schema_model is not None:
+        schema = json.dumps(schema_model.model_json_schema(), separators=(",", ":"))
+        system["content"] = (
+            f"{system['content']}\n\nRespond with a single JSON object matching this "
+            f"JSON Schema:\n{schema}"
+        )
+    elif not any("json" in str(m.get("content") or "").lower() for m in messages):
+        system["content"] = f"{system['content']}\n\nRespond with a single JSON object."
 
 
 def _parse_chat_json(content: str, schema_model: Optional[Type[Any]]) -> Dict[str, Any]:
@@ -276,13 +295,60 @@ async def openai_chat_json(
                 "OpenAI rejected json_schema (%s); retrying with json_object",
                 (exc.response.text or "")[:240],
             )
-            payload["response_format"] = {"type": "json_object"}
+            _use_json_object(payload, schema_model)
             response = await _post_openai_chat(payload, timeout=timeout)
         else:
             raise
     data = response.json()
     content = await screen_model_output(data["choices"][0]["message"]["content"] or "")
     return _parse_chat_json(content, schema_model)
+
+
+async def openai_vision_json(
+    system: str,
+    user: str,
+    image_data_urls: list[str],
+    model: Optional[str] = None,
+    temperature: float = 0.2,
+    timeout: float = 120.0,
+    schema_model: Optional[Type[Any]] = None,
+    schema_name: Optional[str] = None,
+    detail: str = "low",
+) -> Dict[str, Any]:
+    """openai_chat_json with images attached to the user turn (``data:`` or https URLs)."""
+    from app.enterprise.safety_proxy import screen_model_output, screen_prompt_pair
+
+    resolved_model = model if model is not None else settings.DEFAULT_CHAT_MODEL
+    system, user = await screen_prompt_pair(system, user)
+    content: list[Dict[str, Any]] = [{"type": "text", "text": user}]
+    content += [
+        {"type": "image_url", "image_url": {"url": url, "detail": detail}}
+        for url in image_data_urls
+    ]
+    payload: Dict[str, Any] = {
+        "model": resolved_model,
+        "messages": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": content},
+        ],
+        "temperature": temperature,
+    }
+    used_schema = _apply_schema_or_object(payload, schema_model, schema_name)
+    try:
+        response = await _post_openai_chat(payload, timeout=timeout)
+    except httpx.HTTPStatusError as exc:
+        if used_schema and exc.response is not None and exc.response.status_code == 400:
+            logger.warning(
+                "OpenAI rejected json_schema for vision (%s); retrying with json_object",
+                (exc.response.text or "")[:240],
+            )
+            _use_json_object(payload, schema_model)
+            response = await _post_openai_chat(payload, timeout=timeout)
+        else:
+            raise
+    data = response.json()
+    out = await screen_model_output(data["choices"][0]["message"]["content"] or "")
+    return _parse_chat_json(out, schema_model)
 
 
 def openai_chat_json_sync(
@@ -312,7 +378,11 @@ def openai_chat_json_sync(
         response = _post_openai_chat_sync(payload, timeout=timeout)
     except httpx.HTTPStatusError as exc:
         if used_schema and exc.response is not None and exc.response.status_code == 400:
-            payload["response_format"] = {"type": "json_object"}
+            logger.warning(
+                "OpenAI rejected json_schema (%s); retrying with json_object",
+                (exc.response.text or "")[:240],
+            )
+            _use_json_object(payload, schema_model)
             response = _post_openai_chat_sync(payload, timeout=timeout)
         else:
             raise

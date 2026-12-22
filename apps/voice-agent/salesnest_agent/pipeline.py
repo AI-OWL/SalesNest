@@ -1,4 +1,4 @@
-"""STT → LLM → TTS pipeline and session event hooks."""
+"""STT → LLM → TTS pipeline, transcript collector, and 8-second silence watchdog."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import json
 import logging
 import os
 import time
+from collections.abc import Awaitable, Callable
 from typing import Any, Optional
 
 from livekit.agents import AgentSession, TurnHandlingOptions, inference
@@ -16,7 +17,7 @@ from livekit.plugins import deepgram, openai, silero
 
 from salesnest_agent.practice_coach_gate import should_schedule_practice_coach_hint
 from salesnest_agent.tts_sanitize import strip_stage_directions
-from salesnest_agent.voice_pool import assign_voice
+from salesnest_agent.voice_pool import LiveKitVoice, assign_voice
 
 logger = logging.getLogger("salesnest-voice")
 
@@ -33,23 +34,55 @@ def _bounded_delay(value: Any, default: float) -> float:
     return min(max(seconds, 0.15), _ENDPOINTING_CAP_SECONDS)
 
 
-def _livekit_tts(config: dict[str, Any]) -> inference.TTS:
+def resolve_session_voice(config: dict[str, Any]) -> LiveKitVoice:
+    """Select one voice ONCE per call based on gender, personality, mood, and recent history."""
     explicit_model = str(config.get("tts_model") or "").strip()
     explicit_voice = str(config.get("tts_voice") or "").strip()
     if explicit_model and explicit_voice:
-        model, voice, label = explicit_model, explicit_voice, explicit_voice
-    else:
-        chosen = assign_voice(
-            str(config.get("session_id") or "session"),
-            str(config.get("voice_gender") or "neutral"),
+        return LiveKitVoice(
+            model=explicit_model,
+            voice=explicit_voice,
+            gender=str(config.get("voice_gender") or "neutral"),
+            label=explicit_voice,
+            style=str(config.get("personality_voice_style") or "neutral"),
         )
-        model, voice, label = chosen.model, chosen.voice, chosen.label
-    logger.info("livekit_voice label=%s model=%s voice=%s", label, model, voice)
-    return inference.TTS(model=model, voice=voice, language="en")
+    recent = config.get("recent_voice_ids")
+    recent_list = list(recent) if isinstance(recent, list) else None
+    return assign_voice(
+        str(config.get("session_id") or "session"),
+        str(config.get("voice_gender") or config.get("customer_gender") or "neutral"),
+        str(config.get("personality_voice_style") or "neutral"),
+        recent_voice_ids=recent_list,
+        voice_seed=str(config.get("voice_seed") or "") or None,
+        customer_personality=str(config.get("customer_personality") or "") or None,
+        customer_mood=str(config.get("customer_mood") or "") or None,
+    )
+
+
+def _livekit_tts(
+    config: dict[str, Any], chosen: LiveKitVoice | None = None
+) -> inference.TTS:
+    voice_choice = chosen or resolve_session_voice(config)
+    logger.info(
+        "livekit_voice label=%s model=%s voice=%s gender=%s personality=%s mood=%s setup_hash=%s",
+        voice_choice.label,
+        voice_choice.model,
+        voice_choice.voice,
+        voice_choice.gender,
+        config.get("customer_personality") or "generic",
+        config.get("customer_mood") or "calm",
+        config.get("setup_hash") or "",
+    )
+    return inference.TTS(
+        model=voice_choice.model, voice=voice_choice.voice, language="en"
+    )
 
 
 def build_agent_session(
-    config: dict[str, Any], *, console: bool = False
+    config: dict[str, Any],
+    *,
+    console: bool = False,
+    chosen_voice: LiveKitVoice | None = None,
 ) -> AgentSession:
     llm_model = (config.get("llm_model") or "gpt-4o-mini").strip()
     dg_model = os.getenv("DEEPGRAM_MODEL") or (
@@ -71,8 +104,6 @@ def build_agent_session(
     # TurnDetector (livekit-agents 1.8+) requires at least 0.25s min silence.
     vad_silence = min(max(vad_silence, 0.25), 0.4)
 
-    # Silero's stock 550ms silence plus a 2.8s endpoint wait blew the turn budget.
-    # Speech-end and the endpoint cap stay under 800ms so the reply can start.
     stt = deepgram.STT(
         model=dg_model,
         language="en-US",
@@ -83,19 +114,19 @@ def build_agent_session(
     session_kwargs: dict[str, Any] = {
         "vad": silero.VAD.load(
             min_silence_duration=vad_silence,
-            min_speech_duration=0.05,
+            min_speech_duration=0.08,
             prefix_padding_duration=0.2,
         ),
         "stt": stt,
         "llm": openai.LLM(model=llm_model),
-        "tts": _livekit_tts(config),
+        "tts": _livekit_tts(config, chosen=chosen_voice),
         "turn_detection": TurnDetector(),
         "min_endpointing_delay": min_endpoint,
         "max_endpointing_delay": max_endpoint,
         "turn_handling": TurnHandlingOptions(
             interruption={
                 "resume_false_interruption": True,
-                "false_interruption_timeout": 0.6,
+                "false_interruption_timeout": 0.65,
             },
             preemptive_generation={"enabled": not console, "max_retries": 2},
         ),
@@ -114,12 +145,7 @@ def attach_transcript_collector(
     session_id: str | None = None,
     session_mode: str | None = None,
 ) -> None:
-    """Persist user/assistant lines for POST .../complete on hang-up.
-
-    Each line carries wall-clock ``started_at_ms`` / ``ended_at_ms`` (epoch ms, sent
-    as strings so older APIs that type the transcript as ``dict[str, str]`` accept it).
-    The API lines these up with the browser recording for objection replay.
-    """
+    """Persist user/assistant lines for POST .../complete on hang-up."""
     coach_hints_enabled = should_schedule_practice_coach_hint(session_mode)
     speaking_since: dict[str, float | None] = {"user": None, "assistant": None}
 
@@ -145,7 +171,6 @@ def attach_transcript_collector(
         text = (getattr(ev.item, "text_content", None) or "").strip()
         if role not in ("user", "assistant") or not text:
             return
-        # Keep transcripts readable — never store stage directions as spoken words.
         if role == "assistant":
             text = strip_stage_directions(text) or text
         ended = time.time()
@@ -165,9 +190,9 @@ def attach_transcript_collector(
             and session_id
             and str(role) == "user"
         ):
-            turn_index = sum(
-                1 for e in transcript_entries if str(e.get("role")) == "user"
-            ) - 1
+            turn_index = (
+                sum(1 for e in transcript_entries if str(e.get("role")) == "user") - 1
+            )
 
             async def _coach_hint() -> None:
                 from salesnest_agent.api_client import fetch_practice_coach_hint
@@ -200,7 +225,9 @@ def attach_transcript_collector(
                 ).encode("utf-8")
 
                 try:
-                    await room.local_participant.publish_data(payload_hint, reliable=True)
+                    await room.local_participant.publish_data(
+                        payload_hint, reliable=True
+                    )
                 except Exception:
                     logger.warning("livekit_coach_hint_publish_failed", exc_info=True)
 
@@ -224,6 +251,151 @@ def attach_transcript_collector(
                 asyncio.get_running_loop().create_task(_publish())
             except RuntimeError:
                 pass
+
+
+def attach_silence_watchdog(
+    session: AgentSession,
+    *,
+    config: dict[str, Any],
+    is_ready: Callable[[], bool],
+    on_silence_hangup: Callable[[str, str], Awaitable[None]],
+    nudge_seconds: float = 8.0,
+    hangup_seconds: float = 8.0,
+) -> Callable[[], None]:
+    """Monitor rep silence after the customer finishes speaking.
+
+    - If the rep stays silent for > nudge_seconds (default 8s), the customer checks in
+      naturally ("Hello? Are you still there?").
+    - If the rep stays silent for another hangup_seconds (default 8s), the customer
+      hangs up naturally and triggers `on_silence_hangup`.
+    - Any rep speech immediately resets the silence counter.
+    """
+    nudge_after = max(4.0, float(nudge_seconds))
+    hangup_after = max(4.0, float(hangup_seconds))
+    personality = str(config.get("customer_personality") or "generic").strip().lower()
+
+    state: dict[str, Any] = {
+        "user_speaking": False,
+        "agent_busy": False,
+        "idle_since": time.monotonic(),
+        "nudges": 0,
+        "stopped": False,
+    }
+
+    def _reset_timer(*, reset_nudges: bool = False) -> None:
+        state["idle_since"] = time.monotonic()
+        if reset_nudges:
+            state["nudges"] = 0
+
+    @session.on("user_state_changed")
+    def _on_user_state(ev: Any) -> None:
+        new_state = getattr(ev, "new_state", None)
+        if new_state == "speaking":
+            state["user_speaking"] = True
+            _reset_timer(reset_nudges=True)
+        else:
+            state["user_speaking"] = False
+            _reset_timer(reset_nudges=False)
+
+    @session.on("agent_state_changed")
+    def _on_agent_state(ev: Any) -> None:
+        new_state = getattr(ev, "new_state", None)
+        if new_state in ("speaking", "thinking"):
+            state["agent_busy"] = True
+            _reset_timer(reset_nudges=False)
+        else:
+            state["agent_busy"] = False
+            _reset_timer(reset_nudges=False)
+
+    @session.on("conversation_item_added")
+    def _on_conv_item(ev: ConversationItemAddedEvent) -> None:
+        role = getattr(ev.item, "role", None)
+        if role == "user":
+            _reset_timer(reset_nudges=True)
+        elif role == "assistant":
+            _reset_timer(reset_nudges=False)
+
+    def _nudge_line() -> str:
+        if personality == "aggressive":
+            return (
+                "Hello? Are you still there, or did you just call me to sit in silence?"
+            )
+        if personality == "kind":
+            return "Hey, hello? Are you still there? I think you might've cut out."
+        if personality == "introvert":
+            return "Uh, hello? Can you still hear me?"
+        return "Hello? Are you still there?"
+
+    def _hangup_line() -> str:
+        if personality == "aggressive":
+            return "Alright, I don't have time to sit on dead air. I'm hanging up."
+        if personality == "kind":
+            return "Okay, sounds like we lost the connection — feel free to try me back later. Bye!"
+        if personality == "introvert":
+            return "Okay, I can't hear anything... I'm gonna hang up. Bye."
+        return "Alright, I can't hear you on my end, so I'm gonna let you go. Bye."
+
+    async def _loop() -> None:
+        try:
+            while not state["stopped"]:
+                await asyncio.sleep(0.5)
+                if state["stopped"]:
+                    return
+                if not is_ready() or state["user_speaking"] or state["agent_busy"]:
+                    state["idle_since"] = time.monotonic()
+                    continue
+
+                elapsed = time.monotonic() - float(state["idle_since"])
+                if state["nudges"] == 0 and elapsed >= nudge_after:
+                    state["nudges"] = 1
+                    state["agent_busy"] = True
+                    line = _nudge_line()
+                    logger.info(
+                        "silence_watchdog_nudge elapsed=%.1fs personality=%s",
+                        elapsed,
+                        personality,
+                    )
+                    try:
+                        speech = session.say(line, allow_interruptions=True)
+                        await speech.wait_for_playout()
+                    except Exception:
+                        logger.warning("silence_watchdog_nudge_failed", exc_info=True)
+                    finally:
+                        state["agent_busy"] = False
+                        state["idle_since"] = time.monotonic()
+                elif state["nudges"] >= 1 and elapsed >= hangup_after:
+                    state["stopped"] = True
+                    state["agent_busy"] = True
+                    line = _hangup_line()
+                    logger.info(
+                        "silence_watchdog_hangup elapsed=%.1fs personality=%s",
+                        elapsed,
+                        personality,
+                    )
+                    try:
+                        speech = session.say(line, allow_interruptions=False)
+                        await speech.wait_for_playout()
+                    except Exception:
+                        logger.warning(
+                            "silence_watchdog_hangup_say_failed", exc_info=True
+                        )
+                    await on_silence_hangup("silence_timeout", line)
+                    return
+        except asyncio.CancelledError:
+            return
+
+    task = asyncio.create_task(_loop())
+
+    def _stop() -> None:
+        state["stopped"] = True
+        if not task.done():
+            task.cancel()
+
+    @session.on("close")
+    def _on_close(_ev: object) -> None:
+        _stop()
+
+    return _stop
 
 
 def attach_console_debug(session: AgentSession) -> None:

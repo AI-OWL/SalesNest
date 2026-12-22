@@ -48,7 +48,7 @@ import {
 import { hatchLearnIsImmersivePathname } from '@/lib/hatchLearnImmersive';
 import { useAuthStore } from '@/store/authStore';
 import { useAuthRole } from '@/lib/auth/useAuthRole';
-import { greetingFirstNameFromAuth } from '@/lib/utils/display';
+import { greetingFirstNameFromAuth, organizationNameFromProfile } from '@/lib/utils/display';
 import { useGamificationStore } from '@/store/gamificationStore';
 import { useIsMobile } from '@/hooks/useMediaQuery';
 import {
@@ -461,9 +461,10 @@ export function Sidebar() {
   const displayName = user
     ? (() => {
         const d = greetingFirstNameFromAuth(user, profile);
-        return d !== 'there' ? d : user.email?.split('@')[0] ?? 'SalesNest User';
+        return d !== 'there' ? d : 'SalesNest User';
       })()
     : 'SalesNest User';
+  const companyName = organizationNameFromProfile(profile);
   const initials = displayName
     .split(' ')
     .filter(Boolean)
@@ -862,7 +863,14 @@ export function Sidebar() {
               className="sn-sidebar__logo-full min-w-0 flex-1"
               aria-label="SalesNest home"
             >
-              <SalesNestLogo variant="full" className="text-base sm:text-lg max-w-[min(180px,100%)]" />
+              <span className="flex min-w-0 flex-col">
+                <SalesNestLogo variant="full" className="text-base sm:text-lg max-w-[min(180px,100%)]" />
+                {companyName ? (
+                  <span className="truncate text-sn-xs font-medium text-[color:var(--t2)]" title={companyName}>
+                    {companyName}
+                  </span>
+                ) : null}
+              </span>
             </Link>
             <button
               type="button"
@@ -884,7 +892,14 @@ export function Sidebar() {
               {effectiveCollapsed ? (
                 <SalesNestLogo variant="mark" className="h-8 w-8" />
               ) : (
-                <SalesNestLogo variant="full" className="text-base sm:text-lg max-w-[min(180px,100%)]" />
+                <span className="flex min-w-0 flex-col">
+                  <SalesNestLogo variant="full" className="text-base sm:text-lg max-w-[min(180px,100%)]" />
+                  {companyName ? (
+                    <span className="truncate text-sn-xs font-medium text-[color:var(--t2)]" title={companyName}>
+                      {companyName}
+                    </span>
+                  ) : null}
+                </span>
               )}
             </Link>
             {!forceEditorRail && !forceExpandedCourseView ? (

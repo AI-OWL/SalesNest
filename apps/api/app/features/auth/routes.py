@@ -12,7 +12,7 @@ from sqlalchemy import text
 
 from app.config import settings
 from app.database import get_db_session, get_supabase, get_supabase_admin
-from app.models import Lead, Profile
+from app.models import Lead, Organization, Profile
 from app.services.email_service import send_password_reset_email
 
 from .dev_auth import dev_user_from_token
@@ -84,7 +84,11 @@ def _slim_profile_for_session(profile: Optional[dict]) -> Optional[dict]:
     out: dict[str, Any] = {
         "id": profile.get("id"),
         "email": profile.get("email"),
+        "full_name": profile.get("full_name") or "",
+        "first_name": profile.get("first_name") or "",
+        "last_name": profile.get("last_name") or "",
         "organization_id": profile.get("organization_id"),
+        "organization_name": profile.get("organization_name") or "",
         "role": profile.get("role"),
         "onboarding_completed": profile.get("onboarding_completed", False),
         "onboarding_path": profile.get("onboarding_path"),
@@ -139,18 +143,31 @@ def ensure_default_lead_exists(user_id: str) -> None:
         logger.error(f"Error creating default lead for user {user_id}: {e}")
 
 
-def _profile_to_dict_inside_session(p: Profile) -> dict:
+def _organization_name_for_profile(db, organization_id) -> str:
+    if db is None or organization_id is None:
+        return ""
+    org = db.query(Organization).filter(Organization.id == organization_id).first()
+    return str(org.name).strip() if org is not None and org.name else ""
+
+
+def _profile_to_dict_inside_session(p: Profile, db=None) -> dict:
     """
     Extract ALL Profile fields as plain Python primitives while the DB
     session is still open. Must be called before the session closes to
     avoid DetachedInstanceError (SQLAlchemy expires attributes on
     session close / commit).
     """
+    from app.features.invitations.invite_auth import names_from_profile
+
+    first_name, last_name = names_from_profile(p)
     return {
         "id": str(p.id),
         "email": str(p.email) if p.email is not None else "",
         "full_name": str(p.full_name) if p.full_name is not None else "",
+        "first_name": first_name,
+        "last_name": last_name,
         "organization_id": str(p.organization_id) if p.organization_id is not None else None,
+        "organization_name": _organization_name_for_profile(db, p.organization_id),
         "role": str(p.role) if p.role is not None else "salesrep",
         "onboarding_completed": (
             bool(p.onboarding_completed) if p.onboarding_completed is not None else False
@@ -178,7 +195,10 @@ def profile_to_client_dict(p) -> dict:
             "id": p.get("id", ""),
             "email": p.get("email", ""),
             "full_name": p.get("full_name", ""),
+            "first_name": p.get("first_name", ""),
+            "last_name": p.get("last_name", ""),
             "organization_id": p.get("organization_id"),
+            "organization_name": p.get("organization_name", ""),
             "role": p.get("role", "salesrep"),
             "onboarding_completed": p.get("onboarding_completed", False),
             "account_type": p.get("account_type"),
@@ -196,6 +216,7 @@ def profile_to_client_dict(p) -> dict:
         "email": p.email,
         "full_name": p.full_name,
         "organization_id": str(p.organization_id) if p.organization_id is not None else None,
+        "organization_name": "",
         "role": p.role,
         "onboarding_completed": p.onboarding_completed,
         "account_type": p.account_type,
@@ -415,7 +436,17 @@ def get_me(
                     accept_err,
                 )
             if row is not None:
-                profile_data = _profile_to_dict_inside_session(row)
+                try:
+                    from app.features.invitations.service import repair_logged_in_profile
+
+                    repair_logged_in_profile(db, row)
+                except Exception as repair_err:
+                    logger.debug(
+                        "[Auth] profile repair failed (non-fatal) for %s: %s",
+                        user_id,
+                        repair_err,
+                    )
+                profile_data = _profile_to_dict_inside_session(row, db)
 
     # ── Fallback: Supabase direct read ───────────────────────────────────────
     if profile_data is None:
@@ -447,7 +478,7 @@ def get_me(
                 # Re-query and serialize inside the same session
                 row2 = db.query(Profile).filter(Profile.id == user_id).first()
                 if row2 is not None:
-                    profile_data = _profile_to_dict_inside_session(row2)
+                    profile_data = _profile_to_dict_inside_session(row2, db)
         except Exception as e:
             logger.warning(f"[Auth] Could not create profile for {user_id}: {e}")
 
@@ -506,7 +537,7 @@ def complete_password_change(user=Depends(get_current_user)):
 
             refreshed = db.query(Profile).filter(Profile.id == user_id).first()
             if refreshed is not None:
-                profile_data_after = _profile_to_dict_inside_session(refreshed)
+                profile_data_after = _profile_to_dict_inside_session(refreshed, db)
                 try:
                     from app.bootstrap_paths import ensure_hatch_importable
 
@@ -570,7 +601,7 @@ def mark_app_tour_seen(user=Depends(get_current_user)):
         with get_db_session() as db:
             refreshed = db.query(Profile).filter(Profile.id == user_id).first()
             if refreshed is not None:
-                profile_data_after = _profile_to_dict_inside_session(refreshed)
+                profile_data_after = _profile_to_dict_inside_session(refreshed, db)
     except HTTPException:
         raise
     except Exception as e:
@@ -626,7 +657,7 @@ def patch_me_profile(body: UpdateMeProfileBody, user=Depends(get_current_user)):
         with get_db_session() as db:
             refreshed = db.query(Profile).filter(Profile.id == user_id).first()
             if refreshed is not None:
-                profile_data_after = _profile_to_dict_inside_session(refreshed)
+                profile_data_after = _profile_to_dict_inside_session(refreshed, db)
     except Exception as e:
         logger.error(f"[Auth] patch_me_profile failed for {user_id}: {e}")
         raise HTTPException(status_code=400, detail="Could not update profile")
@@ -715,6 +746,17 @@ def get_my_permissions(user=Depends(get_current_user)):
         profile = db.query(Profile).filter(Profile.id == user_id).first()
         if not profile:
             raise HTTPException(status_code=404, detail="Profile not found")
+
+        try:
+            from app.features.invitations.service import repair_logged_in_profile
+
+            repair_logged_in_profile(db, profile)
+        except Exception as repair_err:
+            logger.debug(
+                "[Auth] permission profile repair failed (non-fatal) for %s: %s",
+                user_id,
+                repair_err,
+            )
 
         role = normalize_role(profile.role)
 

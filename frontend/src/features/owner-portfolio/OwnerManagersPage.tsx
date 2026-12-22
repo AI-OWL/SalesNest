@@ -141,7 +141,8 @@ function InviteManagerDialog({
 }: InviteManagerDialogProps) {
   const qc = useQueryClient();
   const [email, setEmail] = useState('');
-  const [name, setName] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
   const [dealershipId, setDealershipId] = useState(dealerships[0]?.id ?? '');
   const [newRooftopName, setNewRooftopName] = useState('');
   const hiringManager = hireRole === 'admin';
@@ -186,7 +187,14 @@ function InviteManagerDialog({
       const selectRes = await selectDealership(targetId);
       if (selectRes.error) throw new Error(selectRes.error);
       writeActiveUnitId(targetId);
-      const res = await sendInvitations([email.trim().toLowerCase()], hireRole, targetId);
+      const first = firstName.trim();
+      const last = lastName.trim();
+      if (!first || !last) throw new Error('Enter a first name and last name.');
+      if (/\d/.test(first) || /\d/.test(last)) throw new Error('Names cannot contain numbers.');
+      const inviteEmail = email.trim().toLowerCase();
+      const res = await sendInvitations([inviteEmail], hireRole, targetId, [
+        { email: inviteEmail, first_name: first, last_name: last },
+      ]);
       if (res.error) throw new Error(res.error);
       if (res.data?.failed?.length) {
         throw new Error(res.data.failed.map((f) => `${f.email}: ${f.error}`).join(' · '));
@@ -212,7 +220,8 @@ function InviteManagerDialog({
         emailDelivered: data.invite.email_provider_configured !== false,
       });
       setEmail('');
-      setName('');
+      setFirstName('');
+      setLastName('');
       setNewRooftopName('');
       onOpenChange(false);
     },
@@ -221,7 +230,8 @@ function InviteManagerDialog({
   function handleClose() {
     if (invite.isPending) return;
     setEmail('');
-    setName('');
+    setFirstName('');
+    setLastName('');
     setNewRooftopName('');
     invite.reset();
     onOpenChange(false);
@@ -315,20 +325,33 @@ function InviteManagerDialog({
             />
           </div>
 
-          <div className="flex flex-col gap-2">
-            <label htmlFor="invite-manager-name" className={fieldLabel}>
-              Full name
-              <span className="ml-1.5 font-medium normal-case tracking-normal text-[color:var(--t3)]">
-                Optional
-              </span>
-            </label>
-            <input
-              id="invite-manager-name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Jane Smith"
-              className={fieldInput}
-            />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="flex flex-col gap-2">
+              <label htmlFor="invite-manager-first-name" className={fieldLabel}>
+                First name *
+              </label>
+              <input
+                id="invite-manager-first-name"
+                required
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
+                placeholder="Jane"
+                className={fieldInput}
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <label htmlFor="invite-manager-last-name" className={fieldLabel}>
+                Last name *
+              </label>
+              <input
+                id="invite-manager-last-name"
+                required
+                value={lastName}
+                onChange={(e) => setLastName(e.target.value)}
+                placeholder="Smith"
+                className={fieldInput}
+              />
+            </div>
           </div>
 
           <div className="flex flex-col gap-2">
@@ -389,6 +412,8 @@ function InviteManagerDialog({
               disabled={
                 invite.isPending ||
                 !email.trim() ||
+                !firstName.trim() ||
+                !lastName.trim() ||
                 (noRooftops ? !newRooftopName.trim() : !dealershipId)
               }
               className={cn(SETTINGS_PRIMARY_BUTTON, 'flex h-12 items-center justify-center gap-2 px-5 text-sn-base')}

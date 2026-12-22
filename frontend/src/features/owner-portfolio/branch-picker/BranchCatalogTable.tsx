@@ -91,12 +91,21 @@ function InviteAdminInline({
 }) {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
 
   const invite = useMutation({
     mutationFn: async () => {
-      const res = await sendInvitations([email.trim().toLowerCase()], 'admin', unitId);
+      const first = firstName.trim();
+      const last = lastName.trim();
+      if (!first || !last) throw new Error('Enter a first name and last name.');
+      if (/\d/.test(first) || /\d/.test(last)) throw new Error('Names cannot contain numbers.');
+      const inviteEmail = email.trim().toLowerCase();
+      const res = await sendInvitations([inviteEmail], 'admin', unitId, [
+        { email: inviteEmail, first_name: first, last_name: last },
+      ]);
       if (res.error) throw new Error(res.error);
       if (res.data?.failed?.length) {
         throw new Error(res.data.failed.map((f) => f.error).join(' · '));
@@ -109,6 +118,8 @@ function InviteAdminInline({
     onSuccess: async (data) => {
       const sentEmail = email.trim().toLowerCase();
       setSent(true);
+      setFirstName('');
+      setLastName('');
       setEmail('');
       try {
         await assignStoreDna({
@@ -171,17 +182,31 @@ function InviteAdminInline({
           }}
         >
           <input
+            required
+            value={firstName}
+            onChange={(e) => setFirstName(e.target.value)}
+            placeholder="First name"
+            className={cn(SETTINGS_INPUT_CLASS, '!h-9 !text-sn-sm')}
+            autoFocus
+          />
+          <input
+            required
+            value={lastName}
+            onChange={(e) => setLastName(e.target.value)}
+            placeholder="Last name"
+            className={cn(SETTINGS_INPUT_CLASS, '!h-9 !text-sn-sm')}
+          />
+          <input
             type="email"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder={`admin@${branchName.toLowerCase().replace(/\s+/g, '')}.com`}
             className={cn(SETTINGS_INPUT_CLASS, '!h-9 !text-sn-sm')}
-            autoFocus
           />
           <button
             type="submit"
-            disabled={invite.isPending || !email.trim()}
+            disabled={invite.isPending || !email.trim() || !firstName.trim() || !lastName.trim()}
             className={cn(
               SETTINGS_PRIMARY_BUTTON,
               'sn-table-primary-btn inline-flex h-9 shrink-0 items-center gap-1 px-3 text-sn-sm',

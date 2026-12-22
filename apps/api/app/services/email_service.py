@@ -145,6 +145,8 @@ def _inviter_title_label(role: str) -> str:
 def _display_name_from_email(email: str) -> str:
     local = ((email or "").split("@")[0] or "there").strip()
     cleaned = local.replace(".", " ").replace("_", " ").replace("-", " ")
+    cleaned = "".join(ch for ch in cleaned if not ch.isdigit())
+    cleaned = " ".join(cleaned.split())
     return cleaned.title() or "there"
 
 

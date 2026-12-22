@@ -39,6 +39,7 @@ _BLOCK_MAP: Dict[str, tuple[str, str]] = {
     "communication.core_values": ("culture_block", "core_values"),
     "communication.day_one_pride": ("culture_block", "day_one_pride"),
     "communication.off_limits_topics": ("culture_block", "off_limits"),
+    "company_setup.additional_notes": ("company_identity", "additional_notes"),
 }
 
 _SCALAR_FALLBACKS = {
@@ -129,12 +130,50 @@ def enrich_complete_team_fields(
     if name:
         blocks["company_identity"]["organization_name"] = name
 
+    closing = autofill_text(fields, "company_setup.additional_notes")
+    if closing and not str(blocks["company_identity"].get("additional_notes") or "").strip():
+        blocks["company_identity"]["additional_notes"] = closing
+
     return {
         "organization_name": name or organization_name,
         "industry": industry_value or industry,
         "what_selling": selling or what_selling,
+        "onboarding_closing_notes": closing,
         **{key: (value or None) for key, value in blocks.items()},
     }
+
+
+def apply_autofill_to_dna_row(row: Any, fields: Optional[Dict[str, Any]]) -> bool:
+    """Fill empty Company Information blocks from a stored AutofillMap."""
+    from sqlalchemy.orm.attributes import flag_modified
+
+    if not isinstance(fields, dict) or not fields:
+        return False
+    insights: Dict[str, Any] = dict(row.ai_insights) if isinstance(row.ai_insights, dict) else {}
+    blocks: Dict[str, Any] = dict(insights.get("team_onboarding_blocks") or {})
+    changed = False
+    for field_key, (block_name, block_key) in _BLOCK_MAP.items():
+        text = autofill_text(fields, field_key)
+        if not text:
+            continue
+        block = _block_copy(blocks.get(block_name))
+        current = block.get(block_key)
+        if current is None or not str(current).strip():
+            block[block_key] = text[:8000]
+            blocks[block_name] = block
+            changed = True
+    closing = autofill_text(fields, "company_setup.additional_notes")
+    if closing and not str(insights.get("onboarding_closing_notes") or "").strip():
+        insights["onboarding_closing_notes"] = closing[:8000]
+        changed = True
+    if changed:
+        insights["team_onboarding_blocks"] = blocks
+        row.ai_insights = insights
+        try:
+            flag_modified(row, "ai_insights")
+        except Exception:  # noqa: BLE001
+            pass
+    return changed
 
 
 def attach_rag_documents_to_source_files(row: Any, documents: Iterable[Dict[str, Any]]) -> bool:

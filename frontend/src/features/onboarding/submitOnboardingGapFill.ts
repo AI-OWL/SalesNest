@@ -37,6 +37,7 @@ const RAG_KEY_TO_REVIEW_ID: Record<string, string> = {
   'training.top_performer_description': 'top_performer',
   'communication.core_values': 'core_values',
   'communication.day_one_pride': 'core_values',
+  'company_setup.additional_notes': 'additional_notes',
 };
 
 const FIELD_ID_TO_RAG_KEYS: Record<string, string[]> = {
@@ -55,6 +56,7 @@ const FIELD_ID_TO_RAG_KEYS: Record<string, string[]> = {
   scripts_closing: ['sales_process.scripts_and_closing'],
   top_performer: ['training.top_performer_description'],
   core_values: ['communication.core_values', 'communication.day_one_pride'],
+  additional_notes: ['company_setup.additional_notes'],
 };
 
 const SECTION_TO_RAG_PREFIXES: Record<string, string[]> = {

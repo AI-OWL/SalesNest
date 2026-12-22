@@ -221,7 +221,10 @@ async def analyze_file(
     def _run():
         return _service.analyze_file(auth.org_id, name, raw, ct)
 
-    result = await run_in_threadpool(_run)
+    try:
+        result = await run_in_threadpool(_run)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     return AnalyzeFileResponse.model_validate(result)
 
 

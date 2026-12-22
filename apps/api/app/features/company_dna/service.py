@@ -68,6 +68,148 @@ def _utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def _backfill_onboarding_documents(db, organization_id: UUID, row: CompanyDna) -> bool:
+    """Attach onboarding uploads and copy stored RAG answers into empty DNA blocks."""
+    changed = False
+    profile = (
+        db.query(Profile)
+        .filter(Profile.organization_id == organization_id)
+        .order_by(Profile.updated_at.desc())
+        .first()
+    )
+    od = profile.onboarding_data if profile and isinstance(profile.onboarding_data, dict) else {}
+    session_id = str(od.get("rag_session_id") or "").strip()
+    if session_id:
+        try:
+            from app.features.onboarding_rag import store as rag_store
+            from app.features.onboarding_rag.apply_to_dna import (
+                apply_autofill_to_dna_row,
+                attach_rag_documents_to_source_files,
+            )
+
+            if attach_rag_documents_to_source_files(row, rag_store.list_documents(session_id)):
+                changed = True
+            fields = (rag_store.get_autofill_map(session_id) or {}).get("fields")
+            if apply_autofill_to_dna_row(row, fields if isinstance(fields, dict) else None):
+                changed = True
+        except Exception:  # noqa: BLE001
+            logger.warning(
+                "company_dna.onboarding_document_backfill_failed org=%s",
+                organization_id,
+                exc_info=True,
+            )
+    notes = str(od.get("onboarding_closing_notes") or "").strip()
+    insights = dict(row.ai_insights) if isinstance(row.ai_insights, dict) else {}
+    if notes and not str(insights.get("onboarding_closing_notes") or "").strip():
+        insights["onboarding_closing_notes"] = notes[:8000]
+        row.ai_insights = insights
+        flag_modified(row, "ai_insights")
+        changed = True
+    return changed
+
+
+def _merge_document_sections(row: CompanyDna, filename: str, text: str) -> List[Dict[str, Any]]:
+    """Write verbatim document sections into empty Company Information blocks."""
+    from app.features.onboarding_rag.document_sections import (
+        extract_document_sections,
+        sections_supported_by_document,
+    )
+
+    sections = sections_supported_by_document(extract_document_sections(text), text)
+    if not sections:
+        return []
+
+    block_map = {
+        "sales_process.scripts_and_closing": ("sales_process_block", "scripts_and_closing"),
+        "training.top_performer_description": ("great_looks_block", "top_performer_description"),
+        "communication.core_values": ("culture_block", "core_values"),
+        "company_setup.additional_notes": ("company_identity", "additional_notes"),
+        "sales_process.sales_motion": ("sales_process_block", "sales_motion"),
+        "products.pricing_model": ("what_you_sell_block", "pricing_model"),
+        "products.top_competitors": ("what_you_sell_block", "top_competitors"),
+        "icp.common_objections": ("icp_block", "common_objections"),
+        "icp.ideal_customer_profile": ("icp_block", "ideal_customer_profile"),
+    }
+    labels = {
+        "sales_process.scripts_and_closing": "Sales scripts and closing",
+        "training.top_performer_description": "Top performer profile",
+        "communication.core_values": "Core values",
+        "company_setup.additional_notes": "Additional notes",
+        "sales_process.sales_motion": "Sales motion",
+        "products.pricing_model": "Pricing",
+        "products.top_competitors": "Top competitors",
+        "icp.common_objections": "Common objections",
+        "icp.ideal_customer_profile": "Ideal customer",
+    }
+
+    insights: Dict[str, Any] = dict(row.ai_insights) if isinstance(row.ai_insights, dict) else {}
+    blocks: Dict[str, Any] = dict(insights.get("team_onboarding_blocks") or {})
+    details: List[Dict[str, Any]] = []
+    for field_key, value in sections.items():
+        target = block_map.get(field_key)
+        if not target:
+            continue
+        block_name, block_key = target
+        block = dict(blocks.get(block_name) or {}) if isinstance(blocks.get(block_name), dict) else {}
+        applied = False
+        if not str(block.get(block_key) or "").strip():
+            block[block_key] = value[:8000]
+            blocks[block_name] = block
+            applied = True
+        if field_key == "company_setup.additional_notes" and not str(
+            insights.get("onboarding_closing_notes") or ""
+        ).strip():
+            insights["onboarding_closing_notes"] = value[:8000]
+            applied = True
+        if field_key == "products.pricing_model" and applied and not (row.pricing_context or "").strip():
+            row.pricing_context = value[:4000]
+        details.append(
+            {
+                "section": field_key,
+                "label": labels.get(field_key, field_key),
+                "snippet": value[:420],
+                "written_to": f"{block_name}.{block_key}",
+                "card_id": "company_profile",
+                "card_label": "Company profile",
+                "applied": applied,
+            }
+        )
+    insights["team_onboarding_blocks"] = blocks
+    row.ai_insights = insights
+    flag_modified(row, "ai_insights")
+    return details
+
+
+def _extract_company_document_text(filename: str, content: bytes) -> str:
+    """Read PDF/DOCX text without the 10 MB hatch preview cap."""
+    import os
+    import tempfile
+    from pathlib import Path
+
+    from app.config import settings
+    from app.features.onboarding_rag.extraction import _extract_with_basic
+
+    max_bytes = int(settings.ONBOARDING_RAG_MAX_UPLOAD_MB) * 1024 * 1024
+    if len(content) > max_bytes:
+        raise ValueError(f"File is larger than {settings.ONBOARDING_RAG_MAX_UPLOAD_MB} MB")
+    suffix = Path(filename).suffix.lower() or ".bin"
+    fd, path = tempfile.mkstemp(suffix=suffix)
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(content)
+        doc = _extract_with_basic(Path(path))
+        if doc and doc.full_text.strip():
+            return doc.full_text
+    finally:
+        try:
+            os.unlink(path)
+        except OSError:
+            pass
+    if filename.lower().endswith(".txt"):
+        return content.decode("utf-8", errors="ignore").strip()
+    return ""
+
+
 def _as_list_str(v: Any) -> List[str]:
     if v is None:
         return []
@@ -380,10 +522,21 @@ def _dna_to_wire(
     admin_tagline, admin_highlights, admin_gaps = read_admin_brief_from_insights(dna.ai_insights)
 
     playbook = (dna.company_description or "").strip()
-    if not playbook and dna.ai_insights and isinstance(dna.ai_insights, dict):
-        bundle = dna.ai_insights.get("team_onboarding_bundle")
+    insights = dna.ai_insights if isinstance(dna.ai_insights, dict) else {}
+    if not playbook:
+        bundle = insights.get("team_onboarding_bundle")
         if isinstance(bundle, str) and bundle.strip():
             playbook = bundle.strip()
+    raw_blocks = insights.get("team_onboarding_blocks")
+    onboarding_blocks: Dict[str, Dict[str, Any]] = {}
+    if isinstance(raw_blocks, dict):
+        for block_key, block_val in raw_blocks.items():
+            if isinstance(block_val, dict):
+                onboarding_blocks[str(block_key)] = dict(block_val)
+    closing_notes = str(insights.get("onboarding_closing_notes") or "").strip() or None
+    if not closing_notes:
+        identity = onboarding_blocks.get("company_identity") or {}
+        closing_notes = str(identity.get("additional_notes") or "").strip() or None
 
     from app.features.company_dna.crm_refresh import (
         count_stale_draft_modules,
@@ -429,6 +582,8 @@ def _dna_to_wire(
         admin_gaps=admin_gaps,
         company_playbook=playbook[:32000] if playbook else None,
         sales_methodology=(dna.sales_methodology or "").strip() or None,
+        onboarding_blocks=onboarding_blocks,
+        onboarding_closing_notes=closing_notes,
     )
 
 
@@ -513,6 +668,8 @@ class CompanyDnaSalesnestService:
                 old_hs = row.health_scores if isinstance(row.health_scores, dict) else {}
                 if new_hs != old_hs:
                     row.health_scores = new_hs
+                    changed = True
+                if _backfill_onboarding_documents(db, organization_id, row):
                     changed = True
                 if changed:
                     row.updated_at = _utcnow()
@@ -636,14 +793,8 @@ class CompanyDnaSalesnestService:
     def analyze_file(
         self, organization_id: UUID, filename: str, content: bytes, content_type: str
     ) -> Dict[str, Any]:
-        from app.features.hatch_admin.doc_extract import extract_text
-
-        text = extract_text(filename, content, content_type) or ""
-        if not text and filename.lower().endswith(".txt"):
-            try:
-                text = content.decode("utf-8", errors="ignore").strip()
-            except Exception:
-                text = ""
+        _ = content_type
+        text = _extract_company_document_text(filename, content)
 
         sections: List[str] = []
         details: List[Dict[str, Any]] = []
@@ -776,6 +927,13 @@ class CompanyDnaSalesnestService:
                         "applied": product_applied,
                     }
                 )
+
+            if text.strip():
+                details.extend(_merge_document_sections(row, filename, text))
+                for detail in details:
+                    section = str(detail.get("section") or "")
+                    if section and section not in sections:
+                        sections.append(section)
 
             sf = _coerce_source_files(row.source_files)
             ext = filename.lower().rsplit(".", 1)[-1] if "." in filename else "txt"

@@ -156,7 +156,12 @@ export function HatchManagerCommandCenter({
             <header className="bg-[var(--bg-page)] pb-2 pt-1">
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
-                  <p className="text-sn-xs font-bold uppercase tracking-[0.14em] text-[color:var(--blue)]">
+                  {dashboard.organization_name?.trim() ? (
+                    <p className="text-sn-sm font-medium text-[color:var(--t2)]">
+                      {dashboard.organization_name.trim()}
+                    </p>
+                  ) : null}
+                  <p className="mt-1 text-sn-xs font-bold uppercase tracking-[0.14em] text-[color:var(--blue)]">
                     {programRoleEyebrow(role)}
                   </p>
                   <h1 className="sn-dashboard-welcome mt-1.5 truncate text-[color:var(--t1)]">

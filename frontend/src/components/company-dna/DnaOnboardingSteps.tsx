@@ -95,6 +95,31 @@ function resolveTeamDraftFromProfile(
   return {}
 }
 
+function mergeDnaBlocksIntoDraft(
+  draft: Record<string, unknown>,
+  dna: CompanyDnaWire | null | undefined,
+): Record<string, unknown> {
+  const blocks = dna?.onboarding_blocks
+  if (!blocks) return draft
+  const next: Record<string, unknown> = { ...draft }
+  for (const [blockKey, block] of Object.entries(blocks)) {
+    if (!block || typeof block !== 'object' || Array.isArray(block)) continue
+    const existing = isRecord(next[blockKey]) ? { ...(next[blockKey] as Record<string, unknown>) } : {}
+    for (const [field, value] of Object.entries(block)) {
+      const current = existing[field]
+      if ((current == null || !String(current).trim()) && value != null && String(value).trim()) {
+        existing[field] = value
+      }
+    }
+    next[blockKey] = existing
+  }
+  const notes = String(dna?.onboarding_closing_notes ?? '').trim()
+  if (notes && !String(next.onboarding_closing_notes ?? '').trim()) {
+    next.onboarding_closing_notes = notes
+  }
+  return next
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1705,7 +1730,9 @@ export function DnaOnboardingSteps({
   onAddSource?: () => void
   onRegisterGuidedOpen?: (open: ((dimension?: ProfileStrengthDimension) => void) | null) => void
 }) {
-  const [draft, setDraft] = useState<Record<string, unknown>>(() => resolveTeamDraftFromProfile(profile))
+  const [draft, setDraft] = useState<Record<string, unknown>>(() =>
+    mergeDnaBlocksIntoDraft(resolveTeamDraftFromProfile(profile), dna),
+  )
   const [openStep, setOpenStep] = useState<StepDef | null>(null)
   const [guidedOpen, setGuidedOpen] = useState(false)
   const [guidedFocus, setGuidedFocus] = useState<ProfileStrengthDimension | null>(null)
@@ -1719,8 +1746,14 @@ export function DnaOnboardingSteps({
     [dna],
   )
   const enhancementReminders = useMemo(
-    () => (dna ? buildDnaEnhancementRemindersFromWire(dna) : []),
-    [dna],
+    () =>
+      dna
+        ? buildDnaEnhancementRemindersFromWire(
+            dna,
+            (profile?.onboarding_data as Record<string, unknown> | undefined) ?? null,
+          )
+        : [],
+    [dna, profile],
   )
 
   const openGuided = useCallback((dimension?: ProfileStrengthDimension) => {
@@ -1766,9 +1799,9 @@ export function DnaOnboardingSteps({
 
   useEffect(() => {
     if (openStep) return
-    const next = resolveTeamDraftFromProfile(profile)
+    const next = mergeDnaBlocksIntoDraft(resolveTeamDraftFromProfile(profile), dna)
     if (next && Object.keys(next).length > 0) setDraft(next)
-  }, [profile, openStep])
+  }, [profile, dna, openStep])
 
   const completedCount = STEPS.filter(
     (s) =>

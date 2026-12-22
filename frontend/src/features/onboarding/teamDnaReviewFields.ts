@@ -223,23 +223,45 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
     uploadSectionId: 'anything-else',
     sectionTitle: 'Anything else',
     gapLabels: [],
-    ragFieldKeys: [],
+    ragFieldKeys: ['company_setup.additional_notes'],
     multiline: true,
     placeholder: 'Extra context from your optional uploads or notes',
   },
 ];
+
+function blockFrom(
+  onboardingData: Record<string, unknown> | null | undefined,
+  dna: CompanyDnaWire | null,
+  key: string,
+): unknown {
+  const fromProfile = onboardingData?.[key];
+  const fromDna = dna?.onboarding_blocks?.[key];
+  if (fromProfile && typeof fromProfile === 'object' && !Array.isArray(fromProfile)) {
+    const profileBlock = fromProfile as Record<string, unknown>;
+    const dnaBlock =
+      fromDna && typeof fromDna === 'object' && !Array.isArray(fromDna)
+        ? (fromDna as Record<string, unknown>)
+        : {};
+    const merged: Record<string, unknown> = { ...dnaBlock };
+    for (const [field, value] of Object.entries(profileBlock)) {
+      if (value != null && String(value).trim()) merged[field] = value;
+    }
+    return merged;
+  }
+  return fromDna ?? fromProfile;
+}
 
 export function initialDnaReviewValues(
   dna: CompanyDnaWire | null,
   onboardingData: Record<string, unknown> | null | undefined,
 ): DnaReviewValues {
   const od = onboardingData ?? {};
-  const ci = od.company_identity;
-  const wyb = od.what_you_sell_block;
-  const icpB = od.icp_block;
-  const sp = od.sales_process_block;
-  const gt = od.great_looks_block;
-  const cult = od.culture_block;
+  const ci = blockFrom(od, dna, 'company_identity');
+  const wyb = blockFrom(od, dna, 'what_you_sell_block');
+  const icpB = blockFrom(od, dna, 'icp_block');
+  const sp = blockFrom(od, dna, 'sales_process_block');
+  const gt = blockFrom(od, dna, 'great_looks_block');
+  const cult = blockFrom(od, dna, 'culture_block');
 
   const icp = dna?.icp;
   const values: DnaReviewValues = {};
@@ -305,7 +327,10 @@ export function initialDnaReviewValues(
       .filter(Boolean)
       .join('\n\n');
 
-  values.additional_notes = s(od.onboarding_closing_notes);
+  values.additional_notes =
+    s(od.onboarding_closing_notes) ||
+    s(dna?.onboarding_closing_notes) ||
+    blockText(ci, 'additional_notes');
 
   for (const def of DNA_REVIEW_FIELD_DEFS) {
     if (!(def.id in values)) values[def.id] = '';

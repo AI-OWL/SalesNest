@@ -25,6 +25,11 @@ from .conflict_check import conflicts_from_fields, detect_field_conflict
 from .embeddings import embed_query, embed_texts
 from .extraction import ExtractedDocument, approx_token_count, extract_document, text_to_document
 from .extractor_llm import ContextChunk, ExtractedField, extract_group
+from .document_sections import (
+    chunk_sources_for_value,
+    extract_document_sections,
+    value_supported_by_context,
+)
 from .field_registry import FIELD_BY_KEY, FieldSpec, freshness_topic, groups
 from .freshness_check import parse_timestamp
 from .gap_check import _has_value, evaluate_gap_report
@@ -270,6 +275,17 @@ def _field_payload(
         return _as_conflict(spec, fv, candidates).model_dump()
     if fv.autofill == "skip":
         return None
+    cited = "\n".join(
+        str(getattr(by_number[num], "content_text", "") or "")
+        for num in ext.source_numbers
+        if num in by_number
+    )
+    context = cited or "\n".join(
+        str(getattr(chunk, "content_text", "") or "") for chunk in by_number.values()
+    )
+    if not value_supported_by_context(fv.value, context):
+        logger.info("onboarding_rag dropped ungrounded field=%s", spec.key)
+        return None
     return fv.model_dump()
 
 
@@ -467,6 +483,56 @@ async def run_ingestion(job_id: str, session_id: str, sources: Sequence[SourceIn
                     if payload is not None:
                         accumulated[spec.key] = payload
                         evaluated_keys.append(spec.key)
+            store.upsert_autofill_map(
+                session_id, job_id=job_id, status="partial", fields=dict(accumulated)
+            )
+
+        # Labeled playbook sections are copied from the document when the model
+        # left the field empty. The copied span has to appear in the corpus.
+        try:
+            corpus = await asyncio.to_thread(vector_store.all_chunks, session_id, CORPUS_SCAN_LIMIT)
+        except Exception:  # noqa: BLE001
+            corpus = []
+        corpus_text = "\n\n".join(
+            str(getattr(chunk, "content_text", "") or "") for chunk in corpus
+        )
+        sections = extract_document_sections(corpus_text)
+        for field_key, section_text in sections.items():
+            spec = FIELD_BY_KEY.get(field_key)
+            if spec is None or _has_value(accumulated.get(field_key)):
+                continue
+            if not value_supported_by_context(section_text, corpus_text, min_ratio=0.9):
+                continue
+            hits = chunk_sources_for_value(corpus, section_text)
+            sources = []
+            seen = set()
+            for hit in hits:
+                key = (getattr(hit, "filename", None), getattr(hit, "page_no", None))
+                if key in seen:
+                    continue
+                seen.add(key)
+                sources.append(
+                    AutofillSource(
+                        filename=str(getattr(hit, "filename", "") or "upload"),
+                        page=getattr(hit, "page_no", None),
+                        source_type=str(getattr(hit, "source_type", "") or "document"),
+                    )
+                )
+            value = _normalize_value(spec, section_text)
+            accumulated[field_key] = AutofillFieldValue(
+                field_key=spec.key,
+                step_key=spec.step_key,
+                question_key=spec.question_key,
+                group=spec.group,
+                value=value,
+                confidence=0.93,
+                autofill="auto_apply",
+                sources=sources,
+                extracted_at=extracted_at.isoformat(),
+                freshness_topic=freshness_topic(spec.key),
+            ).model_dump()
+            evaluated_keys.append(field_key)
+        if sections:
             store.upsert_autofill_map(
                 session_id, job_id=job_id, status="partial", fields=dict(accumulated)
             )

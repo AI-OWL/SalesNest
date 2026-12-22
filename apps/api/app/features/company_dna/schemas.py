@@ -95,6 +95,9 @@ class CompanyDnaWire(BaseModel):
     # Structured narrative from team onboarding (markdown-ish); also in ai_insights backup
     company_playbook: Optional[str] = None
     sales_methodology: Optional[str] = None
+    # Structured answers copied from onboarding and uploaded documents.
+    onboarding_blocks: Dict[str, Dict[str, Any]] = Field(default_factory=dict)
+    onboarding_closing_notes: Optional[str] = None
 
 
 class CompanyDnaPatch(BaseModel):

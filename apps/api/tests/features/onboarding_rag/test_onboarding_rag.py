@@ -587,13 +587,17 @@ async def test_run_ingestion_small_tier_fills_map(monkeypatch):
 
     monkeypatch.setattr(settings, "ONBOARDING_RAG_TIER_SMALL_TOKENS", 10_000_000)
 
-    tier_chunks = [RetrievedChunk(1, 1, None, "note", "notes.txt", "context text", 0.0)]
+    tier_chunks = [
+        RetrievedChunk(1, 1, None, "note", "notes.txt", "Acme sells clinic scheduling.", 0.0)
+    ]
 
     def extract_result(group_name, specs, chunks):
         # Fill the first field of each group with high confidence + a citation.
         first = specs[0]
         return {
-            first.key: ExtractedField(value="grounded value", confidence=0.95, source_numbers=[1])
+            first.key: ExtractedField(
+                value="clinic scheduling", confidence=0.95, source_numbers=[1]
+            )
         }
 
     fake = _patch_pipeline(monkeypatch, tier_chunks=tier_chunks, extract_result=extract_result)
@@ -631,7 +635,7 @@ async def test_run_ingestion_medium_tier_embeds_and_retrieves(monkeypatch):
     monkeypatch.setattr(settings, "ONBOARDING_RAG_TIER_SMALL_TOKENS", 1)
     monkeypatch.setattr(settings, "ONBOARDING_RAG_TIER_MEDIUM_TOKENS", 10_000_000)
 
-    tier_chunks = [RetrievedChunk(1, 2, None, "document", "deck.pdf", "context", 0.05)]
+    tier_chunks = [RetrievedChunk(1, 2, None, "document", "deck.pdf", "maybe value from deck", 0.05)]
     calls = {"store_chunks": 0}
 
     def extract_result(group_name, specs, chunks):
@@ -680,7 +684,7 @@ async def test_refresh_single_field(monkeypatch):
         return [0.0] * 4
 
     monkeypatch.setattr(pipeline, "embed_query", fake_embed_query)
-    hit = RetrievedChunk(1, 5, None, "document", "deck.pdf", "ctx", 0.1)
+    hit = RetrievedChunk(1, 5, None, "document", "deck.pdf", "refreshed company name", 0.1)
     monkeypatch.setattr(vector_store, "search", lambda sid, vec, k: [hit])
     monkeypatch.setattr(vector_store, "all_chunks", lambda sid, limit=2000: [hit])
 

@@ -3,6 +3,7 @@ Team Invitations - API Routes
 """
 
 import logging
+from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -72,17 +73,22 @@ def send_invitations(
         )
 
     seen: set[str] = set()
-    unique_emails: list[str] = []
+    recipients: list[tuple[str, Optional[str], Optional[str]]] = []
+    for person in payload.invitees:
+        normalized = str(person.email).strip().lower()
+        if normalized and normalized not in seen:
+            seen.add(normalized)
+            recipients.append((normalized, person.first_name, person.last_name))
     for raw in payload.emails:
         normalized = str(raw).strip().lower()
         if normalized and normalized not in seen:
             seen.add(normalized)
-            unique_emails.append(normalized)
+            recipients.append((normalized, None, None))
 
     available_slots = max(paywall["team_member_limit"] - paywall["team_member_count"], 0)
     sent = []
     failed = []
-    for index, email in enumerate(unique_emails):
+    for index, (email, first_name, last_name) in enumerate(recipients):
         if index >= available_slots:
             failed.append(
                 {
@@ -103,6 +109,8 @@ def send_invitations(
                     invited_by_id=auth.user_id,
                     email=email,
                     role=requested_role,
+                    first_name=first_name,
+                    last_name=last_name,
                 )
             sent.append(email)
         except Exception as e:

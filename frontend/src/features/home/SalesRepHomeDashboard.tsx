@@ -5,7 +5,7 @@ import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboard
 import { WorkspacePageHeader } from '@/components/workspace/WorkspacePageHeader';
 import { useAuthStore } from '@/store/authStore';
 import { useGamificationStore } from '@/store/gamificationStore';
-import { displayNameFromAuth } from '@/lib/utils/display';
+import { displayNameFromAuth, organizationNameFromProfile } from '@/lib/utils/display';
 import { greetingWithName } from '@/lib/timeGreeting';
 import { cn } from '@/lib/utils';
 import { RepOverviewBody } from '@/features/home/RepOverviewBody';
@@ -693,15 +693,16 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
     if (authInitialized && user && session && !gamInitialized) void initGam();
   }, [authInitialized, user, session, gamInitialized, initGam]);
 
-  const firstName = displayNameFromAuth(user, profile).split(' ')[0] || 'there';
-  const greeting = useMemo(() => greetingWithName(firstName), [firstName]);
+  const displayName = displayNameFromAuth(user, profile) || 'there';
+  const greeting = useMemo(() => greetingWithName(displayName), [displayName]);
+  const companyName = organizationNameFromProfile(profile);
 
   const header = (
     <WorkspacePageHeader
       roleLabel="Rep"
       greeting={greeting}
-      displayFirstName={firstName}
-      company=""
+      displayFirstName={displayName}
+      company={companyName}
       subtitle="Start with practice signals, then check your monthly goal."
     />
   );

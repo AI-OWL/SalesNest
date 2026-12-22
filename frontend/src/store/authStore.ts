@@ -383,7 +383,7 @@ interface AuthState {
   getToken: () => Promise<string | null>;
   forceRefreshToken: () => Promise<string | null>;
   fetchProfile: (options?: { force?: boolean }) => Promise<void>;
-  fetchPermissions: () => Promise<void>;
+  fetchPermissions: (options?: { force?: boolean }) => Promise<void>;
   resetPasswordForEmail: (email: string) => Promise<{ error: any }>;
   updatePassword: (password: string) => Promise<{ error: any }>;
   /** Verifies current password, then sets the new one (email/password accounts). */
@@ -524,6 +524,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           // /api/auth/me already includes onboarding_completed — set profile immediately.
           set({ profile: row, role: normalizeRole((row as { role?: string } | null)?.role) });
           lastProfileFetchAt = Date.now();
+          void get().fetchPermissions({ force: true });
 
           // Optional cross-check in the background; never block first paint on it.
           void (async () => {
@@ -560,13 +561,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  fetchPermissions: async () => {
+  fetchPermissions: async (options) => {
     try {
-      if (get().permissions.length > 0) return;
+      if (!options?.force && get().permissions.length > 0) return;
 
       if (permissionsFetchInFlight) {
         await permissionsFetchInFlight;
-        return;
+        if (!options?.force) return;
       }
 
       const run = async () => {

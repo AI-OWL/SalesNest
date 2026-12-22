@@ -452,6 +452,8 @@ def bootstrap_company_dna_from_team_onboarding(
         "culture_block": culture_block,
     }
     insights["onboarding_dna_version"] = 1
+    if cn:
+        insights["onboarding_closing_notes"] = cn[:8000]
     row.ai_insights = insights
 
     if bundle and len(bundle) > 800:

@@ -86,7 +86,14 @@ export function TeamInvitesWorkspace({
           <TeamInviteSendSection
             presetInviteEmail={presetInviteEmail}
             disabled={workspace.paywallStatus?.requires_payment}
-            onSend={workspace.sendInvitations}
+            onSend={(invitees, role) =>
+              workspace.sendInvitations(
+                invitees.map((person) => person.email),
+                role,
+                undefined,
+                invitees,
+              )
+            }
             sending={workspace.sending}
             variant="embedded"
           />
@@ -155,7 +162,14 @@ export function TeamInvitesWorkspace({
         <TeamInviteSendSection
           presetInviteEmail={presetInviteEmail}
           disabled={workspace.paywallStatus?.requires_payment}
-          onSend={workspace.sendInvitations}
+          onSend={(invitees, role) =>
+            workspace.sendInvitations(
+              invitees.map((person) => person.email),
+              role,
+              undefined,
+              invitees,
+            )
+          }
           sending={workspace.sending}
           variant="page"
         />

@@ -159,7 +159,10 @@ export function dnaEnhancementReminderLabels(
 }
 
 /** Unfilled optional DNA fields from live workspace wire (for Company Information page). */
-export function buildDnaEnhancementRemindersFromWire(dna: CompanyDnaWire | null): string[] {
+export function buildDnaEnhancementRemindersFromWire(
+  dna: CompanyDnaWire | null,
+  onboardingData?: Record<string, unknown> | null,
+): string[] {
   if (!dna) return [];
   const overall = Math.min(
     100,
@@ -167,7 +170,7 @@ export function buildDnaEnhancementRemindersFromWire(dna: CompanyDnaWire | null)
   );
   if (overall < DNA_REVIEW_COMPLETENESS_THRESHOLD) return [];
 
-  const values = initialDnaReviewValues(dna, null);
+  const values = initialDnaReviewValues(dna, onboardingData ?? null);
   const filledIds = new Set(
     DNA_REVIEW_FIELD_DEFS.filter((def) => (values[def.id] ?? '').trim().length > 0).map(
       (def) => def.id,

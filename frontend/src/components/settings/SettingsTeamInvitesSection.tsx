@@ -179,6 +179,8 @@ export function SettingsTeamInvitesSection() {
 
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [membersLoading, setMembersLoading] = useState(true);
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
   const [role, setRole] = useState('salesrep');
   const [formError, setFormError] = useState<string | null>(null);
@@ -214,13 +216,22 @@ export function SettingsTeamInvitesSection() {
 
   const handleSendInvite = async (e: React.FormEvent) => {
     e.preventDefault();
+    const first = firstName.trim();
+    const last = lastName.trim();
     const trimmed = email.trim().toLowerCase();
+    if (!first) { setFormError('Enter a first name.'); return; }
+    if (!last) { setFormError('Enter a last name.'); return; }
+    if (/\d/.test(first) || /\d/.test(last)) { setFormError('Names cannot contain numbers.'); return; }
     if (!trimmed) { setFormError('Enter an email address.'); return; }
     if (!isValidEmail(trimmed)) { setFormError('Enter a valid email address.'); return; }
     setFormError(null);
-    const result = await sendInvitations([trimmed], role);
+    const result = await sendInvitations([trimmed], role, undefined, [
+      { email: trimmed, first_name: first, last_name: last },
+    ]);
     const failed = result?.failed ?? [];
     if (failed.length > 0) { setFormError(failed.map((item) => item.error).join(' ')); return; }
+    setFirstName('');
+    setLastName('');
     setEmail('');
     await refreshAll();
   };
@@ -259,7 +270,37 @@ export function SettingsTeamInvitesSection() {
           <p className="text-sn-base font-semibold text-[color:var(--t1)]">Invite teammate</p>
         </div>
         <form onSubmit={(e) => void handleSendInvite(e)} className="px-5 py-5">
-          <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_148px_auto] lg:items-end">
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+            <div className="space-y-1.5">
+              <label htmlFor="settings-invite-first-name" className={SETTINGS_FIELD_LABEL}>
+                First name
+              </label>
+              <Input
+                id="settings-invite-first-name"
+                autoComplete="given-name"
+                placeholder="Jane"
+                value={firstName}
+                onChange={(e) => { setFirstName(e.target.value); setFormError(null); }}
+                disabled={sending || inviteDisabled}
+                className={SETTINGS_INPUT_CLASS}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label htmlFor="settings-invite-last-name" className={SETTINGS_FIELD_LABEL}>
+                Last name
+              </label>
+              <Input
+                id="settings-invite-last-name"
+                autoComplete="family-name"
+                placeholder="Smith"
+                value={lastName}
+                onChange={(e) => { setLastName(e.target.value); setFormError(null); }}
+                disabled={sending || inviteDisabled}
+                className={SETTINGS_INPUT_CLASS}
+              />
+            </div>
+          </div>
+          <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_148px_auto] lg:items-end">
             <div className="space-y-1.5">
               <label htmlFor="settings-invite-email" className={SETTINGS_FIELD_LABEL}>
                 Email address
@@ -294,15 +335,15 @@ export function SettingsTeamInvitesSection() {
                   <SelectItem value="salesrep" className={SETTINGS_SELECT_ITEM}>
                     Sales rep
                   </SelectItem>
-                  <SelectItem value="manager" className={SETTINGS_SELECT_ITEM}>
-                    Manager
+                  <SelectItem value="admin" className={SETTINGS_SELECT_ITEM}>
+                    Admin
                   </SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <Button
               type="submit"
-              disabled={sending || inviteDisabled || !email.trim()}
+              disabled={sending || inviteDisabled || !email.trim() || !firstName.trim() || !lastName.trim()}
               className={cn(SETTINGS_PRIMARY_BUTTON, 'h-10 w-full lg:w-auto')}
             >
               {sending ? (

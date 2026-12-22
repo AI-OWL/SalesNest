@@ -5,6 +5,7 @@ Provision Supabase auth accounts when admins invite new teammates by email.
 from __future__ import annotations
 
 import logging
+import re
 import secrets
 import string
 from dataclasses import dataclass
@@ -87,10 +88,52 @@ def auth_user_exists(db: Session, email_norm: str) -> bool:
     return _lookup_auth_user(db, email_norm) is not None
 
 
+_DIGIT_RE = re.compile(r"\d+")
+_NAME_RE = re.compile(r"^[A-Za-z][A-Za-z .'\-]{0,79}$")
+
+
+def clean_person_name(value: str) -> str:
+    """Drop digits and collapse whitespace so greetings stay a person's name."""
+    text = _DIGIT_RE.sub("", value or "")
+    text = re.sub(r"\s+", " ", text).strip(" .-'")
+    return text
+
+
+def validate_person_name(value: str, label: str) -> str:
+    raw = (value or "").strip()
+    if any(ch.isdigit() for ch in raw):
+        raise ValueError(f"{label} cannot contain numbers")
+    cleaned = clean_person_name(raw)
+    if not cleaned or not _NAME_RE.match(cleaned):
+        raise ValueError(f"{label} is required")
+    return cleaned
+
+
+def compose_full_name(first_name: str, last_name: str) -> str:
+    first = clean_person_name(first_name)
+    last = clean_person_name(last_name)
+    return " ".join(part for part in (first, last) if part)
+
+
 def _display_name_from_email(email_norm: str) -> str:
     local = (email_norm.split("@")[0] or "team member").strip()
     cleaned = local.replace(".", " ").replace("_", " ").replace("-", " ")
+    cleaned = clean_person_name(cleaned)
     return cleaned.title() or "Team member"
+
+
+def names_from_profile(profile: Profile) -> tuple[str, str]:
+    od = profile.onboarding_data if isinstance(profile.onboarding_data, dict) else {}
+    first = clean_person_name(str(od.get("first_name") or ""))
+    last = clean_person_name(str(od.get("last_name") or ""))
+    if first and last:
+        return first, last
+    parts = clean_person_name(profile.full_name or "").split()
+    if len(parts) >= 2:
+        return parts[0], " ".join(parts[1:])
+    if parts:
+        return parts[0], ""
+    return "", ""
 
 
 def sync_invitee_profile_identity(
@@ -99,30 +142,71 @@ def sync_invitee_profile_identity(
     invite_email: Optional[str] = None,
     jwt_email: Optional[str] = None,
     jwt_full_name: Optional[str] = None,
+    first_name: Optional[str] = None,
+    last_name: Optional[str] = None,
 ) -> None:
     """Align profile email and display name when a user accepts a team invitation."""
     invite_norm = (invite_email or "").strip().lower()
     jwt_norm = (jwt_email or profile.email or "").strip().lower()
-    oauth_name = (jwt_full_name or "").strip()
+    oauth_name = clean_person_name(jwt_full_name or "")
 
     if jwt_norm and not (profile.email or "").strip():
         profile.email = jwt_norm
     elif invite_norm and not (profile.email or "").strip():
         profile.email = invite_norm
 
+    stored_first, stored_last = names_from_profile(profile)
+    invited_name = compose_full_name(first_name or stored_first, last_name or stored_last)
+    existing = clean_person_name(profile.full_name or "")
     resolved: Optional[str] = None
-    if invite_norm and jwt_norm and invite_norm == jwt_norm:
-        # Matched email invite — invited address is authoritative (avoids stale OAuth names).
-        resolved = _display_name_from_email(invite_norm)
-    elif oauth_name and "@" not in oauth_name:
+    if invited_name and " " in invited_name:
+        resolved = invited_name
+    elif existing and " " in existing:
+        resolved = existing
+    elif oauth_name and "@" not in (jwt_full_name or "") and " " in oauth_name:
         resolved = oauth_name
-    elif jwt_norm:
-        resolved = _display_name_from_email(jwt_norm)
+    elif existing:
+        resolved = existing
     elif invite_norm:
         resolved = _display_name_from_email(invite_norm)
+    elif jwt_norm:
+        resolved = _display_name_from_email(jwt_norm)
 
     if resolved:
         profile.full_name = resolved[:500]
+        od = dict(profile.onboarding_data) if isinstance(profile.onboarding_data, dict) else {}
+        parts = resolved.split()
+        if parts:
+            od["first_name"] = parts[0]
+        if len(parts) > 1:
+            od["last_name"] = " ".join(parts[1:])
+        profile.onboarding_data = od
+
+
+def repair_profile_display_name(profile: Profile) -> None:
+    """Persist a digit-free first + last name when the profile already has one."""
+    first, last = names_from_profile(profile)
+    if first and last:
+        resolved = compose_full_name(first, last)
+    else:
+        resolved = clean_person_name(profile.full_name or "")
+    if not resolved:
+        return
+    if (profile.full_name or "") != resolved:
+        profile.full_name = resolved[:500]
+    od = dict(profile.onboarding_data) if isinstance(profile.onboarding_data, dict) else {}
+    parts = resolved.split()
+    changed = False
+    if parts and od.get("first_name") != parts[0]:
+        od["first_name"] = parts[0]
+        changed = True
+    if len(parts) > 1:
+        last_name = " ".join(parts[1:])
+        if od.get("last_name") != last_name:
+            od["last_name"] = last_name
+            changed = True
+    if changed:
+        profile.onboarding_data = od
 
 
 def _profile_must_change_password(db: Session, user_id: str) -> bool:
@@ -137,13 +221,24 @@ def _profile_must_change_password(db: Session, user_id: str) -> bool:
     return bool(od.get("must_change_password"))
 
 
-def _set_must_change_password(db: Session, user_id: str, role: str, email_norm: str) -> None:
+def _set_must_change_password(
+    db: Session,
+    user_id: str,
+    role: str,
+    email_norm: str,
+    full_name: Optional[str] = None,
+) -> None:
     from app.features.auth.role_model import normalize_role
 
     uid = UUID(user_id)
-    full_name = _display_name_from_email(email_norm)
+    full_name = clean_person_name(full_name or "") or _display_name_from_email(email_norm)
     is_rep = normalize_role(role) == "salesrep"
     invite_onboarding: dict = {"must_change_password": True}
+    parts = full_name.split()
+    if parts:
+        invite_onboarding["first_name"] = parts[0]
+    if len(parts) > 1:
+        invite_onboarding["last_name"] = " ".join(parts[1:])
     if is_rep:
         # Reps invited into an existing org never complete admin/team onboarding.
         invite_onboarding["rep_workspace_integrations_completed"] = True
@@ -163,10 +258,15 @@ def _set_must_change_password(db: Session, user_id: str, role: str, email_norm: 
     else:
         if not (existing.email or "").strip():
             existing.email = email_norm
-        if not (existing.full_name or "").strip():
+        existing_name = clean_person_name(existing.full_name or "")
+        if full_name and (" " in full_name or not existing_name):
             existing.full_name = full_name
         od = dict(existing.onboarding_data) if isinstance(existing.onboarding_data, dict) else {}
         od["must_change_password"] = True
+        if invite_onboarding.get("first_name"):
+            od["first_name"] = invite_onboarding["first_name"]
+        if invite_onboarding.get("last_name"):
+            od["last_name"] = invite_onboarding["last_name"]
         if is_rep:
             existing.onboarding_completed = True
             od["rep_workspace_integrations_completed"] = True
@@ -180,6 +280,7 @@ def _reset_auth_password(
     email_norm: str,
     role: str,
     temp_password: str,
+    full_name: Optional[str] = None,
 ) -> bool:
     supabase_admin = get_supabase_admin()
     if not supabase_admin:
@@ -190,8 +291,8 @@ def _reset_auth_password(
         user_resp = supabase_admin.auth.admin.get_user_by_id(user_id)
         meta = dict(getattr(user_resp.user, "user_metadata", None) or {})
         meta["must_change_password"] = True
-        if not meta.get("full_name"):
-            meta["full_name"] = _display_name_from_email(email_norm)
+        chosen = clean_person_name(full_name or "") or clean_person_name(str(meta.get("full_name") or ""))
+        meta["full_name"] = chosen or _display_name_from_email(email_norm)
         supabase_admin.auth.admin.update_user_by_id(
             user_id,
             {
@@ -205,7 +306,7 @@ def _reset_auth_password(
         return False
 
     try:
-        _set_must_change_password(db, user_id, role, email_norm)
+        _set_must_change_password(db, user_id, role, email_norm, full_name=full_name)
     except Exception as exc:
         logger.exception(
             "Profile sync after invite password reset failed for %s: %s", email_norm, exc
@@ -228,6 +329,7 @@ def provision_invited_auth_user(
     db: Session,
     email_norm: str,
     role: str,
+    full_name: Optional[str] = None,
 ) -> Tuple[Optional[str], Optional[str]]:
     """
     Create or refresh a Supabase user with a temporary password for an invitee.
@@ -246,7 +348,7 @@ def provision_invited_auth_user(
 
     snapshot = _lookup_auth_user(db, email_norm)
     temp_password = generate_temporary_password()
-    full_name = _display_name_from_email(email_norm)
+    full_name = clean_person_name(full_name or "") or _display_name_from_email(email_norm)
 
     if snapshot is not None:
         if not _should_issue_fresh_invite_password(snapshot, db):
@@ -255,7 +357,9 @@ def provision_invited_auth_user(
                 email_norm,
             )
             return None, None
-        if _reset_auth_password(db, snapshot.user_id, email_norm, role, temp_password):
+        if _reset_auth_password(
+            db, snapshot.user_id, email_norm, role, temp_password, full_name=full_name
+        ):
             return snapshot.user_id, temp_password
         return None, None
 
@@ -278,7 +382,7 @@ def provision_invited_auth_user(
             # Race or stale cache — try one password reset if we can resolve the user now.
             snapshot = _lookup_auth_user(db, email_norm)
             if snapshot and _reset_auth_password(
-                db, snapshot.user_id, email_norm, role, temp_password
+                db, snapshot.user_id, email_norm, role, temp_password, full_name=full_name
             ):
                 return snapshot.user_id, temp_password
             return None, None
@@ -286,7 +390,7 @@ def provision_invited_auth_user(
         return None, None
 
     try:
-        _set_must_change_password(db, user_id, role, email_norm)
+        _set_must_change_password(db, user_id, role, email_norm, full_name=full_name)
     except Exception as exc:
         logger.exception("Profile sync after invite provision failed for %s: %s", email_norm, exc)
 

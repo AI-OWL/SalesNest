@@ -6,16 +6,29 @@ from datetime import datetime
 from typing import Literal, Optional
 from uuid import UUID
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, model_validator
 
 # --- Request Schemas ---
 
 
+class InviteeIn(BaseModel):
+    email: EmailStr
+    first_name: str = Field(..., min_length=1, max_length=80)
+    last_name: str = Field(..., min_length=1, max_length=80)
+
+
 class SendInvitationsRequest(BaseModel):
-    emails: list[EmailStr] = Field(..., max_length=50)
-    role: Literal["salesrep", "rep", "admin"] = "salesrep"
+    emails: list[EmailStr] = Field(default_factory=list, max_length=50)
+    invitees: list[InviteeIn] = Field(default_factory=list, max_length=50)
+    role: Literal["salesrep", "rep", "admin", "manager"] = "salesrep"
     """Owners may invite a store admin into a child dealership (not the group org)."""
     organization_id: Optional[UUID] = None
+
+    @model_validator(mode="after")
+    def require_recipients(self):
+        if not self.emails and not self.invitees:
+            raise ValueError("Add at least one person to invite")
+        return self
 
 
 class CreateInviteLinkRequest(BaseModel):

@@ -5,6 +5,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 from app.features.onboarding_rag.apply_to_dna import (
+    apply_autofill_to_dna_row,
     attach_rag_documents_to_source_files,
     autofill_text,
     enrich_complete_team_fields,
@@ -104,6 +105,40 @@ def test_enrich_fills_empty_blocks_and_keeps_typed_answers():
     assert "price is too high" in enriched["icp_block"]["common_objections"]
     # A human-typed value wins over the document extract.
     assert enriched["what_you_sell_block"]["pricing_model"] == "typed by admin"
+
+
+def test_enrich_copies_additional_notes_from_documents():
+    fields = {
+        "company_setup.additional_notes": {
+            "value": "Fleet deals need a manager before any discount.",
+            "autofill": "auto_apply",
+        },
+        "sales_process.scripts_and_closing": {
+            "value": "Close by booking the delivery appointment.",
+            "autofill": "auto_apply",
+        },
+    }
+    enriched = enrich_complete_team_fields(
+        organization_name="Northline Auto Group",
+        industry="Automotive",
+        what_selling="Vehicles",
+        company_identity={},
+        what_you_sell_block={},
+        icp_block={},
+        great_looks_block={},
+        culture_block={},
+        sales_team_block={},
+        sales_process_block={},
+        fields=fields,
+    )
+    assert "delivery appointment" in enriched["sales_process_block"]["scripts_and_closing"]
+    assert "Fleet deals" in enriched["onboarding_closing_notes"]
+
+    row = SimpleNamespace(ai_insights={})
+    assert apply_autofill_to_dna_row(row, fields) is True
+    blocks = row.ai_insights["team_onboarding_blocks"]
+    assert "delivery appointment" in blocks["sales_process_block"]["scripts_and_closing"]
+    assert "Fleet deals" in row.ai_insights["onboarding_closing_notes"]
 
 
 def test_conflict_fields_are_not_written_into_dna():

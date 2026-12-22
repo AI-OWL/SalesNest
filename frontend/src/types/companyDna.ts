@@ -123,6 +123,9 @@ export interface CompanyDnaWire {
   /** Markdown-ish narrative from team onboarding (structured sections). */
   company_playbook?: string | null
   sales_methodology?: string | null
+  /** Blocks copied from onboarding and uploaded documents. */
+  onboarding_blocks?: Record<string, Record<string, unknown>>
+  onboarding_closing_notes?: string | null
 }
 
 export interface ModuleSuggestion {

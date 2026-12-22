@@ -206,6 +206,7 @@ export function AdminTeamOverview({
   });
   const { teams, orgTeamId, loading: teamsLoading } = useAdminTeams();
   const greeting = useMemo(() => greetingWithName(displayFirstName), [displayFirstName]);
+  const companyName = dashboard.organization_name?.trim() || '';
 
   useEffect(() => {
     if (!teams.length) return;
@@ -848,7 +849,10 @@ export function AdminTeamOverview({
     <div className="flex min-w-0 flex-col gap-5 pb-6">
       <header className="flex flex-wrap items-start justify-between gap-4 pt-6">
         <div className="min-w-0">
-          <p className="text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
+          {companyName ? (
+            <p className="text-sn-sm font-medium text-[color:var(--t2)]">{companyName}</p>
+          ) : null}
+          <p className="mt-1 text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
             Admin
           </p>
           <h1 className="mt-1 text-sn-2xl font-semibold tracking-[-0.02em] text-[color:var(--t1)]">

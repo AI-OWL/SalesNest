@@ -20,8 +20,11 @@ from app.services.email_service import _inviter_title_label, send_invite_email
 
 from .invite_auth import (
     auth_user_exists,
+    compose_full_name,
     provision_invited_auth_user,
+    repair_profile_display_name,
     sync_invitee_profile_identity,
+    validate_person_name,
 )
 
 logger = logging.getLogger(__name__)
@@ -354,17 +357,91 @@ def auto_accept_pending_email_invite_for_user(
     return bool(result.get("success"))
 
 
+def _apply_invite_role(profile: Profile, invite_role: str) -> None:
+    """Never demote an owner or admin when a sales-rep invite is accepted."""
+    from app.features.auth.role_model import normalize_role
+
+    current = normalize_role(profile.role)
+    incoming = normalize_role(invite_role)
+    if current in {"owner", "admin", "salesnest-admin"} and incoming == "salesrep":
+        return
+    profile.role = incoming
+
+
+def repair_workspace_admin_access(db: Session, profile: Profile) -> None:
+    """Restore admin dashboard access for the workspace creator or a workspace with no admin."""
+    from app.features.auth.role_model import is_admin_role, normalize_role
+
+    if is_admin_role(profile.role) or normalize_role(profile.role) in {"owner", "salesnest-admin"}:
+        return
+    if normalize_role(profile.role) != "salesrep":
+        return
+    if not profile.organization_id or not profile.onboarding_completed:
+        return
+
+    od = profile.onboarding_data if isinstance(profile.onboarding_data, dict) else {}
+    created_workspace = (profile.onboarding_path or "") == "team" and bool(
+        od.get("organization_display_name") or od.get("team_size")
+    )
+    if created_workspace:
+        profile.role = "admin"
+        db.flush()
+        return
+
+    if od.get("rep_workspace_integrations_completed"):
+        return
+
+    admin_count = (
+        db.query(Profile)
+        .filter(
+            Profile.organization_id == profile.organization_id,
+            Profile.role.in_(["admin", "owner", "manager", "superadmin"]),
+        )
+        .count()
+    )
+    if admin_count == 0:
+        profile.role = "admin"
+        db.flush()
+
+
+def repair_logged_in_profile(db: Session, profile: Profile) -> None:
+    repair_profile_display_name(profile)
+    repair_workspace_admin_access(db, profile)
+    db.flush()
+
+
+def _stamp_invitee_name(db: Session, email_norm: str, first_name: str, last_name: str) -> str:
+    full_name = compose_full_name(first_name, last_name)
+    profile = _find_invitee_profile_by_email(db, email_norm)
+    if profile is None or not full_name:
+        return full_name
+    profile.full_name = full_name[:500]
+    od = dict(profile.onboarding_data) if isinstance(profile.onboarding_data, dict) else {}
+    od["first_name"] = first_name
+    od["last_name"] = last_name
+    profile.onboarding_data = od
+    db.flush()
+    return full_name
+
+
 def create_email_invitation(
     db: Session,
     org_id: UUID,
     invited_by_id: UUID,
     email: str,
     role: str,
+    first_name: Optional[str] = None,
+    last_name: Optional[str] = None,
 ) -> TeamInvitation:
     """Create or refresh a pending email invitation for this org + email."""
     email_norm = (email or "").strip().lower()
     if not email_norm:
         raise ValueError("Email is required")
+    invited_first = ""
+    invited_last = ""
+    if first_name or last_name:
+        invited_first = validate_person_name(first_name or "", "First name")
+        invited_last = validate_person_name(last_name or "", "Last name")
 
     if _find_org_member_by_invite_email(db, org_id, email_norm):
         raise ValueError("This email already belongs to a member of your organization.")
@@ -406,7 +483,18 @@ def create_email_invitation(
     org = db.query(Organization).filter(Organization.id == org_id).first()
     invite_url = f"{settings.FRONTEND_URL}/invite/{invitation.invite_token}"
 
-    _, temporary_password = provision_invited_auth_user(db, email_norm, role_normalized)
+    invited_full_name = compose_full_name(invited_first, invited_last) or None
+    _, temporary_password = provision_invited_auth_user(
+        db, email_norm, role_normalized, full_name=invited_full_name
+    )
+    if invited_first and invited_last:
+        invited_full_name = _stamp_invitee_name(db, email_norm, invited_first, invited_last)
+    elif not invited_full_name:
+        existing_profile = _find_invitee_profile_by_email(db, email_norm)
+        if existing_profile and (existing_profile.full_name or "").strip():
+            from .invite_auth import clean_person_name
+
+            invited_full_name = clean_person_name(existing_profile.full_name) or None
 
     if temporary_password is None and not auth_user_exists(db, email_norm):
         raise ValueError(
@@ -422,6 +510,7 @@ def create_email_invitation(
         role=role_normalized,
         expiry_days=INVITE_EXPIRY_DAYS,
         temporary_password=temporary_password,
+        invitee_name=invited_full_name,
         inviter_title=_inviter_title_label(inviter.role if inviter else "admin"),
     )
     if email_error:
@@ -608,12 +697,12 @@ def accept_invitation(
                     invitation.accepted_at = _now_utc()
                     invitation.accepted_by_id = acceptor_profile_id
                     profile.organization_id = org_id
-                    profile.role = role
+                    _apply_invite_role(profile, role)
                     profile.account_type = profile.account_type or "team"
                     profile.onboarding_path = profile.onboarding_path or "team"
-                    if role == "salesrep":
+                    if profile.role == "salesrep":
                         _skip_onboarding_for_invited_salesrep(profile)
-                    elif role == "admin":
+                    elif profile.role == "admin":
                         from app.features.owner_portfolio.store_dna import (
                             maybe_skip_admin_onboarding_if_store_dna_complete,
                         )
@@ -650,10 +739,10 @@ def accept_invitation(
                 pass
             else:
                 return {"success": False, "message": "Invitation is no longer valid"}
-            profile.role = role
-            if role == "salesrep":
+            _apply_invite_role(profile, role)
+            if profile.role == "salesrep":
                 _skip_onboarding_for_invited_salesrep(profile)
-            elif role == "admin":
+            elif profile.role == "admin":
                 from app.features.owner_portfolio.store_dna import (
                     maybe_skip_admin_onboarding_if_store_dna_complete,
                 )
@@ -681,12 +770,12 @@ def accept_invitation(
         invitation.accepted_by_id = acceptor_profile_id
 
         profile.organization_id = org_id
-        profile.role = role
+        _apply_invite_role(profile, role)
         profile.account_type = profile.account_type or "team"
         profile.onboarding_path = profile.onboarding_path or "team"
-        if role == "salesrep":
+        if profile.role == "salesrep":
             _skip_onboarding_for_invited_salesrep(profile)
-        elif role == "admin":
+        elif profile.role == "admin":
             from app.features.owner_portfolio.store_dna import (
                 maybe_skip_admin_onboarding_if_store_dna_complete,
             )
@@ -761,12 +850,12 @@ def accept_invitation(
     link.use_count += 1
 
     profile.organization_id = org_id
-    profile.role = role
+    _apply_invite_role(profile, role)
     profile.account_type = profile.account_type or "team"
     profile.onboarding_path = profile.onboarding_path or "team"
-    if role == "salesrep":
+    if profile.role == "salesrep":
         _skip_onboarding_for_invited_salesrep(profile)
-    elif role == "admin":
+    elif profile.role == "admin":
         from app.features.owner_portfolio.store_dna import (
             maybe_skip_admin_onboarding_if_store_dna_complete,
         )

@@ -118,13 +118,22 @@ export interface PersonalSetupResponse {
 
 // --- API Functions ---
 
+export type InvitePersonInput = {
+  email: string;
+  first_name: string;
+  last_name: string;
+};
+
 export async function sendInvitations(
   emails: string[],
   role: string,
   organizationId?: string,
+  invitees?: InvitePersonInput[],
 ) {
+  const people = invitees?.filter((person) => person.email.trim()) ?? [];
   return api.post<SendInvitationsResponse>('/api/invitations/send', {
-    emails,
+    emails: people.length > 0 ? people.map((person) => person.email) : emails,
+    ...(people.length > 0 ? { invitees: people } : {}),
     role,
     ...(organizationId ? { organization_id: organizationId } : {}),
   });

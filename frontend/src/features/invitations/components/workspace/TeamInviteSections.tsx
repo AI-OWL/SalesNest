@@ -5,7 +5,7 @@ import { ChevronRight, Shield } from 'lucide-react';
 import { SETTINGS_PANEL } from '@/components/settings/settingsFormTokens';
 import { InviteEmailForm } from '@/features/invitations/components/InviteEmailForm';
 import { TeamInviteActivityPanel } from '@/features/invitations/components/workspace/TeamInviteActivityPanel';
-import type { SendInvitationsResponse } from '@/features/invitations/api';
+import type { InvitePersonInput, SendInvitationsResponse } from '@/features/invitations/api';
 import { TEAM_INVITE_SURFACE } from '@/features/invitations/lib/inviteWorkspaceConstants';
 import type { TeamInviteActivityState } from '@/features/invitations/types/teamInviteWorkspace';
 import { cn } from '@/lib/utils';
@@ -30,7 +30,7 @@ export function TeamInvitePaywallNotice({ message }: TeamInvitePaywallNoticeProp
 type TeamInviteSendSectionProps = {
   presetInviteEmail?: string | null;
   disabled?: boolean;
-  onSend: (emails: string[], role: string) => Promise<SendInvitationsResponse | null>;
+  onSend: (invitees: InvitePersonInput[], role: string) => Promise<SendInvitationsResponse | null>;
   sending: boolean;
   variant: 'page' | 'embedded';
 };

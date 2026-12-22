@@ -23,6 +23,7 @@ export function WorkspacePageHeader({
   roleLabel = 'Rep',
   greeting,
   displayFirstName,
+  company,
   subtitle,
   actions,
   className,
@@ -40,8 +41,11 @@ export function WorkspacePageHeader({
       )}
     >
       <div className="min-w-0">
+        {company.trim() ? (
+          <p className="text-sn-sm font-medium text-[color:var(--t2)]">{company.trim()}</p>
+        ) : null}
         {roleLabel ? (
-          <p className="text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
+          <p className="mt-1 text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
             {roleLabel}
           </p>
         ) : null}

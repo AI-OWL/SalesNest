@@ -403,6 +403,10 @@ class OnboardingEngine:
                     bootstrap_culture = enriched["culture_block"]
                     bootstrap_process = enriched["sales_process_block"]
                     bootstrap_team = enriched["sales_team_block"]
+                    closing_from_docs = str(enriched.get("onboarding_closing_notes") or "").strip()
+                    if closing_from_docs and not str(payload.onboarding_closing_notes or "").strip():
+                        payload.onboarding_closing_notes = closing_from_docs[:8000]
+                        onboarding_blob["onboarding_closing_notes"] = closing_from_docs[:8000]
                     if bootstrap_name and bootstrap_name != payload.organization_name:
                         organization.name = str(bootstrap_name)[:255]
                         onboarding_blob["organization_display_name"] = str(bootstrap_name)[:255]

@@ -254,14 +254,16 @@ FIELD_SPECS: List[FieldSpec] = [
         "sales_process",
         "scripts_and_closing",
         "sales_process",
-        "sales scripts, talk tracks, closing techniques, discovery questions, methodology",
+        "sales scripts and closing, talk tracks, closing techniques, discovery questions, "
+        "methodology, how reps open and close",
     ),
     # --- training (great_looks) ---
     _f(
         "training",
         "top_performer_description",
         "training",
-        "what top performers do differently, best rep behaviors, habits, winning patterns",
+        "top performer profile, what top performers do differently, best rep behaviors, "
+        "habits, winning patterns",
     ),
     _f(
         "training",
@@ -282,7 +284,7 @@ FIELD_SPECS: List[FieldSpec] = [
         "communication",
         "core_values",
         "communication",
-        "company core values, principles, what we stand for, culture",
+        "core values, company core values, principles, what we stand for, culture",
         "list",
     ),
     _f(
@@ -297,6 +299,12 @@ FIELD_SPECS: List[FieldSpec] = [
         "communication",
         "off limits topics, compliance boundaries, claims to avoid, phrases not to use, prohibited tactics",
         "list",
+    ),
+    _f(
+        "company_setup",
+        "additional_notes",
+        "company",
+        "additional notes, anything else, extra context, closing notes, constraints the team should know",
     ),
 ]
 
@@ -330,6 +338,8 @@ _FIELD_LABELS: Dict[str, str] = {
     "sales_process.scripts_and_closing": "Scripts and closing",
     "training.top_performer_description": "Top performer",
     "communication.day_one_pride": "Day-one pride",
+    "company_setup.additional_notes": "Additional notes",
+    "communication.core_values": "Core values",
 }
 
 

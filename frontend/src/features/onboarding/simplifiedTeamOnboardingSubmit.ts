@@ -306,7 +306,8 @@ export function buildSimplifiedTeamPayload(input: {
   const fields = input.ragMap?.fields ?? {};
   const teamSize = input.store.teamSize && input.store.teamSize >= 1 ? input.store.teamSize : 10;
   const combinedNotes = combineSectionNotes(input.sectionNotes);
-  const closing = combinedNotes.trim();
+  const ragNotes = fieldText(fields, 'company_setup.additional_notes');
+  const closing = [combinedNotes.trim(), ragNotes].filter(Boolean).join('\n\n');
 
   const company_identity: Record<string, unknown> = {
     simplified_onboarding: true,

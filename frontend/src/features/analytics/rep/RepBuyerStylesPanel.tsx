@@ -221,10 +221,19 @@ export function BuyerStylesWheel({
               : 'Not practiced in this range yet'}
           </p>
 
-          <p className="mt-4 border-t border-[color:var(--line2)] pt-4 text-sn-sm leading-relaxed text-[color:var(--t2)]">
-            <span className="font-semibold text-[color:var(--t1)]">Try this: </span>
-            {active.tip}
-          </p>
+          <div className="mt-4 flex flex-col gap-3 border-t border-[color:var(--line2)] pt-4 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
+            <p className="min-w-0 flex-1 text-sn-sm leading-relaxed text-[color:var(--t2)]">
+              <span className="font-semibold text-[color:var(--t1)]">Try this: </span>
+              {active.tip}
+            </p>
+            <Link
+              href="/training"
+              className={cn(REP_ANALYTICS_PRIMARY_BTN_CLASS, 'w-full shrink-0 sm:w-auto')}
+            >
+              <Play className="size-3.5" aria-hidden />
+              Practice
+            </Link>
+          </div>
         </div>
       </div>
     </div>
@@ -249,14 +258,6 @@ export function RepBuyerStylesPanel({
         iconShell={WORKSPACE_KPI_ICON_SHELL.blue}
         title="Buyer styles"
         subtitle="How you score with each type of buyer"
-        action={
-          hasAny ? (
-            <Link href="/training" className={REP_ANALYTICS_PRIMARY_BTN_CLASS}>
-              <Play className="size-3.5" aria-hidden />
-              Practice
-            </Link>
-          ) : undefined
-        }
       />
 
       {loading ? (

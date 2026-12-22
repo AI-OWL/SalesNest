@@ -30,7 +30,8 @@ export function TrainingPostCallCoachingSections({
   userTurnCount,
   hasScoreData,
 }: TrainingPostCallCoachingSectionsProps) {
-  const showWhatHappened = userTurnCount > 0 && (isLoadingCoaching || hasScoreData);
+  const showWhatHappened =
+    coachingItems.length > 0 || (userTurnCount > 0 && (isLoadingCoaching || hasScoreData));
 
   return (
     <div className="space-y-6">
@@ -38,17 +39,19 @@ export function TrainingPostCallCoachingSections({
         <PracticeWhatHappenedChat items={coachingItems} isLoading={isLoadingCoaching && !hasScoreData} />
       ) : null}
 
-      <PracticeTranscriptReplay
-        messages={transcript}
-        personaName={personaName}
-        coachingByIndex={coachingByIndex}
-        showCoachingHint={showCoachingHint}
-        showInlineCoaching={false}
-        presentation="timeline"
-        panelChrome="enterprise"
-        defaultOpen
-        messagesViewportClassName="sn-scrollbar-none max-h-[min(34rem,62vh)] overflow-y-auto pr-1"
-      />
+      {transcript.length > 0 ? (
+        <PracticeTranscriptReplay
+          messages={transcript}
+          personaName={personaName}
+          coachingByIndex={coachingByIndex}
+          showCoachingHint={showCoachingHint}
+          showInlineCoaching={false}
+          presentation="timeline"
+          panelChrome="enterprise"
+          defaultOpen
+          messagesViewportClassName="sn-scrollbar-none max-h-[min(34rem,62vh)] overflow-y-auto pr-1"
+        />
+      ) : null}
     </div>
   );
 }

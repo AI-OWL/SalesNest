@@ -13,9 +13,7 @@ import {
   TRAINING_DISC_CARD_CLASS,
   TRAINING_DISC_CARD_HOVER_CLASS,
   TRAINING_DISC_CARD_SURFACE_CLASS,
-  formatTrainingDifficulty,
   resolveScenarioDiscKey,
-  trainingDifficultyDotCount,
   type TrainingDiscKey,
 } from '@/features/training/trainingHubUi';
 import { cn } from '@/lib/utils';
@@ -43,28 +41,6 @@ function personaInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (!parts.length) return '?';
   return (parts[0][0] + (parts[1]?.[0] ?? '')).toUpperCase();
-}
-
-function DifficultyDots({ difficulty }: { difficulty: string }) {
-  const filled = trainingDifficultyDotCount(difficulty);
-  return (
-    <span className="inline-flex items-center gap-1.5 text-sn-xs font-medium text-[color:var(--training-disc-muted)]">
-      <span className="flex items-center gap-0.5" aria-hidden>
-        {[0, 1, 2].map((i) => (
-          <span
-            key={i}
-            className={cn(
-              'size-1.5 rounded-full',
-              i < filled
-                ? 'bg-[color:var(--training-disc-accent)]'
-                : 'bg-[color:color-mix(in_oklab,var(--training-disc-accent)_20%,transparent)]',
-            )}
-          />
-        ))}
-      </span>
-      {formatTrainingDifficulty(difficulty)}
-    </span>
-  );
 }
 
 export function ScenarioCard({
@@ -212,7 +188,9 @@ export function ScenarioCard({
       </div>
 
       <div className="mt-auto flex items-center justify-between gap-2 border-t border-[color:color-mix(in_oklab,var(--training-disc-accent)_12%,transparent)] pt-3">
-        <DifficultyDots difficulty={scenario.difficulty} />
+        <span className="text-sn-xs font-medium text-[color:var(--training-disc-muted)]">
+          Configure &amp; practice
+        </span>
         {durationMin !== null ? (
           <span className="inline-flex shrink-0 items-center gap-1 text-sn-xs font-medium tabular-nums text-[color:var(--training-disc-muted)]">
             <Clock className="h-3 w-3" aria-hidden />

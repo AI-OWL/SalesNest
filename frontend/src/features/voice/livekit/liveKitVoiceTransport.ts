@@ -30,6 +30,13 @@ export type LiveKitVoiceCallbacks = {
   onUserSpeaking?: (speaking: boolean) => void;
   onTranscript?: (role: 'user' | 'assistant', text: string) => void;
   onCoachHint?: (turnIndex: number, content: string) => void;
+  onFrustrationUpdate?: (level: number, callLost: boolean) => void;
+  onCallEnded?: (reason: string, message?: string) => void;
+  onAgentReady?: (info: {
+    setup_hash?: string;
+    selected_voice_id?: string;
+    selected_voice_provider?: string;
+  }) => void;
 };
 
 let activeRoom: Room | null = null;
@@ -143,6 +150,13 @@ export async function connectLiveKitVoice(
         role?: string;
         content?: string;
         turn_index?: number;
+        level?: number;
+        call_lost?: boolean;
+        reason?: string;
+        message?: string;
+        setup_hash?: string;
+        selected_voice_id?: string;
+        selected_voice_provider?: string;
       };
       if (msg.type === 'transcript' && msg.content) {
         const role = msg.role === 'user' ? 'user' : 'assistant';
@@ -153,6 +167,26 @@ export async function connectLiveKitVoice(
             ? msg.turn_index
             : 0;
         callbacks.onCoachHint?.(turnIndex, msg.content);
+      } else if (msg.type === 'frustration_update') {
+        const level =
+          typeof msg.level === 'number' && Number.isFinite(msg.level) ? msg.level : 0;
+        callbacks.onFrustrationUpdate?.(level, Boolean(msg.call_lost));
+      } else if (msg.type === 'call_ended') {
+        callbacks.onCallEnded?.(
+          typeof msg.reason === 'string' ? msg.reason : 'customer_hung_up',
+          typeof msg.message === 'string' ? msg.message : undefined,
+        );
+      } else if (msg.type === 'agent_ready') {
+        markAgentJoined();
+        callbacks.onAgentReady?.({
+          setup_hash: typeof msg.setup_hash === 'string' ? msg.setup_hash : undefined,
+          selected_voice_id:
+            typeof msg.selected_voice_id === 'string' ? msg.selected_voice_id : undefined,
+          selected_voice_provider:
+            typeof msg.selected_voice_provider === 'string'
+              ? msg.selected_voice_provider
+              : undefined,
+        });
       }
     } catch (err) {
       log.warn('livekit_data_received_skip', withError(err));

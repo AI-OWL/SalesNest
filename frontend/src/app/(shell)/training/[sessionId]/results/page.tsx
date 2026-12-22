@@ -216,13 +216,38 @@ function coachingByTranscriptIndex(
   return out;
 }
 
-function computeSkillSpread(scores: SessionScores) {
-  const dims = SCORE_META.filter((m) => m.key !== 'overall').map((m) => ({
-    ...m,
-    value: Math.round(scores[m.key] ?? 0),
-  }));
-  dims.sort((a, b) => b.value - a.value);
-  return { strongest: dims[0]!, stretch: dims[dims.length - 1]!, dims };
+function computeSkillSpread(
+  scores: SessionScores,
+  metrics?: Record<string, unknown>,
+  objections?: ObjectionAnalysis,
+) {
+  const objApplicable =
+    metrics?.objection_handling_applicable !== false &&
+    scores.objection_handling !== null &&
+    scores.objection_handling !== undefined &&
+    ((objections?.total_raised ?? 0) > 0 || metrics?.objection_handling_applicable === true || scores.objection_handling > 0);
+
+  const dims = SCORE_META.filter((m) => m.key !== 'overall').map((m) => {
+    const isObj = m.key === 'objection_handling';
+    const raw = scores[m.key];
+    const applicable = !isObj || objApplicable;
+    const num = typeof raw === 'number' && Number.isFinite(raw) ? Math.round(raw) : null;
+    return {
+      ...m,
+      applicable: applicable && num !== null,
+      value: applicable && num !== null ? num : 0,
+      displayValue: applicable && num !== null ? num : null,
+    };
+  });
+
+  const active = dims.filter((d) => d.applicable);
+  const sorted = [...(active.length > 0 ? active : dims)].sort((a, b) => b.value - a.value);
+  return {
+    strongest: sorted[0]!,
+    stretch: sorted[sorted.length - 1]!,
+    dims,
+    objectionApplicable: objApplicable,
+  };
 }
 
 /** Plain-language AI debrief from scored dimensions + narrative lists — no extra research required. */
@@ -283,7 +308,11 @@ function AISessionDebriefSection({
   onPracticeWithBot?: () => void;
   practiceCtaLabel?: string;
 }) {
-  const { strongest, stretch } = computeSkillSpread(scores);
+  const { strongest, stretch, dims, objectionApplicable } = computeSkillSpread(
+    scores,
+    scoreData.metrics,
+    scoreData.objections,
+  );
   const overallIconShell =
     overall >= 80
       ? REP_KPI_ICON_SHELL.emerald
@@ -307,6 +336,11 @@ function AISessionDebriefSection({
   const landedItems = humanizeDisplayList(scoreData.strengths);
   const levelUpItems = humanizeDisplayList(scoreData.improvements);
   const feedbackRowCount = Math.max(landedItems.length, levelUpItems.length, 1);
+  const objectionsList = Array.isArray(scoreData.objections?.details)
+    ? scoreData.objections.details
+    : [];
+  const totalRaised = scoreData.objections?.total_raised ?? objectionsList.length;
+  const totalOvercome = scoreData.objections?.total_overcome ?? 0;
 
   return (
     <section className="space-y-8">
@@ -371,6 +405,127 @@ function AISessionDebriefSection({
           iconShell={REP_KPI_ICON_SHELL.neutral}
         />
       </dl>
+
+      {/* Skill breakdown visual graph + strict objection readout */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <div className="rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-5">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+                Skill breakdown
+              </h3>
+              <p className="mt-0.5 text-sn-xs text-[color:var(--t3)]">
+                Weighted into your {overall}/100 overall score
+              </p>
+            </div>
+            <span className="rounded-full bg-[color:var(--s3)] px-2.5 py-1 text-sn-xs font-semibold tabular-nums text-[color:var(--t1)]">
+              {overall}/100
+            </span>
+          </div>
+          <div className="mt-5 space-y-4">
+            {dims.map((d) => {
+              const pct = d.applicable ? Math.max(0, Math.min(100, d.value)) : 0;
+              return (
+                <div key={d.key} className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 text-sn-xs">
+                    <span className="font-medium text-[color:var(--t1)]">{d.label}</span>
+                    {d.applicable ? (
+                      <span className="font-semibold tabular-nums text-[color:var(--t1)]">
+                        {d.value}
+                        <span className="text-[color:var(--t3)]">/100</span>
+                      </span>
+                    ) : (
+                      <span className="rounded-full bg-[color:var(--s3)] px-2 py-0.5 text-[11px] font-medium text-[color:var(--t3)]">
+                        N/A · No objections raised
+                      </span>
+                    )}
+                  </div>
+                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-[color:var(--s3)]">
+                    <div
+                      className="h-full rounded-full transition-all duration-500"
+                      style={{
+                        width: d.applicable ? `${pct}%` : '0%',
+                        backgroundColor: d.color,
+                      }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-5">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+                Objection handling
+              </h3>
+              <p className="mt-0.5 text-sn-xs text-[color:var(--t3)]">
+                Strictly graded only on objections raised on this call
+              </p>
+            </div>
+            {objectionApplicable && totalRaised > 0 ? (
+              <span className="rounded-full bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s3))] px-2.5 py-1 text-sn-xs font-semibold tabular-nums text-[color:var(--blue)]">
+                {totalOvercome}/{totalRaised} overcome
+              </span>
+            ) : (
+              <span className="rounded-full bg-[color:var(--s3)] px-2.5 py-1 text-sn-xs font-semibold text-[color:var(--t3)]">
+                Not scored
+              </span>
+            )}
+          </div>
+
+          {!objectionApplicable || totalRaised === 0 ? (
+            <div className="mt-4 rounded-xl bg-[color:var(--s3)] px-4 py-4">
+              <p className="text-sn-sm font-medium text-[color:var(--t1)]">
+                No objections were raised on this call
+              </p>
+              <p className="mt-1 text-sn-xs leading-relaxed text-[color:var(--t3)]">
+                Objection handling was excluded from your overall score so you are only graded on
+                skills you actually demonstrated. Pick Hard or Hardcore difficulty to practice tough pushback.
+              </p>
+            </div>
+          ) : (
+            <ul className="mt-4 space-y-3">
+              {objectionsList.slice(0, 4).map((obj, idx) => (
+                <li
+                  key={idx}
+                  className="rounded-xl bg-[color:var(--s3)] px-3.5 py-3 text-sn-xs leading-relaxed"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="font-semibold text-[color:var(--t1)]">
+                      &ldquo;{humanizeDisplayText(obj.objection)}&rdquo;
+                    </p>
+                    <span
+                      className={cn(
+                        'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold',
+                        obj.overcome
+                          ? 'bg-[color:var(--gt)] text-[color:var(--g)]'
+                          : 'bg-[color:var(--rt)] text-[color:var(--r)]',
+                      )}
+                    >
+                      {obj.overcome ? 'Overcome' : 'Missed'}
+                    </span>
+                  </div>
+                  {obj.rep_response ? (
+                    <p className="mt-1.5 text-[color:var(--t2)]">
+                      <span className="font-medium text-[color:var(--t3)]">You said: </span>
+                      {humanizeDisplayText(obj.rep_response)}
+                    </p>
+                  ) : null}
+                  {obj.better_response ? (
+                    <p className="mt-1 text-[color:var(--t1)]">
+                      <span className="font-medium text-[color:var(--blue)]">Better response: </span>
+                      {humanizeDisplayText(obj.better_response)}
+                    </p>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
 
       <div className="space-y-4">
         {/* Mobile: stacked sections */}
@@ -983,7 +1138,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
         return;
       }
       void tick();
-    }, 2000);
+    }, 1000);
 
     return () => {
       cancelled = true;
@@ -1040,7 +1195,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
       } catch {
         /* ignore */
       }
-    }, 2000);
+    }, 1000);
 
     return () => {
       cancelled = true;
@@ -1328,6 +1483,24 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
           </PostCallBanner>
         ) : null}
 
+        {sessionMeta?.call_end_reason === 'customer_hung_up_irritated' ? (
+          <PostCallBanner
+            variant="error"
+            title={`${customerName} hung up on you`}
+            description={
+              typeof sessionMeta.call_end_message === 'string' && sessionMeta.call_end_message.trim()
+                ? `Last words: "${sessionMeta.call_end_message.trim()}" — review What went wrong below to see what triggered the hang-up.`
+                : 'The customer lost patience and ended the call early. Review What went wrong below to see how to keep control next time.'
+            }
+          />
+        ) : sessionMeta?.call_end_reason === 'silence_timeout' ? (
+          <PostCallBanner
+            variant="error"
+            title={`${customerName} ended the call due to silence`}
+            description="There was over 8 seconds of dead air after the customer checked in. Keep the conversation moving with a concise question or transition."
+          />
+        ) : null}
+
         {scoreData && scores && (
           <AISessionDebriefSection
             scores={scores}
@@ -1344,16 +1517,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
           />
         )}
 
-        {!isUploadedCall ? (
-          <CallRecordingReplay
-            sessionId={sessionId}
-            personaName={customerName}
-            refreshKey={scoreData?.scores?.overall}
-            hideWhenMissing
-          />
-        ) : null}
-
-        {transcript.length > 0 || userTurns > 0 ? (
+        {scoreData || transcript.length > 0 || userTurns > 0 ? (
           <TrainingPostCallCoachingSections
             coachingItems={userTurnCoaching}
             transcript={transcript}
@@ -1363,6 +1527,15 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
             hasScoreData={Boolean(scoreData)}
             userTurnCount={userTurns}
             showCoachingHint={Boolean(scoreData && userTurnCoaching.length === 0 && userTurns > 0 && !isGenerating)}
+          />
+        ) : null}
+
+        {!isUploadedCall ? (
+          <CallRecordingReplay
+            sessionId={sessionId}
+            personaName={customerName}
+            refreshKey={scoreData?.scores?.overall}
+            hideWhenMissing
           />
         ) : null}
 

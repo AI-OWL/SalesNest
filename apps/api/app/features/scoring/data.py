@@ -121,35 +121,53 @@ class ScoringData:
                     if ts.completed_at is None:
                         ts.completed_at = datetime.now(timezone.utc)
 
+                obj_score = scores.get("objection_handling")
+                overall_val = int(scores.get("overall") or 0)
+
                 if existing_score:
                     # Update existing
                     existing_score.tonality_score = scores.get("tonality", 0)
                     existing_score.pacing_score = scores.get("pacing", 0)
-                    existing_score.objection_handling_score = scores.get("objection_handling", 0)
+                    existing_score.objection_handling_score = obj_score
                     existing_score.talk_listen_ratio = scores.get("talk_listen_ratio", 0)
-                    existing_score.overall_score = scores.get("overall", 0)
+                    existing_score.overall_score = overall_val
                     existing_score.strengths = strengths
                     existing_score.improvements = improvements
                     existing_score.feedback = feedback_data
-
-                    return self._model_to_response(existing_score)
+                    saved_row = existing_score
                 else:
                     # Create new
                     new_score = SessionScore(
                         session_id=sid,
                         tonality_score=scores.get("tonality", 0),
                         pacing_score=scores.get("pacing", 0),
-                        objection_handling_score=scores.get("objection_handling", 0),
+                        objection_handling_score=obj_score,
                         talk_listen_ratio=scores.get("talk_listen_ratio", 0),
-                        overall_score=scores.get("overall", 0),
+                        overall_score=overall_val,
                         strengths=strengths,
                         improvements=improvements,
                         feedback=feedback_data,
                     )
                     db.add(new_score)
                     db.flush()
+                    saved_row = new_score
 
-                    return self._model_to_response(new_score)
+                # Keep any existing SessionReportCard synced so Teams, Leaderboards,
+                # Training History, and Analytics always show the exact same overall score.
+                try:
+                    from app.models.session_report_cards import SessionReportCard
+
+                    card = (
+                        db.query(SessionReportCard)
+                        .filter(SessionReportCard.session_id == sid)
+                        .first()
+                    )
+                    if card is not None:
+                        card.overall_score = overall_val
+                except Exception:
+                    pass
+
+                return self._model_to_response(saved_row)
 
         except Exception as e:
             print(f"Error saving scores: {e}")
@@ -276,30 +294,48 @@ class ScoringData:
             for d in objections_data.get("details", [])
         ]
 
+        metrics = feedback.get("metrics") if isinstance(feedback.get("metrics"), dict) else {}
+        total_raised = int(objections_data.get("total_raised") or 0)
+        obj_applicable = metrics.get("objection_handling_applicable")
+        if obj_applicable is False or (
+            score.objection_handling_score is None and total_raised == 0
+        ):
+            obj_score_out: Optional[int] = None
+        elif score.objection_handling_score is not None:
+            obj_score_out = int(round(float(score.objection_handling_score)))
+        else:
+            obj_score_out = None
+
         return SessionScoreResponse(
             session_id=str(score.session_id),
             scores=ScoreBreakdown(
-                tonality=(int(float(score.tonality_score)) if score.tonality_score else 0),
-                pacing=int(float(score.pacing_score)) if score.pacing_score else 0,
-                objection_handling=(
-                    int(float(score.objection_handling_score))
-                    if score.objection_handling_score
+                tonality=(
+                    int(round(float(score.tonality_score)))
+                    if score.tonality_score is not None
                     else 0
                 ),
-                talk_listen_ratio=(
-                    int(float(score.talk_listen_ratio)) if score.talk_listen_ratio else 0
+                pacing=(
+                    int(round(float(score.pacing_score))) if score.pacing_score is not None else 0
                 ),
-                overall=int(float(score.overall_score)) if score.overall_score else 0,
+                objection_handling=obj_score_out,
+                talk_listen_ratio=(
+                    int(round(float(score.talk_listen_ratio)))
+                    if score.talk_listen_ratio is not None
+                    else 0
+                ),
+                overall=(
+                    int(round(float(score.overall_score))) if score.overall_score is not None else 0
+                ),
             ),
             objections=ObjectionAnalysis(
-                total_raised=objections_data.get("total_raised", 0),
-                total_overcome=objections_data.get("total_overcome", 0),
+                total_raised=total_raised,
+                total_overcome=int(objections_data.get("total_overcome") or 0),
                 details=objection_details,
             ),
             strengths=score.strengths or [],
             improvements=score.improvements or [],
             next_steps=feedback.get("next_steps", []),
-            metrics=feedback.get("metrics", {}),
+            metrics=metrics,
         )
 
     # Async entry points run the sync SQLAlchemy work in the threadpool so the single

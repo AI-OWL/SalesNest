@@ -1,0 +1,40 @@
+---
+description: No hyphens or dashes in user-visible text or data
+globs: ["frontend/**/*.{tsx,ts}"]
+alwaysApply: true
+---
+
+# Copy rule: no hyphens or dashes in visible text/data
+
+Standing product rule: **user-visible text and data must not contain hyphens
+or dashes** (`-`, `–`, `—`). Applies to all new and edited UI copy and to
+dynamic data rendered in the UI — labels, titles, hints, empty states,
+chart labels/tooltips, table cells, and formatted values.
+
+## How to comply
+
+- Write copy without hyphens/dashes from the start. Do not use a dash as
+  punctuation; rephrase with a comma, colon, or separate sentence.
+- Ranges: write "10 to 20", not "10-20" or "10–20". For rep analytics,
+  reuse `formatDisplayRange` in `repAnalyticsCopy.ts`, which already
+  converts dash ranges to "to".
+- Dynamic data from APIs (session/scenario/persona titles, names, notes):
+  pass it through `stripHyphensAndDashes` from `@/lib/utils` at render time.
+  Reference usage: `sessionTitle` in `RepPracticeInsights.tsx` (Calls to
+  review / Practice history cards).
+
+## Exceptions (never strip)
+
+Technical strings that must keep their hyphens — these are not display prose:
+
+- URLs, hrefs, routes, and file paths
+- Emails
+- UUIDs, database IDs, and other identifiers
+- Code identifiers, CSS class names, API keys/fields
+- Negative numbers (the minus sign is meaningful)
+
+## Scope note
+
+This is a forward-looking rule for new/edited copy. Do not mass-rewrite the
+existing codebase in unrelated changes; strip dashes when you touch the
+surface anyway. If a legacy string must stay untouched, leave it and move on.

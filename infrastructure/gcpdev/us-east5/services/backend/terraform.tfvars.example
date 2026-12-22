@@ -19,6 +19,21 @@ app_env_vars = {
   EMAIL_FROM                = "REPLACE_ME"
   LIVEKIT_URL               = "REPLACE_ME"
   LIVEKIT_AGENT_NAME        = "REPLACE_ME"
+
+  # Adaptive Review (non-secret flags). Set true to enable Practice Hub in this env.
+  ADAPTIVE_REVIEW_ENABLED                 = "true"
+  AUTO_APPROVE_LLM_QUESTIONS              = "false"
+  LLM_GRADING_ENABLED                     = "true"
+  ADAPTIVE_REVIEW_NOTIFICATIONS_ENABLED   = "true"
+  ADAPTIVE_REVIEW_SCHEDULER_ENABLED       = "true"
+  OPENAI_MODEL                            = "gpt-4o-mini"
+  TARGET_RECALL                           = "0.80"
+  MAX_SESSION_ITEMS                       = "15"
+  WARMUP_INACTIVE_DAYS                    = "7"
+  LLM_DAILY_BUDGET_USD_PER_USER           = "0.50"
+  LLM_TIMEOUT_S                           = "20"
+  ADAPTIVE_REVIEW_ALGO_VERSION            = "1"
+  # Prefer Secret Manager for ADAPTIVE_REVIEW_INTERNAL_JOB_TOKEN (not plain app_env_vars).
 }
 
 # Omit or leave unset for automatic zones; set to skip exhausted zones (e.g. us-east5-b).

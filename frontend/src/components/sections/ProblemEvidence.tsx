@@ -51,7 +51,7 @@ export function ProblemEvidence() {
           </header>
 
           <div className="reveal reveal-delay-3 flex w-full min-h-0 shrink-0 flex-col items-center justify-center">
-            <Features />
+            <Features scrollRootRef={scrollRoot} />
           </div>
         </div>
       </div>

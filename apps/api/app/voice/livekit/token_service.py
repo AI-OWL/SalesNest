@@ -20,8 +20,20 @@ def _agent_name() -> str:
     return resolved_livekit_agent_name()
 
 
-def _room_agent_dispatch(*, defer_greeting: bool = False) -> api.RoomAgentDispatch:
-    metadata = json.dumps({"defer_greeting": True}) if defer_greeting else ""
+def _room_agent_dispatch(
+    *,
+    defer_greeting: bool = False,
+    call_setup: dict | None = None,
+    setup_hash: str | None = None,
+) -> api.RoomAgentDispatch:
+    payload: dict = {}
+    if defer_greeting:
+        payload["defer_greeting"] = True
+    if call_setup:
+        payload["call_setup"] = call_setup
+    if setup_hash:
+        payload["setup_hash"] = setup_hash
+    metadata = json.dumps(payload, separators=(",", ":")) if payload else ""
     return api.RoomAgentDispatch(
         agent_name=_agent_name(),
         metadata=metadata,
@@ -34,6 +46,8 @@ def create_participant_token(
     user_id: str,
     display_name: str | None = None,
     defer_greeting: bool = False,
+    call_setup: dict | None = None,
+    setup_hash: str | None = None,
 ) -> str:
     """
     Mint a participant JWT with explicit agent dispatch in the room config.
@@ -45,7 +59,13 @@ def create_participant_token(
 
     room = room_name_for_session(session_id)
     room_config = api.RoomConfiguration(
-        agents=[_room_agent_dispatch(defer_greeting=defer_greeting)],
+        agents=[
+            _room_agent_dispatch(
+                defer_greeting=defer_greeting,
+                call_setup=call_setup,
+                setup_hash=setup_hash,
+            )
+        ],
     )
     token = (
         api.AccessToken(livekit_settings.LIVEKIT_API_KEY, livekit_settings.LIVEKIT_API_SECRET)

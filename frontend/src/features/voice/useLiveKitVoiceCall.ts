@@ -25,6 +25,7 @@ export function useLiveKitVoiceCall({
 }: UseLiveKitVoiceCallOptions) {
   const { getToken } = useAuthStore();
   const {
+    callPhase,
     isConnected,
     isConnecting,
     isWsReady,
@@ -38,6 +39,13 @@ export function useLiveKitVoiceCall({
     sessionTrainingCase,
     scenarioTitle,
     ambientSetting,
+    situation,
+    difficulty,
+    customerMood,
+    ambientEnabled,
+    ambientLayers,
+    ringtoneEnabled,
+    setupHash,
     frustrationLevel,
     frustrationCallLost,
     connect,
@@ -87,6 +95,7 @@ export function useLiveKitVoiceCall({
   }, [endSession, disconnect]);
 
   return {
+    callPhase,
     isConnected,
     isConnecting,
     isWsReady,
@@ -99,6 +108,13 @@ export function useLiveKitVoiceCall({
     sessionTrainingCase,
     scenarioTitle,
     ambientSetting,
+    situation,
+    difficulty,
+    customerMood,
+    ambientEnabled,
+    ambientLayers,
+    ringtoneEnabled,
+    setupHash,
     frustrationLevel,
     frustrationCallLost,
     confirmPickup,

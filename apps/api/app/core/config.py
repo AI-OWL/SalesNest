@@ -106,6 +106,10 @@ class Settings(BaseSettings):
     FACT_CHECK_MIN_SCORE: float = 0.95
     FACT_CHECK_MODEL: str = "gpt-4o"
 
+    # Library "mixed" courses: one structured lesson_sequence block per lesson
+    # (context → core knowledge → why it matters → guided → open practice → check).
+    HATCH_LESSON_SEQUENCE_ENABLED: bool = True
+
     # Inline LLM I/O proxy: PII/credentials always; optional Llama Guard / NeMo / moderation.
     SAFETY_GUARD_ENABLED: bool = True
     SAFETY_GUARD_PROVIDER: str = "inline"
@@ -275,6 +279,35 @@ class Settings(BaseSettings):
     OPEN_HOUSE_PREP_NUDGE_MINUTES: int = 60
     # Empty URL means the feed is unavailable and live open-house practice stays blocked.
     OPEN_HOUSE_MLS_FEED_URL: str = ""
+
+    # --- Visual learning assets (product 3D, scenes) ---
+    VISUAL_ASSET_JOBS_ENABLED: bool = True
+    VISUAL_ASSET_JOB_INTERVAL_SECONDS: int = 20
+    # auto | worker | meshy | none. auto = self-hosted open GPU worker, then Meshy, else
+    # labeled photos / admin-uploaded models only.
+    VISUAL_3D_PROVIDER: str = "auto"
+    # Open path: TRELLIS.2 / TripoSR / Splatfacto behind the worker contract in
+    # docs/VISUAL_LEARNING_SPEC.md.
+    VISUAL_3D_WORKER_URL: str = ""
+    VISUAL_3D_WORKER_TOKEN: str = ""
+    # Commercial fallback (paid credits per task — see spec before enabling).
+    MESHY_API_KEY: str = ""
+    VISUAL_3D_JOB_TIMEOUT_MINUTES: int = 60
+
+    # --- Adaptive Review / spaced repetition ---
+    ADAPTIVE_REVIEW_ENABLED: bool = False
+    AUTO_APPROVE_LLM_QUESTIONS: bool = False
+    LLM_GRADING_ENABLED: bool = True
+    ADAPTIVE_REVIEW_NOTIFICATIONS_ENABLED: bool = False
+    ADAPTIVE_REVIEW_SCHEDULER_ENABLED: bool = False
+    OPENAI_MODEL: str = ""  # falls back to DEFAULT_CHAT_MODEL when empty
+    TARGET_RECALL: float = 0.80
+    MAX_SESSION_ITEMS: int = 15
+    WARMUP_INACTIVE_DAYS: int = 7
+    LLM_DAILY_BUDGET_USD_PER_USER: float = 0.50
+    LLM_TIMEOUT_S: float = 20.0
+    ADAPTIVE_REVIEW_INTERNAL_JOB_TOKEN: str = ""
+    ADAPTIVE_REVIEW_ALGO_VERSION: int = 1
 
     @field_validator("SUPABASE_JWT_SECRET")
     @classmethod

@@ -1046,7 +1046,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
       cancelled = true;
       clearInterval(id);
     };
-  }, [sessionId, transcript.length, isGenerating, scoreData, getToken]);
+  }, [sessionId, transcript.length, isGenerating, scoreData, getToken, insufficientReason]);
 
   // ── Helpers ────────────────────────────────────────────────────────────────
   const sessionMeta = session?.metadata as Record<string, unknown> | undefined;

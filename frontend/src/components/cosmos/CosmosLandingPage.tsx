@@ -16,6 +16,8 @@ import { LandingFaq } from '@/components/sections/LandingFaq'
 import { PricingClose } from '@/components/sections/PricingClose'
 import { ScrollProgress } from '@/components/ui/ScrollProgress'
 import { useReveal } from '@/hooks/useReveal'
+import { useLandingSectionSnap } from '@/hooks/useLandingSectionSnap'
+import { CosmosFlowBoundary } from '@/components/cosmos/CosmosFlowBoundary'
 import { MarketingThemeScope } from '@/components/theme/MarketingThemeScope'
 import { PublicLegalFooter } from '@/components/legal/PublicLegalFooter'
 
@@ -25,87 +27,89 @@ type CosmosLandingPageProps = {
 
 export function CosmosLandingPage({ heroSubtitle }: CosmosLandingPageProps) {
   const landingScrollRef = useRef<HTMLDivElement>(null)
-  useReveal('.sn-atlassian-landing .reveal', landingScrollRef)
+  useReveal('.obsidian-cosmos .reveal', landingScrollRef)
+  useLandingSectionSnap(true)
 
   useEffect(() => {
-    // Always start at the hero; the landing root (not window) is the scroll container.
-    if (!window.location.hash && landingScrollRef.current) {
-      landingScrollRef.current.scrollTop = 0
+    const root = document.documentElement
+    root.classList.add('cosmos-landing-snap')
+    // Always land on the hero — hash links and focus() elsewhere must not steal first paint.
+    if (!window.location.hash) {
+      const scroller = document.querySelector<HTMLElement>('.cosmos-landing-root')
+      if (scroller) scroller.scrollTop = 0
+      window.scrollTo(0, 0)
     }
+    return () => root.classList.remove('cosmos-landing-snap')
   }, [])
 
   return (
     <MarketingThemeScope>
-      <DemoBookingProvider>
-        <div
-          ref={landingScrollRef}
-          className="obsidian-cosmos cosmos-landing-root sn-atlassian-landing w-full bg-[#F6F7FA] text-[#020202]"
-          style={
-            {
-              // The app shell is a 100dvh overflow-hidden box, so the landing root must be the scroller.
-              height: '100dvh',
-              maxHeight: '100dvh',
-              overflowY: 'auto',
-              overflowX: 'clip',
-              scrollSnapType: 'none',
-              overscrollBehaviorY: 'contain',
-              '--font-display': 'var(--font-sans)',
-              '--font-body': 'var(--font-sans)',
-              '--font-mono': 'var(--font-cosmos-mono, ui-monospace, "SF Mono", Menlo, monospace)',
-              '--cosmos-base': '#F6F7FA',
-              '--bg': '#F6F7FA',
-              '--bg2': '#FFFFFF',
-              '--bg3': '#F1F3F8',
-              '--bg4': '#E6E4EE',
-              '--s1': '#FFFFFF',
-              '--s2': '#F6F7FA',
-              '--s3': '#EEF0F6',
-              '--t1': '#020202',
-              '--t2': '#5F6063',
-              '--t3': '#A2A2A8',
-              '--text': '#020202',
-              '--text-subhead': '#5F6063',
-              '--text-60': '#5F6063',
-              '--text-40': '#7E8087',
-              '--border': 'rgba(2, 2, 2, 0.07)',
-              '--border-hover': 'rgba(79, 158, 228, 0.35)',
-              '--line2': 'rgba(2, 2, 2, 0.08)',
-              '--blue': '#4F9EE4',
-              '--blue-h': '#2246D4',
-              '--teal': '#4F9EE4',
-              '--brand': '#4F9EE4',
-              '--brand-hover': '#2246D4',
-              '--sn-partner-edge': '#F6F7FA',
-              '--sn-partner-caption': '#A2A2A8',
-              '--sn-partner-logo': '#5F6063',
-            } as React.CSSProperties
-          }
-        >
-          <ScrollProgress scrollRootRef={landingScrollRef} />
-          <LandingNav />
+    <DemoBookingProvider>
+      <div ref={landingScrollRef} className="obsidian-cosmos cosmos-landing-root">
+      <ScrollProgress />
 
-          <main className="relative w-full">
+      <LandingNav />
+
+      <div className="cosmos-viewport-scroller">
+        <main className="cosmos-main">
+          <div className="cosmos-landing-screen" data-landing-snap>
             <HeroSection3D subtitle={heroSubtitle} />
-            <BeliefQuote scrollRootRef={landingScrollRef} />
-            <ProblemEvidence scrollRootRef={landingScrollRef} />
-            <Journey scrollRootRef={landingScrollRef} />
-            <McpIntegrationsSection />
-            <FlockPracticeSection scrollRootRef={landingScrollRef} />
-            <VoiceShowcase />
-            <PlatformImpactBand />
-            <LandingFaq />
-            <TestimonialsSection />
-            <PricingClose scrollRootRef={landingScrollRef} />
-          </main>
-
-          <div className="px-4 pb-8 pt-2 sm:px-6 lg:px-8">
-            <PublicLegalFooter
-              variant="marketing"
-              className="mx-auto max-w-6xl rounded-[24px] border border-black/[0.055] bg-white shadow-[0_14px_40px_-20px_rgba(34,70,212,0.08)]"
-            />
           </div>
-        </div>
-      </DemoBookingProvider>
+          <div className="cosmos-landing-screen" data-landing-snap>
+            <CosmosFlowBoundary gridAccent chromeWeight="soft" className="h-full min-h-0">
+              <ProblemEvidence />
+            </CosmosFlowBoundary>
+          </div>
+          <div className="cosmos-landing-screen" data-landing-snap>
+            <CosmosFlowBoundary gridAccent chromeWeight="soft" className="h-full min-h-0">
+              <Journey scrollRootRef={landingScrollRef} />
+            </CosmosFlowBoundary>
+          </div>
+          <div className="cosmos-landing-screen" data-landing-snap>
+            <CosmosFlowBoundary gridAccent chromeWeight="soft" className="h-full min-h-0">
+              <BeliefQuote />
+            </CosmosFlowBoundary>
+          </div>
+          <div className="cosmos-landing-screen" data-landing-snap>
+            <CosmosFlowBoundary gridAccent chromeWeight="soft" className="h-full min-h-0">
+              <McpIntegrationsSection />
+            </CosmosFlowBoundary>
+          </div>
+          <div className="cosmos-landing-screen" data-landing-snap>
+            <CosmosFlowBoundary gridAccent chromeWeight="soft" className="h-full min-h-0">
+              <FlockPracticeSection />
+            </CosmosFlowBoundary>
+          </div>
+          <div className="cosmos-landing-screen" data-landing-snap>
+            <CosmosFlowBoundary gridAccent chromeWeight="soft" className="h-full min-h-0">
+              <VoiceShowcase />
+            </CosmosFlowBoundary>
+          </div>
+          <div className="cosmos-landing-screen" data-landing-snap>
+            <CosmosFlowBoundary gridAccent chromeWeight="soft" className="h-full min-h-0">
+              <PlatformImpactBand />
+            </CosmosFlowBoundary>
+          </div>
+          <div className="cosmos-landing-screen" data-landing-snap>
+            <CosmosFlowBoundary gridAccent chromeWeight="soft" className="h-full min-h-0">
+              <LandingFaq />
+            </CosmosFlowBoundary>
+          </div>
+          <div className="cosmos-landing-screen" data-landing-snap>
+            <CosmosFlowBoundary gridAccent chromeWeight="soft" className="h-full min-h-0">
+              <TestimonialsSection />
+            </CosmosFlowBoundary>
+          </div>
+          <div className="cosmos-landing-screen" data-landing-snap>
+            <CosmosFlowBoundary gridAccent chromeWeight="soft" className="h-full min-h-0">
+              <PricingClose />
+            </CosmosFlowBoundary>
+          </div>
+        </main>
+        <PublicLegalFooter />
+      </div>
+      </div>
+    </DemoBookingProvider>
     </MarketingThemeScope>
   )
 }

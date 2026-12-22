@@ -111,7 +111,7 @@ export function LandingNav() {
     <div className="fixed inset-x-0 top-0 z-[100] flex justify-center">
     <motion.header
       layout
-      initial={false}
+      initial={{ y: -10, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={{
         opacity: { duration: 0.45, ease: [0.16, 1, 0.3, 1] },
@@ -171,7 +171,7 @@ export function LandingNav() {
             Log in
           </Link>
           <BookDemoButton
-            className="hidden rounded-full bg-[linear-gradient(180deg,#6EA8FE_0%,#4F9EE4_100%)] px-4 py-2 text-sm font-medium whitespace-nowrap text-white shadow-[0_10px_24px_-8px_rgba(79,158,228,0.65)] transition-all hover:brightness-[1.03] md:inline-block"
+            className="hidden rounded-md bg-[var(--teal)] px-3 py-2 text-sm font-semibold whitespace-nowrap text-white shadow-sm transition-colors hover:bg-[color:var(--brand-hover)] md:inline-block"
           >
             Book a discovery call
           </BookDemoButton>

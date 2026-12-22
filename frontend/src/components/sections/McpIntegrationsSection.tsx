@@ -15,7 +15,6 @@ import {
   SiZoom,
 } from 'react-icons/si'
 import { BookDemoButton } from '@/components/landing/BookDemoButton'
-import { EyebrowPill, LUMINOUS_PILL_CTA } from '@/components/landing/DribbblePrimitives'
 import { AnimatedBeam } from '@/components/ui/animated-beam'
 import { cn } from '@/lib/utils'
 
@@ -151,10 +150,9 @@ function IntegrationBeam() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.98 }}
             transition={{ duration: 0.35 }}
-            className="flex items-center justify-center gap-2.5 rounded-full border border-[#4F9EE4]/30 bg-white px-5 py-3 shadow-[0_12px_30px_-14px_rgba(79,158,228,0.35)]"
+            className="rounded-full border border-red-300/80 bg-white px-4 py-3 shadow-[0_0_0_4px_rgba(248,113,113,0.1),0_0_24px_rgba(239,68,68,0.18)]"
           >
-            <span className="size-2 shrink-0 rounded-full bg-[#9BE04D]" aria-hidden />
-            <p className="text-center text-[0.88rem] font-medium leading-snug text-[#020202] sm:text-[0.92rem]">
+            <p className="text-center text-[0.9rem] font-semibold leading-snug text-slate-900 sm:text-[0.95rem]">
               {ALERTS[alertIndex]}
             </p>
           </motion.div>
@@ -163,7 +161,7 @@ function IntegrationBeam() {
 
       <div
         ref={containerRef}
-        className="relative flex h-[360px] w-full items-center justify-center overflow-hidden rounded-[28px] border border-black/[0.055] bg-white px-4 py-6 shadow-[0_24px_60px_-26px_rgba(34,70,212,0.14)] sm:h-[400px] sm:px-8"
+        className="relative flex h-[360px] w-full items-center justify-center overflow-hidden rounded-2xl border border-[#c9daf5] bg-[linear-gradient(165deg,#e8f0fe_0%,#f3f7fd_48%,#e6eefb_100%)] px-4 py-6 shadow-[0_18px_44px_-24px_rgba(37,99,235,0.28)] sm:h-[400px] sm:px-8"
       >
         <div
           className="pointer-events-none absolute inset-0 opacity-50"
@@ -247,37 +245,37 @@ export function McpIntegrationsSection() {
   return (
     <section
       id="outcomes"
-      className="relative z-10 overflow-hidden bg-[#F6F7FA] py-20 sm:py-28"
+      className="relative z-10 flex h-full min-h-0 flex-col justify-center overflow-x-hidden overflow-y-auto bg-[#f4f7fc]"
       aria-label="SalesNest integrations and alerts"
     >
-      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-12 px-5 sm:px-8 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:gap-16">
+      <div className="mx-auto grid h-full w-full max-w-6xl grid-cols-1 items-center gap-8 px-[clamp(1.25rem,4vw,2.5rem)] py-[calc(3.75rem+clamp(0.75rem,2vh,1.5rem))] lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:gap-14">
         <div className="min-w-0">
-          <EyebrowPill>Integrations</EyebrowPill>
-          <h2 className="mt-6 max-w-[14ch] font-display text-[clamp(1.95rem,4.2vw,3.15rem)] font-semibold leading-[1.08] tracking-[-0.032em] text-[#020202]">
-            Catch what <span className="text-[#8E8F98]">others miss</span>
+          <p className="reveal font-mono text-[0.65rem] font-semibold uppercase tracking-[0.28em] text-[#4f8ef7]">
+            Integrations
+          </p>
+          <h2 className="reveal reveal-delay-1 mt-3 max-w-[14ch] font-[family-name:var(--font-display)] text-[clamp(1.95rem,4.2vw,3.15rem)] font-bold leading-[1.04] tracking-tight text-slate-900">
+            Catch what others miss
           </h2>
-          <p className="mt-4 max-w-[38ch] text-[0.98rem] leading-relaxed text-[#5F6063] sm:text-[1.04rem]">
+          <p className="reveal reveal-delay-2 mt-4 max-w-[36ch] text-[clamp(0.98rem,1.35vw,1.1rem)] font-medium leading-relaxed text-slate-600">
             Connect the CRM, mail, calendar, and chat your floor already uses. SalesNest watches
             every seat and surfaces coaching alerts before live deals pay for the gap.
           </p>
 
-          <ul className="mt-7 divide-y divide-black/[0.06]">
+          <ul className="reveal reveal-delay-3 mt-7 space-y-3.5">
             {[
               'Pipeline context from HubSpot, Salesforce, and Follow Up Boss',
               'Practice readiness next to Slack, Teams, and email',
               'Live alerts when a rep needs coaching before the next call',
-            ].map((line, idx) => (
-              <li key={line} className="flex items-start gap-4 py-3.5 text-[0.92rem] leading-snug text-[#020202]">
-                <span className="mt-0.5 shrink-0 font-mono text-[0.76rem] font-medium text-[#4F9EE4]">
-                  {String(idx + 1).padStart(2, '0')}
-                </span>
-                <span>{line}</span>
+            ].map((line) => (
+              <li key={line} className="flex items-start gap-3 text-[0.95rem] leading-snug text-slate-700">
+                <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-[#4f8ef7]" aria-hidden />
+                {line}
               </li>
             ))}
           </ul>
 
           <div className="mt-8">
-            <BookDemoButton className={LUMINOUS_PILL_CTA}>
+            <BookDemoButton className="inline-flex items-center gap-2 rounded-xl bg-[#4f8ef7] px-5 py-3 text-sm font-semibold text-white shadow-[0_12px_28px_-10px_rgba(79,142,247,0.5)] transition-colors hover:bg-[#3d7de0]">
               Book a discovery call
               <ArrowRight className="size-4" aria-hidden />
             </BookDemoButton>

@@ -362,6 +362,8 @@ async def _fill_module_blocks_document_grounded(
             preceding_context=preceding,
             semaphore=semaphore,
             source_document=document_text,
+            organization_id=organization_id,
+            course_id=course_id,
         )
 
         blocks_data.append(

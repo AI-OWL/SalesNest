@@ -109,6 +109,122 @@ export const lessonUiTestFlow: ModuleFlowConfig = {
       },
     },
     {
+      type: "lesson_sequence",
+      id: "test-lesson-sequence",
+      payload: {
+        version: 1,
+        title: "Helping a customer compare options",
+        steps: [
+          {
+            id: "ctx",
+            type: "context",
+            title: "Start with the customer",
+            scenario:
+              "A customer walks in looking for a practical option for a growing family. They have not decided which product is right. Your job is to understand their priorities before you recommend anything.",
+            role: "Sales rep",
+            stakes: "A recommendation made before discovery misses what they actually need.",
+            question: "What do you need to learn before you compare the options?",
+          },
+          {
+            id: "core",
+            type: "core_knowledge",
+            summary: "A feature comparison becomes useful when you understand what matters to the customer.",
+            sections: [
+              {
+                id: "s1",
+                heading: "Lower upfront cost",
+                body: "One option is typically the lower upfront-cost choice. Confirm the customer's budget before you lead with price.",
+              },
+              {
+                id: "s2",
+                heading: "Longer ownership",
+                body: "The other option typically costs more upfront and may offer a longer service life. Confirm how long they expect to keep it.",
+              },
+            ],
+            keyFacts: [
+              { id: "f1", fact: "Ask about budget before recommending an option." },
+              { id: "f2", fact: "Ask how long they expect to own it." },
+              { id: "f3", fact: "Do not invent a guarantee that is not in the source material." },
+            ],
+            visual: {
+              type: "interactive_3d",
+              assetId: "ui-test-asset",
+              title: "Available solutions",
+              format: "images",
+              images: [],
+              hotspots: [],
+              cards: [
+                {
+                  id: "c1",
+                  name: "Option A",
+                  caption: "Typically a lower upfront-cost option.",
+                  facts: ["Confirm budget before recommending it."],
+                  image: "a.jpg",
+                },
+                {
+                  id: "c2",
+                  name: "Option B",
+                  caption: "Typically higher upfront cost; potentially longer service life.",
+                  facts: ["Confirm expected ownership period."],
+                  image: "b.jpg",
+                },
+              ],
+            },
+          },
+          {
+            id: "why",
+            type: "why_it_matters",
+            body: "Budget and expected ownership period change which option is suitable. Ask those questions before you recommend.",
+          },
+          {
+            id: "guided",
+            type: "guided_practice",
+            format: "next_step",
+            scenario: "The customer says they need something practical and they are watching the budget.",
+            prompt: "What should you do first?",
+            hint: "Start with their priorities.",
+            choices: [
+              { id: "a", text: "Ask about budget and how they will use it", correct: true, feedback: "Their priorities decide which difference matters." },
+              { id: "b", text: "Lead with the premium option", feedback: "That skips the customer's budget." },
+              { id: "c", text: "Promise a service life", feedback: "Do not add a guarantee that was not verified." },
+            ],
+            explanation: "Ask before you recommend.",
+          },
+          {
+            id: "check",
+            type: "check",
+            questions: [
+              {
+                id: "q1",
+                kind: "mcq",
+                prompt: "Without looking back, what should you confirm before recommending?",
+                options: ["Budget and expected ownership", "Only the exterior color", "A guarantee you have not verified"],
+                correctIndex: 0,
+                explanation: "Those priorities decide which difference matters.",
+              },
+              {
+                id: "q2",
+                kind: "true_false",
+                prompt: "It is fine to invent a company guarantee if the customer asks.",
+                correct: false,
+                explanation: "Unverified policy stays unconfirmed.",
+              },
+            ],
+          },
+          {
+            id: "open",
+            type: "open_practice",
+            format: "roleplay",
+            title: "Customer conversation",
+            scenario: "I like it, but how do I know this is actually the better fit for us?",
+            prompt: "Ask about their priorities, compare only verified differences, and explain the relevant benefit.",
+            criteria: ["Asks about priorities", "Uses verified differences", "Avoids unsupported guarantees"],
+            exemplar: "I would ask how they will use it, what budget they have, and how long they expect to keep it, then compare only the differences we can verify.",
+          },
+        ],
+      },
+    },
+    {
       type: "read",
       id: "test-read",
       payload: {

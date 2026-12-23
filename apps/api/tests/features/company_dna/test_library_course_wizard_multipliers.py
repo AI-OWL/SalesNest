@@ -43,7 +43,7 @@ def test_outline_prompts_keep_dna_primary_and_wizard_as_multipliers():
     mixed = _format_pref_prompt_block("mixed").lower()
     assert "knowledge checks" in mixed and "live practice" in mixed and "written" in mixed
     assert "recall" in _format_pref_prompt_block("quiz").lower()
-    assert "call scenario" in _format_pref_prompt_block("roleplay").lower()
+    assert "voice conversation" in _format_pref_prompt_block("roleplay").lower()
     assert "written" in _format_pref_prompt_block("drill").lower()
 
 
@@ -96,9 +96,9 @@ def test_derive_structure_counts_by_format():
     assert mixed["quiz_count"] == 2
     assert mixed["cert_count"] == 2
     quiz = derive_structure_counts(outline, "quiz")
-    assert quiz["quiz_count"] == 2 and quiz["cert_count"] == 0
+    assert quiz["quiz_count"] == 2 and quiz["cert_count"] == 2
     roleplay = derive_structure_counts(outline, "roleplay")
-    assert roleplay["quiz_count"] == 0 and roleplay["cert_count"] == 2
+    assert roleplay["quiz_count"] == 2 and roleplay["cert_count"] == 2
 
 
 def test_source_priority_prefers_company_information():

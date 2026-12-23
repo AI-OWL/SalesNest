@@ -44,6 +44,7 @@ import {
 } from '@/lib/curriculum/expandedVisibleLessons'
 import { lessonOutlineKindShort } from '@/lib/curriculum/visibleLessons'
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
+import { CoursePlayer } from '@/components/course/CoursePlayer'
 import { WORKSPACE_CONTENT_MAX } from '@/components/workspace/workspaceLayoutTokens'
 import { useAuthStore } from '@/store/authStore'
 import { cn } from '@/lib/utils'
@@ -322,6 +323,35 @@ export function LibraryLessonDetailClient({
           Back to course
         </Link>
       </div>
+    )
+  }
+
+  if (data.blueprint) {
+    const lessonKey =
+      (lesson as { lesson_key?: string | null }).lesson_key ||
+      (typeof lesson.content === 'object' && lesson.content && 'id' in (lesson.content as object)
+        ? String((lesson.content as { id?: string }).id || '')
+        : '')
+    const lessonHrefs: Record<string, string> = {}
+    for (const courseModule of data.modules ?? []) {
+      for (const block of courseModule.content_blocks ?? []) {
+        const key =
+          block.lesson_key ||
+          (typeof block.content === 'object' && block.content && 'id' in (block.content as object)
+            ? String((block.content as { id?: string }).id || '')
+            : '')
+        if (key) lessonHrefs[key] = libraryLessonDetailHref(courseId, courseModule.id, block.id)
+      }
+    }
+    return (
+      <CoursePlayer
+        courseId={courseId}
+        moduleId={moduleId}
+        lessonId={lessonId}
+        lessonKey={lessonKey}
+        lessonHrefs={lessonHrefs}
+        blueprint={data.blueprint}
+      />
     )
   }
 

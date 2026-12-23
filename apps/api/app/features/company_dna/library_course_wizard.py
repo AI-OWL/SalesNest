@@ -55,7 +55,10 @@ def derive_structure_counts(
     module_count = len(modules)
     lesson_count = sum(len(m.lessons or []) for m in modules)
     fmt = normalize_library_format_pref(format_pref)
-    if fmt == "quiz":
+    if settings.HATCH_LESSON_SEQUENCE_ENABLED:
+        # Every library format now uses the lesson journey, which ends in recall and a voice certification.
+        quiz_count, cert_count = module_count, module_count
+    elif fmt == "quiz":
         quiz_count, cert_count = module_count, 0
     elif fmt == "roleplay":
         quiz_count, cert_count = 0, module_count

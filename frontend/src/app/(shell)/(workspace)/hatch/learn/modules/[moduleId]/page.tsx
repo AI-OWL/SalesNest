@@ -17,6 +17,8 @@ import {
 import { getEnrollment } from '@/features/hatch-learning/api';
 import { hatchLearnModuleHref } from '@/lib/hatch/hatchLearnModuleHref';
 import { clearModuleAssessmentSessionId } from '@/features/hatch-course-rooms/progressStorage';
+import { CoursePlayer } from '@/components/course/CoursePlayer';
+import { authFetch } from '@/lib/api/authFetch';
 
 const MODULE_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -58,6 +60,8 @@ function ModuleLearningInner() {
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [completeError, setCompleteError] = useState<string | null>(null);
+  const [engineBlueprint, setEngineBlueprint] = useState<unknown>(null);
+  const [engineChecked, setEngineChecked] = useState(false);
 
   const courseHubHref =
     role === 'salesrep' ? '/home#rep-course-map' : '/hatch/learn/training';
@@ -215,7 +219,18 @@ function ModuleLearningInner() {
   const course = preview.isLibraryPreview ? previewCourse : enrollmentCourse;
   const currentModule = preview.isLibraryPreview ? previewModule : enrollmentModule;
 
-  if (loading) {
+  useEffect(() => {
+    const courseId = course?.id;
+    if (!courseId) return;
+    setEngineChecked(false);
+    void authFetch(`/api/courses/${encodeURIComponent(courseId)}/blueprint`)
+      .then((res) => {
+        setEngineBlueprint(res.data ?? null);
+      })
+      .finally(() => setEngineChecked(true));
+  }, [course?.id]);
+
+  if (loading || (course?.id && !engineChecked)) {
     return <HatchLearnModuleRoomSkeleton />;
   }
 
@@ -241,6 +256,46 @@ function ModuleLearningInner() {
           </button>
         )}
       </div>
+    );
+  }
+
+  if (engineBlueprint && course && currentModule) {
+    const blocks = currentModule.blocks ?? [];
+    const selected =
+      blocks.find((block) => block.id === initialBlockId) ?? blocks[0];
+    const lessonKeyFromBlock = (block: (typeof blocks)[number] | undefined) =>
+      block && typeof block === 'object' && 'payload' in block && block.payload && typeof block.payload === 'object' && 'id' in block.payload
+        ? String((block.payload as { id?: string }).id || '')
+        : null;
+    const lessonHrefs: Record<string, string> = {};
+    for (const courseModule of course.modules ?? []) {
+      for (const block of courseModule.blocks ?? []) {
+        const key = lessonKeyFromBlock(block);
+        if (key) {
+          lessonHrefs[key] = preview.isLibraryPreview
+            ? buildLibraryLearnerPreviewHref({
+                courseId: course.id,
+                moduleId: courseModule.id,
+                blockId: block.id,
+                returnTo: preview.returnTo || undefined,
+              })
+            : hatchLearnModuleHref(courseModule.id, {
+                courseId: course.id,
+                enrollmentId: searchParams.get('enrollment_id'),
+                blockId: block.id,
+              });
+        }
+      }
+    }
+    return (
+      <CoursePlayer
+        courseId={course.id}
+        moduleId={currentModule.id}
+        lessonId={selected?.id || moduleId}
+        lessonKey={lessonKeyFromBlock(selected)}
+        lessonHrefs={lessonHrefs}
+        blueprint={engineBlueprint}
+      />
     );
   }
 

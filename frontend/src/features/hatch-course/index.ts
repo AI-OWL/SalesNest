@@ -1,5 +1,4 @@
 export {
-  CourseWizard,
   CourseScaffoldingPreview,
   ModuleCard,
   ModuleList,

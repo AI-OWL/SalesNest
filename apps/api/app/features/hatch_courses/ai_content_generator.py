@@ -1270,6 +1270,7 @@ async def generate_single_screen(
     semaphore: Optional[asyncio.Semaphore] = None,
     source_document: Optional[str] = None,
     organization_id: Optional[UUID] = None,
+    course_id: Optional[UUID] = None,
     *,
     block_flow: Optional[List[str]] = None,
     block_index: int = 0,
@@ -1299,6 +1300,8 @@ async def generate_single_screen(
             source_document=source_document,
             semaphore=semaphore,
             block_index=block_index,
+            organization_id=organization_id,
+            course_id=course_id,
         )
     payload = await _generate_single_screen_raw(
         api_key=api_key,
@@ -1358,6 +1361,8 @@ async def _generate_lesson_sequence_screen(
     source_document: Optional[str],
     semaphore: Optional[asyncio.Semaphore],
     block_index: int,
+    organization_id: Optional[UUID] = None,
+    course_id: Optional[UUID] = None,
 ) -> Dict[str, Any]:
     """Full context → core → why → guided → open → check sequence for one lesson."""
     from .lesson_sequence_generator import generate_lesson_sequence, grounding_context
@@ -1385,6 +1390,8 @@ async def _generate_lesson_sequence_screen(
         admin_subject=admin_subject_text(module_description, meta),
         sibling_plans=(brief or {}).get("sibling_plans") or [],
         semaphore=semaphore,
+        organization_id=organization_id,
+        course_id=course_id,
     )
 
 
@@ -2600,6 +2607,7 @@ class ContentGenerator:
                 semaphore=global_semaphore,
                 source_document=source_doc,
                 organization_id=self.organization_id,
+                course_id=self.course_id,
                 taught_points=taught_points,
             )
             return plan.id, idx, block_type, brief, payload
@@ -2707,6 +2715,7 @@ class ContentGenerator:
                     semaphore=global_semaphore,
                     source_document=source_document,
                     organization_id=self.organization_id,
+                    course_id=self.course_id,
                 )
             except Exception as exc:
                 msg = f"{plan.title}: examples regenerate failed: {exc}"
@@ -2833,6 +2842,7 @@ class ContentGenerator:
                         semaphore=global_semaphore,
                         source_document=source_document,
                         organization_id=self.organization_id,
+                        course_id=self.course_id,
                     )
                     screens.append((idx, block_type, brief, payload))
                 except Exception as e:
@@ -3294,6 +3304,7 @@ class ContentGenerator:
                 semaphore=screen_semaphore,
                 source_document=source_document,
                 organization_id=self.organization_id,
+                course_id=self.course_id,
                 admin_lesson_note=admin_note,
                 taught_points=taught_points,
             )
@@ -3656,6 +3667,7 @@ class ContentGenerator:
                 preceding_context=preceding,
                 semaphore=semaphore,
                 organization_id=self.organization_id,
+                course_id=self.course_id,
                 source_document=getattr(module, "source_document", None),
                 admin_lesson_note=admin_note,
             )

@@ -54,6 +54,7 @@ from app.features.billing.agent import router as billing_agent_router
 from app.features.call_capture.routes import router as call_capture_router
 from app.features.client_compat import routes as client_compat_routes
 from app.features.company_dna import routes as company_dna_routes
+from app.features.course_engine import routes as course_engine_routes
 from app.features.crm import routes as crm_routes
 from app.features.dashboard import routes as dashboard_routes
 from app.features.deal_feed import routes as deal_feed_routes
@@ -423,6 +424,11 @@ app.include_router(
     hatch_courses_routes.router,
     prefix="/api/hatch/courses",
     tags=["Hatch Courses"],
+)
+app.include_router(
+    course_engine_routes.router,
+    prefix="/api/courses",
+    tags=["Course Engine"],
 )
 app.include_router(
     visual_assets_routes.router,

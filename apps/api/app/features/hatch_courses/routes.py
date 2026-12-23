@@ -106,69 +106,41 @@ async def _run_course_content_generation(
     module_id: Optional[UUID] = None,
     include_videos: bool = True,
 ) -> None:
-    """Background task: create AI content blocks (full course or one module)."""
+    """Background task: rebuild the vehicle course through the course engine."""
     _ = include_videos  # accepted for callers; video pipeline is no longer used
+    _ = module_id
     logger.info(
-        "[generate_content] Starting background generation course=%s module=%s",
+        "[generate_content] Starting course-engine generation course=%s",
         course_id,
-        module_id,
     )
     try:
-        from app.bootstrap_paths import ensure_hatch_importable
+        from app.database import get_db_session
+        from app.features.course_engine.pipeline import generate_and_persist
+        from app.models.hatch_courses import HatchCourse
 
-        ensure_hatch_importable()
-        if module_id:
-            from hatch.new_hire_bundles.registry import is_dna_backed_module
-
-            from app.database import get_db_session
-            from app.models.hatch_modules import HatchModule
-
-            mod = None
-            with get_db_session() as db:
-                mod = (
-                    db.query(HatchModule)
-                    .filter(
-                        HatchModule.id == module_id,
-                        HatchModule.course_id == course_id,
-                    )
-                    .first()
+        with get_db_session() as db:
+            course = (
+                db.query(HatchCourse)
+                .filter(
+                    HatchCourse.id == course_id,
+                    HatchCourse.organization_id == organization_id,
                 )
-            title = (mod.title or "") if mod else ""
-            from app.features.hatch_courses.course_pedagogy import is_custom_add_module_shell
-
-            custom_module = bool(mod) and is_custom_add_module_shell(
-                description=getattr(mod, "description", None) or "",
-                block_flow=getattr(mod, "block_flow", None),
-                module_metadata=getattr(mod, "module_metadata", None),
+                .first()
             )
-
-            if mod and is_dna_backed_module(title) and not custom_module:
-                from hatch.new_hire_program.service import regenerate_dna_backed_module
-
-                result = await regenerate_dna_backed_module(organization_id, module_id)
-            else:
-                from app.features.hatch_courses.ai_content_generator import ContentGenerator
-
-                generator = ContentGenerator(course_id, organization_id)
-                result = await generator.generate_content(module_id=module_id)
-        else:
-            from app.features.hatch_courses.ai_content_generator import ContentGenerator
-
-            generator = ContentGenerator(course_id, organization_id)
-            result = await generator.generate_content(module_id=module_id)
-        from app.features.company_dna.crm_refresh import clear_module_dna_stale
-
-        if module_id:
-            clear_module_dna_stale(module_id)
-        else:
-            from app.models.hatch_modules import HatchModule
-
-            with get_db_session() as db:
-                for row in db.query(HatchModule).filter(HatchModule.course_id == course_id).all():
-                    clear_module_dna_stale(row.id)
+            if not course:
+                raise ValueError("Course not found")
+            title = str(course.title or "vehicle")
+            created_by = course.created_by
+        generate_and_persist(
+            tenant_id=str(organization_id),
+            user_id=str(created_by),
+            vehicle_query=title,
+            course_id=course_id,
+            course_title=title,
+        )
+        result = {"modules_generated": 1}
         logger.info(
-            "[generate_content] Background generation complete: %d module(s) for course %s",
-            result.get("modules_generated", 0),
+            "[generate_content] Course engine complete for course %s",
             course_id,
         )
         try:
@@ -767,73 +739,21 @@ async def generate_content(
     if not course:
         raise HTTPException(status_code=404, detail="Course not found")
 
-    module_id: Optional[UUID] = None
-    block_id: Optional[UUID] = None
-    include_videos = True
-    if payload:
-        if payload.module_id:
-            module_id = _optional_uuid(payload.module_id, "module_id")
-        if payload.block_id:
-            block_id = _optional_uuid(payload.block_id, "block_id")
-        include_videos = payload.include_videos
+    from app.features.course_engine.pipeline import generate_and_persist
 
-    if block_id and not module_id:
-        raise HTTPException(status_code=400, detail="module_id is required when block_id is set")
-
-    # Count modules that will be generated
-    with get_db_session() as db:
-        from app.models.hatch_modules import HatchModule
-
-        q = db.query(HatchModule).filter(HatchModule.course_id == cid)
-        if module_id:
-            q = q.filter(HatchModule.id == module_id)
-        module_count = q.count()
-
-    # Single block regeneration — run synchronously (fast, ~10s)
-    if block_id:
-        try:
-            from app.features.hatch_courses.ai_content_generator import ContentGenerator
-
-            generator = ContentGenerator(cid, auth.org_id)
-            result = await generator.regenerate_single_block(module_id, block_id)
-            from app.features.company_dna.crm_refresh import clear_module_dna_stale
-
-            clear_module_dna_stale(module_id)
-            return GenerateContentResponse(
-                modules_generated=result["modules_generated"],
-                modules=result["modules"],
-                status="complete",
-                message="Block regenerated successfully.",
-            )
-        except ValueError as e:
-            msg = str(e)
-            if "not found" in msg.lower():
-                raise HTTPException(status_code=404, detail=msg) from e
-            raise HTTPException(status_code=400, detail=msg) from e
-        except Exception as e:
-            logger.error(f"Block regeneration failed: {e}")
-            raise HTTPException(status_code=500, detail=f"Block regeneration failed: {str(e)}")
-
-    # Full course/module generation — run in background, return immediately
-    org_id = auth.org_id
-
-    schedule_course_content_generation(
-        background_tasks,
-        cid,
-        org_id,
-        module_id=module_id,
-        include_videos=include_videos,
+    generate_and_persist(
+        tenant_id=str(auth.org_id),
+        user_id=str(auth.user_id),
+        vehicle_query=str(course.get("title") or "vehicle"),
+        course_id=cid,
+        course_title=str(course.get("title") or "") or None,
     )
-
+    refreshed = service.get_course_for_org(cid, auth.org_id) or course
     return GenerateContentResponse(
-        modules_generated=0,
-        modules=[],
-        status="generating",
-        message=(
-            f"Content generation started for {module_count} module(s). "
-            f"This takes 60–90 seconds. "
-            f"Poll /api/hatch/courses/{cid}/generate-content/status to check progress."
-        ),
+        modules_generated=len(refreshed.get("modules") or []),
+        modules=refreshed.get("modules") or [],
+        status="complete",
+        message="Course engine wrote the multi-lesson blueprint.",
     )
 
 

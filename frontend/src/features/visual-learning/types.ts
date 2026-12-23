@@ -94,6 +94,19 @@ export interface VisualAsset {
   updated_at?: string;
 }
 
+/** One verified product photo shown in the lesson explorer. */
+export interface LessonProductCard {
+  id: string;
+  name: string;
+  trim?: string;
+  caption?: string;
+  facts: string[];
+  sourceUrl?: string;
+  sourceName?: string;
+  image: string;
+  imageIndex?: number;
+}
+
 /** Stored on lesson_sequence core_knowledge.visual (and read by the player). */
 export interface LessonVisual {
   type: 'interactive_3d';
@@ -104,6 +117,8 @@ export interface LessonVisual {
   model?: string | null;
   images: string[];
   hotspots: VisualHotspot[];
+  /** Web-searched product photos with the facts that belong to each image. */
+  cards?: LessonProductCard[];
 }
 
 export interface AttachResult {

@@ -109,6 +109,7 @@ export type CurriculumModule = {
     order_index: number
     title?: string | null
     content?: unknown
+    lesson_key?: string | null
   }[]
 }
 

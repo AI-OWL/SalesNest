@@ -1324,6 +1324,8 @@ class HatchCourseService:
             "created_by": str(course.created_by) if course.created_by else "",
             "published_at": (course.published_at.isoformat() if course.published_at else None),
             "incomplete_module_count": incomplete_count,
+            "blueprint": getattr(course, "blueprint", None),
+            "blueprint_status": getattr(course, "blueprint_status", None),
             "modules": [HatchCourseService._serialize_module(m) for m in mods],
             "created_at": course.created_at.isoformat() if course.created_at else "",
             "updated_at": course.updated_at.isoformat() if course.updated_at else "",
@@ -1408,6 +1410,8 @@ class HatchCourseService:
             "order_index": block.order_index,
             "title": display_hatch_title(block.title) if getattr(block, "title", None) else None,
             "content": content,
+            "lesson_key": getattr(block, "lesson_key", None),
+            "lesson_title": getattr(block, "lesson_title", None),
             "created_at": block.created_at.isoformat() if block.created_at else "",
             "updated_at": block.updated_at.isoformat() if block.updated_at else "",
         }

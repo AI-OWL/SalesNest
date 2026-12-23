@@ -42,6 +42,7 @@ export function lessonOutlineKindShort(blockType: string | undefined): string {
   if (type.startsWith('activity_')) return 'Practice'
   if (type.includes('assessment')) return 'Cert'
   if (type === 'complete') return 'Done'
+  if (type === 'course_lesson') return 'Lesson'
   return 'Step'
 }
 

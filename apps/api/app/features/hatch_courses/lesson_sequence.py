@@ -41,7 +41,7 @@ COURSE_SOURCE_EXCERPT_META_KEY = "course_source_excerpt"
 
 MIN_KEY_POINTS = 2
 MAX_KEY_POINTS = 5
-CORE_MIN_WORDS = 120
+CORE_MIN_WORDS = 70
 CORE_MIN_SECTIONS = 2
 CORE_MIN_FACTS = 3
 CORE_MIN_ANCHORS = 4
@@ -131,6 +131,13 @@ _MACHINE_KEYS = frozenset(
         "correctIndex",
         "grounded",
         "quality",
+        "assetId",
+        "images",
+        "image",
+        "model",
+        "sourceUrl",
+        "sourceName",
+        "imageUrl",
     }
 )
 

@@ -1,4 +1,3 @@
-export { CourseWizard } from './CourseWizard';
 export { CourseScaffoldingPreview } from './CourseScaffoldingPreview';
 export { CourseSelector } from './CourseSelector';
 export { ModuleCard } from './ModuleCard';
@@ -17,6 +16,5 @@ export { VersionHistoryPanel } from './VersionHistoryPanel';
 export { BlockPreview } from './BlockPreview';
 export { VersionPreviewDialog } from './VersionPreviewDialog';
 export { SnapshotVersionRow } from './SnapshotVersionRow';
-export { ConversationalWizard } from './ConversationalWizard';
 export * from './conversation';
 export * from './inline-modules';

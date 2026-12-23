@@ -106,8 +106,8 @@ def _format_pref_prompt_block(format_pref: str) -> str:
         )
     if fmt == "roleplay":
         return (
-            "FORMAT (practice mix multiplier): live voice practice only. "
-            "Every lesson topic is a call scenario using this company's buyer, offer, and objections."
+            "FORMAT (practice mix multiplier): each lesson still follows the interactive journey, "
+            "and the practice stage is a live voice conversation with this company's buyer."
         )
     if fmt == "drill":
         return (
@@ -372,6 +372,9 @@ def _coerce_response(
             if nm:
                 modules.append(nm)
     modules = _ensure_min_modules(ct, modules)
+    from app.features.hatch_courses.universal_curriculum import classify_outline_modules
+
+    modules = classify_outline_modules(modules)
     return LibraryCourseGenResponse(course_title=ct, course_description=cd, modules=modules)
 
 
@@ -398,7 +401,9 @@ def _coerce_skeleton(
         skeleton.append(
             {"title": title[:200], "description": str(m.get("description") or "").strip()[:2000]}
         )
-    return ct, cd, skeleton
+    from app.features.hatch_courses.universal_curriculum import classify_skeleton
+
+    return ct, cd, classify_skeleton(skeleton)
 
 
 def _default_skeleton(wire: CompanyDnaWire, meta: Dict[str, Any], head: str) -> Dict[str, Any]:

@@ -33,13 +33,24 @@ import {
 import { ContextStepView, CoreKnowledgeStepView, WhyItMattersStepView } from "./LessonReadingSteps";
 
 const STEP_LABEL: Record<LessonStep["type"], string> = {
-  context: "Situation",
-  core_knowledge: "Learn",
-  why_it_matters: "Why it matters",
-  guided_practice: "Guided practice",
-  open_practice: "Your turn",
-  check: "Check",
+  context: "Understand",
+  core_knowledge: "Explore",
+  why_it_matters: "Apply",
+  guided_practice: "Apply",
+  open_practice: "Practice",
+  check: "Recall",
 };
+
+const JOURNEY_RANK: Record<LessonStep["type"], number> = {
+  context: 0,
+  core_knowledge: 1,
+  why_it_matters: 2,
+  guided_practice: 3,
+  check: 4,
+  open_practice: 5,
+};
+
+const STAGE_RAIL = ["Understand", "Explore", "Apply", "Recall", "Practice", "Improve"] as const;
 
 const STEP_ICON: Record<LessonStep["type"], typeof BookOpen> = {
   context: Compass,
@@ -99,7 +110,8 @@ export function LessonSequenceScreen({
       (Array.isArray(payload?.steps) ? payload.steps : [])
         // Older copy-cleanup passes rewrote "core_knowledge" to "core knowledge" in stored content.
         .map((s) => ({ ...s, type: String(s.type ?? "").trim().replace(/[\s-]+/g, "_") }) as LessonStep)
-        .filter((s) => s.type !== "check" || Array.isArray(s.questions)),
+        .filter((s) => s.type !== "check" || Array.isArray(s.questions))
+        .sort((a, b) => (JOURNEY_RANK[a.type] ?? 9) - (JOURNEY_RANK[b.type] ?? 9)),
     [payload],
   );
   const keyPointText = useMemo(() => {
@@ -280,37 +292,46 @@ export function LessonSequenceScreen({
   return (
     <div
       ref={scrollRef}
-      className="mx-auto flex w-full max-w-[var(--lesson-content-max,680px)] flex-1 flex-col overflow-y-auto px-6 pb-[110px] pt-8 sm:px-10 sm:pt-12"
+      className="mx-auto flex w-full max-w-[920px] flex-1 flex-col overflow-y-auto px-6 pb-[110px] pt-8 sm:px-10 sm:pt-12"
       style={{ fontFamily: "var(--font-app)" }}
     >
       {preview ? <AdminQualityNote payload={payload} /> : null}
-      <header className="mb-8">
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <p className="truncate text-sm font-medium text-[color:var(--t2)]">{payload.title}</p>
-          <p className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] px-2.5 py-1 text-xs tabular-nums text-[color:var(--t2)]">
-            <CurrentIcon className="h-3.5 w-3.5 text-[color:var(--blue)]" aria-hidden />
-            {STEP_LABEL[current.type]} · {stepIdx + 1}/{steps.length}
-          </p>
+      <header className="mb-8 shrink-0 overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)]">
+        <div className="flex items-center justify-between gap-3 border-b border-[color:var(--line2)] px-5 py-4">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-[color:var(--t1)]">SalesNest</p>
+            <p className="truncate text-sm text-[color:var(--t2)]">{payload.title}</p>
+          </div>
+          {preview ? (
+            <span className="shrink-0 rounded-full border border-[color:var(--line2)] px-2.5 py-1 text-xs font-medium text-[color:var(--t2)]">
+              Rep preview
+            </span>
+          ) : (
+            <p className="inline-flex shrink-0 items-center gap-1.5 text-xs tabular-nums text-[color:var(--t2)]">
+              <CurrentIcon className="h-3.5 w-3.5 text-[color:var(--blue)]" aria-hidden />
+              {STEP_LABEL[current.type]}
+            </p>
+          )}
         </div>
-        <ol className="flex items-center gap-1.5" aria-label="Lesson progress">
-          {steps.map((s, i) => {
-            const done = stepDone(s) && i < stepIdx;
+        <ol className="flex items-center gap-1 overflow-x-auto px-4 py-3" aria-label="Lesson stages">
+          {STAGE_RAIL.map((label, i) => {
+            const currentLabel = allDone && isLast ? "Improve" : STEP_LABEL[current.type];
+            const currentIndex = STAGE_RAIL.indexOf(currentLabel as (typeof STAGE_RAIL)[number]);
+            const active = i === currentIndex;
+            const done = i < currentIndex;
             return (
-              <li key={s.id} className="flex-1">
-                <span className="sr-only">
-                  {STEP_LABEL[s.type]} {i === stepIdx ? "(current)" : done ? "(done)" : ""}
-                </span>
+              <li key={label} className="flex min-w-0 flex-1 items-center gap-1">
                 <span
-                  aria-hidden
                   className={cn(
-                    "block h-1.5 rounded-full transition-colors duration-300",
-                    i < stepIdx || (i === stepIdx && stepDone(s))
-                      ? "bg-[color:var(--blue)]"
-                      : i === stepIdx
-                        ? "bg-[color:color-mix(in_oklab,var(--blue)_40%,var(--s3))]"
-                        : "bg-[color:var(--s3)]",
+                    "truncate text-xs font-semibold",
+                    active ? "text-[color:var(--blue)]" : done ? "text-[color:var(--t1)]" : "text-[color:var(--t2)]",
                   )}
-                />
+                >
+                  {label}
+                </span>
+                {i < STAGE_RAIL.length - 1 ? (
+                  <span className="h-px flex-1 bg-[color:var(--line2)]" aria-hidden />
+                ) : null}
               </li>
             );
           })}
@@ -367,6 +388,9 @@ export function LessonSequenceScreen({
                   result={cur.result ?? null}
                   gradingAvailable={canRecord}
                   submitAttempt={submitAttempt}
+                  moduleId={moduleId}
+                  blockId={screen.id}
+                  preview={preview}
                   retry={retryFor(track, current.id, () => void requestVariant(current.id, current.id, current))}
                   onGraded={(res) =>
                     patchCurrent(current.id, current, { result: res, correct: res.correct !== false })
@@ -400,15 +424,15 @@ export function LessonSequenceScreen({
                   }
                 }}
               />
-              {allDone ? (
-                <LessonSummary
-                  answered={graded.length}
-                  correct={graded.filter((f) => f.correct).length}
-                  misses={lessonMisses.map((id) => keyPointText.get(id) || "").filter(Boolean)}
-                  moduleWeak={moduleWeak}
-                />
-              ) : null}
             </>
+          ) : null}
+          {allDone && isLast ? (
+            <LessonSummary
+              answered={graded.length}
+              correct={graded.filter((f) => f.correct).length}
+              misses={lessonMisses.map((id) => keyPointText.get(id) || "").filter(Boolean)}
+              moduleWeak={moduleWeak}
+            />
           ) : null}
         </motion.div>
       </AnimatePresence>
@@ -480,7 +504,7 @@ function LessonSummary({
     <div className="mt-10 rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-5 py-4">
       <div className="flex items-center gap-2">
         <Check className="h-4 w-4 text-[color:var(--g)]" aria-hidden />
-        <p className="text-sm font-semibold text-[color:var(--t1)]">Lesson complete</p>
+        <p className="text-sm font-semibold text-[color:var(--t1)]">Improve</p>
         <span className="ml-auto text-sm tabular-nums text-[color:var(--t2)]">
           {correct}/{answered} right first time
         </span>

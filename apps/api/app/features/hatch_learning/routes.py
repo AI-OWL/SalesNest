@@ -6,7 +6,7 @@ import asyncio
 import json
 import logging
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Any, Dict, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -1576,6 +1576,123 @@ async def hatch_module_practice_voice_session(
     return ModulePracticeVoiceSessionResponse(
         session_id=str(created.id),
         module_title=module_title,
+    )
+
+
+def _lesson_open_practice(content: Any) -> Dict[str, Any]:
+    steps = content.get("steps") if isinstance(content, dict) else None
+    if not isinstance(steps, list):
+        return {}
+    for step in steps:
+        if isinstance(step, dict) and str(step.get("type") or "") == "open_practice":
+            return step
+    return {}
+
+
+def _lesson_core_text(content: Any) -> str:
+    steps = content.get("steps") if isinstance(content, dict) else None
+    if not isinstance(steps, list):
+        return ""
+    for step in steps:
+        if isinstance(step, dict) and str(step.get("type") or "") == "core_knowledge":
+            from app.features.hatch_courses.lesson_sequence import core_knowledge_text
+
+            return core_knowledge_text(step)
+    return ""
+
+
+@router.post(
+    "/modules/{module_id}/lessons/{block_id}/practice-voice-session",
+    response_model=ModulePracticeVoiceSessionResponse,
+)
+async def hatch_lesson_practice_voice_session(
+    module_id: UUID,
+    block_id: UUID,
+    auth: AuthContext = Depends(get_auth_context),
+    token: str = Depends(get_token),
+):
+    """Start an unscored voice conversation for one lesson's practice step."""
+    with get_db_session() as db:
+        data = HatchLearningData(db)
+        module = data.get_module_by_id(module_id)
+        if not module:
+            raise HTTPException(status_code=404, detail="Module not found")
+        course = db.query(HatchCourse).filter(HatchCourse.id == module.course_id).first()
+        if not course:
+            raise HTTPException(status_code=404, detail="Module not found")
+        _resolve_module_learning_access(data, auth, module, course)
+        block = (
+            db.query(HatchModuleContentBlock)
+            .filter(
+                HatchModuleContentBlock.id == block_id,
+                HatchModuleContentBlock.module_id == module_id,
+            )
+            .first()
+        )
+        if (
+            not block
+            or block.block_type != "lesson_sequence"
+            or not isinstance(block.content, dict)
+        ):
+            raise HTTPException(status_code=404, detail="Lesson not found")
+        content = dict(block.content)
+        practice = _lesson_open_practice(content)
+        lesson_title = str(content.get("title") or module.title).strip()
+        scenario = str(practice.get("scenario") or "").strip()
+        prompt = str(practice.get("prompt") or "").strip()
+        criteria = [str(c).strip() for c in (practice.get("criteria") or []) if str(c).strip()]
+        core = _lesson_core_text(content)
+        opening = (
+            scenario
+            if scenario.endswith(("?", ".", "!"))
+            else (scenario or "I want to understand which option actually fits what I need.")
+        )
+        digest_parts = [
+            f"Lesson: {lesson_title}",
+            "You are the customer in this practice conversation. Stay in character.",
+            "Ask follow-up questions. Do not agree automatically.",
+            "Only treat product claims as settled when the rep uses verified lesson facts.",
+        ]
+        if scenario:
+            digest_parts.append(f"Customer situation:\n{scenario}")
+        if prompt:
+            digest_parts.append(f"What the rep must practice:\n{prompt}")
+        if criteria:
+            digest_parts.append("A strong rep will:\n" + "\n".join(f"- {c}" for c in criteria[:4]))
+        if core:
+            digest_parts.append("Verified lesson facts the rep studied:\n" + core[:4000])
+        meta = {
+            "mode": "hatch_lesson_practice",
+            "module_id": str(module_id),
+            "block_id": str(block_id),
+            "module_title": module.title,
+            "call_direction": "inbound",
+            "training_case": "best_case",
+            "hatch_curriculum_digest": "\n\n".join(digest_parts),
+            "scenario_title": lesson_title,
+            "prospect_name": "Customer",
+            "prospect_role": sanitize_prospect_role("Customer"),
+            "opening_line": opening[:400],
+            "lesson_digest": core[:8000] if core else None,
+            "scenario_brief": scenario or prompt or None,
+            "skip_scoring": True,
+        }
+
+    engine = TrainingEngine(token=token)
+    created = await engine.create_session(
+        TrainingSessionCreate(
+            user_id=str(auth.user_id),
+            persona_id=None,
+            lead_id=None,
+            session_type="voice",
+            metadata=meta,
+        )
+    )
+    if not created:
+        raise HTTPException(status_code=500, detail="Could not create training session")
+    return ModulePracticeVoiceSessionResponse(
+        session_id=str(created.id),
+        module_title=str(content.get("title") or module.title),
     )
 
 

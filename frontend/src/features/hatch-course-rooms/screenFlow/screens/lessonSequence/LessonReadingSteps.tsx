@@ -1,8 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { BookOpen, CircleCheck, Compass, Lightbulb, Target, TrendingUp, UserRound } from "lucide-react";
+import { BookOpen, Compass, Lightbulb, Target, TrendingUp, UserRound } from "lucide-react";
 import { Interactive3DViewer } from "@/features/visual-learning/viewer/Interactive3DViewer";
+import { ProductExplorer } from "@/features/visual-learning/viewer/ProductExplorer";
 import type {
   LessonContextStep,
   LessonCoreKnowledgeStep,
@@ -51,7 +53,7 @@ export function ContextStepView({ step, fallbackTitle }: { step: LessonContextSt
   const reveal = useReveal();
   return (
     <div>
-      <Kicker icon={Compass} label="The situation" />
+      <Kicker icon={Compass} label="Understand" />
       <motion.h2
         {...reveal(0)}
         className="mb-5 text-[1.5rem] font-semibold leading-tight tracking-tight text-[color:var(--t1)]"
@@ -109,57 +111,66 @@ export function CoreKnowledgeStepView({
 }) {
   const reveal = useReveal();
   const sections = step.sections ?? [];
-  const facts = step.keyFacts ?? [];
+  const [conceptIdx, setConceptIdx] = useState(0);
+  const concept = sections[Math.min(conceptIdx, Math.max(sections.length - 1, 0))];
   return (
     <div>
-      <Kicker icon={BookOpen} label="What you need to know" />
-      {step.summary ? (
-        <motion.p
-          {...reveal(0)}
-          className="mb-8 text-[1.25rem] font-semibold leading-snug tracking-tight text-[color:var(--t1)]"
-        >
-          {step.summary}
-        </motion.p>
-      ) : null}
-      {step.visual ? (
-        <motion.div {...reveal(1)}>
-          <Interactive3DViewer visual={step.visual} className="mb-8" onHotspotView={onHotspotView} onExplore={onExplore} />
+      <Kicker icon={BookOpen} label="Explore" />
+      {step.visual?.cards?.length ? (
+        <motion.div {...reveal(0)}>
+          <ProductExplorer
+            visual={step.visual}
+            className="mb-8"
+            onExplore={onExplore}
+            connectNote={step.summary}
+          />
         </motion.div>
-      ) : null}
-      <ol className="relative flex flex-col gap-3">
-        {sections.map((sec, i) => (
-          <motion.li key={sec.id} {...reveal(i + 1)} className={`${card} flex gap-4 p-5`}>
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[color:var(--bt)] text-[0.8rem] font-semibold tabular-nums text-[color:var(--blue)]">
-              {i + 1}
-            </span>
-            <div className="min-w-0 flex-1">
-              {sec.heading ? (
-                <h3 className="mb-1.5 text-[1rem] font-semibold leading-snug text-[color:var(--t1)]">{sec.heading}</h3>
-              ) : null}
-              <p className="whitespace-pre-line text-[0.95rem] leading-relaxed text-[color:var(--t2)]">{sec.body}</p>
-            </div>
-          </motion.li>
-        ))}
-      </ol>
-      {facts.length > 0 ? (
-        <motion.div {...reveal(sections.length + 1)} className="mt-8">
-          <p className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
-            Key facts to remember
-            <span className="rounded-full bg-[color:var(--s3)] px-1.5 py-0.5 text-[0.7rem] tabular-nums tracking-normal text-[color:var(--t2)]">
-              {facts.length}
-            </span>
+      ) : (
+        <>
+          {step.summary ? (
+            <motion.p
+              {...reveal(0)}
+              className="mb-6 text-[1.25rem] font-semibold leading-snug tracking-tight text-[color:var(--t1)]"
+            >
+              {step.summary}
+            </motion.p>
+          ) : null}
+          {step.visual ? (
+            <motion.div {...reveal(1)}>
+              <Interactive3DViewer visual={step.visual} className="mb-8" onHotspotView={onHotspotView} onExplore={onExplore} />
+            </motion.div>
+          ) : null}
+        </>
+      )}
+      {concept ? (
+        <motion.div {...reveal(1)} className={`${card} p-5`}>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
+            Concept {conceptIdx + 1} of {sections.length}
           </p>
-          <ul className="grid gap-2.5 sm:grid-cols-2">
-            {facts.map((f) => (
-              <li
-                key={f.id}
-                className="flex items-start gap-2.5 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3 text-sm leading-relaxed text-[color:var(--t1)]"
+          {concept.heading ? (
+            <h3 className="mb-2 text-[1.05rem] font-semibold leading-snug text-[color:var(--t1)]">{concept.heading}</h3>
+          ) : null}
+          <p className="whitespace-pre-line text-[0.95rem] leading-relaxed text-[color:var(--t2)]">{concept.body}</p>
+          {sections.length > 1 ? (
+            <div className="mt-4 flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => setConceptIdx((i) => Math.max(0, i - 1))}
+                disabled={conceptIdx === 0}
+                className="rounded-lg px-3 py-1.5 text-sm font-medium text-[color:var(--t2)] hover:bg-[color:var(--s3)] disabled:opacity-40"
               >
-                <CircleCheck className="mt-0.5 h-4 w-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
-                <span>{f.fact}</span>
-              </li>
-            ))}
-          </ul>
+                Previous
+              </button>
+              <button
+                type="button"
+                onClick={() => setConceptIdx((i) => Math.min(sections.length - 1, i + 1))}
+                disabled={conceptIdx >= sections.length - 1}
+                className="rounded-lg bg-[color:var(--blue)] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[color:var(--blue-h)] disabled:opacity-40"
+              >
+                Next concept
+              </button>
+            </div>
+          ) : null}
         </motion.div>
       ) : null}
     </div>
@@ -171,7 +182,7 @@ export function WhyItMattersStepView({ step }: { step: LessonWhyStep }) {
   const [lead, ...rest] = sentences(step.body ?? "");
   return (
     <div>
-      <Kicker icon={TrendingUp} label="Why it matters" />
+      <Kicker icon={TrendingUp} label="Apply" />
       <motion.p
         {...reveal(0)}
         className="mb-6 text-[1.35rem] font-semibold leading-snug tracking-tight text-[color:var(--t1)]"

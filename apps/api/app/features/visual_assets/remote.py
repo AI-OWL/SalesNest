@@ -30,16 +30,21 @@ def _public_host(host: str) -> None:
             raise ValueError("That link points to a private network address.")
 
 
-def _check_url(url: str) -> str:
-    parsed = urlparse(url.strip())
+def check_public_https_url(url: str, *, what: str = "file") -> str:
+    """Return a normalized public https URL, or raise ValueError."""
+    parsed = urlparse((url or "").strip())
     if parsed.scheme != "https" or not parsed.hostname:
-        raise ValueError("Use a public https:// link to a .glb file.")
+        raise ValueError(f"Use a public https:// link to a {what}.")
     if parsed.username or parsed.password:
         raise ValueError("Links with embedded credentials are not supported.")
     if parsed.port not in (None, 443):
         raise ValueError("Use a standard https:// link (port 443).")
     _public_host(parsed.hostname)
     return parsed.geturl()
+
+
+def _check_url(url: str) -> str:
+    return check_public_https_url(url, what=".glb file")
 
 
 def fetch_public_file(url: str, *, max_bytes: int, accept: Optional[str] = None) -> bytes:

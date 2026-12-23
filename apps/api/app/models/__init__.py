@@ -42,6 +42,7 @@ from .call_capture import (
     UnifiedSession,
 )
 from .company_dna import CompanyDna
+from .course_engine import CourseFlashcardSrs, CourseLessonProgress, CourseSpacedReinforcement
 from .crm_connections import CRMConnection
 from .dashboard_chart_preferences import DashboardChartPreference
 from .deal_feed import (

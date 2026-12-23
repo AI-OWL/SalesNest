@@ -246,6 +246,9 @@ class CourseResponse(BaseModel):
     created_at: str
     updated_at: str
     reused_draft: bool = False
+    blueprint: Optional[Dict[str, Any]] = None
+    blueprint_status: Optional[str] = None
+    incomplete_module_count: Optional[int] = None
 
     class Config:
         from_attributes = True

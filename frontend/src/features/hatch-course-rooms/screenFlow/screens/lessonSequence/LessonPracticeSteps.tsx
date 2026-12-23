@@ -11,6 +11,7 @@ import type {
   LessonOpenPracticeStep,
 } from "../../screenFlowTypes";
 import type { LessonStepAnswer, LessonStepAttemptResult } from "@/features/hatch-learning/api";
+import { LessonVoicePractice } from "./LessonVoicePractice";
 
 export type SubmitAttempt = (args: {
   stepId: string;
@@ -265,7 +266,7 @@ export function GuidedPracticeStepView({
   return (
     <div className="w-full">
       <StepEyebrow>
-        Guided practice · {GUIDED_LABEL[step.format] ?? "Practice"}
+        Apply · {GUIDED_LABEL[step.format] ?? "Practice"}
         <VersionTag retry={retry} />
       </StepEyebrow>
       <ScenarioCard text={step.scenario} />
@@ -349,6 +350,9 @@ export function OpenPracticeStepView({
   submitAttempt,
   gradingAvailable,
   retry,
+  moduleId,
+  blockId,
+  preview = false,
 }: {
   /** Stored step id (attempts are recorded against the original step). */
   stepId: string;
@@ -360,6 +364,9 @@ export function OpenPracticeStepView({
   /** False in admin preview: show the model answer without calling the grader. */
   gradingAvailable: boolean;
   retry?: RetryControl | null;
+  moduleId?: string;
+  blockId?: string;
+  preview?: boolean;
 }) {
   const [text, setText] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -412,10 +419,20 @@ export function OpenPracticeStepView({
   return (
     <div className="w-full">
       <StepEyebrow>
-        Your turn · {OPEN_LABEL[step.format] ?? "Practice"}
+        Practice · {OPEN_LABEL[step.format] ?? "Practice"}
         <VersionTag retry={retry} />
       </StepEyebrow>
-      <ScenarioCard text={step.scenario} />
+      {step.format === "roleplay" && moduleId && blockId ? (
+        <LessonVoicePractice
+          moduleId={moduleId}
+          blockId={blockId}
+          step={step}
+          preview={preview || !gradingAvailable}
+          onTranscript={(spoken) => setText(spoken)}
+        />
+      ) : (
+        <ScenarioCard text={step.scenario} />
+      )}
       <h2 className="mb-4 text-[1.2rem] font-semibold leading-snug tracking-tight text-[color:var(--t1)]">
         {step.prompt}
       </h2>
@@ -448,7 +465,7 @@ export function OpenPracticeStepView({
         disabled={submitting || passed}
         rows={5}
         maxLength={4000}
-        placeholder={step.format === "roleplay" ? "Write exactly what you'd say…" : "Write your answer…"}
+        placeholder={step.format === "roleplay" ? "Your spoken answer appears here, or type what you said…" : "Write your answer…"}
         aria-label="Your answer"
         className="w-full resize-y rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-3 text-[0.95rem] leading-relaxed text-[color:var(--t1)] placeholder:text-[color:var(--t3)] focus:border-[color:var(--blue)] focus:outline-none focus:ring-2 focus:ring-[color:var(--bt)] disabled:opacity-70"
       />
@@ -707,7 +724,7 @@ export function CheckStepView({
   return (
     <div className="w-full">
       <StepEyebrow>
-        Check · {resolvedCount} of {questions.length} done
+        Recall · without looking back · {resolvedCount} of {questions.length} done
       </StepEyebrow>
       <div className="flex flex-col gap-4">
         {questions.map((q, qi) => (

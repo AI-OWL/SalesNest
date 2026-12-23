@@ -20,6 +20,7 @@ import asyncio
 import json
 import logging
 from typing import Any, Dict, List, Optional, Sequence
+from uuid import UUID
 
 from app.lib.human_copy import humanize_display_text
 
@@ -79,19 +80,25 @@ Return JSON only:
 Key points must be distinct across lessons. Choose `ranking` only when order truly matters
 (steps of a process, priority). Choose `roleplay` only for conversational skills."""
 
-_TEACHING_SYSTEM = f"""You write the teaching half of one structured lesson for a company's
-employees. Output three blocks in order: context, core_knowledge, why_it_matters.
+_TEACHING_SYSTEM = f"""You design the teaching half of one interactive sales lesson.
+The rep should learn by working a customer situation, not by reading a chapter.
+Output three blocks in order: context, core_knowledge, why_it_matters.
 
 {_GROUNDING_RULES}
 
 BLOCK RULES:
-- context: a concrete scenario (40–90 words) in second person: who the learner is, who they face,
-  what just happened, what is at stake. Optional `question` the lesson will answer.
-- core_knowledge: the substance. `summary` (1–2 sentences), 2–4 `sections` (one per key point,
-  each 40–90 words with specifics), and 3–6 `key_facts` (one line each, exact names/numbers/rules)
-  with `source` = verbatim snippet when available. 140–280 words total. Every section and fact
+- context: start with the customer, not the product. Write a short customer scenario
+  (40–90 words) in second person: who walks in, what they need, and what the rep must
+  find out before recommending anything. Optional `question` the lesson will answer.
+- core_knowledge: one concept at a time. `summary` is the explore prompt (1 sentence).
+  2–4 `sections`, one concept each, 25–55 words, with the specific names, numbers, or
+  differences a rep must know. 3–6 `key_facts`, one line each, with `source` = verbatim
+  snippet when available. Do not write a specification dump. Every section and fact
   carries the `key_point_id` it teaches.
-- why_it_matters: 2–4 sentences on concrete impact (buyer outcome, revenue, risk, compliance).
+- why_it_matters: 2–4 sentences connecting those facts to this customer's priorities
+  (budget, use, timing, risk). Say what the rep should confirm when a company policy
+  or price is not in the source material.
+- Never invent store policy, inventory, incentives, guarantees, or unpublished specs.
 
 Return JSON only:
 {{"context": {{"title": "", "scenario": "", "role": "", "stakes": "", "question": ""}},
@@ -110,13 +117,17 @@ BLOCK RULES:
   taught facts. Include a `hint` (nudge, not the answer) and an `explanation` (the recommended path).
   Format meanings: best_response = pick the best reply; diagnose = spot what went wrong;
   next_step = choose the right next action.
-- open_practice: a new scenario + prompt for an independent answer. `criteria` = 2–4 observable
-  things a strong answer must include (tied to key points). `exemplar` = a strong model answer.
-  Format meanings: scenario_response = respond to the scenario; free_response = explain in own
-  words; roleplay = write exactly what you would say.
-- check: 2–4 mastery questions mixing the allowed kinds. mcq: `options` (3–4) + `correct_index`.
-  true_false: `prompt` is the statement + boolean `correct`. ranking: `items` (3–5) listed in the
-  CORRECT order. Every question has an `explanation` and a `key_point_id`.
+- guided_practice: an early application. Give a customer situation and ask which product area
+  or next question the rep should use first. Move the rep toward the customer's need, not a
+  memorized feature list.
+- open_practice: format MUST be `roleplay`. The customer speaks first and does not agree
+  automatically. The rep has to ask about priorities, use only verified facts, and explain
+  relevant benefits. `criteria` = 2–4 observable competencies (fact accuracy, discovery before
+  recommending, benefit tied to the need, no unsupported claims). `exemplar` = a strong spoken answer.
+- check: recall without the product guide. 2–4 questions. Prefer asking the rep to retrieve a
+  taught fact or distinction. mcq: `options` (3–4) + `correct_index`. true_false: `prompt` is
+  the statement + boolean `correct`. ranking: `items` (3–5) in the CORRECT order. Every question
+  has an `explanation` and a `key_point_id`.
 
 Return JSON only:
 {{"guided_practice": {{"format": "", "title": "", "scenario": "", "prompt": "", "hint": "",
@@ -470,6 +481,8 @@ async def generate_lesson_sequence(
     admin_subject: str = "",
     sibling_plans: Sequence[Dict[str, Any]] = (),
     semaphore: Optional[asyncio.Semaphore] = None,
+    organization_id: Optional[UUID] = None,
+    course_id: Optional[UUID] = None,
 ) -> Dict[str, Any]:
     """Generate one full lesson_sequence payload; weak steps degrade to grounded fallbacks.
 
@@ -596,5 +609,21 @@ async def generate_lesson_sequence(
         "groundedKeyPoints": sum(1 for kp in plan.get("key_points") or [] if kp.get("grounded")),
         "adminApproved": bool(plan.get("admin_approved")),
     }
+    open_step = steps.get("open_practice")
+    if isinstance(open_step, dict):
+        # Stage 5 is a spoken customer conversation, including when the model
+        # returned a written drill.
+        open_step["format"] = "roleplay"
+        steps["open_practice"] = open_step
     payload = assemble_lesson_payload(plan, steps, quality=quality)
-    return humanize_lesson_sequence_payload(payload, humanize_display_text)
+    payload = humanize_lesson_sequence_payload(payload, humanize_display_text)
+    from .lesson_product_media import enrich_lesson_with_product_media
+
+    return await enrich_lesson_with_product_media(
+        payload,
+        api_key=api_key,
+        module_title=module_title,
+        company_context=ground,
+        organization_id=organization_id,
+        course_id=course_id,
+    )

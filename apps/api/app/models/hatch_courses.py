@@ -26,6 +26,8 @@ class HatchCourse(Base):
     description = Column(Text, nullable=True)
     # Optional cohort tag from library course generation (new_hire, experienced, manager, all_reps, mixed)
     library_audience = Column(String(32), nullable=True)
+    blueprint = Column(JSONB, nullable=True)
+    blueprint_status = Column(String(32), nullable=True)
     status = Column(String(20), nullable=False, default="draft")  # draft, published, archived
     version = Column(String(20), nullable=False, default="1")
     # Integer snapshot for attempts. `version` above stays the existing string label.

@@ -14,7 +14,8 @@ import {
   WizardCreateFlow,
 } from '@/components/library/module-create/ModuleCreateFlows'
 import { ModuleCreateChatExperience } from '@/components/library/module-create/ModuleCreateChatExperience'
-import { CourseCreationWizard } from '@/components/library/module-create/CourseCreationWizard'
+import { CourseEngineWizard } from '@/components/course/CourseEngineWizard'
+import { TrainingReadinessCard } from '@/components/library/TrainingReadinessCard'
 import { cn } from '@/lib/utils'
 import { WORKSPACE_CONTENT_MAX } from '@/components/workspace/workspaceLayoutTokens'
 import { companyDnaQueryKeys, companyDnaStaleMs, loadCompanyDnaWire } from '@/lib/companyDnaQuery'
@@ -27,7 +28,7 @@ type ModuleCreatePageClientProps = {
   initialTracks: LearningTrack[]
 }
 
-type Flow = 'dna' | 'wizard' | 'upload' | 'chat' | 'course-wizard'
+type Flow = 'choose' | 'dna' | 'wizard' | 'upload' | 'chat' | 'course-wizard'
 
 function ToastStack({
   items,
@@ -172,7 +173,7 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
       router.replace('/library/create', { scroll: false })
       return
     }
-    // Default: course wizard
+    // Default: one vehicle-agnostic course engine.
     setFlow('course-wizard')
     setDirty(false)
   }, [dnaAudienceFromCohort, dnaFromProfilePathLocked, dnaLoading, pushToast, router, searchParams])
@@ -242,16 +243,55 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
   const flowKey = `${flow}`
   const isChat = flow === 'chat'
   const isCourseWizard = flow === 'course-wizard'
+  const isChooser = flow === 'choose'
 
   const resumeFromQuery = searchParams.get('resume') === '1'
 
   const body =
-    flow === 'course-wizard' ? (
-      <CourseCreationWizard
-        key={flowKey}
-        onClose={exitToLibrary}
-        initialAudience={searchParams.get('cohort') ?? searchParams.get('audience')}
-      />
+    flow === 'choose' ? (
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+        <div>
+          <h1 className="text-[1.6rem] font-semibold tracking-tight text-[color:var(--t1)]">
+            How would you like to create your lesson?
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-[color:var(--t2)]">
+            SalesNest drafts the lesson. You review exceptions, missing company facts, and anything that should not be taught until it is confirmed.
+          </p>
+        </div>
+        <TrainingReadinessCard dna={dnaWire} />
+        {[
+          {
+            id: 'course-wizard' as const,
+            title: 'Generate with AI',
+            body: 'Describe what reps should learn. SalesNest builds the lesson and places it in the right module.',
+          },
+          {
+            id: 'upload' as const,
+            title: 'Upload company materials',
+            body: 'Upload guides, scripts, or product documents. SalesNest extracts the usable facts and proposes lessons.',
+          },
+          {
+            id: 'wizard' as const,
+            title: 'Build manually',
+            body: 'Write or edit the lesson yourself. SalesNest checks the learning objective and can add practice.',
+          },
+        ].map((option) => (
+          <button
+            key={option.id}
+            type="button"
+            onClick={() => {
+              setFlow(option.id)
+              setDirty(false)
+            }}
+            className="rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-5 py-4 text-left transition-colors hover:bg-[color:var(--s2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40"
+          >
+            <p className="text-sm font-semibold text-[color:var(--t1)]">{option.title}</p>
+            <p className="mt-1 text-sm leading-relaxed text-[color:var(--t2)]">{option.body}</p>
+          </button>
+        ))}
+      </div>
+    ) : flow === 'course-wizard' ? (
+      <CourseEngineWizard key={flowKey} onClose={exitToLibrary} />
     ) : flow === 'chat' ? (
       <ModuleCreateChatExperience
         key={flowKey}
@@ -328,9 +368,9 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
         isChat ? 'bg-[color:var(--s1)]' : 'bg-[color:var(--bg)]',
       )}
     >
-      {isCourseWizard ? (
+      {isCourseWizard || isChooser ? (
         <div className="flex min-h-0 flex-1 flex-col">
-          {body}
+          {isChooser ? <div className="px-5 py-8 sm:px-8">{body}</div> : body}
         </div>
       ) : !isChat ? (
         <header
@@ -396,11 +436,11 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
         </header>
       ) : null}
 
-      {!isCourseWizard && isChat ? (
+      {!isCourseWizard && !isChooser && isChat ? (
         <div className="flex min-h-0 w-full flex-1 flex-col px-0 pb-0 pt-0 sm:px-0">
           {body}
         </div>
-      ) : !isCourseWizard ? (
+      ) : !isCourseWizard && !isChooser ? (
         <div
           className={cn(
             'px-5 pb-10 sm:px-8 sm:pb-12 md:px-10 md:pb-14',

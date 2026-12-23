@@ -5,6 +5,8 @@ export type CachedLibraryCoursePayload = {
   title: string
   status?: string
   library_audience?: string | null
+  blueprint?: unknown
+  blueprint_status?: string | null
   modules: CurriculumModule[]
 }
 

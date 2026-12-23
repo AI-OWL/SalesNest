@@ -501,9 +501,11 @@ def test_mixed_format_builds_lesson_sequence_flow_behind_flag():
     assert ensure_canonical_custom_module_flow(flow) == flow
     legacy = build_module_block_flow_for_format(3, "mixed")
     assert not flow_uses_lesson_sequence(legacy)
-    assert build_module_block_flow_for_format(3, "quiz", lesson_sequence_enabled=True) == (
-        build_module_block_flow_for_format(3, "quiz")
-    )
+    # Voice-practice courses used to skip the lesson journey and land on the old screens.
+    for fmt in ("quiz", "roleplay", "drill", "all"):
+        built = build_module_block_flow_for_format(3, fmt, lesson_sequence_enabled=True)
+        assert built == build_lesson_sequence_module_flow(3)
+        assert flow_uses_lesson_sequence(built)
 
 
 # --- generator retries (LLM stubbed) ------------------------------------------------------

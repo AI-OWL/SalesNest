@@ -446,16 +446,16 @@ def build_module_block_flow_for_format(
     """
     Admin-selected practice format from the create-course wizard.
 
-    ``mixed`` builds one structured ``lesson_sequence`` per lesson (context → core
-    knowledge → why it matters → guided → open practice → check) + knowledge check +
-    voice cert. With ``lesson_sequence`` disabled it keeps Sales Ramp reads + examples +
-    activity + module quiz + voice cert.
+    When lesson sequences are enabled, every library format uses the same
+    six-stage lesson. Voice practice, recall, and the customer conversation
+    live inside that lesson. With sequences disabled, the older Sales Ramp
+    reads, quizzes, and role-play screens stay in place.
     """
     fmt = normalize_library_format_pref(format_pref)
     n = max(1, min(_MAX_LESSONS_PER_MODULE, int(num_lessons or 3)))
     act = activity or pick_module_activity(module_title)
 
-    if fmt == "mixed" and lesson_sequence_enabled:
+    if lesson_sequence_enabled:
         return build_lesson_sequence_module_flow(n, max_lessons=_MAX_LESSONS_PER_MODULE)
 
     if fmt == "quiz":

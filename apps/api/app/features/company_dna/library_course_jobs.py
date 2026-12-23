@@ -14,13 +14,12 @@ from starlette.concurrency import run_in_threadpool
 from app.bootstrap_paths import ensure_hatch_importable
 from app.database import get_db_session
 from app.features.company_dna.job_errors import humanize_library_course_job_error
-from app.features.company_dna.library_course_gen import generate_library_course_outline
 from app.features.company_dna.library_course_hatch_persist import (
     derive_library_audience_tag,
-    persist_outline_to_hatch,
     title_from_wizard_brief,
 )
 from app.features.company_dna.service import CompanyDnaSalesnestService
+from app.features.course_engine.pipeline import generate_and_persist
 from app.features.hatch_courses.content_completion import module_has_complete_content
 from app.features.hatch_courses.service import HatchCourseService
 from app.lib.human_copy import sanitize_library_course_start_inputs
@@ -443,90 +442,37 @@ async def run_library_course_job(
             jid,
             progress_pct=20,
             current_step=2,
-            step_label="Designing curriculum with AI",
+            step_label="Grounding vehicle specs and policy vault",
         )
-        from app.features.company_dna.library_course_wizard import coerce_approved_outline
-
-        outline = coerce_approved_outline(approved_outline)
-        if outline is None:
-            outline = await generate_library_course_outline(
-                wire,
-                pasted_text=pasted_text or "",
-                wizard_brief=wizard_brief or "",
-                file_name=file_name,
-                file_bytes=file_bytes,
-                file_content_type=file_content_type,
-                extract_goals=extract_goals,
-                audience=audience,
-                outcome=outcome or "",
-                format_pref=format_pref or "mixed",
-                difficulty=difficulty or "standard",
-                audience_type=audience_type or "",
-                team=team or "",
-                num_modules=num_modules,
-                lessons_per_module=lessons_per_module,
-                duration_per_lesson=duration_per_lesson,
-                rag_session_id=rag_session_id,
-                course_title=user_course_title,
-                expectations=expectations,
-            )
-        else:
-            _patch_job(
-                jid,
-                progress_pct=40,
-                current_step=2,
-                step_label="Using approved course structure",
-            )
-        if _stop_if_cancelled():
+        vehicle_query = (wizard_brief or user_course_title or outcome or pasted_text or "").strip()
+        if not vehicle_query:
+            _fail("Add a vehicle query such as 2026 Honda Accord.")
             return
-
-        from app.features.company_dna.library_course_wizard import collect_course_source_excerpt
-
-        course_source_excerpt = await collect_course_source_excerpt(
-            pasted_text=pasted_text or "",
-            file_name=file_name,
-            file_bytes=file_bytes,
-            file_content_type=file_content_type,
-            rag_session_id=rag_session_id,
-            query=(wizard_brief or outcome or "")[:800],
-            organization_id=organization_id,
-        )
+        extra_docs = pasted_text or ""
+        if file_bytes:
+            extra_docs = (extra_docs + "\n" + (file_name or "upload")).strip()
 
         _patch_job(
             jid,
             progress_pct=55,
             current_step=3,
-            step_label="Saving course to Hatch",
+            step_label="Building multi-lesson blueprint",
         )
 
         def _persist() -> Dict[str, Any]:
-            from app.features.company_dna.library_course_hatch_persist import (
-                normalize_library_audience_tag,
-            )
-
-            la = (library_audience_override or "").strip()[:32] or None
-            if la:
-                la = normalize_library_audience_tag(la) or la
-            if not la:
-                la = derive_library_audience_tag(audience)
-            return persist_outline_to_hatch(
-                organization_id,
-                user_id,
-                outline,
+            return generate_and_persist(
+                tenant_id=str(organization_id),
+                user_id=str(user_id),
+                vehicle_query=vehicle_query[:240],
                 course_id=course_uuid,
-                library_audience=la,
-                creation_brief=wizard_brief or "",
-                user_course_title=(user_course_title or "").strip(),
-                difficulty=(difficulty or "standard").strip()[:32],
-                expectations=(expectations or "").strip(),
-                format_pref=format_pref or "mixed",
-                course_source_excerpt=course_source_excerpt,
+                extra_docs=extra_docs,
+                course_title=(user_course_title or "").strip() or None,
             )
 
-        result = await run_in_threadpool(_persist)
+        blueprint = await run_in_threadpool(_persist)
         if _stop_if_cancelled():
             return
-        module_count = int(result.get("module_count") or 0)
+        module_count = len(blueprint.get("modules") or [])
         if module_count == 0:
             _fail(
                 "We could not build any modules for this course. "
@@ -544,84 +490,17 @@ async def run_library_course_job(
             )
             return
 
-        content_warning: Optional[str] = None
-        modules_ready = 0
-
-        if _stop_if_cancelled():
-            return
-
         _patch_job(
             jid,
-            progress_pct=72,
-            current_step=4,
-            step_label="Writing lesson content for every module",
-        )
-        try:
-            modules_ready, total, content_warning = await _generate_library_lesson_content(
-                course_uuid,
-                organization_id,
-                job_id=job_id,
-                patch_job=lambda **kw: _patch_job(jid, **kw),
-            )
-            if content_warning:
-                logger.warning(
-                    "library_course_job %s: partial content %s/%s modules — %s",
-                    job_id,
-                    modules_ready,
-                    total,
-                    content_warning,
-                )
-        except ModuleNotFoundError as exc:
-            logger.exception(
-                "library_course_job %s: hatch AI package missing during content generation",
-                job_id,
-            )
-            content_warning = humanize_library_course_job_error(exc)
-            modules_ready, _ = await run_in_threadpool(
-                _count_modules_with_lessons, course_uuid, organization_id
-            )
-        except Exception as exc:
-            logger.exception(
-                "library_course_job %s: modules saved but AI content generation failed",
-                job_id,
-            )
-            content_warning = humanize_library_course_job_error(exc)
-            modules_ready, _ = await run_in_threadpool(
-                _count_modules_with_lessons, course_uuid, organization_id
-            )
-
-        final_status = "complete"
-        if modules_ready == 0 and module_count > 0:
-            final_status = "failed"
-            content_warning = (
-                content_warning
-                or "No lesson content was generated. Open the course to generate modules manually."
-            )
-        elif modules_ready > 0 and modules_ready < module_count:
-            # Partial success is still a usable course — keep complete + warning.
-            final_status = "complete"
-
-        course_row = await run_in_threadpool(
-            HatchCourseService().get_course_for_org, course_uuid, organization_id
-        )
-        if not course_row:
-            _fail(
-                "Generation finished but the course record is missing from your library. "
-                "Try again, or contact support if this keeps happening."
-            )
-            return
-
-        _patch_job(
-            jid,
-            status=final_status,
+            status="complete",
             progress_pct=100,
             current_step=5,
-            step_label="Done" if final_status == "complete" else "Failed",
+            step_label="Done",
             course_id=course_uuid,
             module_count=module_count,
-            modules_with_lessons=modules_ready,
-            content_warning=content_warning,
-            error_detail=content_warning if final_status == "failed" else None,
+            modules_with_lessons=module_count,
+            content_warning=None,
+            error_detail=None,
         )
     except Exception as e:
         logger.exception("library_course_job %s failed", job_id)

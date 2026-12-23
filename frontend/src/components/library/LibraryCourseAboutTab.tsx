@@ -48,8 +48,8 @@ const INCLUDE_STATS: {
   },
   {
     key: 'readings',
-    label: 'Readings',
-    sublabel: 'Learn and reference content',
+    label: 'Lessons',
+    sublabel: 'Interactive lesson journeys',
     icon: FileText,
     iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
   },
@@ -71,7 +71,7 @@ const INCLUDE_STATS: {
 
 const INCLUDE_MEANING: Partial<Record<keyof CourseIncludes, string>> = {
   rolePlays: 'Practice calls where reps talk to an AI buyer and get feedback.',
-  readings: 'Lessons reps read to learn the material.',
+  readings: 'Lessons that move from a customer situation to recall, practice, and feedback.',
   quizzes: 'Short questions that check reps understood the lesson.',
   assessments: 'Scored voice calls reps must pass to certify on a module.',
 }

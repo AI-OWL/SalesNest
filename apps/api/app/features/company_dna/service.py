@@ -150,18 +150,25 @@ def _merge_document_sections(row: CompanyDna, filename: str, text: str) -> List[
         if not target:
             continue
         block_name, block_key = target
-        block = dict(blocks.get(block_name) or {}) if isinstance(blocks.get(block_name), dict) else {}
+        block = (
+            dict(blocks.get(block_name) or {}) if isinstance(blocks.get(block_name), dict) else {}
+        )
         applied = False
         if not str(block.get(block_key) or "").strip():
             block[block_key] = value[:8000]
             blocks[block_name] = block
             applied = True
-        if field_key == "company_setup.additional_notes" and not str(
-            insights.get("onboarding_closing_notes") or ""
-        ).strip():
+        if (
+            field_key == "company_setup.additional_notes"
+            and not str(insights.get("onboarding_closing_notes") or "").strip()
+        ):
             insights["onboarding_closing_notes"] = value[:8000]
             applied = True
-        if field_key == "products.pricing_model" and applied and not (row.pricing_context or "").strip():
+        if (
+            field_key == "products.pricing_model"
+            and applied
+            and not (row.pricing_context or "").strip()
+        ):
             row.pricing_context = value[:4000]
         details.append(
             {

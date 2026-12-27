@@ -291,11 +291,14 @@ _LESSON_TOPICS = {
 
 
 def _generic_explainers(grounding: Dict[str, Any]) -> List[Dict[str, str]]:
-    label = " ".join(
-        str(part)
-        for part in (grounding.get("modelYear"), grounding.get("make"), grounding.get("model"))
-        if part
-    ) or "this vehicle"
+    label = (
+        " ".join(
+            str(part)
+            for part in (grounding.get("modelYear"), grounding.get("make"), grounding.get("model"))
+            if part
+        )
+        or "this vehicle"
+    )
     return [
         {
             "topic": "plain",
@@ -307,7 +310,9 @@ def _generic_explainers(grounding: Dict[str, Any]) -> List[Dict[str, str]]:
     ]
 
 
-def _pick_explainers(topics: List[str], verified_accord: bool, grounding: Dict[str, Any]) -> List[Dict[str, str]]:
+def _pick_explainers(
+    topics: List[str], verified_accord: bool, grounding: Dict[str, Any]
+) -> List[Dict[str, str]]:
     if not verified_accord:
         return _generic_explainers(grounding)
     # Keep every customer-language topic available on each lesson so a rep can jump
@@ -325,7 +330,9 @@ def _pick_watch(_topics: List[str], verified_accord: bool) -> List[Dict[str, Any
 
 
 def _generic_faqs(lesson: Dict[str, Any]) -> List[Dict[str, str]]:
-    opening = ((lesson.get("practice") or {}).get("openingLine") or "Tell me about this car.").strip()
+    opening = (
+        (lesson.get("practice") or {}).get("openingLine") or "Tell me about this car."
+    ).strip()
     return [
         {
             "kind": "faq",

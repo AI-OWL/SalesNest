@@ -291,7 +291,9 @@ def _reset_auth_password(
         user_resp = supabase_admin.auth.admin.get_user_by_id(user_id)
         meta = dict(getattr(user_resp.user, "user_metadata", None) or {})
         meta["must_change_password"] = True
-        chosen = clean_person_name(full_name or "") or clean_person_name(str(meta.get("full_name") or ""))
+        chosen = clean_person_name(full_name or "") or clean_person_name(
+            str(meta.get("full_name") or "")
+        )
         meta["full_name"] = chosen or _display_name_from_email(email_norm)
         supabase_admin.auth.admin.update_user_by_id(
             user_id,

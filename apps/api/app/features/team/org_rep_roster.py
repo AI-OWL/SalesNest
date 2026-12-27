@@ -13,11 +13,7 @@ from fastapi import HTTPException
 from sqlalchemy import and_, exists, func, or_
 from sqlalchemy.orm import Query, Session
 
-from app.features.auth.role_model import (
-    LEGACY_REP_ROLES,
-    is_admin_role,
-    normalize_role,
-)
+from app.features.auth.role_model import LEGACY_REP_ROLES, is_admin_role, normalize_role
 from app.models import Profile, TeamInvitation
 
 # SQL role token normalization (spaces / hyphen / underscore) — mirrors normalize_role().

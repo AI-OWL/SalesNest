@@ -14,10 +14,7 @@ from app.features.invitations.invite_auth import (
     sync_invitee_profile_identity,
     validate_person_name,
 )
-from app.features.invitations.service import (
-    _apply_invite_role,
-    repair_workspace_admin_access,
-)
+from app.features.invitations.service import _apply_invite_role, repair_workspace_admin_access
 from app.models import Profile
 
 

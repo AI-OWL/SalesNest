@@ -15,7 +15,6 @@ from app.features.company_dna.deps import require_manager
 from app.features.course_engine.coach import coach_lesson, customer_turn, find_lesson
 from app.features.course_engine.grounding import fetch_vehicle_grounding
 from app.features.course_engine.pipeline import generate_and_persist
-from app.features.course_engine.studio import enrich_blueprint
 from app.features.course_engine.rubric import evaluate_practice
 from app.features.course_engine.schemas import (
     FlashcardRateRequest,
@@ -25,6 +24,7 @@ from app.features.course_engine.schemas import (
     PracticeTurnRequest,
 )
 from app.features.course_engine.srs import schedule_sm2
+from app.features.course_engine.studio import enrich_blueprint
 from app.features.hatch_courses.service import HatchCourseService
 from app.models.course_engine import CourseFlashcardSrs, CourseLessonProgress
 from app.models.hatch_courses import HatchCourse

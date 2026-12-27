@@ -175,7 +175,20 @@ async def test_run_ingestion_writes_conflict_without_value(monkeypatch):
             "products.one_line_pitch": ExtractedField("We sell widgets", 0.95, [1]),
         }
 
-    fake = _patch_pipeline(monkeypatch, tier_chunks=[DECK, PAGER], extract_result=extract_result)
+    # Ground the auto-applied pitch in the cited chunk; otherwise the pipeline
+    # drops it as ungrounded and the sibling-field assertion never runs.
+    pitch_deck = RetrievedChunk(
+        1,
+        3,
+        None,
+        "document",
+        "pricing-deck.pdf",
+        "We sell widgets. Plans start at $99/mo",
+        0.1,
+    )
+    fake = _patch_pipeline(
+        monkeypatch, tier_chunks=[pitch_deck, PAGER], extract_result=extract_result
+    )
     synced = {}
 
     def fake_apply(session_id, fields, evaluated):

@@ -635,7 +635,9 @@ async def test_run_ingestion_medium_tier_embeds_and_retrieves(monkeypatch):
     monkeypatch.setattr(settings, "ONBOARDING_RAG_TIER_SMALL_TOKENS", 1)
     monkeypatch.setattr(settings, "ONBOARDING_RAG_TIER_MEDIUM_TOKENS", 10_000_000)
 
-    tier_chunks = [RetrievedChunk(1, 2, None, "document", "deck.pdf", "maybe value from deck", 0.05)]
+    tier_chunks = [
+        RetrievedChunk(1, 2, None, "document", "deck.pdf", "maybe value from deck", 0.05)
+    ]
     calls = {"store_chunks": 0}
 
     def extract_result(group_name, specs, chunks):

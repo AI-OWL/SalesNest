@@ -182,9 +182,7 @@ def attach_rag_documents_to_source_files(row: Any, documents: Iterable[Dict[str,
 
     existing = _coerce_source_files(getattr(row, "source_files", None))
     seen = {
-        str(item.get("name") or "").strip().lower()
-        for item in existing
-        if isinstance(item, dict)
+        str(item.get("name") or "").strip().lower() for item in existing if isinstance(item, dict)
     }
     changed = False
     for doc in documents:

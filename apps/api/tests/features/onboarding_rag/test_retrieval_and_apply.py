@@ -17,10 +17,19 @@ from app.features.onboarding_rag.retrieval import (
 )
 from app.features.onboarding_rag.vector_store import RetrievedChunk
 
-
 PLAYBOOK = [
-    RetrievedChunk(0, 1, "Company", "document", "playbook.pdf", "Acme Health sells clinic software.", 0.0),
-    RetrievedChunk(1, 2, "Product", "document", "playbook.pdf", "The core product is a scheduling suite for clinics.", 0.0),
+    RetrievedChunk(
+        0, 1, "Company", "document", "playbook.pdf", "Acme Health sells clinic software.", 0.0
+    ),
+    RetrievedChunk(
+        1,
+        2,
+        "Product",
+        "document",
+        "playbook.pdf",
+        "The core product is a scheduling suite for clinics.",
+        0.0,
+    ),
     RetrievedChunk(
         2,
         18,

@@ -19,7 +19,8 @@ def _facts_blob(lesson: Dict[str, Any], blueprint: Dict[str, Any]) -> str:
         f"Persona: {(lesson.get('practice') or {}).get('persona')}",
         f"Opening: {(lesson.get('practice') or {}).get('openingLine')}",
         "Guardrails: " + "; ".join((lesson.get("practice") or {}).get("guardrails") or []),
-        "Critical fails: " + "; ".join((lesson.get("practice") or {}).get("criticalFailRules") or []),
+        "Critical fails: "
+        + "; ".join((lesson.get("practice") or {}).get("criticalFailRules") or []),
     ]
     for trim in blueprint.get("trims") or []:
         bits.append(

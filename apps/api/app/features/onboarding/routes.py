@@ -420,7 +420,9 @@ def _deliver_team_onboarding_followups(session_id: str) -> None:
             try_deliver_gap_result_email(session_id, report)
         try_queue_admin_review(session_id)
     except Exception:  # noqa: BLE001
-        logger.warning("onboarding.complete_team_followups_failed session=%s", session_id, exc_info=True)
+        logger.warning(
+            "onboarding.complete_team_followups_failed session=%s", session_id, exc_info=True
+        )
 
 
 @router.post("/complete")

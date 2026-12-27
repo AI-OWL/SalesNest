@@ -283,10 +283,7 @@ def reattach_accepted_invite_members(db: Session, org_id: UUID) -> int:
         profile = db.query(Profile).filter(Profile.id == invitation.accepted_by_id).first()
         if not profile or profile.organization_id == org_id:
             continue
-        if (
-            profile.organization_id
-            and profile.organization_id != ONBOARDING_PLACEHOLDER_ORG_ID
-        ):
+        if profile.organization_id and profile.organization_id != ONBOARDING_PLACEHOLDER_ORG_ID:
             continue
         profile.organization_id = org_id
         if not (profile.role or "").strip():

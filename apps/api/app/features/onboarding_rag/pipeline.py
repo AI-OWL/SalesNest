@@ -22,14 +22,14 @@ from app.config import settings
 from . import conflict_store, store, vector_store
 from .chunking import Chunk, chunk_document
 from .conflict_check import conflicts_from_fields, detect_field_conflict
-from .embeddings import embed_query, embed_texts
-from .extraction import ExtractedDocument, approx_token_count, extract_document, text_to_document
-from .extractor_llm import ContextChunk, ExtractedField, extract_group
 from .document_sections import (
     chunk_sources_for_value,
     extract_document_sections,
     value_supported_by_context,
 )
+from .embeddings import embed_query, embed_texts
+from .extraction import ExtractedDocument, approx_token_count, extract_document, text_to_document
+from .extractor_llm import ContextChunk, ExtractedField, extract_group
 from .field_registry import FIELD_BY_KEY, FieldSpec, freshness_topic, groups
 from .freshness_check import parse_timestamp
 from .gap_check import _has_value, evaluate_gap_report
@@ -146,7 +146,11 @@ def _to_context_chunks(retrieved: Sequence) -> Tuple[List[ContextChunk], Dict[in
 
 
 def _chunk_key(hit: object) -> tuple:
-    return (getattr(hit, "filename", None), getattr(hit, "chunk_index", None), getattr(hit, "page_no", None))
+    return (
+        getattr(hit, "filename", None),
+        getattr(hit, "chunk_index", None),
+        getattr(hit, "page_no", None),
+    )
 
 
 async def _retrieve_for_group(session_id: str, specs: Sequence[FieldSpec], tier: str):
@@ -380,7 +384,9 @@ async def run_ingestion(job_id: str, session_id: str, sources: Sequence[SourceIn
         try:
             store.replace_documents_named(session_id, [d.filename for d in docs if d.filename])
         except Exception:  # noqa: BLE001
-            logger.warning("onboarding.replace_documents_failed session=%s", session_id, exc_info=True)
+            logger.warning(
+                "onboarding.replace_documents_failed session=%s", session_id, exc_info=True
+            )
         try:
             chunk_offset = int(store.next_chunk_index(session_id))
         except Exception:  # noqa: BLE001
@@ -457,14 +463,13 @@ async def run_ingestion(job_id: str, session_id: str, sources: Sequence[SourceIn
         # Second pass: required answers the first window missed, searched again
         # against the same corpus with only the empty fields.
         missing_specs = [
-            spec
-            for spec in FIELD_BY_KEY.values()
-            if not _has_value(accumulated.get(spec.key))
+            spec for spec in FIELD_BY_KEY.values() if not _has_value(accumulated.get(spec.key))
         ]
         if missing_specs:
             missing_groups: Dict[str, List[FieldSpec]] = {}
             for spec in missing_specs:
                 missing_groups.setdefault(spec.group, []).append(spec)
+
             async def refill(group_name: str, specs: List[FieldSpec]):
                 retrieved = await _retrieve_for_group(session_id, specs, tier)
                 ctx, by_number = _to_context_chunks(retrieved)
@@ -493,9 +498,7 @@ async def run_ingestion(job_id: str, session_id: str, sources: Sequence[SourceIn
             corpus = await asyncio.to_thread(vector_store.all_chunks, session_id, CORPUS_SCAN_LIMIT)
         except Exception:  # noqa: BLE001
             corpus = []
-        corpus_text = "\n\n".join(
-            str(getattr(chunk, "content_text", "") or "") for chunk in corpus
-        )
+        corpus_text = "\n\n".join(str(getattr(chunk, "content_text", "") or "") for chunk in corpus)
         sections = extract_document_sections(corpus_text)
         for field_key, section_text in sections.items():
             spec = FIELD_BY_KEY.get(field_key)

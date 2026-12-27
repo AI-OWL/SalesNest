@@ -83,7 +83,13 @@ def test_grounding_merger_attaches_policy_citations():
     assert parsed.yearCompare and parsed.yearCompare["priorYear"] == 2025
     first = parsed.modules[0].lessons[0]
     assert first.explainers
-    assert {item.topic for item in first.explainers} == {"exterior", "interior", "engine", "mileage", "plain"}
+    assert {item.topic for item in first.explainers} == {
+        "exterior",
+        "interior",
+        "engine",
+        "mileage",
+        "plain",
+    }
     assert first.faqs
     assert len(first.watchLinks) >= 5
     assert first.visualExplorer and first.visualExplorer.interiorUrl

@@ -6,7 +6,6 @@ from app.features.onboarding_rag.document_sections import (
     value_supported_by_context,
 )
 
-
 PLAYBOOK = """
 Northline Auto Group
 Company overview

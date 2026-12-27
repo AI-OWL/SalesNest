@@ -84,11 +84,7 @@ _STOP_HEADINGS = (
 )
 
 _ALIAS_INDEX: List[Tuple[str, str]] = sorted(
-    (
-        (alias, key)
-        for key, aliases in SECTION_ALIASES.items()
-        for alias in aliases
-    ),
+    ((alias, key) for key, aliases in SECTION_ALIASES.items() for alias in aliases),
     key=lambda item: len(item[0]),
     reverse=True,
 )

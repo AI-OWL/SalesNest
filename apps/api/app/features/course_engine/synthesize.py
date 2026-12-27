@@ -356,13 +356,15 @@ def synthesize_blueprint(
                         if trims
                         else trim_block
                     ),
-                    points=[
-                        "Read MSRP with the fee disclaimer",
-                        "Hybrid MPG is trim-specific",
-                        "Confirm equipment on this VIN",
-                    ]
-                    if trims
-                    else ["Trims unpublished — verify OEM before quoting"],
+                    points=(
+                        [
+                            "Read MSRP with the fee disclaimer",
+                            "Hybrid MPG is trim-specific",
+                            "Confirm equipment on this VIN",
+                        ]
+                        if trims
+                        else ["Trims unpublished — verify OEM before quoting"]
+                    ),
                     hints=["Read MSRP with the fee disclaimer."],
                     citations=citations,
                     cards=[

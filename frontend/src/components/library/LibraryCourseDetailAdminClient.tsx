@@ -32,6 +32,7 @@ import { HatchCourseEnrollModal } from '@/components/library/HatchCourseEnrollMo
 import { dispatchHatchEnrollmentsChanged } from '@/features/home/repHomeEnrollmentInvalidation'
 import { LibraryCourseAboutTab } from '@/components/library/LibraryCourseAboutTab'
 import { LibraryCourseCurriculum, type CurriculumModule } from '@/components/library/LibraryCourseCurriculum'
+import { BlueprintCourseEditor } from '@/components/library/BlueprintCourseEditor'
 import { CoursePublishModal } from '@/features/hatch-course/components/CoursePublishModal'
 import {
   countModulesNeedingLessons,
@@ -253,6 +254,7 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
   const [restoring, setRestoring] = useState(false)
   const [contentBusy, setContentBusy] = useState(false)
   const [regenOpen, setRegenOpen] = useState(false)
+  const [blueprintCourse, setBlueprintCourse] = useState<boolean | null>(null)
   const [regenRun, setRegenRun] = useState<RegenRun | null>(null)
 
   const load = useCallback(async (opts?: { silent?: boolean }) => {
@@ -693,13 +695,22 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
             includes={includes}
             inPanel
           />
-          <LibraryCourseCurriculum
-            courseId={courseId}
-            modules={sortedMods}
-            libraryAudience={data.library_audience}
-            editable={!isArchived}
-            onChanged={() => void load({ silent: true })}
-          />
+          {!isArchived ? (
+            <BlueprintCourseEditor
+              courseId={courseId}
+              onAvailability={setBlueprintCourse}
+              onChanged={() => void load({ silent: true })}
+            />
+          ) : null}
+          {isArchived || blueprintCourse === false ? (
+            <LibraryCourseCurriculum
+              courseId={courseId}
+              modules={sortedMods}
+              libraryAudience={data.library_audience}
+              editable={!isArchived}
+              onChanged={() => void load({ silent: true })}
+            />
+          ) : null}
         </div>
 
         {enrollOpen && (

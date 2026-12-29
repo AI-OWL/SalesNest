@@ -61,6 +61,10 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
   const { user } = useAuthStore();
   const role = useAuthRole();
   const immersiveHatchLearn = pathname ? hatchLearnIsImmersivePathname(pathname) : false;
+  const immersiveLibraryLesson = Boolean(
+    pathname && /^\/library\/courses\/[^/]+\/modules\/[^/]+\/lessons\//.test(pathname),
+  );
+  const immersiveCoursePlayer = immersiveHatchLearn || immersiveLibraryLesson;
   const isModuleEditor = Boolean(
     pathname && /^\/hatch\/admin\/course\/modules\//.test(pathname),
   );
@@ -191,7 +195,9 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
         // h-0 + flex-1 creates a reliable scrollport inside the 100dvh shell.
         'flex h-0 min-h-0 w-full min-w-0 flex-1 flex-col',
         enterpriseFrame &&
-          'sn-v3-scrollbar overflow-x-hidden overflow-y-auto overscroll-y-contain touch-pan-y',
+          (immersiveCoursePlayer
+            ? 'overflow-hidden'
+            : 'sn-v3-scrollbar overflow-x-hidden overflow-y-auto overscroll-y-contain touch-pan-y'),
       )}
     >
       {children}
@@ -215,7 +221,7 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
       {!suppressLearnerChrome && !hideSidebarForBranchGate && !isPlatformAdmin ? (
         <WarmupModal />
       ) : null}
-      {user && !hideSidebarForBranchGate && !isPlatformAdmin ? <SupportChatWidget /> : null}
+      {user && !hideSidebarForBranchGate && !isPlatformAdmin && !immersiveCoursePlayer ? <SupportChatWidget /> : null}
       <main
         className={cn(
           'relative flex min-h-0 min-w-0 flex-1 flex-col font-sans not-italic',
@@ -241,7 +247,7 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
           <CompanyDnaResumeStrip variant="banner" />
         ) : null}
         {mainInner}
-        {enterpriseFrame && !isModuleEditor && !hideSidebarForBranchGate && !isPlatformAdmin ? (
+        {enterpriseFrame && !isModuleEditor && !hideSidebarForBranchGate && !isPlatformAdmin && !immersiveCoursePlayer ? (
           <HatchAdminFooter />
         ) : null}
       </main>

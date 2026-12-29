@@ -145,7 +145,7 @@ export const courseBlueprintSchema = z.object({
         title: z.string(),
         objective: z.string(),
         skillTags: z.array(z.string()),
-        lessons: z.array(lessonSchema).min(2),
+        lessons: z.array(lessonSchema).min(1),
       }),
     )
     .min(1),

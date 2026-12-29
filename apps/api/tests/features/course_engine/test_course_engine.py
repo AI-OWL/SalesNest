@@ -51,7 +51,19 @@ def _lesson_stub(lid: str) -> dict:
     }
 
 
-def test_schema_rejects_single_lesson_module():
+def test_schema_accepts_single_lesson_module():
+    module = CourseModule(
+        id="m",
+        code="M1",
+        title="t",
+        objective="o",
+        skillTags=[],
+        lessons=[_lesson_stub("l1")],
+    )
+    assert len(module.lessons) == 1
+
+
+def test_schema_rejects_empty_module():
     with pytest.raises(ValidationError):
         CourseModule(
             id="m",
@@ -59,7 +71,7 @@ def test_schema_rejects_single_lesson_module():
             title="t",
             objective="o",
             skillTags=[],
-            lessons=[_lesson_stub("l1")],
+            lessons=[],
         )
 
 

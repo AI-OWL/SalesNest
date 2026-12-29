@@ -15,7 +15,7 @@ export default function LibraryLessonsLayout({ children }: { children: ReactNode
   const lessonId = typeof params?.lessonId === 'string' ? params.lessonId : ''
   if (!courseId || !moduleId || !lessonId) return <>{children}</>
   return (
-    <>
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <LibraryLessonDetailClient
         courseId={courseId}
         moduleId={moduleId}
@@ -25,6 +25,6 @@ export default function LibraryLessonsLayout({ children }: { children: ReactNode
       <div hidden aria-hidden="true">
         {children}
       </div>
-    </>
+    </div>
   )
 }

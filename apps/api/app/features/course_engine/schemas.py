@@ -185,8 +185,8 @@ class CourseModule(BaseModel):
     @field_validator("lessons")
     @classmethod
     def at_least_two_lessons(cls, value: List[CourseLesson]) -> List[CourseLesson]:
-        if len(value) < 2:
-            raise ValueError("each module must contain at least 2 lessons")
+        if len(value) < 1:
+            raise ValueError("each module must contain at least 1 lesson")
         return value
 
 
@@ -231,6 +231,88 @@ class GenerateCourseRequest(BaseModel):
     courseTitle: Optional[str] = None
 
 
+AudienceLevel = Literal["beginner", "intermediate", "advanced"]
+SourceMode = Literal["closed_book", "hybrid", "open_web"]
+RecencyMode = Literal["evergreen", "current_year"]
+VisualStyle = Literal["clean_technical", "minimal_editorial", "corporate_branded", "illustrated"]
+AssessmentMode = Literal["quiz", "none"]
+
+
+class CourseMediaToggles(BaseModel):
+    diagrams: bool = True
+    images: bool = True
+    interactive_quizzes: bool = True
+    code_blocks: bool = False
+
+
+class CourseConfig(BaseModel):
+    title: str = Field(..., min_length=2, max_length=255)
+    goal: str = Field(..., min_length=8, max_length=500)
+    audience: AudienceLevel = "intermediate"
+    audience_custom: Optional[str] = Field(default=None, max_length=120)
+    prerequisites: List[str] = Field(default_factory=list)
+    must_include: List[str] = Field(default_factory=list)
+    out_of_scope: List[str] = Field(default_factory=list)
+    duration_minutes: int = Field(default=60, ge=15, le=180)
+    module_count: int = Field(default=5, ge=1, le=20)
+    source_mode: SourceMode = "hybrid"
+    source_urls: List[str] = Field(default_factory=list)
+    source_docs: List[str] = Field(default_factory=list)
+    allowed_domains: List[str] = Field(default_factory=list)
+    blocked_domains: List[str] = Field(default_factory=list)
+    recency: RecencyMode = "current_year"
+    require_citations: bool = True
+    visual_style: VisualStyle = "clean_technical"
+    media: CourseMediaToggles = Field(default_factory=CourseMediaToggles)
+    brand_name: Optional[str] = Field(default=None, max_length=120)
+    brand_notes: Optional[str] = Field(default=None, max_length=400)
+    assessment: AssessmentMode = "quiz"
+    require_syllabus_approval: bool = True
+    vehicle_query: Optional[str] = Field(default=None, max_length=240)
+    demo: bool = False
+
+
+class SyllabusModule(BaseModel):
+    id: str
+    title: str
+    summary: str
+    learning_objectives: List[str] = Field(default_factory=list)
+    planned_media: List[str] = Field(default_factory=list)
+
+
+class SyllabusOutline(BaseModel):
+    title: str
+    goal: str
+    modules: List[SyllabusModule]
+
+
+class GenerateSyllabusRequest(CourseConfig):
+    pass
+
+
+class ApproveSyllabusRequest(BaseModel):
+    modules: List[SyllabusModule]
+
+
+class GenerationSource(BaseModel):
+    url: str
+    domain: str
+    title: str = ""
+
+
+class GenerationEvent(BaseModel):
+    type: str
+    stage: str
+    status: Literal["running", "complete", "error"] = "running"
+    message: str
+    source_count: int = 0
+    sources: List[GenerationSource] = Field(default_factory=list)
+    module_id: Optional[str] = None
+    module_title: Optional[str] = None
+    job_id: Optional[str] = None
+    course_id: Optional[str] = None
+
+
 class FlashcardRateRequest(BaseModel):
     rating: SrsRating
     flashcardId: str
@@ -266,3 +348,64 @@ class PracticeEvaluateResult(BaseModel):
     weightedScore: int
     violations: List[Dict[str, Any]] = Field(default_factory=list)
     feedback: str
+
+
+class PlayerScoreRequest(BaseModel):
+    moduleIndex: int = Field(..., ge=1, le=40)
+    kind: Literal["quiz", "apply", "kc", "roleplay"]
+    score: int = Field(..., ge=0, le=100)
+    passed: bool = False
+
+
+class ModuleVoiceSessionRequest(BaseModel):
+    returnTo: Optional[str] = None
+    title: str = ""
+    openingLine: str = ""
+    goal: str = ""
+
+
+class TutorTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(..., min_length=1, max_length=2000)
+
+
+class CourseTutorRequest(BaseModel):
+    moduleIndex: int = Field(..., ge=1, le=40)
+    stepIndex: int = Field(..., ge=0, le=4)
+    question: str = Field(default="", max_length=500)
+    history: List[TutorTurn] = Field(default_factory=list, max_length=12)
+    lessonFacts: List[str] = Field(default_factory=list, max_length=40)
+
+
+class CourseTutorResponse(BaseModel):
+    source: str
+    answer: str
+    followUps: List[str]
+    grounded: bool = True
+
+
+ContentMode = Literal["write", "upload", "generate"]
+
+
+class BlueprintModuleWrite(BaseModel):
+    title: str = Field(..., min_length=2, max_length=160)
+    objective: str = Field(default="", max_length=500)
+
+
+class BlueprintLessonWrite(BaseModel):
+    title: str = Field(..., min_length=2, max_length=160)
+    body: str = Field(default="", max_length=8000)
+    headline: str = Field(default="", max_length=240)
+    keyPoints: List[str] = Field(default_factory=list)
+    mode: Optional[ContentMode] = None
+    prompt: str = Field(default="", max_length=4000)
+    sourceText: str = Field(default="", max_length=20000)
+
+
+class BlueprintContentRequest(BaseModel):
+    mode: ContentMode
+    title: str = Field(..., min_length=2, max_length=160)
+    objective: str = Field(default="", max_length=500)
+    prompt: str = Field(default="", max_length=4000)
+    sourceText: str = Field(default="", max_length=20000)
+    lessonTitle: str = Field(default="", max_length=160)

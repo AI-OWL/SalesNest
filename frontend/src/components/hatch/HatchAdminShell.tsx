@@ -35,7 +35,8 @@ function HatchAdminShellInner({ children }: { children: ReactNode }) {
   const isOwner = isOwnerRole(role);
   const isModuleEditor = /^\/hatch\/admin\/course\/modules\/[^/]+$/.test(pathname);
   const innerAppCanvas = INNER_APP_CANVAS_PATH.test(pathname);
-  const lockViewport = isModuleEditor || VIEWPORT_LOCKED_PATH.test(pathname);
+  const isLibraryLesson = /^\/library\/courses\/[^/]+\/modules\/[^/]+\/lessons\//.test(pathname);
+  const lockViewport = isModuleEditor || isLibraryLesson || VIEWPORT_LOCKED_PATH.test(pathname);
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const gateOwnerContent =
     isOwner && !ownerPathAllowsWithoutBranch(pathname) && !isModuleEditor;

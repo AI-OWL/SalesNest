@@ -784,7 +784,7 @@ function backLabelForReturnTo(safeReturnTo: string | null): string | null {
   if (safeReturnTo.includes('/training/analyze')) return 'Back to call analysis';
   if (safeReturnTo.includes('/history')) return 'Back to history';
   if (safeReturnTo.startsWith('/open-house')) return 'Back to practice desk';
-  if (safeReturnTo.includes('/hatch/learn/modules')) return null;
+  if (safeReturnTo.includes('/hatch/learn/modules')) return 'Back to lesson';
   return 'Back';
 }
 

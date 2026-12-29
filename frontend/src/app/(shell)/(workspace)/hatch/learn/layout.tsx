@@ -34,14 +34,9 @@ function HatchLearnLayoutInner({ children }: HatchLearnLayoutProps) {
 
   if (hideNav || immersiveLearn) {
     return (
-      <div
-        className={cn(
-          'relative flex min-h-screen min-w-0 flex-col transition-colors',
-          'bg-background',
-        )}
-      >
-        <SnHatchPageCanvas fullBleed={hideNav} compactContent={!hideNav}>
-          <div className={cn(hideNav && 'min-h-0')}>{children}</div>
+      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-background transition-colors">
+        <SnHatchPageCanvas fullBleed compactContent={false} className="flex min-h-0 flex-1 flex-col">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
         </SnHatchPageCanvas>
       </div>
     );

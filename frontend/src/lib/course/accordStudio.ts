@@ -53,6 +53,14 @@ export const ACCORD_2026_PHOTOS: VisualExplorer = {
 
 export const ACCORD_2026_WATCH: WatchLink[] = [
   {
+    title: 'Meet the 2026 Honda Accord',
+    url: 'https://www.youtube.com/watch?v=bW5rXax7DPo',
+    videoId: 'bW5rXax7DPo',
+    source: 'Honda',
+    why: 'Official overview of design, hybrid, cabin tech, and safety.',
+    topics: ['plain', 'exterior', 'interior', 'engine'],
+  },
+  {
     title: '2026 Accord refreshed walkthrough',
     url: 'https://www.youtube.com/watch?v=FfwYP3Y2nzc',
     videoId: 'FfwYP3Y2nzc',

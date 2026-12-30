@@ -97,7 +97,6 @@ export function WorkspaceDashboard({
         ) : null}
 
         <AdminTeamOverview
-          dashboard={dashboard}
           displayFirstName={displayFirstName}
           cc={cc}
           teamAnalytics={teamAnalytics}

@@ -75,3 +75,99 @@ class RepTableOut(BaseModel):
     total: int
     page: int
     page_size: int
+
+
+class FloorReadyRepOut(BaseModel):
+    user_id: UUID
+    name: str
+    status: Literal["ready", "checks_pending", "in_onboarding", "not_enrolled"]
+
+
+class FloorReadyOut(BaseModel):
+    ready: int
+    total: int
+    pct: Optional[int] = None
+    gained_this_week: int
+    reps: list[FloorReadyRepOut]
+
+
+class ObjectionCategoryOut(BaseModel):
+    label: str
+    raised: int
+    overcome: int
+
+
+class ObjectionScoreOut(BaseModel):
+    score: Optional[int] = None
+    previous: Optional[int] = None
+    delta: Optional[int] = None
+    target: int
+    roleplay_score: Optional[int] = None
+    roleplay_count: int
+    real_call_score: Optional[int] = None
+    real_call_count: int
+    categories: list[ObjectionCategoryOut]
+
+
+class AttentionRepOut(BaseModel):
+    user_id: UUID
+    name: str
+    overdue: int
+    practice_sessions: int
+    missed_goal: bool
+    uncertified_walkarounds: int
+
+
+class CallFlagOut(BaseModel):
+    session_id: UUID
+    rep_name: str
+    client_name: Optional[str] = None
+    reason: str
+
+
+class CallAlertsOut(BaseModel):
+    flags: int
+    analyzed_calls: int
+    items: list[CallFlagOut]
+
+
+class SkillScoreOut(BaseModel):
+    key: str
+    label: str
+    score: Optional[int] = None
+    samples: int
+
+
+class SkillFocusOut(BaseModel):
+    window_days: int
+    target: int
+    skills: list[SkillScoreOut]
+
+
+class HuddleDrillOut(BaseModel):
+    title: str
+    scenario_title: str
+    score: Optional[int] = None
+    prompt: str
+    objections: list[str]
+    assignee_ids: list[UUID]  # reps in scope who don't have today's drill yet
+
+
+class HuddleSpotlightOut(BaseModel):
+    course_id: UUID
+    title: str
+    completed: int
+    total: int
+    assignee_ids: list[UUID]  # reps in scope who aren't enrolled and haven't passed
+
+
+class OverviewKpisOut(BaseModel):
+    window_days: int
+    weekly_practice_goal: int
+    floor_ready: FloorReadyOut
+    objection: ObjectionScoreOut
+    attention: list[AttentionRepOut]
+    call_alerts: CallAlertsOut
+    skill_focus: SkillFocusOut
+    drill: HuddleDrillOut
+    spotlight: Optional[HuddleSpotlightOut] = None

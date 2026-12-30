@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { motion, useReducedMotion } from 'framer-motion';
 import {
   AlertTriangle,
   CalendarDays,
@@ -11,11 +10,10 @@ import {
   Plus,
   Search,
   Target,
-  TrendingUp,
   Users,
 } from 'lucide-react';
 import { fetchTeam } from '@/features/teams/api';
-import type { EnhancedDashboardData, HatchRepProgressRow } from '@/features/hatch-admin/api';
+import type { HatchRepProgressRow } from '@/features/hatch-admin/api';
 import type {
   CommandCenterResponse,
   TeamAnalyticsLite,
@@ -24,22 +22,19 @@ import {
   APP_FILTER_SELECT_CONTENT,
   APP_FILTER_SELECT_ITEM,
   APP_FILTER_SELECT_TRIGGER,
-  WORKSPACE_KPI_ICON_SHELL,
 } from '@/components/hatch/hatchUiTokens';
 import {
   REP_CARD_SURFACE,
 } from '@/features/home/RepOverviewCardShell';
+import { WorkspaceTopBarActions } from '@/components/layout/WorkspaceTopBar';
 import { AdminManageTargetsDrawer } from '@/components/workspace/AdminManageTargetsDrawer';
 import { ScrollPop } from '@/components/ui/scroll-pop';
+import { AdminOverviewHuddle } from '@/components/workspace/AdminOverviewHuddle';
 import {
-  OverviewKpiAttentionVisual,
-  OverviewKpiGoalTicks,
-  OverviewKpiProgressTrack,
-  OverviewKpiScoreBars,
-  OverviewWeekGlanceCard,
-  overviewKpiBarHeights,
-  type OverviewKpiTone,
-} from '@/components/workspace/OverviewWeekGlanceKpi';
+  AdminOverviewKpis,
+  attentionReason,
+  useOverviewKpis,
+} from '@/components/workspace/AdminOverviewKpis';
 import {
   Select,
   SelectContent,
@@ -57,7 +52,7 @@ import {
   moneySliderStep,
 } from '@/features/home/GoalProgressSlider';
 import { authFetch } from '@/lib/api/authFetch';
-import type { WorkBoardItem, WorkBoardSummary } from '@/features/work-board/api';
+import type { WorkBoardItem } from '@/features/work-board/api';
 import { DEFAULT_WEEKLY_PRACTICE_GOAL } from '@/features/home/RepOverviewKpiRow';
 import { teamMemberUserIdSet, useAdminTeams, type AdminTeam } from '@/hooks/useAdminTeams';
 import { greetingWithName } from '@/lib/timeGreeting';
@@ -93,6 +88,9 @@ function redistributeTargets(
 
 const ATTENTION_SHOWN = 3;
 
+// Controls sit on the white top bar, so they need a firmer edge than on the page canvas.
+const TOPBAR_CONTROL = 'border-[color:color-mix(in_oklab,var(--t1)_14%,transparent)]';
+
 const ADMIN_CARD_PAD = 'p-4 sm:p-5';
 const ADMIN_TABLE_HEAD =
   'bg-[color:var(--s3)] text-[11px] font-semibold uppercase tracking-[0.04em] text-[color:var(--t3)]';
@@ -100,9 +98,9 @@ const ADMIN_TABLE_HEAD =
 const PILL_WARN =
   'inline-flex rounded-full bg-[color:var(--at)] px-2.5 py-0.5 text-[12px] font-medium text-[color:var(--a)]';
 const PILL_OK =
-  'inline-flex rounded-full bg-[color:var(--gt)] px-2.5 py-0.5 text-[12px] font-medium text-[color:var(--g)]';
+  'inline-flex rounded-full bg-[color:var(--bt)] px-2.5 py-0.5 text-[12px] font-medium text-[color:var(--blue)]';
 const PILL_DELTA_UP =
-  'inline-flex items-center gap-0.5 rounded-full bg-[color:var(--gt)] px-2 py-0.5 text-[12px] font-semibold tabular-nums text-[color:var(--g)] ring-1 ring-inset ring-[color:var(--gb)]';
+  'inline-flex items-center gap-0.5 rounded-full bg-[color:var(--bt)] px-2 py-0.5 text-[12px] font-semibold tabular-nums text-[color:var(--blue)] ring-1 ring-inset ring-[color:var(--bb)]';
 const OUTLINE_BTN =
   'inline-flex items-center justify-center rounded-xl border border-[color:var(--blue)] px-3.5 py-2 text-sn-sm font-bold text-[color:var(--blue)] transition-colors hover:bg-[color:color-mix(in_oklab,var(--blue)_8%,transparent)]';
 
@@ -132,22 +130,6 @@ function initials(name: string): string {
   return `${parts[0]![0] ?? ''}${parts[1]![0] ?? ''}`.toUpperCase();
 }
 
-function avgScores(reps: CommandCenterResponse['skill_radar_reps']) {
-  const totals = new Map<string, { sum: number; n: number }>();
-  for (const rep of reps) {
-    for (const [dim, score] of Object.entries(rep.dimensions ?? {})) {
-      if (typeof score !== 'number' || !Number.isFinite(score)) continue;
-      const cur = totals.get(dim) ?? { sum: 0, n: 0 };
-      cur.sum += score;
-      cur.n += 1;
-      totals.set(dim, cur);
-    }
-  }
-  return [...totals.entries()]
-    .map(([name, { sum, n }]) => ({ name, score: Math.round(sum / Math.max(1, n)) }))
-    .sort((a, b) => b.score - a.score);
-}
-
 function relativeDay(iso: string | null): string {
   if (!iso) return '—';
   const ms = Date.parse(iso);
@@ -171,24 +153,19 @@ function latestUpdatedLabel(isos: (string | null | undefined)[]): string {
   return `Updated ${new Date(latest).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
 }
 
-type AttentionReason = { label: string; kind: 'overdue' | 'goal' | 'idle' };
-
 export function AdminTeamOverview({
-  dashboard,
   displayFirstName = 'there',
   cc,
-  teamAnalytics,
+  teamAnalytics: _teamAnalytics,
   enrolledProgressReps,
   dateRange: _dateRange,
 }: {
-  dashboard: EnhancedDashboardData;
   displayFirstName?: string;
   cc: CommandCenterResponse;
   teamAnalytics: TeamAnalyticsLite;
   enrolledProgressReps?: readonly HatchRepProgressRow[];
   dateRange: AnalyticsDateRange;
 }) {
-  const reduceMotion = useReducedMotion();
   const userId = useAuthStore((s) => s.user?.id);
   const queryClient = useQueryClient();
   const now = useMemo(() => new Date(), []);
@@ -206,7 +183,6 @@ export function AdminTeamOverview({
   });
   const { teams, orgTeamId, loading: teamsLoading } = useAdminTeams();
   const greeting = useMemo(() => greetingWithName(displayFirstName), [displayFirstName]);
-  const companyName = dashboard.organization_name?.trim() || '';
 
   useEffect(() => {
     if (!teams.length) return;
@@ -229,17 +205,6 @@ export function AdminTeamOverview({
     },
     enabled: Boolean(userId),
     staleTime: 30_000,
-  });
-
-  const boardSummaryQuery = useQuery({
-    queryKey: ['work-board-summary', userId],
-    queryFn: async () => {
-      const res = await authFetch<WorkBoardSummary>('/api/work-board/summary');
-      if (res.error || !res.data) return null;
-      return res.data;
-    },
-    enabled: Boolean(userId),
-    staleTime: 60_000,
   });
 
   const boardItemsQuery = useQuery({
@@ -277,9 +242,7 @@ export function AdminTeamOverview({
     customTeamMembersQuery.isError,
   ]);
 
-  const teamMembersLoading =
-    selectedTeam.id !== orgTeamId &&
-    (customTeamMembersQuery.isPending || !customTeamMembersQuery.isFetched);
+  const kpiQuery = useOverviewKpis(selectedTeam.id === orgTeamId ? null : selectedTeam.id);
 
   const reps = useMemo(() => {
     const all = cc.rep_details ?? [];
@@ -366,241 +329,15 @@ export function AdminTeamOverview({
     return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
   }, [reps, enrolledProgressReps, goalRowsScoped, teamMemberIds, customTeamMembersQuery.data?.members]);
 
-  const scopedHeatmap = useMemo(() => {
-    const heat = teamAnalytics?.heatmap ?? [];
-    if (!teamMemberIds) return heat;
-    return heat.filter((c) => teamMemberIds.has(String(c.user_id).toLowerCase()));
-  }, [teamAnalytics?.heatmap, teamMemberIds]);
-
-  const heatmapSessionsByUser = useMemo(() => {
-    const map = new Map<string, number[]>();
-    for (const cell of scopedHeatmap) {
-      const uid = String(cell.user_id).toLowerCase();
-      if (typeof cell.score !== 'number' || !Number.isFinite(cell.score)) continue;
-      const bucket = map.get(uid) ?? [];
-      bucket.push(cell.score);
-      map.set(uid, bucket);
-    }
-    return map;
-  }, [scopedHeatmap]);
-
-  const enrolledScoped = useMemo(() => {
-    return (enrolledProgressReps ?? []).filter(
-      (r) => r.user_id && (!teamMemberIds || teamMemberIds.has(String(r.user_id).toLowerCase())),
-    );
-  }, [enrolledProgressReps, teamMemberIds]);
-
-  const practiceReps = useMemo(() => {
-    const repDetailById = new Map(
-      (cc.rep_details ?? [])
-        .filter((r) => r.user_id)
-        .map((r) => [String(r.user_id).toLowerCase(), r] as const),
-    );
-    return overviewRepRows.map((row) => {
-      const detail = repDetailById.get(row.user_id);
-      const heatScores = heatmapSessionsByUser.get(row.user_id) ?? [];
-      const histScores = (detail?.session_history ?? [])
-        .map((h) => h.score)
-        .filter((n) => Number.isFinite(n));
-      const scores = histScores.length ? histScores : heatScores;
-      const sessionsCount = Math.max(detail?.sessionsCount ?? 0, scores.length, row.sessionsCount);
-      const session_history =
-        (detail?.session_history?.length ?? 0) > 0
-          ? detail!.session_history!
-          : scores.map((score, i) => ({ label: `Session ${i + 1}`, score }));
-      return {
-        ...row,
-        sessionsCount,
-        session_history,
-        dimensions: detail?.dimensions ?? row.dimensions,
-      };
-    });
-  }, [overviewRepRows, cc.rep_details, heatmapSessionsByUser]);
-
-  const eligible = useMemo(
-    () =>
-      Math.max(
-        overviewRepRows.length,
-        goalRowsScoped.length,
-        goalsQuery.data?.repsTotal ?? 0,
-        dashboard.team_stats?.total_enrolled ?? 0,
-        teamAnalytics?.workspace_kpis?.enrolled ?? 0,
-        enrolledScoped.length,
-        teamMemberIds?.size ?? 0,
-      ),
-    [
-      overviewRepRows.length,
-      goalRowsScoped.length,
-      goalsQuery.data?.repsTotal,
-      dashboard.team_stats?.total_enrolled,
-      teamAnalytics?.workspace_kpis?.enrolled,
-      enrolledScoped.length,
-      teamMemberIds,
-    ],
-  );
-
-  const practiced = useMemo(() => {
-    const goal = DEFAULT_WEEKLY_PRACTICE_GOAL;
-    const meeting = practiceReps.filter((r) => r.sessionsCount >= goal).length;
-    return { meeting, eligible, goal };
-  }, [practiceReps, eligible]);
-
-  const practiceScores = useMemo(() => {
-    const scores = practiceReps
-      .map((r) => {
-        const hist = r.session_history ?? [];
-        if (!hist.length) return null;
-        const recent = hist.slice(-5).map((h) => h.score).filter((n) => Number.isFinite(n));
-        if (!recent.length) return null;
-        return recent.reduce((a, b) => a + b, 0) / recent.length;
-      })
-      .filter((n): n is number => n != null);
-    if (!scores.length) {
-      const fromProgress = enrolledScoped
-        .map((r) => r.avg_score)
-        .filter((n): n is number => typeof n === 'number' && Number.isFinite(n));
-      const completion = teamAnalytics?.workspace_kpis?.avg_completion;
-      if (!fromProgress.length && !(typeof completion === 'number' && completion > 0)) {
-        return { avg: null as number | null, delta: null as number | null, trend: undefined as number[] | undefined };
-      }
-      if (fromProgress.length) {
-        return {
-          avg: Math.round(fromProgress.reduce((a, b) => a + b, 0) / fromProgress.length),
-          delta: teamAnalytics?.workspace_kpis?.avg_completion_delta ?? null,
-          trend: undefined,
-        };
-      }
-      return {
-        avg: Math.round(completion!),
-        delta: teamAnalytics?.workspace_kpis?.avg_completion_delta ?? null,
-        trend: undefined,
-      };
-    }
-    const avg = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
-    const prior: number[] = [];
-    const recent: number[] = [];
-    for (const r of practiceReps) {
-      const hist = (r.session_history ?? []).map((h) => h.score).filter((n) => Number.isFinite(n));
-      if (hist.length >= 4) {
-        const mid = Math.floor(hist.length / 2);
-        prior.push(hist.slice(0, mid).reduce((a, b) => a + b, 0) / mid);
-        recent.push(hist.slice(mid).reduce((a, b) => a + b, 0) / (hist.length - mid));
-      }
-    }
-    const delta =
-      prior.length && recent.length
-        ? Math.round(
-            recent.reduce((a, b) => a + b, 0) / recent.length -
-              prior.reduce((a, b) => a + b, 0) / prior.length,
-          )
-        : teamAnalytics?.workspace_kpis?.sessions_delta ?? null;
-
-    const maxLen = Math.max(
-      0,
-      ...practiceReps.map((r) => (r.session_history ?? []).filter((h) => Number.isFinite(h.score)).length),
-    );
-    const trend: number[] = [];
-    for (let i = 0; i < Math.min(maxLen, 8); i += 1) {
-      const bucket: number[] = [];
-      for (const r of practiceReps) {
-        const hist = (r.session_history ?? [])
-          .map((h) => h.score)
-          .filter((n) => Number.isFinite(n));
-        const idx = hist.length - Math.min(maxLen, 8) + i;
-        if (idx >= 0 && idx < hist.length) bucket.push(hist[idx]!);
-      }
-      if (bucket.length) trend.push(Math.round(bucket.reduce((a, b) => a + b, 0) / bucket.length));
-    }
-    const trendSeries =
-      trend.length >= 2
-        ? trend
-        : delta != null
-          ? [Math.max(0, avg - delta), avg]
-          : undefined;
-
-    return { avg, delta, trend: trendSeries };
-  }, [practiceReps, enrolledScoped, teamAnalytics?.workspace_kpis]);
-
-  const assignments = useMemo(() => {
-    const items = boardItemsQuery.data ?? [];
-    const withDue = items.filter((i) => i.due_date && i.status !== 'done');
-    const overdue =
-      boardSummaryQuery.data?.overdue ??
-      items.filter((i) => {
-        if (!i.due_date || i.status === 'done') return false;
-        return Date.parse(i.due_date) < Date.now();
-      }).length;
-    const dueSoon = withDue.length;
-    const onTime = Math.max(0, dueSoon - overdue);
-    const pct = dueSoon > 0 ? Math.round((onTime / dueSoon) * 100) : null;
-    return { onTime, dueSoon, overdue, pct };
-  }, [boardItemsQuery.data, boardSummaryQuery.data]);
-
   const attention = useMemo(() => {
-    const overdueByUser = new Map<string, number>();
-    for (const item of boardItemsQuery.data ?? []) {
-      if (item.status === 'done' || !item.due_date) continue;
-      if (Date.parse(item.due_date) >= Date.now()) continue;
-      for (const a of item.assignees ?? []) {
-        overdueByUser.set(a.id, (overdueByUser.get(a.id) ?? 0) + 1);
-      }
-    }
-
-    const rows: { id: string; name: string; initials: string; reasons: AttentionReason[] }[] = [];
-    for (const r of practiceReps) {
-      const id = r.user_id ?? r.name;
-      const reasons: AttentionReason[] = [];
-      const overdue = r.user_id
-        ? overdueByUser.get(r.user_id) ??
-          overdueByUser.get(String(r.user_id).toLowerCase()) ??
-          0
-        : 0;
-      if (overdue > 0) {
-        reasons.push({
-          label: `${overdue} assignment${overdue === 1 ? '' : 's'} overdue`,
-          kind: 'overdue',
-        });
-      }
-      if ((r.sessionsCount ?? 0) > 0 && (r.sessionsCount ?? 0) < DEFAULT_WEEKLY_PRACTICE_GOAL) {
-        reasons.push({ label: 'Below practice goal', kind: 'goal' });
-      }
-      if ((r.sessionsCount ?? 0) === 0) {
-        reasons.push({ label: 'No practice this week', kind: 'idle' });
-      }
-      const weak = Object.entries(r.dimensions ?? {}).sort((a, b) => a[1] - b[1])[0];
-      if (weak && weak[1] < 55 && reasons.length === 0) {
-        reasons.push({ label: `Low ${weak[0].toLowerCase()}`, kind: 'goal' });
-      }
-      if (reasons.length) {
-        rows.push({
-          id: String(id),
-          name: r.name,
-          initials: r.initials || initials(r.name),
-          reasons,
-        });
-      }
-    }
-    rows.sort((a, b) => b.reasons.length - a.reasons.length);
-    return rows;
-  }, [practiceReps, boardItemsQuery.data]);
-
-  /** Highest → lowest for display; lowest bar uses amber. */
-  const skills = useMemo(() => {
-    const radar = (cc.skill_radar_reps ?? []).filter((r) =>
-      teamMemberIds
-        ? Boolean(r.user_id && teamMemberIds.has(String(r.user_id).toLowerCase()))
-        : true,
-    );
-    if (teamMemberIds) {
-      return avgScores(radar).slice(0, 3);
-    }
-    const fromFocus = (cc.team_focus_area?.weakest ?? []).map((w) => ({
-      name: w.name,
-      score: Math.round(w.pct),
+    const goal = kpiQuery.data?.weekly_practice_goal ?? DEFAULT_WEEKLY_PRACTICE_GOAL;
+    return (kpiQuery.data?.attention ?? []).map((r) => ({
+      id: r.user_id,
+      name: r.name,
+      initials: initials(r.name),
+      reasons: [{ label: attentionReason(r, goal) }],
     }));
-    const base = fromFocus.length ? fromFocus.slice(0, 3) : avgScores(radar).slice(0, 3);
-    return [...base].sort((a, b) => b.score - a.score);
-  }, [cc.team_focus_area, cc.skill_radar_reps, teamMemberIds]);
+  }, [kpiQuery.data]);
 
   const goals = useMemo(() => {
     const data = goalsQuery.data;
@@ -762,73 +499,8 @@ export function AdminTeamOverview({
   }, [now]);
 
   const attentionPreview = attention.slice(0, ATTENTION_SHOWN);
-  const lowestSkill = skills.length ? skills[skills.length - 1]! : null;
 
   const teamOptions = teams;
-
-  const practiceGoalPct =
-    practiced.eligible > 0
-      ? Math.round((practiced.meeting / Math.max(practiced.eligible, 1)) * 100)
-      : 0;
-
-  const workspacePracticeSessions = teamAnalytics?.workspace_kpis?.sessions ?? 0;
-
-  const kpiLoading =
-    teamsLoading ||
-    teamMembersLoading ||
-    (Boolean(userId) && goalsQuery.isPending && !goalsQuery.data);
-
-  const practiceScoreDelta =
-    practiceScores.avg != null && practiceScores.delta != null && practiceScores.delta !== 0
-      ? `${practiceScores.delta > 0 ? '+' : ''}${practiceScores.delta}`
-      : undefined;
-
-  const practiceScoreTone: OverviewKpiTone =
-    practiceScores.delta == null || practiceScores.delta === 0
-      ? 'neutral'
-      : practiceScores.delta > 0
-        ? 'up'
-        : 'down';
-
-  const practiceScoreBarHeights = useMemo(
-    () => overviewKpiBarHeights(practiceScores.trend),
-    [practiceScores.trend],
-  );
-
-  const meetingGoalTickFilled =
-    practiced.eligible > 0
-      ? Math.min(5, Math.max(0, Math.round((practiced.meeting / practiced.eligible) * 5)))
-      : 0;
-
-  const practiceMeetingCaption =
-    practiced.eligible > 0
-      ? practiced.meeting === 0
-        ? workspacePracticeSessions > 0
-          ? `${workspacePracticeSessions} session${workspacePracticeSessions === 1 ? '' : 's'} in range · goal is ${DEFAULT_WEEKLY_PRACTICE_GOAL}+ each`
-          : `0% · goal is ${DEFAULT_WEEKLY_PRACTICE_GOAL}+ sessions per rep`
-        : `${practiceGoalPct}% of eligible reps`
-      : 'Invite or enroll reps to track this';
-
-  const practiceScoreCaption =
-    practiceScores.avg != null && practiceScores.avg > 0
-      ? practiceScores.delta != null
-        ? 'Vs previous period'
-        : enrolledScoped.length && heatmapSessionsByUser.size === 0
-          ? 'From course progress average'
-          : 'From recent scored sessions'
-      : 'No scored practice yet';
-
-  const assignmentsCaption =
-    assignments.dueSoon > 0
-      ? `${assignments.onTime} of ${assignments.dueSoon} due this week`
-      : 'Nothing due this week';
-
-  const attentionCaption =
-    attention.length > 0
-      ? attention.length === 1
-        ? '1 rep overdue or behind'
-        : `${attention.length} reps overdue or behind`
-      : 'Everyone on track this week';
 
   const focusSubtitle = useMemo(() => {
     if (attention.length > 0) {
@@ -836,114 +508,106 @@ export function AdminTeamOverview({
         ? '1 rep needs support this week. Start with them below.'
         : `${attention.length} reps need support this week. Start with them below.`;
     }
-    if (practiced.eligible > 0 && practiced.meeting === 0) {
-      return 'No one has hit the weekly practice goal yet. Assign a short role play to get momentum.';
-    }
     return 'Start with coaching signals, then check monthly revenue.';
-  }, [attention.length, practiced.eligible, practiced.meeting]);
+  }, [attention.length]);
 
   const hasAnyTargets = (goals?.targetTotal ?? 0) > 0;
   const hasSalesActivity = (goals?.salesTotal ?? 0) > 0 || (goals?.repsReported ?? 0) > 0;
 
   return (
     <div className="flex min-w-0 flex-col gap-5 pb-6">
-      <header className="flex flex-wrap items-start justify-between gap-4 pt-6">
-        <div className="min-w-0">
-          {companyName ? (
-            <p className="text-sn-sm font-medium text-[color:var(--t2)]">{companyName}</p>
-          ) : null}
-          <p className="mt-1 text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
-            Admin
-          </p>
-          <h1 className="mt-1 text-sn-2xl font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
-            {greeting}
-          </h1>
-          <p className="mt-1.5 max-w-xl text-sn-base leading-normal text-[color:var(--t2)]">
-            {focusSubtitle}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1.5">
-            <Select
-              value={selectedTeam.id}
-              onValueChange={(id) => {
-                const next = teamOptions.find((t) => t.id === id);
-                if (next) setSelectedTeam(next);
-              }}
-              disabled={teamsLoading}
-            >
-              <SelectTrigger
-                className={cn(APP_FILTER_SELECT_TRIGGER, 'min-w-[10.5rem]')}
-                aria-label="Filter by team"
-              >
-                <Users className="size-3.5 shrink-0 text-[color:var(--t2)]" aria-hidden />
-                <SelectValue placeholder="Everyone" />
-              </SelectTrigger>
-              <SelectContent align="end" className={APP_FILTER_SELECT_CONTENT}>
-                {teamOptions.map((team) => (
-                  <SelectItem key={team.id} value={team.id} className={APP_FILTER_SELECT_ITEM}>
-                    <span className="flex min-w-0 items-center gap-2">
-                      <span className="min-w-0 truncate">{team.name}</span>
-                      {team.id === orgTeamId ? (
-                        <span className="shrink-0 text-sn-xs text-[color:var(--t3)]">All reps</span>
-                      ) : team.repCount > 0 ? (
-                        <span className="shrink-0 text-sn-xs tabular-nums text-[color:var(--t3)]">
-                          {team.repCount}
-                        </span>
-                      ) : null}
-                    </span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Link
-              href="/team?tab=teams&create=1"
-              aria-label="Create a new team"
-              title="Create team"
-              className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--blue)] transition-colors hover:bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s1))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35"
-            >
-              <Plus className="size-4" strokeWidth={2.25} aria-hidden />
-            </Link>
-          </div>
-
+      <WorkspaceTopBarActions>
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 items-center gap-1.5">
           <Select
-            value={`${year}-${month}`}
-            onValueChange={(v) => {
-              const [yRaw, mRaw] = v.split('-');
-              const nextYear = Number(yRaw);
-              const nextMonth = Number(mRaw);
-              if (!Number.isFinite(nextYear) || !Number.isFinite(nextMonth)) return;
-              setYear(nextYear);
-              setMonth(nextMonth);
+            value={selectedTeam.id}
+            onValueChange={(id) => {
+              const next = teamOptions.find((t) => t.id === id);
+              if (next) setSelectedTeam(next);
             }}
+            disabled={teamsLoading}
           >
             <SelectTrigger
-              className={cn(APP_FILTER_SELECT_TRIGGER, 'min-w-[10.5rem]')}
-              aria-label="Select month"
+              className={cn(APP_FILTER_SELECT_TRIGGER, TOPBAR_CONTROL, 'min-w-0 sm:min-w-[10.5rem]')}
+              aria-label="Filter by team"
             >
-              <CalendarDays className="size-3.5 shrink-0 text-[color:var(--t2)]" aria-hidden />
-              <SelectValue placeholder="Month" />
+              <Users className="size-3.5 shrink-0 text-[color:var(--t2)]" aria-hidden />
+              <SelectValue placeholder="Everyone" />
             </SelectTrigger>
             <SelectContent align="end" className={APP_FILTER_SELECT_CONTENT}>
-              {monthOptions.map((opt) => (
-                <SelectItem
-                  key={`${opt.year}-${opt.month}`}
-                  value={`${opt.year}-${opt.month}`}
-                  className={APP_FILTER_SELECT_ITEM}
-                >
-                  {opt.label}
+              {teamOptions.map((team) => (
+                <SelectItem key={team.id} value={team.id} className={APP_FILTER_SELECT_ITEM}>
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="min-w-0 truncate">{team.name}</span>
+                    {team.id === orgTeamId ? (
+                      <span className="shrink-0 text-sn-xs text-[color:var(--t3)]">All reps</span>
+                    ) : team.repCount > 0 ? (
+                      <span className="shrink-0 text-sn-xs tabular-nums text-[color:var(--t3)]">
+                        {team.repCount}
+                      </span>
+                    ) : null}
+                  </span>
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
-
           <Link
-            href="/library?tab=courses"
-            className="inline-flex h-9 items-center justify-center rounded-lg bg-[color:var(--blue)] px-3.5 text-sn-sm font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
+            href="/team?tab=teams&create=1"
+            aria-label="Create a new team"
+            title="Create team"
+            className={cn(TOPBAR_CONTROL, 'inline-flex size-9 shrink-0 items-center justify-center rounded-lg border bg-[color:var(--s1)] text-[color:var(--blue)] transition-colors hover:bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s1))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35')}
           >
-            Assign training
+            <Plus className="size-4" strokeWidth={2.25} aria-hidden />
           </Link>
         </div>
+
+        <Select
+          value={`${year}-${month}`}
+          onValueChange={(v) => {
+            const [yRaw, mRaw] = v.split('-');
+            const nextYear = Number(yRaw);
+            const nextMonth = Number(mRaw);
+            if (!Number.isFinite(nextYear) || !Number.isFinite(nextMonth)) return;
+            setYear(nextYear);
+            setMonth(nextMonth);
+          }}
+        >
+          <SelectTrigger
+            className={cn(APP_FILTER_SELECT_TRIGGER, TOPBAR_CONTROL, 'min-w-0 sm:min-w-[10.5rem]')}
+            aria-label="Select month"
+          >
+            <CalendarDays className="size-3.5 shrink-0 text-[color:var(--t2)]" aria-hidden />
+            <SelectValue placeholder="Month" />
+          </SelectTrigger>
+          <SelectContent align="end" className={APP_FILTER_SELECT_CONTENT}>
+            {monthOptions.map((opt) => (
+              <SelectItem
+                key={`${opt.year}-${opt.month}`}
+                value={`${opt.year}-${opt.month}`}
+                className={APP_FILTER_SELECT_ITEM}
+              >
+                {opt.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Link
+          href="/library?tab=courses"
+          className="inline-flex h-9 items-center justify-center rounded-lg bg-[color:var(--blue)] px-3.5 text-sn-sm font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
+        >
+          Assign training
+        </Link>
+      </div>
+      </WorkspaceTopBarActions>
+
+      <header className="min-w-0 pt-6">
+        <h1 className="text-sn-2xl font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+          {greeting}
+        </h1>
+        <p className="mt-1.5 max-w-xl text-sn-base leading-normal text-[color:var(--t2)]">
+          {focusSubtitle}
+        </p>
       </header>
 
       {attention.length > 0 ? (
@@ -962,7 +626,7 @@ export function AdminTeamOverview({
                   : `${attention.length} reps need your attention`}
               </p>
               <p className="mt-0.5 text-sn-xs leading-snug text-[color:var(--t2)]">
-                Overdue work or missed practice this week. Open a rep to coach or assign training.
+                Overdue work, missed practice, or open walkarounds. Open a rep to coach or assign training.
               </p>
             </div>
           </div>
@@ -975,123 +639,13 @@ export function AdminTeamOverview({
         </div>
       ) : null}
 
-      <section aria-label="This week at a glance" className="flex min-w-0 flex-col gap-2.5">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <p className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
-            This week at a glance
-          </p>
-          <p className="text-sn-xs text-[color:var(--t3)]">
-            Practice goal · {DEFAULT_WEEKLY_PRACTICE_GOAL} sessions
-          </p>
-        </div>
-        <div className="grid min-w-0 grid-cols-1 items-stretch gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <OverviewWeekGlanceCard
-            title="Meeting practice goals"
-            valueMain={String(practiced.meeting)}
-            valueSuffix={practiced.eligible > 0 ? `of ${practiced.eligible}` : undefined}
-            valueAriaLabel={
-              practiced.eligible > 0
-                ? `${practiced.meeting} of ${practiced.eligible}`
-                : String(practiced.meeting)
-            }
-            caption={practiceMeetingCaption}
-            explain={{
-              meaning: `Share of eligible reps who met the weekly practice goal (${DEFAULT_WEEKLY_PRACTICE_GOAL}+ scored sessions this week).`,
-            }}
-            headerIcon={Target}
-            headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky}
-            loading={kpiLoading}
-            visual={<OverviewKpiGoalTicks filled={meetingGoalTickFilled} />}
-          />
-          <OverviewWeekGlanceCard
-            title="Team practice score"
-            valueMain={
-              practiceScores.avg != null && practiceScores.avg > 0
-                ? String(practiceScores.avg)
-                : '0'
-            }
-            valueSuffix="/100"
-            valueAriaLabel={
-              practiceScores.avg != null && practiceScores.avg > 0
-                ? `${practiceScores.avg} out of 100`
-                : '0 out of 100'
-            }
-            caption={practiceScoreCaption}
-            deltaDisplay={practiceScoreDelta}
-            tone={practiceScoreTone}
-            explain={{
-              meaning:
-                'Average of recent scored practice vs the prior half of each rep’s history in the selected team.',
-            }}
-            headerIcon={TrendingUp}
-            headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.emerald}
-            loading={kpiLoading}
-            visual={<OverviewKpiScoreBars heights={practiceScoreBarHeights} />}
-          />
-          <OverviewWeekGlanceCard
-            title="Assignments on time"
-            valueMain={assignments.pct != null ? String(assignments.pct) : '0'}
-            valueSuffix="%"
-            valueAriaLabel={
-              assignments.pct != null ? `${assignments.pct} percent` : '0 percent'
-            }
-            caption={assignmentsCaption}
-            explain={{
-              meaning:
-                'Share of open assignments with due dates that are still on time this week.',
-            }}
-            headerIcon={CalendarDays}
-            headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.blue}
-            loading={kpiLoading}
-            visual={
-              <OverviewKpiProgressTrack
-                pct={assignments.pct != null ? assignments.pct : 0}
-              />
-            }
-          />
-          <OverviewWeekGlanceCard
-            title="Needs attention"
-            valueMain={String(attention.length)}
-            valueAriaLabel={
-              attention.length === 1 ? '1 rep' : `${attention.length} reps`
-            }
-            caption={attentionCaption}
-            tone={attention.length > 0 ? 'down' : 'neutral'}
-            valueClassName={attention.length > 0 ? 'text-[color:var(--a)]' : undefined}
-            className={
-              attention.length > 0
-                ? 'border-[color:color-mix(in_oklab,var(--a)_32%,var(--line2))] bg-[color:color-mix(in_oklab,var(--a)_6%,var(--s1))]'
-                : undefined
-            }
-            explain={{
-              meaning:
-                'Reps with overdue assignments or missed weekly practice goals in the selected team.',
-            }}
-            headerIcon={AlertTriangle}
-            headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.amber}
-            loading={kpiLoading}
-            visual={
-              <OverviewKpiAttentionVisual
-                preview={attention.length > 0 ? attentionPreview : []}
-              />
-            }
-            onClick={
-              attention.length > 0
-                ? () => {
-                    document
-                      .getElementById('overview-attention')
-                      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                  }
-                : undefined
-            }
-            ariaLabel={attention.length > 0 ? 'Jump to reps needing attention' : undefined}
-          />
-        </div>
-      </section>
+      <AdminOverviewKpis query={kpiQuery} />
 
       {/* Coaching first — then money. Admins decide who to help before reviewing targets. */}
-      <div className="grid min-w-0 grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
-        <ScrollPop delayMs={0} className="flex min-h-0 min-w-0 flex-col">
+      <AdminOverviewHuddle query={kpiQuery} />
+
+      <div className="grid min-w-0 grid-cols-1 items-stretch gap-4">
+        <ScrollPop delayMs={80} className="flex min-h-0 min-w-0 flex-col">
         <section
           id="overview-attention"
           className={cn(REP_CARD_SURFACE, 'flex h-full scroll-mt-4 flex-col overflow-hidden')}
@@ -1104,9 +658,19 @@ export function AdminTeamOverview({
                 : 'Overdue assignments and missed practice show up here.'}
             </p>
           </div>
-          {attention.length === 0 ? (
+          {!kpiQuery.data ? (
+            <div className="flex flex-1 items-center justify-center px-5 py-8 text-center text-sn-sm text-[color:var(--t2)]">
+              {kpiQuery.isError ? (
+                <button type="button" className={OUTLINE_BTN} onClick={() => void kpiQuery.refetch()}>
+                  Couldn&apos;t load reps. Retry
+                </button>
+              ) : (
+                'Loading reps…'
+              )}
+            </div>
+          ) : attention.length === 0 ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-2 px-5 py-8 text-center">
-              <span className="flex size-10 items-center justify-center rounded-full bg-[color:var(--gt)] text-[color:var(--g)]">
+              <span className="flex size-10 items-center justify-center rounded-full bg-[color:var(--bt)] text-[color:var(--blue)]">
                 <Target className="size-5" aria-hidden />
               </span>
               <p className="text-sn-sm font-semibold text-[color:var(--t1)]">No coaching fires right now</p>
@@ -1180,96 +744,6 @@ export function AdminTeamOverview({
                 : 'Open My Team'}
               <span aria-hidden>→</span>
             </Link>
-          </div>
-        </section>
-        </ScrollPop>
-
-        <ScrollPop delayMs={60} className="flex min-h-0 min-w-0 flex-col">
-        <section className={cn(REP_CARD_SURFACE, 'flex h-full flex-col')}>
-          <div className={cn(ADMIN_CARD_PAD, 'pb-3')}>
-            <h3 className="text-sn-lg font-semibold text-[color:var(--t1)]">Where to focus training</h3>
-            <p className="mt-0.5 text-sn-sm text-[color:var(--t2)]">
-              Team averages from recent scored practice
-            </p>
-          </div>
-          <div className={cn('flex flex-1 flex-col gap-3.5', ADMIN_CARD_PAD, 'pt-0')}>
-            {skills.length === 0 ? (
-              <div className="flex flex-1 flex-col items-center justify-center gap-2 py-6 text-center">
-                <p className="text-sn-sm font-semibold text-[color:var(--t1)]">Not enough scored practice yet</p>
-                <p className="max-w-[32ch] text-sn-xs leading-snug text-[color:var(--t2)]">
-                  After a few scored sessions, you’ll see which skills to coach first.
-                </p>
-                <Link href="/library?tab=courses" className={cn(OUTLINE_BTN, 'mt-2')}>
-                  Assign training
-                </Link>
-              </div>
-            ) : (
-              <>
-                <div className="flex h-16 items-end gap-1.5" aria-hidden>
-                  {skills.map((skill, i) => {
-                    const isLowest = lowestSkill?.name === skill.name;
-                    const h = Math.max(10, Math.min(100, skill.score));
-                    return (
-                      <motion.div
-                        key={skill.name}
-                        className={cn(
-                          'min-w-0 flex-1 rounded-t-md',
-                          isLowest ? 'bg-[color:var(--a)]' : 'bg-[color:var(--blue)]',
-                        )}
-                        initial={reduceMotion ? { height: `${h}%` } : { height: 0 }}
-                        animate={{ height: `${h}%` }}
-                        transition={{
-                          duration: 0.85,
-                          delay: reduceMotion ? 0 : 0.2 + i * 0.05,
-                          ease: [0.22, 1, 0.36, 1],
-                        }}
-                        title={`${skill.name}: ${skill.score}`}
-                      />
-                    );
-                  })}
-                </div>
-                <ul className="flex flex-col gap-1.5">
-                  {skills.map((skill) => {
-                    const isLowest = lowestSkill?.name === skill.name;
-                    return (
-                      <li
-                        key={skill.name}
-                        className="flex items-center justify-between gap-3 text-sn-sm"
-                      >
-                        <span
-                          className={cn(
-                            'min-w-0 truncate font-medium',
-                            isLowest ? 'text-[color:var(--a)]' : 'text-[color:var(--t1)]',
-                          )}
-                        >
-                          {skill.name}
-                          {isLowest ? (
-                            <span className="ml-1.5 text-sn-xs font-normal text-[color:var(--a)]">
-                              · coach first
-                            </span>
-                          ) : null}
-                        </span>
-                        <span className="shrink-0 tabular-nums font-semibold text-[color:var(--t1)]">
-                          {skill.score}
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-                {lowestSkill ? (
-                  <p className="flex items-start gap-1.5 text-sn-xs leading-snug text-[color:var(--t2)]">
-                    <Info className="mt-0.5 size-3.5 shrink-0 text-[color:var(--t3)]" aria-hidden />
-                    Lowest skill right now: {lowestSkill.name}. Assign focused practice to close the gap.
-                  </p>
-                ) : null}
-                <Link
-                  href="/analytics?section=team&teamTab=skills"
-                  className={cn(OUTLINE_BTN, 'mt-1 w-fit self-start')}
-                >
-                  Open skill analytics
-                </Link>
-              </>
-            )}
           </div>
         </section>
         </ScrollPop>

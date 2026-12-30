@@ -13,6 +13,12 @@ import {
   loadModuleSuggestions,
 } from '@/lib/companyDnaQuery';
 import { Sidebar } from './Sidebar';
+import {
+  WorkspaceTopBar,
+  WorkspaceTopBarProvider,
+  useInsideWorkspaceTopBar,
+  workspacePageLabel,
+} from './WorkspaceTopBar';
 import { CompanyDnaResumeStrip } from '@/components/company-dna/CompanyDnaResumeStrip';
 import { RepHomeLearningResumeStrip } from '@/features/home/RepHomeLearningResumeStrip';
 import { prefetchRepHomeCourseData } from '@/features/home/repHomeQueries';
@@ -27,7 +33,7 @@ import { useGamificationStore } from '@/store/gamificationStore';
 import { AppTourProvider } from '@/features/app-tour';
 import { AdminWorkspaceLightTheme } from '@/components/theme/AdminWorkspaceLightTheme';
 import { prefetchLibraryNav, prefetchWorkspaceNav } from '@/lib/nav/prefetchMainNav';
-import { isPlatformAdminRole } from '@/lib/auth/roles';
+import { isPlatformAdminRole, isStaffRole } from '@/lib/auth/roles';
 import { getTrainingDashboard } from '@/features/training/api';
 import {
   trainingDashboardQueryKey,
@@ -188,6 +194,12 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
     return () => window.clearTimeout(t);
   }, [user?.id, role, queryClient, isPlatformAdmin]);
 
+  const nestedShell = useInsideWorkspaceTopBar();
+  const topBarPage =
+    !nestedShell && isStaffRole(role) && !immersiveCoursePlayer && !isModuleEditor
+      ? workspacePageLabel(pathname ?? '')
+      : null;
+
   /** Stable DOM for `children` so route changes do not remount the page tree when `enterpriseFrame` toggles. */
   const mainInner = (
     <div
@@ -205,52 +217,55 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
   );
 
   return (
-    <div
-      className={cn(
-        'flex h-[100dvh] max-h-[100dvh] w-full min-h-0 min-w-0 overflow-hidden bg-[var(--bg)]',
-        enterpriseFrame && 'sn-app-shell sn-inner-app',
-      )}
-    >
-      <AdminWorkspaceLightTheme />
-      {!hideSidebarForBranchGate ? <Sidebar /> : null}
-      <AppTourProvider />
-      <SettingsModal />
-      {!suppressLearnerChrome && !hideSidebarForBranchGate && !isPlatformAdmin ? (
-        <StreakAtRiskReminder />
-      ) : null}
-      {!suppressLearnerChrome && !hideSidebarForBranchGate && !isPlatformAdmin ? (
-        <WarmupModal />
-      ) : null}
-      {user && !hideSidebarForBranchGate && !isPlatformAdmin && !immersiveCoursePlayer ? <SupportChatWidget /> : null}
-      <main
+    <WorkspaceTopBarProvider enabled={Boolean(topBarPage)}>
+      <div
         className={cn(
-          'relative flex min-h-0 min-w-0 flex-1 flex-col font-sans not-italic',
-          enterpriseFrame
-            ? 'overflow-hidden bg-[var(--bg)] text-[var(--t1)]'
-            : 'sn-v3-scrollbar overflow-y-auto overflow-x-hidden bg-background text-foreground',
-          !hideSidebarForBranchGate &&
-            !immersiveHatchLearn &&
-            !enterpriseFrame &&
-            'pt-[calc(52px+env(safe-area-inset-top,0px))] md:pt-0',
-          !hideSidebarForBranchGate &&
-            !immersiveHatchLearn &&
-            enterpriseFrame &&
-            'pt-[calc(52px+env(safe-area-inset-top,0px))] md:pt-0',
+          'flex h-[100dvh] max-h-[100dvh] w-full min-h-0 min-w-0 overflow-hidden bg-[var(--bg)]',
+          enterpriseFrame && 'sn-app-shell sn-inner-app',
         )}
       >
-        {!hideSidebarForBranchGate && !isPlatformAdmin ? (
-          <Suspense fallback={null}>
-            <RepHomeLearningResumeStrip variant="banner" />
-          </Suspense>
+        <AdminWorkspaceLightTheme />
+        {!hideSidebarForBranchGate ? <Sidebar /> : null}
+        <AppTourProvider />
+        <SettingsModal />
+        {!suppressLearnerChrome && !hideSidebarForBranchGate && !isPlatformAdmin ? (
+          <StreakAtRiskReminder />
         ) : null}
-        {!hideSidebarForBranchGate && !isPlatformAdmin ? (
-          <CompanyDnaResumeStrip variant="banner" />
+        {!suppressLearnerChrome && !hideSidebarForBranchGate && !isPlatformAdmin ? (
+          <WarmupModal />
         ) : null}
-        {mainInner}
-        {enterpriseFrame && !isModuleEditor && !hideSidebarForBranchGate && !isPlatformAdmin && !immersiveCoursePlayer ? (
-          <HatchAdminFooter />
-        ) : null}
-      </main>
-    </div>
+        {user && !hideSidebarForBranchGate && !isPlatformAdmin && !immersiveCoursePlayer ? <SupportChatWidget /> : null}
+        <main
+          className={cn(
+            'relative flex min-h-0 min-w-0 flex-1 flex-col font-sans not-italic',
+            enterpriseFrame
+              ? 'overflow-hidden bg-[var(--bg)] text-[var(--t1)]'
+              : 'sn-v3-scrollbar overflow-y-auto overflow-x-hidden bg-background text-foreground',
+            !hideSidebarForBranchGate &&
+              !immersiveHatchLearn &&
+              !enterpriseFrame &&
+              'pt-[calc(52px+env(safe-area-inset-top,0px))] md:pt-0',
+            !hideSidebarForBranchGate &&
+              !immersiveHatchLearn &&
+              enterpriseFrame &&
+              'pt-[calc(52px+env(safe-area-inset-top,0px))] md:pt-0',
+          )}
+        >
+          {topBarPage ? <WorkspaceTopBar page={topBarPage} /> : null}
+          {!hideSidebarForBranchGate && !isPlatformAdmin ? (
+            <Suspense fallback={null}>
+              <RepHomeLearningResumeStrip variant="banner" />
+            </Suspense>
+          ) : null}
+          {!hideSidebarForBranchGate && !isPlatformAdmin ? (
+            <CompanyDnaResumeStrip variant="banner" />
+          ) : null}
+          {mainInner}
+          {enterpriseFrame && !isModuleEditor && !hideSidebarForBranchGate && !isPlatformAdmin && !immersiveCoursePlayer ? (
+            <HatchAdminFooter />
+          ) : null}
+        </main>
+      </div>
+    </WorkspaceTopBarProvider>
   );
 }

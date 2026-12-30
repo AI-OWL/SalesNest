@@ -12,14 +12,16 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.features.analytics_v2 import service
+from app.features.analytics_v2.overview_kpis import build_overview_kpis
 from app.features.analytics_v2.schemas import (
     AnalyticsMetaOut,
+    OverviewKpisOut,
     PrimaryTab,
     RepTableOut,
     TabSummaryOut,
 )
 from app.features.analytics_v2.scope import resolve_scope
-from app.features.auth import AuthContext, require_org
+from app.features.auth import AuthContext, require_admin, require_org
 
 logger = logging.getLogger(__name__)
 
@@ -60,6 +62,23 @@ def get_meta(
 ):
     start, end = _resolve_dates(range_days, start_date, end_date)
     return service.build_meta(db, auth, start=start, end=end)
+
+
+@router.get("/overview-kpis", response_model=OverviewKpisOut)
+def get_overview_kpis(
+    team_id: Optional[UUID] = Query(None),
+    auth: AuthContext = Depends(require_admin()),
+    db: Session = Depends(get_db),
+):
+    try:
+        scope = resolve_scope(
+            db, auth, scope_type="team" if team_id else "location", scope_id=team_id
+        )
+        return build_overview_kpis(db, scope)
+    except PermissionError as e:
+        raise HTTPException(status_code=404, detail="Not found") from e
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
 
 
 @router.get("/{tab}/summary", response_model=TabSummaryOut)

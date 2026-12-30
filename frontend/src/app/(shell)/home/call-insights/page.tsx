@@ -15,6 +15,8 @@ import {
   parseCallInsightsTab,
   type CallInsightsTabId,
 } from '@/features/call-capture/CallInsightsTabBar'
+import { FlaggedCallsList } from '@/components/overview/FlaggedCallsList'
+import { isStaffRole } from '@/lib/auth/roles'
 import { useAuthStore } from '@/store/authStore'
 import { CALL_CAPTURE_REVIEW } from '@/features/call-capture/labels'
 import { cn } from '@/lib/utils'
@@ -44,6 +46,7 @@ function CallCoachingPageInner() {
   }, [searchParams])
 
   const isConnectionsTab = isAdmin && activeTab === 'connections'
+  const showFlagged = isStaffRole(role) && searchParams.get('filter') === 'flagged'
 
   return (
     <div className="sn-v3-scrollbar min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-[var(--bg)]">
@@ -75,7 +78,11 @@ function CallCoachingPageInner() {
       ) : null}
 
       <div className={cn(activeTab !== 'reviews' && 'hidden', 'pt-6')} aria-hidden={activeTab !== 'reviews'}>
-        <CallCoachingReviewsPanel />
+        {showFlagged ? (
+          <FlaggedCallsList teamId={searchParams.get('team_id')} />
+        ) : (
+          <CallCoachingReviewsPanel />
+        )}
       </div>
 
       {isAdmin ? (

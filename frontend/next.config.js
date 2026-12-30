@@ -53,6 +53,8 @@ const nextConfig = {
       { source: '/ops/finance', destination: '/ops/metering', permanent: false },
       { source: '/ops/marketing', destination: '/ops/leads', permanent: false },
       { source: '/ops/people', destination: '/ops/clients', permanent: false },
+      { source: '/overview', destination: '/workspace', permanent: false },
+      { source: '/call-capture', destination: '/home/call-insights', permanent: false },
       { source: '/leads', destination: '/notifications', permanent: false },
       { source: '/leads/:path*', destination: '/notifications', permanent: false },
     ]

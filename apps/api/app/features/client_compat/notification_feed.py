@@ -56,6 +56,7 @@ SNAPSHOT_INSIGHT_TYPES = frozenset(
         "billing_seats",
         "team_milestone",
         "module_completed_weekly",
+        "morning_huddle_digest",
     }
 )
 

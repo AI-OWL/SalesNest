@@ -144,23 +144,6 @@ class SkillFocusOut(BaseModel):
     skills: list[SkillScoreOut]
 
 
-class HuddleDrillOut(BaseModel):
-    title: str
-    scenario_title: str
-    score: Optional[int] = None
-    prompt: str
-    objections: list[str]
-    assignee_ids: list[UUID]  # reps in scope who don't have today's drill yet
-
-
-class HuddleSpotlightOut(BaseModel):
-    course_id: UUID
-    title: str
-    completed: int
-    total: int
-    assignee_ids: list[UUID]  # reps in scope who aren't enrolled and haven't passed
-
-
 class OverviewKpisOut(BaseModel):
     window_days: int
     weekly_practice_goal: int
@@ -169,5 +152,3 @@ class OverviewKpisOut(BaseModel):
     attention: list[AttentionRepOut]
     call_alerts: CallAlertsOut
     skill_focus: SkillFocusOut
-    drill: HuddleDrillOut
-    spotlight: Optional[HuddleSpotlightOut] = None

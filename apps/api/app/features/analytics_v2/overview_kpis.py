@@ -1,4 +1,4 @@
-"""Manager Overview: KPI cards, skill gaps, and morning huddle suggestions.
+"""Manager Overview: KPI cards and skill gaps.
 
 There is no stored floor-ready flag, weekly goal, or call-flag column, so each is
 derived here from Hatch progress, scored sessions, assignments, and Call Capture.
@@ -25,8 +25,6 @@ from app.features.analytics_v2.schemas import (
     CallFlagOut,
     FloorReadyOut,
     FloorReadyRepOut,
-    HuddleDrillOut,
-    HuddleSpotlightOut,
     ObjectionCategoryOut,
     ObjectionScoreOut,
     OverviewKpisOut,
@@ -35,7 +33,6 @@ from app.features.analytics_v2.schemas import (
 )
 from app.features.analytics_v2.scope import AnalyticsScope, load_org
 from app.features.analytics_v2.timezone_util import zone_for_org
-from app.features.playground.hub_classifier import ADMIN_ASSIGNED_TAG
 from app.features.team.org_rep_roster import org_sales_rep_clause
 from app.features.teams.service import TeamsService
 from app.models.call_capture import UnifiedSession
@@ -44,8 +41,6 @@ from app.models.hatch_courses import HatchCourse
 from app.models.hatch_enrollments import HatchEnrollment
 from app.models.hatch_module_progress import HatchModuleProgress
 from app.models.hatch_modules import HatchModule
-from app.models.playground_scenario_assignments import PlaygroundScenarioAssignment
-from app.models.playground_scenarios import PlaygroundScenario
 from app.models.profiles import Profile
 from app.models.session_report_cards import SessionReportCard
 from app.models.session_scores import SessionScore
@@ -61,7 +56,6 @@ CALL_RISK_SCORE = 50  # "At risk" band used by the Call Capture review UI
 MAX_CALL_ITEMS = 20
 SKILL_WINDOW_DAYS = 14
 SKILL_TARGET = 80
-DRILL_PREFIX = "5-Min Drill: "
 
 SKILLS = {
     "payment": "Payment & Monthly Budget Objections",
@@ -83,24 +77,6 @@ _SKILL_FOR_DIM = {
 }
 _PRODUCT_TOPIC = re.compile(r"walk[\s-]?around|\btrims?\b|(product|vehicle|model) knowledge", re.I)
 _PLACEHOLDER_INSIGHT = "Not enough transcript to score precisely."
-_DRILLS = {
-    "payment": (
-        "Payment & Budget Pushback",
-        "Push back on the monthly payment and total price, and say it is over your budget.",
-        ["That monthly payment is over my budget.", "I can get a lower price somewhere else."],
-    ),
-    "trade_in": (
-        "Trade-In Appraisal Pushback",
-        "Push back on the trade-in appraisal and insist your vehicle is worth more.",
-        ["My trade-in is worth more than that.", "I got a higher online offer for my trade."],
-    ),
-    "general": (
-        "Common Buyer Objections",
-        "Raise the objections buyers most often have before committing.",
-        [],
-    ),
-}
-
 _DONE = {"completed", "graduated"}
 _ONBOARDING_AUDIENCES = {"new_hire", "experienced_new_hire"}
 _WALKAROUND = re.compile(r"walk[\s-]?around", re.I)
@@ -149,7 +125,6 @@ class Course:
     assigned_at: Optional[datetime]  # None = started without an enrollment
     onboarding: bool = False
     completed_at: Optional[datetime] = None
-    course_id: Optional[UUID] = None
 
 
 @dataclass
@@ -181,12 +156,6 @@ class SkillSample:
     topic: str = ""
     overall: Optional[float] = None
     real_call: bool = False
-
-
-@dataclass
-class SpotlightCourse:
-    course_id: UUID
-    title: str
 
 
 def _round(value: Optional[float]) -> Optional[int]:
@@ -285,41 +254,26 @@ def report_card_dims(metrics: Any, radar: Any) -> dict[str, float]:
     return out
 
 
-def _objection_skills(sample: SkillSample) -> dict[str, list[str]]:
-    """Objection skill -> the objections of that kind the rep failed to overcome."""
-    found: dict[str, list[str]] = {}
-    for item in map(_dict, sample.objections):
-        text = " ".join(str(item.get("objection") or "").split())
-        key = _SKILL_FOR_CATEGORY.get(_category(text))
-        if key:
-            missed = found.setdefault(key, [])
-            if item.get("overcome") is not True and len(text) <= 200:
-                missed.append(text)
-    topic_key = _SKILL_FOR_CATEGORY.get(_category(sample.topic))
-    if topic_key:
-        found.setdefault(topic_key, [])
-    return found
+def objection_skill(text: str) -> Optional[str]:
+    return _SKILL_FOR_CATEGORY.get(_category(text))
 
 
-def compute_skill_focus(
-    now: datetime, samples: list[SkillSample]
-) -> tuple[SkillFocusOut, HuddleDrillOut]:
+def skill_for_dim(dim: str) -> Optional[str]:
+    return _SKILL_FOR_DIM.get(dim)
+
+
+def compute_skill_focus(now: datetime, samples: list[SkillSample]) -> SkillFocusOut:
     start = now - timedelta(days=SKILL_WINDOW_DAYS)
     recent = sorted((s for s in samples if start <= s.at <= now), key=lambda s: s.at, reverse=True)
     values: dict[str, list[float]] = defaultdict(list)
-    missed: dict[str, list[str]] = defaultdict(list)
-    overall_obj: list[float] = []
     for s in recent:
         dims = dict(s.dims)
         if s.overall is not None and _PRODUCT_TOPIC.search(s.topic):
             dims["product"] = s.overall
         if s.objection is not None:
-            overall_obj.append(s.objection)
-            for key, texts in _objection_skills(s).items():
+            texts = [s.topic, *(str(_dict(o).get("objection") or "") for o in s.objections)]
+            for key in filter(None, map(objection_skill, texts)):
                 dims[key] = s.objection
-                # Real-call quotes can carry customer details, so only roleplay lines are reused.
-                if not s.real_call:
-                    missed[key].extend(texts)
         for key, value in dims.items():
             values[key].append(value)
 
@@ -331,49 +285,7 @@ def compute_skill_focus(
     ]
     skills.sort(key=lambda k: (k.score is None, k.score or 0))
 
-    weakest = next((k for k in skills if k.key in _DRILLS and k.score is not None), None)
-    key = weakest.key if weakest else "general"
-    title, brief, defaults = _DRILLS[key]
-    objections = list(dict.fromkeys(missed[key]))[:3] or defaults
-    prompt = (
-        f"This is a focused 5-minute objection drill. {brief} Get to the objection quickly, "
-        "push back once more on a weak answer, and soften only when the salesperson "
-        "acknowledges your concern and responds with substance."
-    )
-    if objections:
-        prompt += " Objections to use: " + " | ".join(objections)
-    drill = HuddleDrillOut(
-        title=title,
-        scenario_title=DRILL_PREFIX + title,
-        score=weakest.score if weakest else _round(mean_or_none(overall_obj)),
-        prompt=prompt,
-        objections=objections,
-        assignee_ids=[],
-    )
-    focus = SkillFocusOut(window_days=SKILL_WINDOW_DAYS, target=SKILL_TARGET, skills=skills)
-    return focus, drill
-
-
-def compute_spotlight(
-    course: SpotlightCourse, reps: list[Rep], courses: dict[UUID, list[Course]]
-) -> HuddleSpotlightOut:
-    completed, pending = 0, []
-    for rep in reps:
-        mine = next(
-            (c for c in courses.get(rep.user_id, []) if c.course_id == course.course_id), None
-        )
-        checks = [m for m in mine.modules if _WALKAROUND.search(m.text)] if mine else []
-        if mine and (mine.completed_at or (checks and all(m.passed_at for m in checks))):
-            completed += 1
-        elif not (mine and mine.assigned_at):
-            pending.append(rep.user_id)
-    return HuddleSpotlightOut(
-        course_id=course.course_id,
-        title=course.title,
-        completed=completed,
-        total=len(reps),
-        assignee_ids=pending,
-    )
+    return SkillFocusOut(window_days=SKILL_WINDOW_DAYS, target=SKILL_TARGET, skills=skills)
 
 
 def compute_overview_kpis(
@@ -387,8 +299,6 @@ def compute_overview_kpis(
     scores: list[Scored],
     calls: list[Call],
     samples: Optional[list[SkillSample]] = None,
-    spotlight: Optional[SpotlightCourse] = None,
-    drilled: frozenset[UUID] = frozenset(),
 ) -> OverviewKpisOut:
     today = now.astimezone(tz).date()
     week_start = datetime.combine(today - timedelta(days=today.weekday()), time.min, tz)
@@ -446,13 +356,8 @@ def compute_overview_kpis(
         if (reason := call_flag_reason(c))
     ]
 
-    focus, drill = compute_skill_focus(now, samples or [])
-    drill.assignee_ids = [r.user_id for r in reps if r.user_id not in drilled]
-
     return OverviewKpisOut(
-        skill_focus=focus,
-        drill=drill,
-        spotlight=compute_spotlight(spotlight, reps, courses) if spotlight else None,
+        skill_focus=compute_skill_focus(now, samples or []),
         window_days=WINDOW_DAYS,
         weekly_practice_goal=WEEKLY_PRACTICE_GOAL,
         floor_ready=FloorReadyOut(
@@ -619,7 +524,6 @@ def _load_courses(
                 assigned_at=as_utc(enr.enrolled_at) if enr else None,
                 onboarding=course.library_audience in _ONBOARDING_AUDIENCES,
                 completed_at=completed_at,
-                course_id=cid,
             )
         )
     return out, enrollments, done_keys
@@ -685,71 +589,48 @@ def _load_overdue(
     return Counter(uid for uid, _ in seen)
 
 
-def _load_spotlight(db: Session, org_id: UUID) -> Optional[SpotlightCourse]:
-    """Newest assignable course with a walkaround module."""
-    bp = HatchCourse.blueprint
-    row = (
-        db.query(
-            HatchCourse.id,
-            HatchCourse.title,
-            bp["modelYear"].astext,
-            bp["make"].astext,
-            bp["model"].astext,
-        )
-        .join(HatchModule, HatchModule.course_id == HatchCourse.id)
-        .filter(
-            HatchCourse.organization_id == org_id,
-            HatchCourse.is_active.is_(True),
-            # Vehicle courses stay in "draft" status but are assignable from the library.
-            (HatchCourse.status == "published")
-            | ((HatchCourse.status == "draft") & bp["modules"].isnot(None)),
-            HatchModule.title.op("~*")(r"walk[\s-]?around"),
-        )
-        .order_by(HatchCourse.created_at.desc())
-        .first()
-    )
-    if not row:
-        return None
-    cid, title, year, make, model = row
-    vehicle = " ".join(p for p in (year, make, model) if p) if model else ""
-    return SpotlightCourse(cid, vehicle or title)
-
-
-def _load_drilled(db: Session, org_id: UUID, scenario_title: str, since: datetime) -> frozenset:
-    return frozenset(
-        uid
-        for (uid,) in db.query(PlaygroundScenarioAssignment.user_id)
-        .join(PlaygroundScenario, PlaygroundScenario.id == PlaygroundScenarioAssignment.scenario_id)
-        .filter(
-            PlaygroundScenario.organization_id == org_id,
-            PlaygroundScenario.is_active.is_(True),
-            PlaygroundScenario.title == scenario_title,
-            PlaygroundScenario.created_at >= since,
-            PlaygroundScenario.tags.contains([ADMIN_ASSIGNED_TAG]),
-        )
-    )
-
-
-def build_overview_kpis(db: Session, scope: AnalyticsScope) -> OverviewKpisOut:
-    now = datetime.now(timezone.utc)
-    tz = zone_for_org(load_org(db, scope.org_id))
-    since = now - timedelta(days=WINDOW_DAYS * 2)
-
+def load_reps(db: Session, scope: AnalyticsScope) -> list[Rep]:
     rep_q = db.query(Profile.id, Profile.full_name, Profile.email, Profile.created_at).filter(
         org_sales_rep_clause(scope.org_id)
     )
     if scope.allowed_user_ids is not None:
         rep_q = rep_q.filter(Profile.id.in_(list(scope.allowed_user_ids)))
-    reps = [
+    return [
         Rep(uid, (name or "").strip() or email or "Rep", as_utc(created))
         for uid, name, email, created in rep_q.all()
     ]
+
+
+def analyzed_calls_query(db: Session, scope: AnalyticsScope, since: datetime):
+    call_at = func.coalesce(UnifiedSession.started_at, UnifiedSession.created_at)
+    q = (
+        db.query(
+            UnifiedSession.id,
+            UnifiedSession.sales_rep_id,
+            UnifiedSession.client_name,
+            UnifiedSession.ai_analysis,
+            UnifiedSession.flagged_for_1on1,
+            call_at.label("at"),
+            Profile.full_name,
+        )
+        .outerjoin(Profile, Profile.id == UnifiedSession.sales_rep_id)
+        .filter(
+            UnifiedSession.organization_id == scope.org_id,
+            UnifiedSession.state.in_((PENDING_REP_REVIEW, RELEASED_TO_ADMIN)),
+            call_at >= since,
+        )
+    )
+    if scope.allowed_user_ids is not None:
+        q = q.filter(UnifiedSession.sales_rep_id.in_(list(scope.allowed_user_ids)))
+    return q
+
+
+def load_activity(
+    db: Session, scope: AnalyticsScope, reps: list[Rep], now: datetime, since: datetime
+):
+    """Practice counts, objection scores, analyzed calls, and skill samples since `since`."""
     rep_ids = [r.user_id for r in reps]
     names = {r.user_id: r.name for r in reps}
-
-    courses, enrollments, done_keys = _load_courses(db, scope.org_id, rep_ids)
-    overdue = _load_overdue(db, scope.org_id, rep_ids, enrollments, done_keys, now, tz)
-
     meta = TrainingSession.session_metadata
     at_col = func.coalesce(TrainingSession.completed_at, TrainingSession.started_at)
     practice: Counter = Counter()
@@ -799,26 +680,7 @@ def build_overview_kpis(db: Session, scope: AnalyticsScope) -> OverviewKpisOut:
                 )
             )
 
-    call_at = func.coalesce(UnifiedSession.started_at, UnifiedSession.created_at)
-    call_q = (
-        db.query(
-            UnifiedSession.id,
-            UnifiedSession.sales_rep_id,
-            UnifiedSession.client_name,
-            UnifiedSession.ai_analysis,
-            UnifiedSession.flagged_for_1on1,
-            call_at,
-            Profile.full_name,
-        )
-        .outerjoin(Profile, Profile.id == UnifiedSession.sales_rep_id)
-        .filter(
-            UnifiedSession.organization_id == scope.org_id,
-            UnifiedSession.state.in_((PENDING_REP_REVIEW, RELEASED_TO_ADMIN)),
-            call_at >= since,
-        )
-    )
-    if scope.allowed_user_ids is not None:
-        call_q = call_q.filter(UnifiedSession.sales_rep_id.in_(list(scope.allowed_user_ids)))
+    call_q = analyzed_calls_query(db, scope, since)
     calls: list[Call] = []
     for sid, uid, client, analysis, flagged, at, full_name in call_q:
         if not is_analyzed(analysis):
@@ -846,12 +708,23 @@ def build_overview_kpis(db: Session, scope: AnalyticsScope) -> OverviewKpisOut:
                 )
             )
 
-    _, drill = compute_skill_focus(now, samples)
-    day_start = datetime.combine(now.astimezone(tz).date(), time.min, tz)
+    return practice, scores, calls, samples
+
+
+def build_overview_kpis(db: Session, scope: AnalyticsScope) -> OverviewKpisOut:
+    now = datetime.now(timezone.utc)
+    tz = zone_for_org(load_org(db, scope.org_id))
+    since = now - timedelta(days=WINDOW_DAYS * 2)
+
+    reps = load_reps(db, scope)
+    rep_ids = [r.user_id for r in reps]
+
+    courses, enrollments, done_keys = _load_courses(db, scope.org_id, rep_ids)
+    overdue = _load_overdue(db, scope.org_id, rep_ids, enrollments, done_keys, now, tz)
+
+    practice, scores, calls, samples = load_activity(db, scope, reps, now, since)
     return compute_overview_kpis(
         samples=samples,
-        spotlight=_load_spotlight(db, scope.org_id),
-        drilled=_load_drilled(db, scope.org_id, drill.scenario_title, day_start),
         now=now,
         tz=tz,
         reps=reps,

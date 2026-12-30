@@ -242,7 +242,8 @@ export function AdminTeamOverview({
     customTeamMembersQuery.isError,
   ]);
 
-  const kpiQuery = useOverviewKpis(selectedTeam.id === orgTeamId ? null : selectedTeam.id);
+  const kpiTeamId = selectedTeam.id === orgTeamId ? null : selectedTeam.id;
+  const kpiQuery = useOverviewKpis(kpiTeamId);
 
   const reps = useMemo(() => {
     const all = cc.rep_details ?? [];
@@ -642,7 +643,7 @@ export function AdminTeamOverview({
       <AdminOverviewKpis query={kpiQuery} />
 
       {/* Coaching first — then money. Admins decide who to help before reviewing targets. */}
-      <AdminOverviewHuddle query={kpiQuery} />
+      <AdminOverviewHuddle query={kpiQuery} teamId={kpiTeamId} />
 
       <div className="grid min-w-0 grid-cols-1 items-stretch gap-4">
         <ScrollPop delayMs={80} className="flex min-h-0 min-w-0 flex-col">

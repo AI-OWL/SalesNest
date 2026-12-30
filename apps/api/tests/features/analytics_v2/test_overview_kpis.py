@@ -8,7 +8,6 @@ from app.features.analytics_v2.overview_kpis import (
     Rep,
     Scored,
     SkillSample,
-    SpotlightCourse,
     compute_overview_kpis,
     is_analyzed,
     report_card_dims,
@@ -91,17 +90,13 @@ def test_placeholder_analyses_are_ignored():
     assert is_analyzed({"overall_score": 62, "summary": "Good call"})
 
 
-def test_skill_focus_and_drill():
-    ana, ben = Rep(uuid4(), "Ana", OLD), Rep(uuid4(), "Ben", OLD)
+def test_skill_focus_ranks_weakest_first():
     dims = report_card_dims(
         [{"label": "Needs Discovery", "score": 82}, {"label": "Closing", "score": 74}], None
     )
-    trade = [{"objection": "My trade-in is worth more", "overcome": False}]
     out = _compute(
-        reps=[ana, ben],
-        drilled=frozenset({ana.user_id}),
         samples=[
-            SkillSample(NOW, dims, 55, trade),
+            SkillSample(NOW, dims, 55, [{"objection": "My trade-in is worth more"}]),
             SkillSample(NOW, objection=70, topic="Monthly Payment Seeker"),
             SkillSample(NOW, {"product": 90}, topic="Accord walkaround", overall=61),
             SkillSample(NOW - timedelta(days=15), objection=10, topic="trade-in"),
@@ -114,24 +109,4 @@ def test_skill_focus_and_drill():
         ("appointment", 74),
         ("discovery", 82),
     ]
-    assert out.drill.score == 55 and out.drill.objections == ["My trade-in is worth more"]
-    assert out.drill.assignee_ids == [ben.user_id]
-
-    empty = _compute()
-    assert all(k.score is None for k in empty.skill_focus.skills)
-    assert empty.drill.score is None and empty.spotlight is None
-
-
-def test_spotlight_assigns_only_unenrolled_reps():
-    ana, ben, cy = (Rep(uuid4(), n, OLD) for n in ("Ana", "Ben", "Cy"))
-    cid = uuid4()
-    out = _compute(
-        reps=[ana, ben, cy],
-        spotlight=SpotlightCourse(cid, "2026 Honda Accord"),
-        courses={
-            ana.user_id: [Course([Module("Walkaround", passed_at=NOW)], OLD, course_id=cid)],
-            ben.user_id: [Course([Module("Walkaround")], OLD, course_id=cid)],
-        },
-    )
-    assert (out.spotlight.completed, out.spotlight.total) == (1, 3)
-    assert out.spotlight.assignee_ids == [cy.user_id]
+    assert all(k.score is None for k in _compute().skill_focus.skills)

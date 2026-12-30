@@ -56,21 +56,6 @@ export type OverviewKpis = {
     target: number;
     skills: { key: string; label: string; score: number | null; samples: number }[];
   };
-  drill: {
-    title: string;
-    scenario_title: string;
-    score: number | null;
-    prompt: string;
-    objections: string[];
-    assignee_ids: string[];
-  };
-  spotlight: {
-    course_id: string;
-    title: string;
-    completed: number;
-    total: number;
-    assignee_ids: string[];
-  } | null;
 };
 
 export function useOverviewKpis(teamId: string | null) {

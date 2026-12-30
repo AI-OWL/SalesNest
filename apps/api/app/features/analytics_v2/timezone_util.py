@@ -25,7 +25,7 @@ def validate_iana_timezone(name: str) -> str:
     return cleaned
 
 
-def org_timezone_name(org: Any) -> str:
+def org_timezone_name(org: Any, default: str = DEFAULT_ORG_TIMEZONE) -> str:
     """Prefer organizations.timezone column; fall back to settings JSON; then default."""
     col = getattr(org, "timezone", None)
     settings = getattr(org, "settings", None) or {}
@@ -38,7 +38,7 @@ def org_timezone_name(org: Any) -> str:
         )
         if not nested:
             nested = settings.get("timezone")
-    return resolve_owner_timezone(col, nested, DEFAULT_ORG_TIMEZONE)
+    return resolve_owner_timezone(col, nested, default)
 
 
 def zone_for_org(org: Any) -> ZoneInfo:

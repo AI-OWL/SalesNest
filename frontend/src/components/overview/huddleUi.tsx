@@ -15,7 +15,7 @@ import { AlertCircle, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { Toast, useToast } from '@/app/(shell)/settings/settings-sections';
 import { OVERVIEW_PILL } from '@/components/workspace/AdminOverviewKpis';
 import { OverviewKpiInfoTip } from '@/components/workspace/OverviewWeekGlanceKpi';
-import { cn } from '@/lib/utils';
+import { cn, noHyphens } from '@/lib/utils';
 
 export const FOCUS_RING =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)] focus-visible:ring-offset-2';
@@ -41,7 +41,7 @@ export const TEXT_LINK = cn(LINK_BTN, 'text-[13px]');
 export const DIALOG_BTN = 'h-10 px-4 text-[14px]';
 export const DIALOG_SHELL =
   'flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden rounded-2xl bg-[color:var(--s2)] p-0 text-[color:var(--t1)]';
-export const DIALOG_TITLE = 'font-sans text-[17px] font-medium leading-snug tracking-[-0.01em] text-[color:var(--t1)]';
+export const DIALOG_TITLE = 'font-sans text-[16px] font-medium leading-snug tracking-[-0.01em] text-[color:var(--t1)]';
 export const CARD_HEAD = 'flex min-h-[60px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3 sm:px-5';
 export const CARD_FOOT = cn('flex min-h-[52px] flex-wrap items-center justify-between gap-2 border-t px-4 py-2 sm:px-5', EDGE);
 export const ROW_HOVER = cn(
@@ -53,7 +53,7 @@ export const AMBER_TEXT = 'text-[color:color-mix(in_oklab,var(--a)_58%,var(--t1)
 export const RED_TEXT = 'text-[color:color-mix(in_oklab,var(--r)_80%,var(--t1))]';
 export const BLUE_TEXT = 'text-[color:color-mix(in_oklab,var(--blue)_78%,var(--t1))]';
 
-export const noHyphens = (s: string) => s.replace(/(\w)[-–—](\w)/g, '$1 $2').replace(/\s*[–—]\s*/g, ' ');
+export { noHyphens };
 
 /** One scale for every score: red below 50, amber below target, blue at or above it. */
 export function scoreTone(score: number, target = 80) {

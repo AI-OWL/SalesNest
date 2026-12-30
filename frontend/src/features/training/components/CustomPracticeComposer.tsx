@@ -106,7 +106,7 @@ export function CustomPracticeComposer({
           type="button"
           onClick={() => void handleSubmit()}
           disabled={!canSubmit || loading || disabled}
-          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[color:var(--blue)] px-5 text-sn-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40 active:scale-[0.98]"
+          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[color:var(--blue)] px-5 text-sn-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-40 active:scale-[0.98]"
         >
           {loading ? (
             <Loader2 className="size-4 animate-spin" aria-hidden />

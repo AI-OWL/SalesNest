@@ -182,7 +182,9 @@ class UnifiedSessionRepository:
             row.updated_at = datetime.now(timezone.utc)
             return True
 
-    def mark_processing(self, session_id: UUID) -> Optional[UnifiedSession]:
+    def mark_processing(
+        self, session_id: UUID, *, ended_at: Optional[datetime] = None
+    ) -> Optional[UnifiedSession]:
         with get_db_session() as db:
             row = db.query(UnifiedSession).filter(UnifiedSession.id == session_id).first()
             if not row:
@@ -193,7 +195,9 @@ class UnifiedSessionRepository:
             elif row.state != PROCESSING:
                 assert_transition(row.state, PROCESSING)
                 row.state = PROCESSING
-            row.ended_at = row.ended_at or datetime.now(timezone.utc)
+            if ended_at and row.started_at and ended_at < row.started_at:
+                ended_at = None
+            row.ended_at = ended_at or row.ended_at or datetime.now(timezone.utc)
             row.updated_at = datetime.now(timezone.utc)
             return self._detach(db, row)
 

@@ -373,6 +373,43 @@ textarea {
   color: var(--text-dim);
 }
 
+/* Sales Coaching pages: lighter, smaller headings than the global defaults. */
+.sn-coaching {
+  font-size: 13px;
+  line-height: 1.5;
+  hyphens: none;
+}
+/* Doubled class outranks the shell's [&_h1]:font-semibold. */
+.sn-coaching.sn-coaching h1 {
+  font-family: var(--font-sans);
+  font-size: 20px;
+  font-weight: 500;
+  font-style: normal;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+}
+.sn-coaching h2 {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  letter-spacing: -0.005em;
+}
+.sn-coaching .sn-empty-title {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.005em;
+}
+.sn-coaching [role='tab'],
+.sn-coaching th,
+.sn-coaching .font-semibold,
+.sn-coaching .font-bold {
+  font-weight: 500;
+}
+.sn-coaching th {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
 /* Rep dashboard: body copy stays on the type scale */
 .sn-dashboard-readable {
   font-size: var(--text-base);

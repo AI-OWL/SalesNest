@@ -13,6 +13,7 @@ import type {
   PlaygroundScenarioDraft,
 } from '@/features/training/api/playgroundScenarioDraft';
 import { cn } from '@/lib/utils';
+import { DIALOG_TITLE } from '@/components/overview/huddleUi';
 
 type DraftEdits = {
   title: string;
@@ -169,9 +170,9 @@ export function DocumentScenarioReviewDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent placement="right">
+      <DialogContent placement="right" className="sn-coaching">
         <DialogHeader className="shrink-0 space-y-1 px-6 pb-1 pt-5 text-left">
-          <DialogTitle className="pr-8 text-sn-md font-semibold tracking-tight text-[color:var(--t1)]">
+          <DialogTitle className={cn(DIALOG_TITLE, 'pr-8')}>
             {multi ? 'Review scenarios' : dialogTitle}
           </DialogTitle>
           <p className="text-sn-sm text-[color:var(--t3)]">
@@ -271,7 +272,7 @@ export function DocumentScenarioReviewDialog({
                 type="button"
                 onClick={() => setActiveIndex((i) => Math.min(drafts.length - 1, i + 1))}
                 disabled={confirming}
-                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[color:var(--blue)] px-5 text-sn-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[color:var(--blue)] px-5 text-sn-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
               >
                 Next
                 <ChevronRight className="size-4" aria-hidden />
@@ -281,7 +282,7 @@ export function DocumentScenarioReviewDialog({
                 type="button"
                 onClick={() => void handleConfirm()}
                 disabled={confirming || !canConfirm}
-                className="inline-flex h-10 min-w-[140px] items-center justify-center rounded-xl bg-[color:var(--blue)] px-5 text-sn-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                className="inline-flex h-10 min-w-[140px] items-center justify-center rounded-xl bg-[color:var(--blue)] px-5 text-sn-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
               >
                 {confirming ? (
                   <>

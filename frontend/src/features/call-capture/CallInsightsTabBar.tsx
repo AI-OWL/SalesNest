@@ -24,6 +24,7 @@ export function CallInsightsTabBar({ active, onChange }: CallInsightsTabBarProps
       active={active}
       onChange={onChange}
       ariaLabel="Call coaching views"
+      className="gap-5 overflow-x-auto whitespace-nowrap border-b border-[color:var(--line2)] pb-px sm:gap-7"
     />
   )
 }

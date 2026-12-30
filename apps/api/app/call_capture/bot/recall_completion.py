@@ -62,16 +62,20 @@ class RecallCompletionService:
                 "error": bot.get("error"),
             }
 
+        ended_at = self.adapter.bot_ended_at(bot)
         if not self.adapter.bot_is_done(bot):
             session_state = row.state
             if self.adapter.bot_has_left_call(bot) and row.state == LIVE:
-                updated = self.sessions.mark_processing(session_id)
+                updated = self.sessions.mark_processing(session_id, ended_at=ended_at)
                 session_state = updated.state if updated else PROCESSING
             return {
                 "status": "waiting",
                 "session_state": session_state,
                 "bot_status": self.adapter.bot_status_code(bot),
             }
+
+        if ended_at and row.state in (LIVE, PROCESSING):
+            self.sessions.mark_processing(session_id, ended_at=ended_at)
 
         failure_message = self.adapter.bot_failure_message(bot)
         if failure_message and not self.adapter.bot_has_recording(bot):

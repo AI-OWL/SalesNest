@@ -26,3 +26,21 @@ export function formatDuration(totalSeconds: number): string {
 
   return minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`
 }
+
+/** Display copy without hyphens or dashes. Links, emails, dates and phone numbers stay intact. */
+export function noHyphens(s?: string | null): string {
+  return String(s ?? '')
+    .replace(/(^|\n)\s*[-–—]+\s+/g, '$1')
+    .replace(
+      /(\S*(?::\/\/|www\.|@)\S*|\d+(?:-\d+){2,})|(\d%?)\s*[-–—]\s*(?=[$€£]?\d)/g,
+      (m, keep, from) => keep ?? `${from} to `,
+    )
+    .replace(/\b([Ee])-mail/g, '$1mail')
+    .replace(/\b([Ww])arm-up/g, '$1armup')
+    .replace(/(\S*(?::\/\/|www\.|@)\S*|\d+(?:-\d+){2,})|(?<=[\w%])[-‐‑](?=\w)/g, (m, keep) => keep ?? ' ')
+    .replace(/\s*(?:[–—]+|-{2,}|(?<=\s)-(?=\s))\s*/g, ', ')
+    .replace(/,\s*([,.;:!?])/g, '$1')
+    .replace(/^,\s*|,\s*$/g, '')
+    .replace(/ {2,}/g, ' ')
+    .trim()
+}

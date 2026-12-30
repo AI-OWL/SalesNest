@@ -37,6 +37,9 @@ HUBSPOT_DEAL_PROPERTIES = [
     "hs_lastmodifieddate",
     "notes_last_updated",
     "createdate",
+    "hubspot_owner_id",
+    "hs_is_closed_won",
+    "hs_is_closed",
 ]
 
 # Align with SalesforceProvider.API_VERSION
@@ -65,6 +68,12 @@ class DealRecord:
     contact_title: Optional[str] = None
     days_in_pipeline: Optional[int] = None
     source: str = "hubspot"  # "hubspot" / "salesforce"
+    created_date: Optional[str] = None
+    owner_email: Optional[str] = None
+    owner_name: Optional[str] = None
+    # Custom pipelines: readable stage and true outcome, kept apart so enrichment is unchanged.
+    stage_label: Optional[str] = None
+    closed_outcome: Optional[str] = None
 
 
 # --- Shared helpers ---------------------------------------------------------
@@ -240,6 +249,36 @@ async def _hubspot_enrich_deal(
     return (note_bodies, ctitle)
 
 
+async def _hubspot_owners(client: httpx.AsyncClient, headers: dict) -> Dict[str, dict]:
+    """Deal owners by id. Empty when the token lacks the owners scope."""
+    try:
+        r = await client.get(
+            f"{HUBSPOT_BASE}/crm/v3/owners", headers=headers, params={"limit": 500}
+        )
+        if r.status_code != 200:
+            return {}
+        return {str(o.get("id")): o for o in (r.json() or {}).get("results") or []}
+    except Exception as ex:
+        logger.debug("HubSpot owners lookup skipped: %s", ex)
+        return {}
+
+
+async def _hubspot_stage_labels(client: httpx.AsyncClient, headers: dict) -> Dict[str, str]:
+    """Custom pipeline stages arrive as numeric ids; map them to their labels."""
+    try:
+        r = await client.get(f"{HUBSPOT_BASE}/crm/v3/pipelines/deals", headers=headers)
+        if r.status_code != 200:
+            return {}
+        return {
+            str(st.get("id")): st.get("label") or ""
+            for p in (r.json() or {}).get("results") or []
+            for st in p.get("stages") or []
+        }
+    except Exception as ex:
+        logger.debug("HubSpot pipeline lookup skipped: %s", ex)
+        return {}
+
+
 # --- PART 2: HubSpot deal puller --------------------------------------------
 
 
@@ -318,6 +357,9 @@ async def pull_hubspot_deals(
             if not all_rows:
                 return []
             sem = asyncio.Semaphore(_HUBSPOT_CONCURRENCY)
+            owners, stage_labels = await asyncio.gather(
+                _hubspot_owners(client, headers), _hubspot_stage_labels(client, headers)
+            )
 
             async def build_one(p: dict) -> DealRecord:
                 did = str(p.get("id", ""))
@@ -325,6 +367,12 @@ async def pull_hubspot_deals(
                 name = (pr.get("dealname") or "(no name)").strip()
                 st = (pr.get("dealstage") or "").strip()
                 outcome = _outcome_from_hubspot_stage(st)
+                closed_outcome = None
+                if pr.get("hs_is_closed_won") == "true":
+                    closed_outcome = "won"
+                elif pr.get("hs_is_closed") == "true":
+                    closed_outcome = "lost"
+                owner = owners.get(str(pr.get("hubspot_owner_id") or ""), {})
                 created = _parse_hs_datetime_string(pr.get("createdate"))
                 close_raw = pr.get("closedate")
                 closed = _parse_hs_datetime_string(close_raw)
@@ -359,6 +407,14 @@ async def pull_hubspot_deals(
                     contact_title=ctitle,
                     days_in_pipeline=ddays,
                     source="hubspot",
+                    stage_label=stage_labels.get(st) or None,
+                    closed_outcome=closed_outcome,
+                    created_date=created.isoformat() if created else None,
+                    owner_email=owner.get("email") or None,
+                    owner_name=" ".join(
+                        x for x in (owner.get("firstName"), owner.get("lastName")) if x
+                    )
+                    or None,
                 )
 
             out: List[DealRecord] = list(await asyncio.gather(*[build_one(x) for x in all_rows]))
@@ -397,7 +453,8 @@ async def pull_salesforce_deals(
     headers = {"Authorization": f"Bearer {access_token}"}
     q = (
         f"SELECT Id, Name, StageName, CloseDate, Amount, Probability, "
-        f"Description, LeadSource, Type, CreatedDate, LastModifiedDate "
+        f"Description, LeadSource, Type, CreatedDate, LastModifiedDate, "
+        f"IsClosed, IsWon, Owner.Email, Owner.Name "
         f"FROM Opportunity "
         f"WHERE LastModifiedDate = LAST_N_DAYS:{int(timeline_days)} "
         f"ORDER BY LastModifiedDate DESC LIMIT 500"
@@ -495,6 +552,12 @@ async def pull_salesforce_deals(
                         name=(r.get("Name") or "(no name)").strip(),
                         stage=stg,
                         outcome=_outcome_from_salesforce_stage(stg),
+                        closed_outcome=(
+                            ("won" if r.get("IsWon") else "lost") if r.get("IsClosed") else None
+                        ),
+                        created_date=created.isoformat() if created else None,
+                        owner_email=(r.get("Owner") or {}).get("Email"),
+                        owner_name=(r.get("Owner") or {}).get("Name"),
                         amount=_parse_float_or_none(r.get("Amount")),
                         close_date=close_str,
                         lost_reason=None,
@@ -582,6 +645,10 @@ async def pull_deals_for_org(
             timeline_days,
             len(deals),
         )
+        if deals:
+            from app.features.analytics_hub.crm import save_deals
+
+            await asyncio.to_thread(save_deals, organization_id, deals)
         return deals
     except Exception as e:
         logger.warning("pull_deals_for_org failed: %s", e, exc_info=True)

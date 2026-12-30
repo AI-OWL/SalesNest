@@ -40,7 +40,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { cn } from '@/lib/utils';
+import { cn, noHyphens } from '@/lib/utils';
+import { DIALOG_TITLE } from '@/components/overview/huddleUi';
 import {
   TRAINING_DISC_CHIP_CLASS,
   TRAINING_DISC_RING_CLASS,
@@ -78,7 +79,7 @@ type CallPreset = {
 const QUICK_PRESETS: ReadonlyArray<CallPreset> = [
   {
     id: 'warmup',
-    label: 'Warm-up',
+    label: 'Warmup',
     difficulty: 'easy',
     personality: 'kind',
     mood: 'calm',
@@ -131,13 +132,13 @@ const PERSONALITIES: ReadonlyArray<{
   description: string;
 }> = [
   { id: 'kind', label: 'Kind', description: 'Warm and polite, gives you room to explain.' },
-  { id: 'generic', label: 'Generic', description: 'Everyday pragmatic buyer — realistic and balanced.' },
+  { id: 'generic', label: 'Generic', description: 'Everyday pragmatic buyer, realistic and balanced.' },
   { id: 'introvert', label: 'Introvert', description: 'Quiet, brief answers; needs thoughtful discovery.' },
   { id: 'aggressive', label: 'Aggressive', description: 'Blunt, interrupts pitches, and hangs up if irritated.' },
   { id: 'analytical', label: 'Analytical', description: 'Wants concrete numbers, proof, and ROI.' },
   { id: 'skeptical', label: 'Skeptical', description: 'Challenges claims and assumes typical sales hype.' },
-  { id: 'time_pressed', label: 'Time-pressed', description: 'Bottom line only — hates long intros.' },
-  { id: 'price_sensitive', label: 'Price-sensitive', description: 'Anchors early on cost, budget, and discounts.' },
+  { id: 'time_pressed', label: 'Time pressed', description: 'Bottom line only, hates long intros.' },
+  { id: 'price_sensitive', label: 'Price sensitive', description: 'Anchors early on cost, budget, and discounts.' },
 ];
 
 const MOODS: ReadonlyArray<{ id: CustomerMood; label: string }> = [
@@ -168,8 +169,8 @@ const SITUATION_MODES: ReadonlyArray<{
   { id: 'coffee_shop', label: 'Coffee shop', ambientHint: 'Cafe murmur & occasional espresso steam', icon: Coffee },
   { id: 'airport', label: 'Airport', ambientHint: 'Terminal ambience & boarding chimes', icon: Plane },
   { id: 'at_home', label: 'At home', ambientHint: 'Relaxed room tone & light household cues', icon: Home },
-  { id: 'gym', label: 'Gym', ambientHint: 'Mid-workout pace & distant gym ambience', icon: Dumbbell },
-  { id: 'quiet', label: 'Quiet', ambientHint: 'Clean, distraction-free room', icon: VolumeX },
+  { id: 'gym', label: 'Gym', ambientHint: 'Workout pace & distant gym ambience', icon: Dumbbell },
+  { id: 'quiet', label: 'Quiet', ambientHint: 'Clean, distraction free room', icon: VolumeX },
 ];
 
 const CALL_SCOPES: ReadonlyArray<{
@@ -181,21 +182,8 @@ const CALL_SCOPES: ReadonlyArray<{
   { id: 'direct_scenario', label: 'Direct scenario', description: 'Skips pleasantries and opens on the core conflict.' },
 ];
 
-function displayTitle(title: string): string {
-  return title
-    .replace(/\s*[—–-]\s*/g, ' ')
-    .replace(/[-_]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-function displayText(value: string): string {
-  return value
-    .replace(/\s*[—–-]\s*/g, ' ')
-    .replace(/[-_]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
+const displayTitle = noHyphens;
+const displayText = noHyphens;
 
 function displayTag(tag: string): string {
   return tag
@@ -358,14 +346,14 @@ export function ScenarioPreviewDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent placement="right">
+      <DialogContent placement="right" className="sn-coaching">
         {/* Pinned compact header */}
         <div className="shrink-0 border-b border-[color:var(--line2)] bg-[color:var(--s2)] px-6 pb-4 pt-5 pr-12">
           <DialogHeader className="space-y-1 text-left">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
+            <p className="text-[12px] font-medium text-[color:var(--blue)]">
               Call setup
             </p>
-            <DialogTitle className="text-[1.1875rem] font-semibold leading-snug tracking-tight text-[color:var(--t1)]">
+            <DialogTitle className={DIALOG_TITLE}>
               {displayTitle(scenario.title)}
             </DialogTitle>
             <DialogDescription className="sr-only">
@@ -378,7 +366,7 @@ export function ScenarioPreviewDialog({
             <div className="flex items-center gap-3">
               <div
                 className={cn(
-                  'flex size-10 shrink-0 items-center justify-center rounded-xl bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s2))] text-sn-xs font-bold text-[color:var(--blue)] ring-1',
+                  'flex size-10 shrink-0 items-center justify-center rounded-xl bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s2))] text-sn-xs font-medium text-[color:var(--blue)] ring-1',
                   disc?.ring ?? 'ring-[color:var(--blue)]/25',
                 )}
               >
@@ -386,18 +374,18 @@ export function ScenarioPreviewDialog({
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="truncate text-sn-sm font-semibold text-[color:var(--t1)]">
+                  <span className="truncate text-sn-sm font-medium text-[color:var(--t1)]">
                     {personaName}
                   </span>
                   {disc ? (
-                    <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-semibold', disc.chip)}>
+                    <span className={cn('rounded-full px-2 py-0.5 text-[12px] font-medium', disc.chip)}>
                       {disc.label}
                     </span>
                   ) : null}
                   {durationMin !== null ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[color:var(--s2)] px-2 py-0.5 text-[11px] font-medium text-[color:var(--t2)]">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[color:var(--s2)] px-2 py-0.5 text-[12px] font-medium text-[color:var(--t2)]">
                       <Clock className="size-3" aria-hidden />
-                      ~{durationMin}m
+                      {durationMin} min
                     </span>
                   ) : null}
                 </div>
@@ -437,7 +425,7 @@ export function ScenarioPreviewDialog({
             {/* Quick presets */}
             <section aria-label="Quick presets" className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t3)]">
+                <span className="text-[13px] font-medium text-[color:var(--t1)]">
                   Quick preset
                 </span>
                 <span className="text-sn-xs text-[color:var(--t3)]">
@@ -488,7 +476,7 @@ export function ScenarioPreviewDialog({
               {/* Difficulty segmented control */}
               <section className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-sn-xs font-semibold text-[color:var(--t1)]">Difficulty</h3>
+                  <h3 className="text-sn-sm font-medium text-[color:var(--t1)]">Difficulty</h3>
                   <span
                     className={cn(
                       'text-sn-xs font-medium',
@@ -513,7 +501,7 @@ export function ScenarioPreviewDialog({
                         onClick={() => setDifficulty(d.id)}
                         aria-pressed={active}
                         className={cn(
-                          'relative rounded-lg px-2 py-2 text-sn-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40',
+                          'relative rounded-lg px-2 py-2 text-sn-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40',
                           active
                             ? isHardcore
                               ? 'bg-[color:var(--rt)] text-[color:var(--r)] shadow-sm ring-1 ring-[color:var(--r)]/40'
@@ -542,7 +530,7 @@ export function ScenarioPreviewDialog({
               {/* Call scope + Direction side by side */}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <section className="space-y-2">
-                  <h3 className="text-sn-xs font-semibold text-[color:var(--t1)]">Call scope</h3>
+                  <h3 className="text-sn-sm font-medium text-[color:var(--t1)]">Call scope</h3>
                   <div
                     role="group"
                     aria-label="Call scope"
@@ -557,7 +545,7 @@ export function ScenarioPreviewDialog({
                           onClick={() => setCallScope(s.id)}
                           aria-pressed={active}
                           className={cn(
-                            'rounded-lg px-2 py-2 text-sn-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40',
+                            'rounded-lg px-2 py-2 text-sn-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40',
                             active
                               ? 'bg-[color:var(--s2)] text-[color:var(--t1)] shadow-sm ring-1 ring-[color:var(--line2)]'
                               : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
@@ -568,13 +556,13 @@ export function ScenarioPreviewDialog({
                       );
                     })}
                   </div>
-                  <p className="text-[11px] leading-snug text-[color:var(--t3)]">
+                  <p className="text-[12px] leading-snug text-[color:var(--t3)]">
                     {activeScopeMeta.description}
                   </p>
                 </section>
 
                 <section className="space-y-2">
-                  <h3 className="text-sn-xs font-semibold text-[color:var(--t1)]">Direction</h3>
+                  <h3 className="text-sn-sm font-medium text-[color:var(--t1)]">Direction</h3>
                   <div
                     role="group"
                     aria-label="Call direction"
@@ -595,7 +583,7 @@ export function ScenarioPreviewDialog({
                           onClick={() => setCallDirection(dir.id)}
                           aria-pressed={active}
                           className={cn(
-                            'inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-sn-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40',
+                            'inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-sn-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40',
                             active
                               ? 'bg-[color:var(--s2)] text-[color:var(--t1)] shadow-sm ring-1 ring-[color:var(--line2)]'
                               : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
@@ -613,7 +601,7 @@ export function ScenarioPreviewDialog({
                       );
                     })}
                   </div>
-                  <p className="text-[11px] leading-snug text-[color:var(--t3)]">
+                  <p className="text-[12px] leading-snug text-[color:var(--t3)]">
                     {callDirection === 'outbound'
                       ? 'You call them; they answer cold.'
                       : 'They called you looking for help.'}
@@ -627,10 +615,10 @@ export function ScenarioPreviewDialog({
               {/* Personality */}
               <section className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-sn-xs font-semibold text-[color:var(--t1)]">
+                  <h3 className="text-sn-sm font-medium text-[color:var(--t1)]">
                     Customer personality
                   </h3>
-                  <span className="inline-flex items-center gap-1 text-[11px] text-[color:var(--t3)]">
+                  <span className="inline-flex items-center gap-1 text-[12px] text-[color:var(--t3)]">
                     <Sparkles className="size-3" aria-hidden />
                     Shapes voice &amp; tone
                   </span>
@@ -647,7 +635,7 @@ export function ScenarioPreviewDialog({
                         className={cn(
                           'rounded-xl border px-3 py-1.5 text-sn-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40',
                           active
-                            ? 'border-[color:var(--blue)] bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s2))] font-semibold text-[color:var(--t1)]'
+                            ? 'border-[color:var(--blue)] bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s2))] font-medium text-[color:var(--t1)]'
                             : 'border-[color:var(--line2)] bg-[color:var(--s3)]/70 text-[color:var(--t2)] hover:border-[color:var(--line)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
                         )}
                       >
@@ -665,7 +653,7 @@ export function ScenarioPreviewDialog({
 
               {/* Mood */}
               <section className="space-y-2">
-                <h3 className="text-sn-xs font-semibold text-[color:var(--t1)]">Opening mood</h3>
+                <h3 className="text-sn-sm font-medium text-[color:var(--t1)]">Opening mood</h3>
                 <div className="flex flex-wrap gap-1.5">
                   {MOODS.map((m) => {
                     const active = mood === m.id;
@@ -678,7 +666,7 @@ export function ScenarioPreviewDialog({
                         className={cn(
                           'rounded-full border px-3 py-1.5 text-sn-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40',
                           active
-                            ? 'border-[color:var(--blue)] bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s2))] font-semibold text-[color:var(--t1)]'
+                            ? 'border-[color:var(--blue)] bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s2))] font-medium text-[color:var(--t1)]'
                             : 'border-[color:var(--line2)] bg-[color:var(--s3)]/70 text-[color:var(--t2)] hover:border-[color:var(--line)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
                         )}
                       >
@@ -694,10 +682,10 @@ export function ScenarioPreviewDialog({
               {/* Voice gender */}
               <section className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <h3 className="text-sn-xs font-semibold text-[color:var(--t1)]">
+                  <h3 className="text-sn-sm font-medium text-[color:var(--t1)]">
                     Customer voice
                   </h3>
-                  <p className="text-[11px] text-[color:var(--t3)]">
+                  <p className="text-[12px] text-[color:var(--t3)]">
                     Fresh human voice picked each call
                   </p>
                 </div>
@@ -715,7 +703,7 @@ export function ScenarioPreviewDialog({
                         onClick={() => setGender(g.id)}
                         aria-pressed={active}
                         className={cn(
-                          'rounded-lg px-2.5 py-1.5 text-sn-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40',
+                          'rounded-lg px-2.5 py-1.5 text-sn-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40',
                           active
                             ? 'bg-[color:var(--s2)] text-[color:var(--t1)] shadow-sm ring-1 ring-[color:var(--line2)]'
                             : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
@@ -733,10 +721,10 @@ export function ScenarioPreviewDialog({
             <div className="space-y-4 rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-4">
               <section className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-sn-xs font-semibold text-[color:var(--t1)]">
+                  <h3 className="text-sn-sm font-medium text-[color:var(--t1)]">
                     Where they are
                   </h3>
-                  <span className="truncate text-[11px] text-[color:var(--t3)]">
+                  <span className="truncate text-[12px] text-[color:var(--t3)]">
                     {activeSituationMeta.ambientHint}
                   </span>
                 </div>
@@ -753,7 +741,7 @@ export function ScenarioPreviewDialog({
                         className={cn(
                           'flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-sn-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40',
                           active
-                            ? 'border-[color:var(--blue)] bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s2))] font-semibold text-[color:var(--t1)]'
+                            ? 'border-[color:var(--blue)] bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s2))] font-medium text-[color:var(--t1)]'
                             : 'border-[color:var(--line2)] bg-[color:var(--s3)]/70 text-[color:var(--t2)] hover:border-[color:var(--line)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
                         )}
                       >
@@ -784,7 +772,7 @@ export function ScenarioPreviewDialog({
                 <ToggleRow
                   icon={Volume2}
                   label="Background ambience"
-                  hint="Subtle environment audio you can adjust mid-call"
+                  hint="Subtle environment audio you can adjust during the call"
                   checked={ambientEnabled}
                   onChange={setAmbientEnabled}
                 />
@@ -797,7 +785,7 @@ export function ScenarioPreviewDialog({
                   <span className="flex size-7 items-center justify-center rounded-lg bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s3))] text-[color:var(--blue)]">
                     <UserPlus className="size-3.5" aria-hidden />
                   </span>
-                  <h3 className="text-sn-xs font-semibold text-[color:var(--t1)]">Assigned to</h3>
+                  <h3 className="text-sn-sm font-medium text-[color:var(--t1)]">Assigned to</h3>
                 </div>
                 {assignees.length === 0 ? (
                   <p className="text-sn-xs leading-relaxed text-[color:var(--t2)]">
@@ -814,7 +802,7 @@ export function ScenarioPreviewDialog({
                           {assigneeLabel(assignee)}
                         </span>
                         {assignee.completed ? (
-                          <span className="shrink-0 text-sn-xs font-semibold text-[color:var(--g)]">
+                          <span className="shrink-0 text-sn-xs font-medium text-[color:var(--g)]">
                             Completed
                             {assignee.best_score != null ? ` · ${assignee.best_score}` : ''}
                           </span>
@@ -832,7 +820,7 @@ export function ScenarioPreviewDialog({
 
             {tags.length > 0 ? (
               <div className="space-y-2">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t3)]">
+                <p className="text-[13px] font-medium text-[color:var(--t1)]">
                   Topics in this scenario
                 </p>
                 <div className="flex flex-wrap gap-1.5">
@@ -852,7 +840,7 @@ export function ScenarioPreviewDialog({
 
         {/* Pinned footer with live recipe summary + primary CTA */}
         <div className="shrink-0 border-t border-[color:var(--line2)] bg-[color:var(--s2)] px-6 py-3.5">
-          <p className="mb-2.5 truncate text-[11px] font-medium text-[color:var(--t3)]">
+          <p className="mb-2.5 truncate text-[12px] font-medium text-[color:var(--t3)]">
             {activeDifficultyMeta.label} · {activePersonalityMeta.label} · {activeMoodMeta.label} ·{' '}
             {activeSituationMeta.label} · {activeScopeMeta.label}
           </p>
@@ -862,14 +850,14 @@ export function ScenarioPreviewDialog({
                 type="button"
                 onClick={onAssign}
                 disabled={starting}
-                className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 text-sn-sm font-semibold text-[color:var(--t1)] transition-colors hover:border-[color:color-mix(in_oklab,var(--blue)_35%,var(--line2))] hover:bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] hover:text-[color:var(--blue)] disabled:opacity-50 sm:w-auto"
+                className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 text-sn-sm font-medium text-[color:var(--t1)] transition-colors hover:border-[color:color-mix(in_oklab,var(--blue)_35%,var(--line2))] hover:bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] hover:text-[color:var(--blue)] disabled:opacity-50 sm:w-auto"
               >
                 <UserPlus className="size-4" aria-hidden />
                 Assign to reps
               </button>
             ) : (
               <span className="hidden text-sn-xs text-[color:var(--t3)] sm:inline">
-                8s silence check · live hang-ups
+                8s silence check · live hang ups
               </span>
             )}
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
@@ -885,7 +873,7 @@ export function ScenarioPreviewDialog({
                 type="button"
                 onClick={handleStart}
                 disabled={starting}
-                className="inline-flex h-10 min-w-[152px] items-center justify-center gap-2 rounded-xl bg-[color:var(--blue)] px-5 text-sn-sm font-semibold text-white shadow-[0_8px_24px_-8px_rgba(79,142,247,0.55)] transition-opacity hover:opacity-90 disabled:opacity-50"
+                className="inline-flex h-10 min-w-[152px] items-center justify-center gap-2 rounded-xl bg-[color:var(--blue)] px-5 text-sn-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
               >
                 {starting ? (
                   <>

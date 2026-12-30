@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { PageHeader } from '@/components/ui/PageHeader'
+import { CoachingHeader } from '@/features/call-review/ui'
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
 import { TeamConnectionsTabContent } from '@/features/team/TeamConnectionsTabContent'
 import { CallCoachingReviewsPanel } from '@/features/call-capture/components/CallCoachingReviewsPanel'
@@ -52,24 +52,18 @@ function CallCoachingPageInner() {
   const showFlagged = isStaffRole(role) && searchParams.get('filter') === 'flagged'
 
   return (
-    <div className="sn-v3-scrollbar min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-[var(--bg)]">
-      <PageHeader
-        className="flex-col bg-transparent px-4 sm:flex-row sm:px-7"
-        relaxedTitleSpacing
-        overline={isAdmin ? 'Sales Coaching' : CALL_CAPTURE_REVIEW.pageOverline}
-        title={
-          isConnectionsTab
-            ? CALL_CAPTURE_REVIEW.pageTitleConnections
-            : isAdmin
-              ? 'Real Call Capture'
-              : CALL_CAPTURE_REVIEW.pageTitle
-        }
-        description={
+    <div className="sn-coaching sn-v3-scrollbar min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-[var(--bg)]">
+      <div className="px-4 sm:px-7">
+      <CoachingHeader
+        title={isAdmin ? 'Real Call Capture' : CALL_CAPTURE_REVIEW.pageTitle}
+        info={
           isConnectionsTab
             ? CALL_CAPTURE_REVIEW.pageSubtitleConnections
             : isCallsTab
               ? 'One rubric across every captured call. Inspect a call and turn what went wrong into practice.'
-              : CALL_CAPTURE_REVIEW.pageSubtitle
+              : isAdmin
+                ? 'Every captured call on your team, including calls that were not recorded.'
+                : CALL_CAPTURE_REVIEW.pageSubtitle
         }
         actions={
           isConnectionsTab ? (
@@ -79,21 +73,17 @@ function CallCoachingPageInner() {
           )
         }
       />
-
-      {isAdmin ? (
-        <div className="mx-auto w-full min-w-0 max-w-none px-4 pt-2 sm:px-7">
-          <CallInsightsTabBar active={activeTab} onChange={switchTab} />
-        </div>
-      ) : null}
+      {isAdmin ? <CallInsightsTabBar active={activeTab} onChange={switchTab} /> : null}
+      </div>
 
       {isCallsTab ? (
-        <div className="pt-6">
+        <div className="pt-5">
           <RealCallCapture key={searchParams.toString()} params={new URLSearchParams(searchParams.toString())} />
         </div>
       ) : null}
 
       {/* Stays mounted so new recordings keep syncing. */}
-      <div className={cn(!isReviewsTab && 'hidden', 'pt-6')} aria-hidden={!isReviewsTab}>
+      <div className={cn(!isReviewsTab && 'hidden', isAdmin && 'pt-5')} aria-hidden={!isReviewsTab}>
         {showFlagged ? (
           <FlaggedCallsList params={new URLSearchParams(searchParams.toString())} />
         ) : (
@@ -102,7 +92,7 @@ function CallCoachingPageInner() {
       </div>
 
       {isAdmin ? (
-        <div className={cn(activeTab !== 'connections' && 'hidden', 'pt-6')} aria-hidden={activeTab !== 'connections'}>
+        <div className={cn(activeTab !== 'connections' && 'hidden', isAdmin && 'pt-5')} aria-hidden={activeTab !== 'connections'}>
           <TeamConnectionsTabContent />
         </div>
       ) : null}

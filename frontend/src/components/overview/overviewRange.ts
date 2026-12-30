@@ -52,14 +52,14 @@ export function rangeLabel({ preset, start, end }: OverviewRange): string {
       day: 'numeric',
       ...(sameYear ? {} : { year: 'numeric' }),
     });
-  return start === end ? fmt(start) : `${fmt(start)} – ${fmt(end)}`;
+  return start === end ? fmt(start) : `${fmt(start)} to ${fmt(end)}`;
 }
 
 /** Lowercase phrase that fits after "scores …". */
 export function rangePhrase(range: OverviewRange): string {
   return (
     RANGE_PRESETS.find((p) => p.id === range.preset)?.phrase ??
-    (range.start === range.end ? `on ${rangeLabel(range)}` : `from ${rangeLabel(range).replace(' – ', ' to ')}`)
+    (range.start === range.end ? `on ${rangeLabel(range)}` : `from ${rangeLabel(range)}`)
   );
 }
 

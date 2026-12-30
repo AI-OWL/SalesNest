@@ -357,6 +357,21 @@ class RecallBotAdapter:
         return None
 
     @classmethod
+    def bot_ended_at(cls, bot: Dict[str, Any]) -> Optional[datetime]:
+        """When the bot left the call, which can be long before we sync it."""
+        for change in bot.get("status_changes") or []:
+            if not isinstance(change, dict):
+                continue
+            if cls._normalize_status_code(change.get("code")) not in _BOT_LEFT_CALL_CODES:
+                continue
+            try:
+                ended = datetime.fromisoformat(str(change.get("created_at")).replace("Z", "+00:00"))
+            except ValueError:
+                continue
+            return ended if ended.tzinfo else ended.replace(tzinfo=timezone.utc)
+        return None
+
+    @classmethod
     def bot_has_recording(cls, bot: Dict[str, Any]) -> bool:
         for recording in bot.get("recordings") or []:
             if isinstance(recording, dict) and recording.get("id"):

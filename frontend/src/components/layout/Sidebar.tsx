@@ -42,7 +42,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { cn } from '@/lib/utils';
 import { companyDnaWorkspaceQueryOptions } from '@/lib/companyDnaQuery';
 import {
-  prefetchAnalyticsNav,
   prefetchCompanyDnaNav,
   prefetchLibraryNav,
   prefetchWorkspaceNav,
@@ -682,10 +681,6 @@ export function Sidebar() {
         prefetchWorkspaceNav(queryClient);
         return;
       }
-      if (href === '/analytics') {
-        prefetchAnalyticsNav(queryClient);
-        return;
-      }
       if (href === '/companydna') {
         prefetchCompanyDnaNav(queryClient);
       }
@@ -819,7 +814,7 @@ export function Sidebar() {
         badgeVariant: workspaceDnaAttention ? ('alert' as const) : undefined,
         badgeLabel: 'Company DNA needs attention',
       },
-      { label: 'Analytics', href: '/analytics?section=team&teamTab=skills', icon: BarChart3 },
+      { label: 'Analytics', href: '/analytics', icon: BarChart3 },
       {
         label: 'Courses',
         href: '/library',

@@ -13,7 +13,6 @@ import {
   DIVIDER,
   EDGE,
   InlineError,
-  noHyphens,
   Pager,
   PRIMARY_BTN,
   QUIET_BTN,
@@ -28,9 +27,9 @@ import { customRangeError, last30Days, rangeQuery, type OverviewRange } from '@/
 import { OVERVIEW_PILL } from '@/components/workspace/AdminOverviewKpis';
 import { useAdminTeams } from '@/hooks/useAdminTeams';
 import { isoDateOnly } from '@/lib/analytics/analyticsDateRange';
-import { cn } from '@/lib/utils';
+import { cn, noHyphens } from '@/lib/utils';
 import { useCall, useCallAction, useCalls, type CallDetail, type CallRow } from './api';
-import { callLength, callWhen, EmptyState, FilterChip, GREEN, INK, joined, MUTED, Pill, ScorePill, SECTION_LABEL, SURFACE, WELL } from './ui';
+import { callLength, callWhen, EmptyState, FilterChip, GREEN, INK, joined, MUTED, Pill, ScorePill, SECTION_LABEL, SURFACE, TD, TH, WELL } from './ui';
 
 function rangeFrom(params: URLSearchParams): OverviewRange {
   const start = params.get('start_date') ?? '';
@@ -40,9 +39,9 @@ function rangeFrom(params: URLSearchParams): OverviewRange {
 
 function Average({ label, value }: { label: string; value: number | null | undefined }) {
   return (
-    <div className="px-4 py-2 text-center">
-      <dt className={cn('text-[11px] font-medium uppercase tracking-[0.06em]', MUTED)}>{label}</dt>
-      <dd className={cn('text-[18px] font-semibold tabular-nums', value == null ? MUTED : scoreTone(value).text)}>{value ?? <span className="text-[13px] font-medium">No data</span>}</dd>
+    <div className="flex items-center gap-2 px-3">
+      <dt className={MUTED}>{label}</dt>
+      <dd className={cn('font-medium tabular-nums', value == null ? MUTED : scoreTone(value).text)}>{value ?? 'No data'}</dd>
     </div>
   );
 }
@@ -56,7 +55,7 @@ function Status({ call }: { call: CallRow }) {
       </Pill>
     );
   }
-  if (call.flag_reason && !call.reviewed) return <Pill tone={OVERVIEW_PILL.red} className="max-w-full whitespace-normal">{call.flag_reason}</Pill>;
+  if (call.flag_reason && !call.reviewed) return <Pill tone={OVERVIEW_PILL.red} className="max-w-full whitespace-normal">{noHyphens(call.flag_reason)}</Pill>;
   return null;
 }
 
@@ -65,10 +64,10 @@ function CallDrawer({ id, onClose, onDone }: { id: string | null; onClose: () =>
   const call = query.data;
   return (
     <Dialog open={Boolean(id)} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent placement="right">
+      <DialogContent placement="right" className="sn-coaching">
         <div className={cn('shrink-0 border-b px-6 pb-4 pr-14 pt-6', EDGE)}>
-          {call ? <p className={cn('mb-1.5 text-[11px] font-semibold uppercase tracking-[0.07em]', BLUE_TEXT)}>{joined(call.source, callLength(call.duration_seconds))}</p> : null}
-          <DialogTitle className={DIALOG_TITLE}>{call ? call.client_name || 'Unnamed customer' : 'Call details'}</DialogTitle>
+          {call ? <p className={cn('mb-1.5 text-[12px] font-medium', BLUE_TEXT)}>{joined(call.source, callLength(call.duration_seconds))}</p> : null}
+          <DialogTitle className={DIALOG_TITLE}>{call ? noHyphens(call.client_name) || 'Unnamed customer' : 'Call details'}</DialogTitle>
           <DialogDescription className={cn('mt-1 text-[13px]', MUTED)}>
             {call ? joined(`Rep: ${call.rep_name}`, call.score != null && `Score ${call.score}/100`, callWhen(call.occurred_at)) : query.isError ? 'This call is unavailable' : 'Loading call'}
           </DialogDescription>
@@ -98,9 +97,9 @@ function CallBody({ call, onDone }: { call: CallDetail; onDone: (m: string) => v
 
   return (
     <>
-      <div className="min-h-0 flex-1 space-y-7 overflow-y-auto p-6">
+      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-6">
         <section className="rounded-xl border border-[color:var(--bb)] bg-[color:color-mix(in_oklab,var(--blue)_7%,transparent)] p-4">
-          <h3 className={cn('flex items-center gap-2 text-[14px] font-semibold', BLUE_TEXT)}>
+          <h3 className={cn('flex items-center gap-2 text-[13px] font-medium', BLUE_TEXT)}>
             <Sparkles className="size-4" aria-hidden />
             Practice from this call
           </h3>
@@ -111,7 +110,7 @@ function CallBody({ call, onDone }: { call: CallDetail; onDone: (m: string) => v
               `${call.rep_name} has a roleplay built from this call.`
             ) : call.focus ? (
               <>
-                Turn <span className="font-semibold">“{call.focus}”</span> into a roleplay for {call.rep_name}.
+                Turn <span className="font-medium">“{noHyphens(call.focus)}”</span> into a roleplay for {call.rep_name}.
               </>
             ) : (
               `Build a roleplay from the weakest part of this call for ${call.rep_name}.`
@@ -138,7 +137,7 @@ function CallBody({ call, onDone }: { call: CallDetail; onDone: (m: string) => v
         {call.summary ? (
           <section>
             <h3 className={SECTION_LABEL}>Summary</h3>
-            <p className={cn('mt-2 text-[14px] leading-relaxed', INK)}>{call.summary}</p>
+            <p className={cn('mt-2 text-[13px] leading-relaxed', INK)}>{noHyphens(call.summary)}</p>
           </section>
         ) : null}
 
@@ -150,12 +149,12 @@ function CallBody({ call, onDone }: { call: CallDetail; onDone: (m: string) => v
                 <li key={r.key}>
                   <div className={cn('flex justify-between gap-3 text-[13px]', INK)}>
                     <span>{noHyphens(r.label)}</span>
-                    <span className="font-semibold tabular-nums">{r.score}/100</span>
+                    <span className="font-medium tabular-nums">{r.score}/100</span>
                   </div>
                   <div className={cn('mt-1.5 h-1.5 overflow-hidden rounded-full', WELL)} aria-hidden>
                     <div className={cn('h-full rounded-full', scoreTone(r.score).bar)} style={{ width: `${r.score}%` }} />
                   </div>
-                  {r.insight ? <p className={cn('mt-1.5 text-[12px] leading-relaxed', MUTED)}>{r.insight}</p> : null}
+                  {r.insight ? <p className={cn('mt-1.5 text-[12px] leading-relaxed', MUTED)}>{noHyphens(r.insight)}</p> : null}
                 </li>
               ))}
             </ul>
@@ -168,10 +167,10 @@ function CallBody({ call, onDone }: { call: CallDetail; onDone: (m: string) => v
             <ul className="mt-3 space-y-2.5">
               {call.excerpts.map((e, i) => (
                 <li key={i} className={cn('rounded-xl p-3.5', e.note ? 'bg-[color:var(--at)]' : WELL)}>
-                  <p className={cn('text-[11px] font-semibold uppercase tracking-[0.06em]', MUTED)}>{e.speaker === 'rep' ? 'Rep' : 'Customer'}</p>
-                  <p className={cn('mt-1 text-[13px] leading-relaxed', INK)}>{e.text}</p>
-                  {e.note ? <p className={cn('mt-2 text-[12px] font-medium leading-relaxed', AMBER_TEXT)}>AI note: {e.note}</p> : null}
-                  {e.better ? <p className={cn('mt-1 text-[12px] leading-relaxed', MUTED)}>Try instead: {e.better}</p> : null}
+                  <p className={cn('text-[12px] font-medium', MUTED)}>{e.speaker === 'rep' ? 'Rep' : 'Customer'}</p>
+                  <p className={cn('mt-1 text-[13px] leading-relaxed', INK)}>{noHyphens(e.text)}</p>
+                  {e.note ? <p className={cn('mt-2 text-[12px] font-medium leading-relaxed', AMBER_TEXT)}>AI note: {noHyphens(e.note)}</p> : null}
+                  {e.better ? <p className={cn('mt-1 text-[12px] leading-relaxed', MUTED)}>Try instead: {noHyphens(e.better)}</p> : null}
                 </li>
               ))}
             </ul>
@@ -196,8 +195,6 @@ function CallBody({ call, onDone }: { call: CallDetail; onDone: (m: string) => v
   );
 }
 
-const TH = cn('px-4 py-3 text-left first:pl-5 last:pr-5', SECTION_LABEL);
-const TD = 'px-4 py-3.5 align-middle first:pl-5 last:pr-5';
 
 export function RealCallCapture({ params }: { params: URLSearchParams }) {
   const [flagged, setFlagged] = useState(params.get('filter') === 'flagged');
@@ -250,7 +247,7 @@ export function RealCallCapture({ params }: { params: URLSearchParams }) {
           </FilterChip>
         </div>
         {data ? (
-          <dl className={cn(SURFACE, 'w-auto flex-row divide-x divide-[color:var(--line2)]')}>
+          <dl className={cn(SURFACE, 'h-8 w-auto flex-row items-center divide-x rounded-lg text-[13px] divide-[color:var(--line2)]')}>
             <Average label="Avg practice" value={data.avg_practice} />
             <Average label="Avg real call" value={data.avg_call} />
           </dl>
@@ -291,7 +288,7 @@ export function RealCallCapture({ params }: { params: URLSearchParams }) {
               {data.items.map((c) => (
                 <tr key={c.session_id} className={cn(ROW_HOVER, 'cursor-pointer')} onClick={() => setOpenId(c.session_id)}>
                   <td className={TD}>
-                    <p className={cn('truncate text-[14px] font-semibold', INK)}>{c.client_name || 'Unnamed customer'}</p>
+                    <p className={cn('truncate text-[14px] font-medium', INK)}>{noHyphens(c.client_name) || 'Unnamed customer'}</p>
                     <p className={cn('text-[12px] tabular-nums', MUTED)}>{callLength(c.duration_seconds) ?? c.source}</p>
                     <div className="mt-1 empty:hidden"><Status call={c} /></div>
                   </td>
@@ -299,12 +296,12 @@ export function RealCallCapture({ params }: { params: URLSearchParams }) {
                     <p className={cn('truncate text-[13px] font-medium', INK)}>{c.rep_name}</p>
                     <p className={cn('truncate text-[12px]', MUTED)}>{joined(c.source, callWhen(c.occurred_at))}</p>
                   </td>
-                  <td className={cn(TD, 'text-[13px]', MUTED)}>{c.delivery ?? 'Not scored'}</td>
+                  <td className={cn(TD, 'text-[13px]', MUTED)}>{noHyphens(c.delivery) || 'Not scored'}</td>
                   <td className={TD}><ScorePill score={c.score} /></td>
                   <td className={cn(TD, 'text-[13px]')}>
                     {c.objection ? (
                       <>
-                        <p className={cn('line-clamp-2', INK)} title={c.objection}>{c.objection}</p>
+                        <p className={cn('line-clamp-2', INK)} title={noHyphens(c.objection)}>{noHyphens(c.objection)}</p>
                         {c.objection_overcome === false ? <p className={cn('text-[12px]', RED_TEXT)}>Unresolved</p> : null}
                       </>
                     ) : (
@@ -325,11 +322,11 @@ export function RealCallCapture({ params }: { params: URLSearchParams }) {
               <li key={c.session_id}>
                 <button type="button" className={cn(ROW_HOVER, 'flex w-full flex-col gap-1.5 p-4 text-left')} onClick={() => setOpenId(c.session_id)}>
                   <span className="flex w-full items-center justify-between gap-3">
-                    <span className={cn('truncate text-[14px] font-semibold', INK)}>{c.client_name || 'Unnamed customer'}</span>
+                    <span className={cn('truncate text-[14px] font-medium', INK)}>{noHyphens(c.client_name) || 'Unnamed customer'}</span>
                     <ScorePill score={c.score} />
                   </span>
-                  <span className={cn('text-[12px]', MUTED)}>{joined(c.rep_name, c.source, callWhen(c.occurred_at), c.delivery)}</span>
-                  {c.objection ? <span className={cn('line-clamp-2 text-[13px]', INK)}>{c.objection}</span> : null}
+                  <span className={cn('text-[12px]', MUTED)}>{joined(c.rep_name, c.source, callWhen(c.occurred_at), noHyphens(c.delivery))}</span>
+                  {c.objection ? <span className={cn('line-clamp-2 text-[13px]', INK)}>{noHyphens(c.objection)}</span> : null}
                   <Status call={c} />
                 </button>
               </li>

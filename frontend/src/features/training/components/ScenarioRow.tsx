@@ -8,7 +8,7 @@ import { GREEN, INK, joined, MUTED, Pill, SURFACE } from '@/features/call-review
 import type { AdminAssignedScenarioRow } from '@/features/hatch-admin/api';
 import type { PlaygroundScenario } from '@/features/playground/api';
 import { memberInitials } from '@/features/team/teamRoster';
-import { cn } from '@/lib/utils';
+import { cn, noHyphens } from '@/lib/utils';
 import { trainingDiscKey } from '../trainingHubUi';
 
 const DIFFICULTY: Record<string, { label: string; tone: string }> = {
@@ -42,7 +42,7 @@ export function ScenarioRow({
   onAssign?: (s: PlaygroundScenario) => void;
   onRemove?: (s: PlaygroundScenario) => void;
 }) {
-  const title = s.title.replace(/[—–-]/g, ' ').replace(/\s+/g, ' ').trim();
+  const title = noHyphens(s.title);
   const level = DIFFICULTY[(s.difficulty || '').toLowerCase()];
   const origin = team?.generated_from ? ORIGIN[team.generated_from] : null;
   const disc = trainingDiscKey(s.persona_disc_type);
@@ -84,7 +84,7 @@ export function ScenarioRow({
             </span>
           ) : null}
         </div>
-        <h3 className={cn('mt-2 text-[15px] font-semibold leading-snug tracking-[-0.01em]', INK)}>
+        <h3 className={cn('mt-2 text-[14px] font-medium leading-snug', INK)}>
           {/* The stretched button makes the whole card open the setup drawer. */}
           <button
             type="button"
@@ -95,7 +95,7 @@ export function ScenarioRow({
           </button>
         </h3>
         <p className={cn('mt-1 line-clamp-2 text-[13px] leading-relaxed', MUTED)}>
-          {joined(s.persona_name !== 'Unknown' && s.persona_name, disc && DISC[disc], s.description)}
+          {joined(s.persona_name !== 'Unknown' && s.persona_name, disc && DISC[disc], noHyphens(s.description))}
         </p>
       </div>
 

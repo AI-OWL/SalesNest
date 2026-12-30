@@ -7,7 +7,6 @@ import { ArrowRight, Check, CheckCircle2, Loader2, Mic, TrendingDown } from 'luc
 import {
   BLUE_TEXT,
   CARD_FOOT,
-  DIALOG_BTN,
   EDGE,
   FOCUS_RING,
   InlineError,
@@ -21,7 +20,7 @@ import { OVERVIEW_PILL, plural } from '@/components/workspace/AdminOverviewKpis'
 import { startPlaygroundSession } from '@/features/playground/api';
 import { timeAgo } from '@/features/team/teamRoster';
 import { PracticeVoiceCallOverlay } from '@/features/training/components/PracticeVoiceCallOverlay';
-import { cn } from '@/lib/utils';
+import { cn, noHyphens } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
 import { useVoiceSessionStore } from '@/store/voiceSessionStore';
 import { useCallAction, useDeals, type Deal, type DealStatus } from './api';
@@ -65,15 +64,15 @@ function DealDetail({ deal, onWarmup, onDone }: { deal: Deal; onWarmup: (w: Warm
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1 basis-56">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className={cn('text-[18px] font-semibold leading-snug', INK)}>{deal.client_name}</h2>
+              <h2 className={cn('text-[16px] font-medium leading-snug', INK)}>{noHyphens(deal.client_name)}</h2>
               <Pill tone={STATUS[deal.status].tone}>{STATUS[deal.status].label}</Pill>
             </div>
-            {deal.topic ? <p className={cn('mt-1 text-[13px]', INK)}>{deal.topic}</p> : null}
+            {deal.topic ? <p className={cn('mt-1 text-[13px]', INK)}>{noHyphens(deal.topic)}</p> : null}
             <p className={cn('mt-1 text-[13px]', MUTED)}>
               {joined(deal.rep_name, plural(deal.call_count, 'call'), deal.score != null && `Latest score ${deal.score}/100`)}
             </p>
           </div>
-          <button type="button" className={cn(PRIMARY_BTN, DIALOG_BTN)} disabled={warmup.isPending} onClick={() => warmup.mutate()}>
+          <button type="button" className={PRIMARY_BTN} disabled={warmup.isPending} onClick={() => warmup.mutate()}>
             {warmup.isPending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Mic className="size-4" aria-hidden />}
             {warmup.isPending ? 'Preparing warmup' : 'Start 2 min voice warmup'}
           </button>
@@ -91,11 +90,11 @@ function DealDetail({ deal, onWarmup, onDone }: { deal: Deal; onWarmup: (w: Warm
 
         <div className={cn('rounded-xl p-4', WELL)}>
           <h3 className={SECTION_LABEL}>AI risk assessment</h3>
-          <p className={cn('mt-2 text-[14px] leading-relaxed', INK)}>{deal.assessment}</p>
+          <p className={cn('mt-2 text-[13px] leading-relaxed', INK)}>{noHyphens(deal.assessment)}</p>
           {deal.next_step ? (
             <p className={cn('mt-3 text-[13px] leading-relaxed', BLUE_TEXT)}>
-              <span className="font-semibold">Recommended next step: </span>
-              {deal.next_step}
+              <span className="font-medium">Recommended next step: </span>
+              {noHyphens(deal.next_step)}
             </p>
           ) : null}
         </div>
@@ -107,8 +106,8 @@ function DealDetail({ deal, onWarmup, onDone }: { deal: Deal; onWarmup: (w: Warm
               {deal.timeline.map((t, i) => (
                 <li key={i} className="min-w-[80px] flex-1 text-center sm:min-w-0">
                   <div className={cn('h-2 rounded-full', TONE[t.tone].bar)} aria-hidden />
-                  <p className={cn('mt-2 text-[12px] font-medium leading-snug', INK)}>{t.label}</p>
-                  <p className={cn('text-[11px]', MUTED)}>
+                  <p className={cn('mt-2 text-[12px] font-medium leading-snug', INK)}>{noHyphens(t.label)}</p>
+                  <p className={cn('text-[12px]', MUTED)}>
                     {joined(t.at && new Date(t.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }), TONE[t.tone].label)}
                   </p>
                 </li>
@@ -129,7 +128,7 @@ function DealDetail({ deal, onWarmup, onDone }: { deal: Deal; onWarmup: (w: Warm
                     {q.overcome === false ? <span className={cn('ml-auto', RED_TEXT)}>Unresolved</span> : null}
                     {q.overcome ? <span className="ml-auto">Handled</span> : null}
                   </p>
-                  <blockquote className={cn('mt-1.5 text-[14px] italic leading-relaxed', INK)}>“{q.text}”</blockquote>
+                  <blockquote className={cn('mt-1.5 text-[13px] leading-relaxed', INK)}>“{noHyphens(q.text)}”</blockquote>
                 </li>
               ))}
             </ul>
@@ -237,10 +236,10 @@ export function DealRiskBrief({ initialFilter }: { initialFilter: string | null 
                   )}
                 >
                   <span className="flex w-full items-center justify-between gap-3">
-                    <span className={cn('truncate text-[14px] font-semibold', INK)}>{d.client_name}</span>
+                    <span className={cn('truncate text-[14px] font-medium', INK)}>{noHyphens(d.client_name)}</span>
                     <Pill tone={STATUS[d.status].tone}>{STATUS[d.status].label}</Pill>
                   </span>
-                  <span className={cn('line-clamp-1 text-[13px]', MUTED)}>{d.topic || d.assessment}</span>
+                  <span className={cn('line-clamp-1 text-[13px]', MUTED)}>{noHyphens(d.topic || d.assessment)}</span>
                   <span className={cn('flex w-full justify-between gap-3 text-[12px]', MUTED)}>
                     <span className="truncate">Rep: {d.rep_name}</span>
                     <span className="shrink-0 tabular-nums">{timeAgo(d.last_contact_at)}</span>

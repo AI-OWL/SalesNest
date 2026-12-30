@@ -20,7 +20,7 @@ import { buildTrainingCoachPlan } from '@/features/training/trainingCoachPlan';
 import { resolveDashboardIndustryToHub } from '@/features/training/industryContextMapping';
 import { trainingPracticeHistoryPaths } from '@/features/training/trainingPracticeHistoryConfig';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
-import { RepPageHeader } from '@/components/layout/RepPageHeader';
+import { CoachingHeader } from '@/features/call-review/ui';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { QUIET_BTN } from '@/components/overview/huddleUi';
 import { useAuthRole, useAuthRoleReady } from '@/lib/auth/useAuthRole';
@@ -67,23 +67,22 @@ export default function PracticeHubPage() {
   }
 
   return (
-    <HatchLearnDashboardShell>
-      <div className="sn-dashboard-readable w-full">
-        <RepPageHeader
-          roleLabel={role === 'admin' ? 'Sales Coaching' : 'Training'}
-          pageTitle="Role Play & Practice"
-          subtitle={
+    <HatchLearnDashboardShell innerClassName="px-4 sm:px-7">
+      <div className="sn-coaching w-full">
+        <CoachingHeader
+          title="Role Play & Practice"
+          info={
             role === 'admin'
               ? 'Voice scenarios built from your Company DNA and real calls. Practice them or assign them to your team.'
               : 'Practice customer conversations with realistic scenarios, or create your own.'
           }
           actions={
             <div className="flex flex-wrap items-center gap-2">
-              <Link href={analyticsHref} className={`${QUIET_BTN} h-9`}>
+              <Link href={analyticsHref} className={`${QUIET_BTN}`}>
                 <BarChart3 className="size-4 shrink-0" aria-hidden />
                 Analytics
               </Link>
-              <Link href="/training/analyze" className={`${QUIET_BTN} h-9`}>
+              <Link href="/training/analyze" className={`${QUIET_BTN}`}>
                 <FileText className="size-4 shrink-0" aria-hidden />
                 Analyze a real call
               </Link>

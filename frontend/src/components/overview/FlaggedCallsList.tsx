@@ -6,7 +6,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Check, Loader2 } from 'lucide-react';
 import { OVERVIEW_PILL, plural } from '@/components/workspace/AdminOverviewKpis';
 import { REP_CARD_SURFACE } from '@/features/home/RepOverviewCardShell';
-import { cn } from '@/lib/utils';
+import { cn, noHyphens } from '@/lib/utils';
 import { FOCUS_RING, InlineError, LINK_BTN, Pager, PRIMARY_BTN, QUIET_BTN, useHuddleToast } from './huddleUi';
 import { rangePhrase } from './overviewRange';
 import { HUDDLE_KEY, huddleApi, useFlaggedCalls, type FlaggedCall } from './morningHuddleApi';
@@ -50,12 +50,12 @@ function CallRow({
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={`/home/call-insights/${encodeURIComponent(call.session_id)}`}
-            className={cn('rounded text-sn-sm font-semibold text-[color:var(--t1)] transition-colors hover:text-[color:var(--blue)]', FOCUS_RING)}
+            className={cn('rounded text-sn-sm font-medium text-[color:var(--t1)] transition-colors hover:text-[color:var(--blue)]', FOCUS_RING)}
           >
             {call.rep_name}
-            {call.client_name ? ` · ${call.client_name}` : ''}
+            {call.client_name ? ` · ${noHyphens(call.client_name)}` : ''}
           </Link>
-          <span className={cn('rounded-full px-2 py-0.5 text-sn-xs font-medium', OVERVIEW_PILL.amber)}>{call.reason}</span>
+          <span className={cn('rounded-full px-2 py-0.5 text-sn-xs font-medium', OVERVIEW_PILL.amber)}>{noHyphens(call.reason)}</span>
         </div>
         <p className="mt-0.5 text-sn-xs tabular-nums text-[color:var(--t2)]">
           {date}
@@ -107,7 +107,7 @@ export function FlaggedCallsList({ params }: { params: URLSearchParams }) {
             <ArrowLeft className="size-3.5" aria-hidden />
             Back to overview
           </Link>
-          <h2 className="text-sn-lg font-semibold text-[color:var(--t1)]">
+          <h2 className="text-[15px] font-medium text-[color:var(--t1)]">
             {data ? `${plural(data.total, 'flagged call')} to review` : 'Flagged calls'}
           </h2>
           <p className="text-sn-sm text-[color:var(--t2)]">
@@ -147,7 +147,7 @@ export function FlaggedCallsList({ params }: { params: URLSearchParams }) {
           ) : (
             <div className="flex flex-col items-center gap-2 px-5 py-12 text-center">
               <Check className="size-5 text-[color:var(--blue)]" aria-hidden />
-              <p className="text-sn-sm font-semibold text-[color:var(--t1)]">All calls reviewed</p>
+              <p className="text-sn-sm font-medium text-[color:var(--t1)]">All calls reviewed</p>
               <p className="text-sn-xs text-[color:var(--t2)]">0 flagged calls need your attention.</p>
             </div>
           )}

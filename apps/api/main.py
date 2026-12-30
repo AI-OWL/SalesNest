@@ -99,6 +99,7 @@ from app.features.visual_assets import routes as visual_assets_routes
 from app.features.webhooks import router as webhooks_router
 from app.features.work_board import routes as work_board_routes
 from app.features.admin_stores import routes as admin_stores_routes
+from app.features.analytics_hub import routes as analytics_hub_routes
 from app.features.call_review import routes as call_review_routes
 from app.features.morning_huddle import routes as morning_huddle_routes
 from app.features.workspace import routes as workspace_routes
@@ -155,7 +156,11 @@ class _SkipMediaGZipMiddleware(GZipMiddleware):
     async def __call__(self, scope, receive, send):  # type: ignore[no-untyped-def]
         if scope["type"] == "http":
             path = scope.get("path") or ""
-            if path.startswith("/media/") or path.endswith("/recording/audio"):
+            if (
+                path.startswith("/media/")
+                or path.endswith("/recording/audio")
+                or path == "/api/v1/analytics/stream"
+            ):
                 await self.app(scope, receive, send)
                 return
         await super().__call__(scope, receive, send)
@@ -424,6 +429,7 @@ app.include_router(billing_router, prefix="/api/billing", tags=["Billing"])
 app.include_router(billing_v1_router, prefix="/api/v1", tags=["Stripe"])
 app.include_router(morning_huddle_routes.router, prefix="/api/v1", tags=["Morning Huddle"])
 app.include_router(call_review_routes.router, prefix="/api/v1", tags=["Call Review"])
+app.include_router(analytics_hub_routes.router, prefix="/api/v1", tags=["Analytics Hub"])
 app.include_router(admin_stores_routes.router, prefix="/api/v1", tags=["Admin Stores"])
 app.include_router(billing_agent_router, prefix="/api/v1/agent", tags=["Paid Agent"])
 # Internal SalesNest ops console (clients / engagement / metering / …)

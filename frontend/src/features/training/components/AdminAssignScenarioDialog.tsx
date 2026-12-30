@@ -23,7 +23,8 @@ import {
   TRAINING_DISC_SOLID_TEXT_CLASS,
   resolveScenarioDiscKey,
 } from '@/features/training/trainingHubUi';
-import { cn } from '@/lib/utils';
+import { cn, noHyphens } from '@/lib/utils';
+import { DIALOG_TITLE } from '@/components/overview/huddleUi';
 
 const DISC_LABEL: Record<string, string> = {
   D: 'Dominant',
@@ -45,13 +46,7 @@ export function isAssignableHubScenarioId(id: string): boolean {
   return ORG_SCENARIO_ID.test(id);
 }
 
-function displayTitle(title: string): string {
-  return title
-    .replace(/\s*[—–-]\s*/g, ' ')
-    .replace(/[-_]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
+const displayTitle = noHyphens;
 
 export function AdminAssignScenarioDialog({
   scenario,
@@ -120,13 +115,13 @@ export function AdminAssignScenarioDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent placement="right">
+      <DialogContent placement="right" className="sn-coaching">
         <div className="border-b border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] px-6 py-5 pr-12">
           <DialogHeader className="space-y-2 text-left">
-            <p className="text-sn-xs font-semibold uppercase tracking-wide text-[color:var(--blue)]">
+            <p className="text-[12px] font-medium text-[color:var(--blue)]">
               Assign to reps or teams
             </p>
-            <DialogTitle className="text-[1.25rem] font-semibold leading-snug tracking-tight">
+            <DialogTitle className={DIALOG_TITLE}>
               {scenario?.title ? displayTitle(scenario.title) : 'Choose teammates'}
             </DialogTitle>
             <DialogDescription className="max-w-md text-sn-sm leading-relaxed text-[color:var(--t2)]">
@@ -137,7 +132,7 @@ export function AdminAssignScenarioDialog({
               <div className="flex items-center gap-2.5 pt-1">
                 <span
                   className={cn(
-                    'flex size-8 shrink-0 items-center justify-center rounded-full text-sn-xs font-bold',
+                    'flex size-8 shrink-0 items-center justify-center rounded-full text-sn-xs font-medium',
                     TRAINING_DISC_CHIP_CLASS[discKey],
                   )}
                   aria-hidden
@@ -145,12 +140,12 @@ export function AdminAssignScenarioDialog({
                   {personaInitials(scenario.persona_name)}
                 </span>
                 <div className="min-w-0 leading-tight">
-                  <p className="truncate text-sn-sm font-semibold text-[color:var(--t1)]">
+                  <p className="truncate text-sn-sm font-medium text-[color:var(--t1)]">
                     {scenario.persona_name}
                   </p>
                   <p
                     className={cn(
-                      'text-[11px] font-semibold uppercase tracking-[0.06em]',
+                      'text-[12px] font-medium',
                       TRAINING_DISC_SOLID_TEXT_CLASS[discKey],
                     )}
                   >
@@ -215,7 +210,7 @@ export function AdminAssignScenarioDialog({
                 type="button"
                 disabled={selectedIds.length === 0 || assignMutation.isPending}
                 onClick={() => assignMutation.mutate(selectedIds)}
-                className="inline-flex h-10 min-w-[160px] items-center justify-center gap-2 rounded-xl bg-[color:var(--blue)] px-5 text-sn-sm font-semibold text-white shadow-[0_8px_24px_-8px_rgba(79,142,247,0.55)] transition-opacity hover:opacity-90 disabled:opacity-50"
+                className="inline-flex h-10 min-w-[160px] items-center justify-center gap-2 rounded-xl bg-[color:var(--blue)] px-5 text-sn-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
               >
                 {assignMutation.isPending ? (
                   <>

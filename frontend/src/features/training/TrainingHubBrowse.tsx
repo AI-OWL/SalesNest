@@ -29,7 +29,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { LibraryCourseSearchInput } from '@/components/library/LibraryCourseListToolbar';
 import { DIALOG_SHELL, DIALOG_TITLE, InlineError, Pager, PRIMARY_BTN, QUIET_BTN } from '@/components/overview/huddleUi';
 import { EmptyState, FilterChip } from '@/features/call-review/ui';
-import { cn } from '@/lib/utils';
+import { cn, noHyphens } from '@/lib/utils';
 import {
   TRAINING_HUB_CATEGORIES,
   filterScenariosByCategory,
@@ -64,13 +64,7 @@ const TEAM_FILTERS = ['team', 'generated', 'overdue'] as const;
 type TeamFilter = (typeof TEAM_FILTERS)[number];
 
 /** Display labels without hyphens / dashes on the Training Hub surface. */
-function hubDisplayLabel(text: string): string {
-  return String(text || '')
-    .replace(/[—–]/g, ' ')
-    .replace(/-/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
+const hubDisplayLabel = noHyphens;
 
 function scenarioBelongsToDna(
   scenario: PlaygroundScenario,
@@ -362,7 +356,7 @@ export function TrainingHubBrowse({
     const q = search.trim().toLowerCase();
     if (!q) return items;
     return items.filter(({ scenario: s, category: c }) =>
-      `${s.title} ${hubDisplayLabel(s.title)} ${s.persona_name} ${s.description ?? ''} ${c ?? ''}`.toLowerCase().includes(q),
+      `${s.title} ${hubDisplayLabel(s.title)} ${s.persona_name} ${s.description ?? ''} ${noHyphens(s.description)} ${c ?? ''}`.toLowerCase().includes(q),
     );
   }, [visibleFilter, byTeamFilter, teamItems, libraryItems, effectiveSubFocusId, filteredScenarios, search]);
 
@@ -625,7 +619,7 @@ export function TrainingHubBrowse({
 
   if (showDnaGate && !isAdmin) {
     return (
-      <div id="training-hub-practice" className="space-y-5">
+      <div id="training-hub-practice" className="space-y-4">
         {recommendedScenario ? (
           <RecommendedScenarioBar
             scenario={recommendedScenario}
@@ -641,7 +635,7 @@ export function TrainingHubBrowse({
             <Building2 className="h-5 w-5" />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-sn-sm font-semibold text-[color:var(--t1)]">Optional: Company Information</p>
+            <p className="text-sn-sm font-medium text-[color:var(--t1)]">Optional: Company Information</p>
             <p className="mt-0.5 text-sn-xs leading-relaxed text-[color:var(--t2)]">
               Unlock scenarios tailored to your products and ideal prospects.
             </p>
@@ -649,7 +643,7 @@ export function TrainingHubBrowse({
           <button
             type="button"
             onClick={() => router.push('/hatch/admin/company-dna')}
-            className="flex shrink-0 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-4 py-2.5 text-sn-sm font-semibold text-white transition-opacity hover:opacity-90"
+            className="flex shrink-0 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-4 py-2.5 text-sn-sm font-medium text-white transition-opacity hover:opacity-90"
           >
             Set up <ChevronRight className="h-3.5 w-3.5" />
           </button>
@@ -675,7 +669,7 @@ export function TrainingHubBrowse({
     { id: 'overdue', label: 'Overdue' },
   ];
   const createButton: ReactNode = (
-    <button type="button" className={cn(PRIMARY_BTN, 'h-9')} onClick={() => setCreateOpen(true)}>
+    <button type="button" className={PRIMARY_BTN} onClick={() => setCreateOpen(true)}>
       <Plus className="size-4" aria-hidden />
       {isAdmin ? 'Create scenario' : 'Custom practice'}
     </button>
@@ -684,7 +678,7 @@ export function TrainingHubBrowse({
   const nothingYet = !teamItems.length && !libraryItems.length;
 
   return (
-    <div id="training-hub-practice" className="space-y-5">
+    <div id="training-hub-practice" className="space-y-4">
       {actionsSlot ? createPortal(createButton, actionsSlot) : actionsSlot === undefined ? <div className="flex justify-end">{createButton}</div> : null}
 
       {recommendedScenario && !visibleFilter ? (
@@ -735,7 +729,7 @@ export function TrainingHubBrowse({
                   value={search}
                   onChange={setSearch}
                   placeholder="Search scenarios"
-                  className="h-9 shrink-0 rounded-lg shadow-none lg:w-64"
+                  className="h-8 shrink-0 rounded-lg shadow-none lg:w-64"
                 />
               )}
             </div>
@@ -764,7 +758,7 @@ export function TrainingHubBrowse({
                     onRemove={
                       isAdmin
                         ? (s) => {
-                            if (window.confirm(`Remove “${s.title}”?`)) removeMutation.mutate(s.id);
+                            if (window.confirm(`Remove “${hubDisplayLabel(s.title)}”?`)) removeMutation.mutate(s.id);
                           }
                         : undefined
                     }
@@ -831,7 +825,7 @@ export function TrainingHubBrowse({
       )}
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className={cn(DIALOG_SHELL, 'sm:max-w-xl')}>
+        <DialogContent className={cn(DIALOG_SHELL, 'sn-coaching sm:max-w-xl')}>
           <div className="px-6 pb-4 pr-12 pt-6">
             <DialogTitle className={DIALOG_TITLE}>{isAdmin ? 'Create scenario' : 'Custom practice'}</DialogTitle>
             <DialogDescription className="mt-1.5 text-[13px] text-[color:var(--t2)]">
@@ -922,7 +916,7 @@ function CustomPracticeCard({
           <p className="text-sn-xs font-medium uppercase tracking-[0.08em] text-[color:var(--t3)]">
             {isAdmin ? 'Create scenario' : 'Custom practice'}
           </p>
-          <h2 className="mt-1 text-sn-md font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+          <h2 className="mt-1 text-sn-md font-medium tracking-[-0.02em] text-[color:var(--t1)]">
             Describe the prospect
           </h2>
           <p className="mt-1 max-w-[48ch] text-sn-sm leading-relaxed text-[color:var(--t2)]">
@@ -965,15 +959,15 @@ function RecommendedScenarioBar({
         onClick={onOpen}
         className="min-w-0 flex-1 text-left text-sn-sm leading-snug text-[color:var(--t2)] hover:text-[color:var(--t1)]"
       >
-        <span className="font-semibold text-[color:var(--t1)]">Recommended </span>
-        {scenario.title}
+        <span className="font-medium text-[color:var(--t1)]">Recommended </span>
+        {noHyphens(scenario.title)}
       </button>
       <div className="flex shrink-0 items-center gap-2 self-end sm:self-auto">
         <button
           type="button"
           onClick={onStart}
           disabled={starting}
-          className="inline-flex h-8 items-center rounded-lg bg-[color:var(--blue)] px-3.5 text-sn-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex h-8 items-center rounded-lg bg-[color:var(--blue)] px-3.5 text-sn-xs font-medium text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {starting ? 'Starting…' : 'Start practice'}
         </button>

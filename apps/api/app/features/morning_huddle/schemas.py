@@ -15,6 +15,8 @@ class DrillOut(BaseModel):
     lowest_skill_name: Optional[str] = None
     lowest_skill_score: Optional[int] = None
     already_assigned_today: bool
+    assigned_rep_ids: list[UUID] = []
+    goal: Optional[str] = None
 
 
 class AgingUnitOut(BaseModel):
@@ -24,6 +26,7 @@ class AgingUnitOut(BaseModel):
     spiff_bonus: Optional[float] = None
     walkaround_scenario_id: Optional[UUID] = None
     already_assigned_today: bool
+    assigned_rep_ids: list[UUID] = []
 
 
 class FlaggedCallsOut(BaseModel):
@@ -45,6 +48,11 @@ class HuddleActionOut(BaseModel):
     unit: Optional[AgingUnitOut] = None
 
 
+class HuddleRepOut(BaseModel):
+    user_id: UUID
+    name: str
+
+
 class MorningHuddleOut(BaseModel):
     recommended_drill: DrillOut
     aging_unit_spotlight: Optional[AgingUnitOut] = None
@@ -55,6 +63,7 @@ class MorningHuddleOut(BaseModel):
     page: int
     page_size: int
     total: int
+    reps: list[HuddleRepOut] = []
 
 
 class AssignDrillCreate(BaseModel):
@@ -64,6 +73,7 @@ class AssignDrillCreate(BaseModel):
 
 class SpotlightUnitCreate(BaseModel):
     unit_id: UUID
+    rep_ids: Optional[list[UUID]] = Field(default=None, min_length=1, max_length=500)
 
 
 class AssignmentOut(BaseModel):
@@ -89,14 +99,18 @@ class FlaggedCallListOut(BaseModel):
     total: int
 
 
+# Postgres rejects NUL characters in text.
+_TEXT = r"^[^\x00]*$"
+
+
 class InventoryUnitIn(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
     vin: str = Field(min_length=5, max_length=32, pattern=r"^[A-Za-z0-9-]+$")
     year: int = Field(ge=1950, le=2100)
-    make: str = Field(min_length=1, max_length=80)
-    model: str = Field(min_length=1, max_length=120)
-    trim: Optional[str] = Field(default=None, max_length=120)
+    make: str = Field(min_length=1, max_length=80, pattern=_TEXT)
+    model: str = Field(min_length=1, max_length=120, pattern=_TEXT)
+    trim: Optional[str] = Field(default=None, max_length=120, pattern=_TEXT)
     days_on_lot: int = Field(ge=0, le=5000)
     spiff_bonus: Optional[float] = Field(default=None, ge=0, le=1_000_000)
     status: Literal["available", "sold", "pending"] = "available"

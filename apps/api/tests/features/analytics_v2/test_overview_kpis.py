@@ -110,3 +110,83 @@ def test_skill_focus_ranks_weakest_first():
         ("discovery", 82),
     ]
     assert all(k.score is None for k in _compute().skill_focus.skills)
+
+
+def test_selected_period_scopes_every_metric():
+    from datetime import date
+
+    import pytest
+
+    from app.features.analytics_v2.overview_kpis import resolve_period
+
+    period = resolve_period(date(2026, 12, 1), date(2026, 12, 14), "UTC")
+    inside, before = NOW - timedelta(days=5), NOW - timedelta(days=20)
+    ana = Rep(uuid4(), "Ana", OLD)
+    out = _compute(
+        period=period,
+        reps=[ana],
+        courses={ana.user_id: [Course([], OLD, completed_at=NOW)]},
+        practice={ana.user_id: 6},
+        scores=[Scored(inside, 80), Scored(before, 70), Scored(NOW, 10)],
+        calls=[_call({"overall_score": 40}, inside), _call({"overall_score": 40}, NOW)],
+        samples=[
+            SkillSample(inside, {"discovery": 60}, overall=60, user_id=ana.user_id),
+            SkillSample(before, {"discovery": 50}, overall=50, user_id=ana.user_id),
+        ],
+    )
+    assert (out.window_days, out.weekly_practice_goal) == (14, 10)
+    assert out.floor_ready.ready == 0
+    assert (out.objection.score, out.objection.delta) == (80, 10)
+    assert out.call_alerts.flags == 1 and out.skill_focus.skills[0].score == 60
+    row = out.coaching[0]
+    assert (row.practice_score, row.missed_goal) == (60, True)
+    with pytest.raises(ValueError):
+        resolve_period(date(2026, 12, 2), date(2026, 12, 1))
+
+
+def test_coaching_rows_compare_practice_and_calls():
+    ana, ben, cy = (Rep(uuid4(), n, OLD) for n in ("Ana", "Ben", "Cy"))
+    ben.group = "BDC"
+    miss = {"objection": "My trade-in is worth more", "overcome": False}
+
+    def call(rep, score, reviewed=False):
+        return Call(
+            uuid4(), rep.name, None, NOW, {"overall_score": score}, False, rep.user_id, reviewed
+        )
+
+    out = _compute(
+        reps=[ana, ben, cy],
+        courses={ana.user_id: [Course([], OLD, onboarding=True)]},
+        practice={ben.user_id: 5, cy.user_id: 5},
+        calls=[call(ben, 40), call(ben, 40, reviewed=True), call(cy, 90)],
+        samples=[
+            SkillSample(NOW, objections=[miss, miss], overall=70, user_id=ana.user_id),
+            SkillSample(NOW, overall=62, user_id=ben.user_id),
+            SkillSample(NOW, overall=40, real_call=True, user_id=ben.user_id),
+            SkillSample(NOW, overall=60, real_call=True, user_id=ben.user_id),
+            SkillSample(OLD, overall=10, real_call=True, user_id=ben.user_id),
+            SkillSample(NOW, overall=90, real_call=True, user_id=cy.user_id),
+        ],
+    )
+    assert [a.name for a in out.attention] == ["Ana"]
+    b, a = out.coaching
+    assert (b.name, b.group, b.practice_score, b.call_score) == ("Ben", "BDC", 62, 50)
+    assert (b.calls_scored, b.flagged_calls, b.urgent) == (2, 1, True)
+    assert (a.group, a.call_score, a.urgent) == ("New hire", None, False)
+    assert (a.missed_objections, a.missed_objection_type) == (2, "Trade-in")
+
+
+def test_skill_focus_breaks_down_by_rep():
+    ana, ben, cy = (Rep(uuid4(), n, OLD) for n in ("Ana", "Ben", "Cy"))
+    out = _compute(
+        reps=[cy, ana, ben],
+        samples=[
+            SkillSample(NOW, {"discovery": 90}, user_id=ana.user_id),
+            SkillSample(NOW, {"discovery": 70, "appointment": 50}, user_id=ben.user_id),
+            SkillSample(OLD, {"discovery": 10}, user_id=cy.user_id),
+        ],
+    )
+    rows = out.skill_focus.reps
+    assert [(r.name, r.score) for r in rows] == [("Ben", 60), ("Ana", 90), ("Cy", None)]
+    assert (rows[0].skills[0].key, rows[0].skills[0].score) == ("appointment", 50)
+    assert out.skill_focus.skills[1].score == 80

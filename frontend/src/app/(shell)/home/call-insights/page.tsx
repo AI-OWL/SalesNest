@@ -79,7 +79,7 @@ function CallCoachingPageInner() {
 
       <div className={cn(activeTab !== 'reviews' && 'hidden', 'pt-6')} aria-hidden={activeTab !== 'reviews'}>
         {showFlagged ? (
-          <FlaggedCallsList teamId={searchParams.get('team_id')} />
+          <FlaggedCallsList params={new URLSearchParams(searchParams.toString())} />
         ) : (
           <CallCoachingReviewsPanel />
         )}

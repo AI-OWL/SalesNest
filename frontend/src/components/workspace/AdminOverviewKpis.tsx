@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { MetricDetailPanel, type MetricExplain } from '@/components/ui/metric-detail-panel';
 import {
   OVERVIEW_KPI_MIN_H,
@@ -13,7 +13,7 @@ import { readActiveUnitId } from '@/lib/auth/roles';
 import { useAuthStore } from '@/store/authStore';
 import { cn } from '@/lib/utils';
 
-type ReadyStatus = 'ready' | 'checks_pending' | 'in_onboarding' | 'not_enrolled';
+export type ReadyStatus = 'ready' | 'checks_pending' | 'in_onboarding' | 'not_enrolled';
 
 export type OverviewAttentionRep = {
   user_id: string;
@@ -23,6 +23,21 @@ export type OverviewAttentionRep = {
   missed_goal: boolean;
   uncertified_walkarounds: number;
 };
+
+export type CoachingRep = OverviewAttentionRep & {
+  status?: ReadyStatus;
+  group?: string | null;
+  practice_score?: number | null;
+  practice_scored?: number;
+  call_score?: number | null;
+  calls_scored?: number;
+  flagged_calls?: number;
+  missed_objections?: number;
+  missed_objection_type?: string | null;
+  urgent?: boolean;
+};
+
+type SkillScore = { key: string; label: string; score: number | null; samples: number };
 
 export type OverviewKpis = {
   window_days: number;
@@ -46,6 +61,7 @@ export type OverviewKpis = {
     categories: { label: string; raised: number; overcome: number }[];
   };
   attention: OverviewAttentionRep[];
+  coaching?: CoachingRep[];
   call_alerts: {
     flags: number;
     analyzed_calls: number;
@@ -54,16 +70,18 @@ export type OverviewKpis = {
   skill_focus: {
     window_days: number;
     target: number;
-    skills: { key: string; label: string; score: number | null; samples: number }[];
+    skills: SkillScore[];
+    reps?: { user_id: string; name: string; score: number | null; skills: SkillScore[] }[];
   };
 };
 
-export function useOverviewKpis(teamId: string | null) {
+export function useOverviewKpis(teamId: string | null, range: string) {
   const userId = useAuthStore((s) => s.user?.id);
   return useQuery({
-    queryKey: ['admin-overview-kpis', userId, readActiveUnitId(), teamId],
+    queryKey: ['admin-overview-kpis', userId, readActiveUnitId(), teamId, range],
+    placeholderData: keepPreviousData,
     queryFn: async () => {
-      const qs = teamId ? `?team_id=${encodeURIComponent(teamId)}` : '';
+      const qs = `?${range}${teamId ? `&team_id=${encodeURIComponent(teamId)}` : ''}`;
       const res = await authFetch<OverviewKpis>(`/api/analytics/v2/overview-kpis${qs}`);
       if (res.error || !res.data) throw new Error(res.error || 'Failed to load overview');
       return res.data;
@@ -75,20 +93,15 @@ export function useOverviewKpis(teamId: string | null) {
 }
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-const repHref = (id: string) => `/team/members/${encodeURIComponent(id)}`;
-
-function shortName(name: string) {
-  const parts = name.trim().split(/\s+/);
-  return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1]![0]!.toUpperCase()}.` : name;
-}
+export const repHref = (id: string) => `/team/members/${encodeURIComponent(id)}`;
 
 export function attentionReason(rep: OverviewAttentionRep, goal: number): string {
   if (rep.overdue) return `${plural(rep.overdue, 'assignment')} overdue`;
   if (rep.uncertified_walkarounds) return `${plural(rep.uncertified_walkarounds, 'walkaround')} open`;
-  return rep.practice_sessions ? `${rep.practice_sessions}/${goal} sessions in 7 days` : 'No practice in 7 days';
+  return rep.practice_sessions ? `${rep.practice_sessions}/${goal} practice sessions` : 'No practice sessions';
 }
 
-const READY_LABEL: Record<ReadyStatus, string> = {
+export const READY_LABEL: Record<ReadyStatus, string> = {
   ready: 'Certified',
   checks_pending: 'Checks pending',
   in_onboarding: 'In onboarding',
@@ -99,7 +112,7 @@ const CARDS = [
   {
     title: 'Floor-Ready Reps',
     meaning:
-      "Reps who completed Hatch onboarding and passed this month's top inventory & objection readiness checks.",
+      "Reps who completed Hatch onboarding and passed their recent inventory & objection readiness checks.",
   },
   {
     title: 'Objection Handling Score',
@@ -107,7 +120,7 @@ const CARDS = [
   },
   {
     title: 'Overdue / Uncertified',
-    meaning: 'Reps with overdue Hatch modules, missed weekly practice goals, or uncertified model walkarounds.',
+    meaning: 'Reps with overdue Hatch modules, missed practice goals, or uncertified model walkarounds.',
   },
   {
     title: 'Real Call Alerts (Beta)',
@@ -133,9 +146,9 @@ type CardBody = {
   meter?: boolean;
 };
 
-function buildCards(data: OverviewKpis): CardBody[] {
+function buildCards(data: OverviewKpis, period: string, phrase: string): CardBody[] {
   const { floor_ready: fr, objection: ob, attention, call_alerts: ca } = data;
-  const days = data.window_days;
+  const days = plural(data.window_days, 'day');
   const goal = data.weekly_practice_goal;
   const delta = ob.delta ?? 0;
   const score = ob.score ?? 0;
@@ -143,20 +156,25 @@ function buildCards(data: OverviewKpis): CardBody[] {
   const source = (label: string, score: number | null, n: number) =>
     score == null ? [] : [{ label: `${label} (${n})`, value: `${score} / 100`, share: score }];
 
-  const names = attention.slice(0, 2).map((r) => shortName(r.name)).join(' · ');
-  const more = attention.length > 2 ? ` +${attention.length - 2}` : '';
+  const reasons = [
+    [attention.filter((r) => r.overdue).length, 'overdue'],
+    [attention.filter((r) => r.uncertified_walkarounds).length, 'uncertified'],
+    [attention.filter((r) => r.missed_goal).length, 'behind on practice'],
+  ]
+    .filter(([n]) => n)
+    .map(([n, label]) => `${n} ${label}`);
 
   return [
     {
       value: fr.ready,
       suffix: `/ ${fr.total} Certified`,
-      pill: `+${fr.gained_this_week} this wk`,
+      pill: `+${fr.gained_this_week} new`,
       color: 'blue',
       caption: `${fr.pct ?? 0}% of floor cleared`,
       explain: {
         meaning: CARDS[0].meaning,
         calculation:
-          'A rep is certified after finishing their new-hire Hatch course (or any Hatch course if they have no new-hire course) and passing every inventory and objection module assigned to them this month. The weekly count is reps certified since Monday.',
+          'A rep is certified after finishing their new-hire Hatch course (or any Hatch course if they have no new-hire course) and passing every inventory and objection module assigned to them that month or in the selected range. The new count is reps certified in the selected range. Past ranges show readiness as of their last day.',
         breakdownTitle: 'Reps',
         breakdown: fr.reps.map((r) => ({
           label: r.name,
@@ -176,10 +194,10 @@ function buildCards(data: OverviewKpis): CardBody[] {
       meter: true,
       explain: {
         meaning: CARDS[1].meaning,
-        calculation: `Average of the overall objection-handling score from every scored roleplay, uploaded call, and captured call in the last ${days} days, compared with the ${days} days before. Scores cover all objection types. Payment, trade-in, and price rows show how many of those objections reps overcame.`,
+        calculation: `Average of the overall objection-handling score from every scored roleplay, uploaded call, and captured call ${phrase}, compared with the ${days} before. Scores cover all objection types. Payment, trade-in, and price rows show how many of those objections reps overcame.`,
         previous: ob.previous == null ? null : `${ob.previous} / 100`,
-        periodLabel: `Previous ${days} days`,
-        breakdownTitle: `Last ${days} days`,
+        periodLabel: `Previous ${days}`,
+        breakdownTitle: period,
         breakdown: [
           ...source('Roleplays', ob.roleplay_score, ob.roleplay_count),
           ...source('Real calls', ob.real_call_score, ob.real_call_count),
@@ -189,7 +207,7 @@ function buildCards(data: OverviewKpis): CardBody[] {
             share: (c.overcome / c.raised) * 100,
           })),
         ],
-        emptyBreakdown: `No scored objections in the last ${days} days.`,
+        emptyBreakdown: `No scored objections ${phrase}.`,
         action: { label: 'View team skills', href: '/analytics?section=team&teamTab=skills' },
       },
     },
@@ -199,10 +217,10 @@ function buildCards(data: OverviewKpis): CardBody[] {
       pill: 'Needs action',
       color: 'amber',
       valueClassName: 'text-[color:color-mix(in_oklab,var(--a)_85%,var(--t1))]',
-      caption: attention.length ? `${names}${more}` : '0 reps need action',
+      caption: attention.length ? reasons.join(' · ') : '0 reps need action',
       explain: {
         meaning: CARDS[2].meaning,
-        calculation: `Each rep is counted once if they have a past-due assignment, fewer than ${goal} practice sessions in the last 7 days, or an assigned walkaround module they haven't passed. Reps in their first week are exempt from the practice goal.`,
+        calculation: `Each rep is counted once if they have a past-due assignment, fewer than ${plural(goal, 'practice session')} ${phrase} (5 a week, scaled to the range), or an assigned walkaround module they haven't passed. Reps in their first week are exempt from the practice goal.`,
         breakdownTitle: 'Reps',
         breakdown: attention.map((r) => ({
           label: r.name,
@@ -222,14 +240,14 @@ function buildCards(data: OverviewKpis): CardBody[] {
       caption: `From ${plural(ca.analyzed_calls, 'analyzed call')}`,
       explain: {
         meaning: CARDS[3].meaning,
-        calculation: `Captured calls from the last ${days} days. A call is flagged once if its closing score is below 50, AI marked it high coaching priority, or it was flagged for a 1:1. Older calls without skill scores are flagged when the overall score is below 50. Tone isn't scored separately yet.`,
+        calculation: `Captured calls ${phrase}. A call is flagged once if its closing score is below 50, AI marked it high coaching priority, or it was flagged for a 1:1. Older calls without skill scores are flagged when the overall score is below 50. Tone isn't scored separately yet.`,
         breakdownTitle: 'Flagged calls',
         breakdown: ca.items.map((c) => ({
           label: c.client_name ? `${c.rep_name} · ${c.client_name}` : c.rep_name,
           value: c.reason,
           href: `/home/call-insights/${encodeURIComponent(c.session_id)}`,
         })),
-        emptyBreakdown: ca.analyzed_calls ? 'No flags on recent calls.' : 'No analyzed calls yet.',
+        emptyBreakdown: ca.analyzed_calls ? `No flags on calls ${phrase}.` : `No analyzed calls ${phrase}.`,
         action: ca.analyzed_calls
           ? { label: 'Open call coaching', href: '/home/call-insights' }
           : { label: 'Connect calls', href: '/home/call-insights?tab=connections' },
@@ -287,7 +305,7 @@ function KpiCard({
         )}
       >
         <div className="flex items-start justify-between gap-2">
-          <h3 className="min-w-0 text-sn-sm font-medium leading-snug text-[color:var(--t2)]">
+          <h3 className="min-w-0 text-[13px] font-normal leading-snug text-[color:var(--t2)]">
             {title.slice(0, split)}
             {/* Keep the info icon on the same line as the last word. */}
             <span className="whitespace-nowrap [&>button]:ml-1 [&>button]:align-[-3px]">
@@ -298,7 +316,7 @@ function KpiCard({
           {body ? (
             <span
               className={cn(
-                'shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums',
+                'shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums',
                 OVERVIEW_PILL[body.color],
               )}
             >
@@ -311,14 +329,14 @@ function KpiCard({
             <p className="flex shrink-0 items-baseline gap-1.5 tabular-nums">
               <span
                 className={cn(
-                  'text-[28px] font-semibold leading-none tracking-[-0.02em] text-[color:var(--t1)]',
+                  'text-[26px] font-medium leading-none tracking-[-0.02em] text-[color:var(--t1)]',
                   body?.valueClassName,
                 )}
               >
                 {body ? body.value : '—'}
               </span>
               {body ? (
-                <span className="text-sn-base font-medium leading-none text-[color:var(--t3)]">
+                <span className="text-[13px] leading-none text-[color:var(--t3)]">
                   {body.suffix}
                 </span>
               ) : null}
@@ -353,19 +371,27 @@ function KpiCard({
   );
 }
 
-export function AdminOverviewKpis({ query }: { query: ReturnType<typeof useOverviewKpis> }) {
-  const bodies = query.data ? buildCards(query.data) : null;
+export function AdminOverviewKpis({
+  query,
+  period,
+  phrase,
+}: {
+  query: ReturnType<typeof useOverviewKpis>;
+  period: string;
+  phrase: string;
+}) {
+  const bodies = query.data ? buildCards(query.data, period, phrase) : null;
   return (
-    <section aria-label="Team at a glance" className="flex min-w-0 flex-col gap-2.5">
+    <section
+      aria-label="Team at a glance"
+      aria-busy={query.isPlaceholderData}
+      className={cn('flex min-w-0 flex-col gap-2.5 transition-opacity', query.isPlaceholderData && 'opacity-60')}
+    >
       <div className="flex flex-wrap items-end justify-between gap-2">
-        <p className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
+        <p className="text-[13px] font-medium text-[color:var(--t2)]">
           Team at a glance
         </p>
-        {query.data ? (
-          <p className="text-sn-xs text-[color:var(--t3)]">
-            Scores &amp; calls · last {query.data.window_days} days
-          </p>
-        ) : null}
+        <p className="text-sn-xs text-[color:var(--t3)]">{period}</p>
       </div>
       <div className="grid min-w-0 grid-cols-1 items-stretch gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {CARDS.map((card, i) => (

@@ -123,13 +123,13 @@ export function AdminAssignScenarioDialog({
         <div className="border-b border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] px-6 py-5 pr-12">
           <DialogHeader className="space-y-2 text-left">
             <p className="text-sn-xs font-semibold uppercase tracking-wide text-[color:var(--blue)]">
-              Assign to reps
+              Assign to reps or teams
             </p>
             <DialogTitle className="text-[1.25rem] font-semibold leading-snug tracking-tight">
               {scenario?.title ? displayTitle(scenario.title) : 'Choose teammates'}
             </DialogTitle>
             <DialogDescription className="max-w-md text-sn-sm leading-relaxed text-[color:var(--t2)]">
-              Select who should practice this scenario. If a rep already completed it, their score
+              Select a team or individual reps to practice this scenario. If a rep already completed it, their score
               shows on the right.
             </DialogDescription>
             {scenario && discKey ? (

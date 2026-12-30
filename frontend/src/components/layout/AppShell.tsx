@@ -33,7 +33,7 @@ import { useGamificationStore } from '@/store/gamificationStore';
 import { AppTourProvider } from '@/features/app-tour';
 import { AdminWorkspaceLightTheme } from '@/components/theme/AdminWorkspaceLightTheme';
 import { prefetchLibraryNav, prefetchWorkspaceNav } from '@/lib/nav/prefetchMainNav';
-import { isPlatformAdminRole, isStaffRole } from '@/lib/auth/roles';
+import { isPlatformAdminRole } from '@/lib/auth/roles';
 import { getTrainingDashboard } from '@/features/training/api';
 import {
   trainingDashboardQueryKey,
@@ -195,9 +195,15 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
   }, [user?.id, role, queryClient, isPlatformAdmin]);
 
   const nestedShell = useInsideWorkspaceTopBar();
+  // Shown wherever the sidebar is; full-screen lessons and live calls stay chrome-free.
   const topBarPage =
-    !nestedShell && isStaffRole(role) && !immersiveCoursePlayer && !isModuleEditor
-      ? workspacePageLabel(pathname ?? '')
+    !nestedShell &&
+    role &&
+    !isPlatformAdmin &&
+    !hideSidebarForBranchGate &&
+    !immersiveCoursePlayer &&
+    !isModuleEditor
+      ? workspacePageLabel(pathname ?? '', role)
       : null;
 
   /** Stable DOM for `children` so route changes do not remount the page tree when `enterpriseFrame` toggles. */

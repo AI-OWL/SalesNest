@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import logging
+from datetime import date
 from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.exc import ProgrammingError
 
+from app.features.analytics_v2.overview_kpis import Period, resolve_period
 from app.features.auth import AuthContext, require_admin
 
 from . import service
@@ -48,14 +50,23 @@ def _call(fn, *args):
         raise HTTPException(status_code=503, detail="Morning huddle isn't set up yet.") from e
 
 
+def _period(
+    start_date: Optional[date] = Query(None),
+    end_date: Optional[date] = Query(None),
+    tz: Optional[str] = Query(None, max_length=64),
+) -> Optional[Period]:
+    return _call(resolve_period, start_date, end_date, tz)
+
+
 @router.get("", response_model=MorningHuddleOut)
 def get_morning_huddle(
     team_id: Optional[UUID] = Query(None),
     page: int = Query(1, ge=1),
     page_size: int = Query(3, ge=1, le=20),
+    period: Optional[Period] = Depends(_period),
     auth: AuthContext = Depends(admin),
 ):
-    return _call(service.get_huddle, auth, team_id, page, page_size)
+    return _call(service.get_huddle, auth, team_id, page, page_size, period)
 
 
 @router.post("/assign-drill", response_model=AssignmentOut)
@@ -73,7 +84,7 @@ def spotlight_unit(
     team_id: Optional[UUID] = Query(None),
     auth: AuthContext = Depends(admin),
 ):
-    return _call(service.spotlight_unit, auth, team_id, body.unit_id)
+    return _call(service.spotlight_unit, auth, team_id, body.unit_id, body.rep_ids)
 
 
 @router.get("/flagged-calls", response_model=FlaggedCallListOut)
@@ -81,19 +92,28 @@ def list_flagged_calls(
     team_id: Optional[UUID] = Query(None),
     page: int = Query(1, ge=1),
     page_size: int = Query(10, ge=1, le=50),
+    period: Optional[Period] = Depends(_period),
     auth: AuthContext = Depends(admin),
 ):
-    return _call(service.list_flagged_calls, auth, team_id, page, page_size)
+    return _call(service.list_flagged_calls, auth, team_id, page, page_size, period)
 
 
 @router.post("/flagged-calls/{session_id}/assign", response_model=AssignmentOut)
-def assign_call_roleplay(session_id: UUID, auth: AuthContext = Depends(admin)):
-    return _call(service.assign_call_roleplay, auth, session_id)
+def assign_call_roleplay(
+    session_id: UUID,
+    period: Optional[Period] = Depends(_period),
+    auth: AuthContext = Depends(admin),
+):
+    return _call(service.assign_call_roleplay, auth, session_id, period)
 
 
 @router.post("/flagged-calls/{session_id}/review")
-def review_call(session_id: UUID, auth: AuthContext = Depends(admin)):
-    _call(service.review_call, auth, session_id)
+def review_call(
+    session_id: UUID,
+    period: Optional[Period] = Depends(_period),
+    auth: AuthContext = Depends(admin),
+):
+    _call(service.review_call, auth, session_id, period)
     return {"reviewed": True}
 
 

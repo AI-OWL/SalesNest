@@ -106,7 +106,7 @@ def test_call_replay_targets_the_missed_objection():
         {"filler_words": 10, "objection_handling": 30, "closing": 60},
         scenarios.Dna(),
     )
-    assert "Trade-In" in spec.title
+    assert "Trade In" in spec.title
     assert "Ask about budget earlier." in spec.description
 
 
@@ -139,5 +139,5 @@ def test_routes_validate_and_map_errors(monkeypatch):
 
     monkeypatch.setattr(service, "get_huddle", missing)
     with pytest.raises(HTTPException) as e:
-        routes.get_morning_huddle(None, 1, 3, auth)
+        routes.get_morning_huddle(None, 1, 3, None, auth)
     assert e.value.status_code == 503

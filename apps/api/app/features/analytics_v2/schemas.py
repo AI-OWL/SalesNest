@@ -118,6 +118,21 @@ class AttentionRepOut(BaseModel):
     uncertified_walkarounds: int
 
 
+class CoachingRepOut(AttentionRepOut):
+    """A row in "Reps needing attention": broader than the overdue/uncertified KPI."""
+
+    status: Literal["ready", "checks_pending", "in_onboarding", "not_enrolled"]
+    group: Optional[str] = None  # team name, else job title, else "New hire"
+    practice_score: Optional[int] = None
+    practice_scored: int = 0
+    call_score: Optional[int] = None
+    calls_scored: int = 0
+    flagged_calls: int = 0
+    missed_objections: int = 0
+    missed_objection_type: Optional[str] = None
+    urgent: bool = False
+
+
 class CallFlagOut(BaseModel):
     session_id: UUID
     rep_name: str
@@ -138,10 +153,18 @@ class SkillScoreOut(BaseModel):
     samples: int
 
 
+class RepSkillsOut(BaseModel):
+    user_id: UUID
+    name: str
+    score: Optional[int] = None  # mean of this rep's scored skills
+    skills: list[SkillScoreOut]
+
+
 class SkillFocusOut(BaseModel):
     window_days: int
     target: int
     skills: list[SkillScoreOut]
+    reps: list[RepSkillsOut] = []
 
 
 class OverviewKpisOut(BaseModel):
@@ -152,3 +175,4 @@ class OverviewKpisOut(BaseModel):
     attention: list[AttentionRepOut]
     call_alerts: CallAlertsOut
     skill_focus: SkillFocusOut
+    coaching: list[CoachingRepOut] = []

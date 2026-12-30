@@ -8,12 +8,15 @@ from __future__ import annotations
 
 import re
 from collections import Counter, defaultdict
-from dataclasses import dataclass, field
-from datetime import datetime, time, timedelta, timezone, tzinfo
+from dataclasses import dataclass, field, replace
+from datetime import date, datetime, time, timedelta, timezone, tzinfo
 from typing import Any, Optional
+from urllib.parse import urlencode
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import func
+from sqlalchemy.exc import ProgrammingError
 from sqlalchemy.orm import Session
 
 from app.call_capture.analysis.coaching_analytics import dimension_scores_from_analysis
@@ -23,16 +26,18 @@ from app.features.analytics_v2.schemas import (
     AttentionRepOut,
     CallAlertsOut,
     CallFlagOut,
+    CoachingRepOut,
     FloorReadyOut,
     FloorReadyRepOut,
     ObjectionCategoryOut,
     ObjectionScoreOut,
     OverviewKpisOut,
+    RepSkillsOut,
     SkillFocusOut,
     SkillScoreOut,
 )
 from app.features.analytics_v2.scope import AnalyticsScope, load_org
-from app.features.analytics_v2.timezone_util import zone_for_org
+from app.features.analytics_v2.timezone_util import validate_iana_timezone, zone_for_org
 from app.features.team.org_rep_roster import org_sales_rep_clause
 from app.features.teams.service import TeamsService
 from app.models.call_capture import UnifiedSession
@@ -41,6 +46,7 @@ from app.models.hatch_courses import HatchCourse
 from app.models.hatch_enrollments import HatchEnrollment
 from app.models.hatch_module_progress import HatchModuleProgress
 from app.models.hatch_modules import HatchModule
+from app.models.morning_huddle import CallEvaluation
 from app.models.profiles import Profile
 from app.models.session_report_cards import SessionReportCard
 from app.models.session_scores import SessionScore
@@ -56,6 +62,9 @@ CALL_RISK_SCORE = 50  # "At risk" band used by the Call Capture review UI
 MAX_CALL_ITEMS = 20
 SKILL_WINDOW_DAYS = 14
 SKILL_TARGET = 80
+MAX_RANGE_DAYS = 366
+LOW_SCORE = 65  # matches LOW_SCORE on the frontend skill bars
+MIN_MISSED_OBJECTIONS = 2
 
 SKILLS = {
     "payment": "Payment & Monthly Budget Objections",
@@ -105,6 +114,7 @@ class Rep:
     user_id: UUID
     name: str
     joined_at: datetime
+    group: Optional[str] = None
 
 
 @dataclass
@@ -143,6 +153,8 @@ class Call:
     at: datetime
     analysis: dict
     flagged_for_1on1: bool = False
+    user_id: Optional[UUID] = None
+    reviewed: bool = False
 
 
 @dataclass
@@ -156,6 +168,60 @@ class SkillSample:
     topic: str = ""
     overall: Optional[float] = None
     real_call: bool = False
+    user_id: Optional[UUID] = None
+
+
+@dataclass(frozen=True)
+class Period:
+    """Inclusive calendar days picked on the Overview, as UTC instants."""
+
+    start_date: date
+    end_date: date
+    start: datetime
+    end: datetime
+    tz: tzinfo
+
+    @property
+    def days(self) -> int:
+        return (self.end_date - self.start_date).days + 1
+
+    @property
+    def prior_start(self) -> datetime:
+        return self.start - timedelta(days=self.days)
+
+    @property
+    def practice_goal(self) -> int:
+        return max(1, round(WEEKLY_PRACTICE_GOAL * self.days / 7))
+
+    def query(self) -> str:
+        return urlencode(
+            {"start_date": self.start_date, "end_date": self.end_date, "tz": str(self.tz)}
+        )
+
+
+def resolve_period(
+    start: Optional[date], end: Optional[date], tz_name: Optional[str] = None
+) -> Optional[Period]:
+    """None when no range was asked for, which keeps the default rolling windows."""
+    if start is None and end is None:
+        return None
+    if start is None or end is None:
+        raise ValueError("start_date and end_date are both required")
+    if end < start:
+        raise ValueError("end_date must be >= start_date")
+    if (end - start).days >= MAX_RANGE_DAYS or not 2000 <= start.year <= 2100:
+        raise ValueError(f"Pick a range of up to {MAX_RANGE_DAYS} days")
+    tz: tzinfo = timezone.utc
+    if tz_name:
+        # Browsers still send legacy names that slim images drop; don't fail the page over one.
+        name = {"Asia/Calcutta": "Asia/Kolkata"}.get(tz_name, tz_name)
+        try:
+            tz = ZoneInfo(validate_iana_timezone(name))
+        except ValueError:
+            pass
+    first = as_utc(datetime.combine(start, time.min, tz))
+    last = as_utc(datetime.combine(end + timedelta(days=1), time.min, tz))
+    return Period(start, end, first, last - timedelta(microseconds=1), tz)
 
 
 def _round(value: Optional[float]) -> Optional[int]:
@@ -182,6 +248,13 @@ def is_analyzed(analysis: Any) -> bool:
     if "OPENAI_API_KEY" in str(coaching.get("summary") or ""):
         return False
     return bool(coaching.get("overall_score") or dimension_scores_from_analysis(analysis))
+
+
+def call_overall(analysis: dict) -> Optional[int]:
+    raw = _coaching(analysis).get("overall_score")
+    if not isinstance(raw, (int, float)):
+        return None
+    return int(round(raw * 10 if raw <= 10 else raw))
 
 
 def call_flag_reason(call: Call) -> Optional[str]:
@@ -237,6 +310,23 @@ def _objection_categories(rows: list[Scored]) -> list[ObjectionCategoryOut]:
     ]
 
 
+def _missed_objections(samples: list[SkillSample]) -> tuple[int, Optional[str]]:
+    """The most-missed objection type, or the total across types when none repeats."""
+    missed: Counter = Counter()
+    for s in samples:
+        for item in s.objections:
+            item = _dict(item)
+            if item.get("overcome") is False:
+                missed[_category(str(item.get("objection") or ""))] += 1
+    total = sum(missed.values())
+    if total < MIN_MISSED_OBJECTIONS:
+        return 0, None
+    kind, count = max(
+        ((k, n) for k, n in missed.items() if k), key=lambda kv: kv[1], default=(None, 0)
+    )
+    return (count, kind) if count >= MIN_MISSED_OBJECTIONS else (total, None)
+
+
 def _category(text: str) -> Optional[str]:
     return next((name for name, rx in _CATEGORIES if rx.search(text)), None)
 
@@ -262,8 +352,12 @@ def skill_for_dim(dim: str) -> Optional[str]:
     return _SKILL_FOR_DIM.get(dim)
 
 
-def compute_skill_focus(now: datetime, samples: list[SkillSample]) -> SkillFocusOut:
+def compute_skill_focus(
+    now: datetime, samples: list[SkillSample], period: Optional[Period] = None
+) -> SkillFocusOut:
     start = now - timedelta(days=SKILL_WINDOW_DAYS)
+    if period:
+        start, now = period.start, period.end
     recent = sorted((s for s in samples if start <= s.at <= now), key=lambda s: s.at, reverse=True)
     values: dict[str, list[float]] = defaultdict(list)
     for s in recent:
@@ -285,7 +379,52 @@ def compute_skill_focus(now: datetime, samples: list[SkillSample]) -> SkillFocus
     ]
     skills.sort(key=lambda k: (k.score is None, k.score or 0))
 
-    return SkillFocusOut(window_days=SKILL_WINDOW_DAYS, target=SKILL_TARGET, skills=skills)
+    return SkillFocusOut(
+        window_days=period.days if period else SKILL_WINDOW_DAYS,
+        target=SKILL_TARGET,
+        skills=skills,
+    )
+
+
+def _team_skill_focus(
+    now: datetime, samples: list[SkillSample], reps: list[Rep], period: Optional[Period]
+) -> SkillFocusOut:
+    """Team skill scores plus the same breakdown for each rep, weakest rep first."""
+    focus = compute_skill_focus(now, samples, period)
+    by_rep: dict[UUID, list[SkillSample]] = defaultdict(list)
+    for s in samples:
+        if s.user_id:
+            by_rep[s.user_id].append(s)
+    for rep in reps:
+        skills = compute_skill_focus(now, by_rep[rep.user_id], period).skills
+        scored = [s.score for s in skills if s.score is not None]
+        focus.reps.append(
+            RepSkillsOut(
+                user_id=rep.user_id,
+                name=rep.name,
+                score=_round(mean_or_none(scored)),
+                skills=skills,
+            )
+        )
+    focus.reps.sort(key=lambda r: (r.score is None, r.score or 0, r.name.lower()))
+    return focus
+
+
+def _courses_as_of(courses: list[Course], end: datetime) -> list[Course]:
+    """Rewind progress made after a past range ended."""
+
+    def seen(at):
+        return at if at and at <= end else None
+
+    return [
+        replace(
+            c,
+            completed_at=seen(c.completed_at),
+            modules=[replace(m, passed_at=seen(m.passed_at)) for m in c.modules],
+        )
+        for c in courses
+        if not c.assigned_at or c.assigned_at <= end
+    ]
 
 
 def compute_overview_kpis(
@@ -299,18 +438,43 @@ def compute_overview_kpis(
     scores: list[Scored],
     calls: list[Call],
     samples: Optional[list[SkillSample]] = None,
+    period: Optional[Period] = None,
 ) -> OverviewKpisOut:
+    goal = WEEKLY_PRACTICE_GOAL
+    past = False
+    if period:
+        past = period.end < now
+        now = min(now, period.end)
+        goal = period.practice_goal
     today = now.astimezone(tz).date()
     week_start = datetime.combine(today - timedelta(days=today.weekday()), time.min, tz)
     month_start = datetime.combine(today.replace(day=1), time.min, tz)
     window_start = now - timedelta(days=WINDOW_DAYS)
     prior_start = window_start - timedelta(days=WINDOW_DAYS)
+    if period:
+        window_start, prior_start, week_start = period.start, period.prior_start, period.start
+        month_start = min(month_start, window_start)
+
+    rep_scores: dict[UUID, list[float]] = defaultdict(list)
+    rep_samples: dict[UUID, list[SkillSample]] = defaultdict(list)
+    rep_flags: Counter = Counter()
+    for c in calls:
+        if c.user_id and not c.reviewed and window_start <= c.at <= now and call_flag_reason(c):
+            rep_flags[c.user_id] += 1
+    for s in samples or []:
+        if s.user_id and window_start <= s.at <= now:
+            rep_samples[s.user_id].append(s)
+            if s.overall is not None and not s.real_call:
+                rep_scores[s.user_id].append(s.overall)
 
     ready_rows: list[FloorReadyRepOut] = []
     attention: list[AttentionRepOut] = []
+    coaching: list[CoachingRepOut] = []
     gained = 0
     for rep in sorted(reps, key=lambda r: r.name.lower()):
         rep_courses = courses.get(rep.user_id, [])
+        if past:
+            rep_courses = _courses_as_of(rep_courses, now)
         status, ready_at = _readiness(rep_courses, month_start)
         gained += bool(ready_at and ready_at >= week_start)
         ready_rows.append(FloorReadyRepOut(user_id=rep.user_id, name=rep.name, status=status))
@@ -322,8 +486,7 @@ def compute_overview_kpis(
             overdue=overdue.get(rep.user_id, 0),
             practice_sessions=sessions,
             # Reps in their first week haven't had a full week to meet the goal.
-            missed_goal=sessions < WEEKLY_PRACTICE_GOAL
-            and rep.joined_at <= now - timedelta(days=7),
+            missed_goal=sessions < goal and rep.joined_at <= now - timedelta(days=7),
             uncertified_walkarounds=sum(
                 1
                 for c in rep_courses
@@ -332,12 +495,49 @@ def compute_overview_kpis(
                 if m.required and m.passed_at is None and _WALKAROUND.search(m.text)
             ),
         )
-        if row.overdue or row.missed_goal or row.uncertified_walkarounds:
+        behind = bool(row.overdue or row.missed_goal or row.uncertified_walkarounds)
+        if behind:
             attention.append(row)
+        avg = _round(mean_or_none(rep_scores[rep.user_id]))
+
+        mine = rep_samples[rep.user_id]
+        call_scores = [s.overall for s in mine if s.real_call and s.overall is not None]
+        call_avg = _round(mean_or_none(call_scores))
+        worst = min((v for v in (avg, call_avg) if v is not None), default=None)
+        flagged = rep_flags[rep.user_id]
+        if behind or flagged or (worst is not None and worst < LOW_SCORE):
+            missed, kind = _missed_objections(mine)
+            new_hire = status == "in_onboarding" and any(c.onboarding for c in rep_courses)
+            coaching.append(
+                CoachingRepOut(
+                    **row.model_dump(),
+                    status=status,
+                    group=rep.group or ("New hire" if new_hire else None),
+                    practice_score=avg,
+                    practice_scored=len(rep_scores[rep.user_id]),
+                    call_score=call_avg,
+                    calls_scored=len(call_scores),
+                    flagged_calls=flagged,
+                    missed_objections=missed,
+                    missed_objection_type=kind,
+                    urgent=bool(flagged or row.overdue)
+                    or (worst is not None and worst < CALL_RISK_SCORE),
+                )
+            )
 
     ready = sum(r.status == "ready" for r in ready_rows)
     ready_rows.sort(key=lambda r: r.status != "ready")
     attention.sort(key=lambda r: (-r.overdue, -r.uncertified_walkarounds, r.practice_sessions))
+    coaching.sort(
+        key=lambda r: (
+            not r.urgent,
+            -r.flagged_calls,
+            -r.overdue,
+            min((v for v in (r.practice_score, r.call_score) if v is not None), default=101),
+            -r.uncertified_walkarounds,
+            r.practice_sessions,
+        )
+    )
 
     current = [s for s in scores if window_start <= s.at <= now]
     prior = [s.score for s in scores if prior_start <= s.at < window_start]
@@ -357,9 +557,9 @@ def compute_overview_kpis(
     ]
 
     return OverviewKpisOut(
-        skill_focus=compute_skill_focus(now, samples or []),
-        window_days=WINDOW_DAYS,
-        weekly_practice_goal=WEEKLY_PRACTICE_GOAL,
+        skill_focus=_team_skill_focus(now, samples or [], reps, period),
+        window_days=period.days if period else WINDOW_DAYS,
+        weekly_practice_goal=goal,
         floor_ready=FloorReadyOut(
             ready=ready,
             total=len(reps),
@@ -379,6 +579,7 @@ def compute_overview_kpis(
             categories=_objection_categories(current),
         ),
         attention=attention,
+        coaching=coaching,
         call_alerts=CallAlertsOut(
             flags=len(flags), analyzed_calls=len(recent_calls), items=flags[:MAX_CALL_ITEMS]
         ),
@@ -601,7 +802,9 @@ def load_reps(db: Session, scope: AnalyticsScope) -> list[Rep]:
     ]
 
 
-def analyzed_calls_query(db: Session, scope: AnalyticsScope, since: datetime):
+def analyzed_calls_query(
+    db: Session, scope: AnalyticsScope, since: datetime, until: Optional[datetime] = None
+):
     call_at = func.coalesce(UnifiedSession.started_at, UnifiedSession.created_at)
     q = (
         db.query(
@@ -620,13 +823,74 @@ def analyzed_calls_query(db: Session, scope: AnalyticsScope, since: datetime):
             call_at >= since,
         )
     )
+    if until is not None:
+        q = q.filter(call_at <= until)
     if scope.allowed_user_ids is not None:
         q = q.filter(UnifiedSession.sales_rep_id.in_(list(scope.allowed_user_ids)))
     return q
 
 
+def unreviewed_calls(q):
+    return q.outerjoin(CallEvaluation, CallEvaluation.session_id == UnifiedSession.id).filter(
+        func.coalesce(CallEvaluation.reviewed_by_manager, False).is_(False),
+        # A score or note left on the review page also counts as reviewed.
+        UnifiedSession.manager_score.is_(None),
+        func.coalesce(func.trim(UnifiedSession.manager_coaching_notes), "") == "",
+    )
+
+
+def _mark_reviewed(db: Session, scope: AnalyticsScope, calls: list[Call], since, until) -> None:
+    flagged = [c for c in calls if call_flag_reason(c)]
+    if not flagged:
+        return
+    try:
+        with db.begin_nested():
+            open_ids = {
+                sid
+                for (sid,) in unreviewed_calls(analyzed_calls_query(db, scope, since, until))
+                .with_entities(UnifiedSession.id)
+                .filter(UnifiedSession.id.in_([c.session_id for c in flagged]))
+            }
+    except ProgrammingError:  # morning huddle tables not migrated yet
+        return
+    for c in flagged:
+        c.reviewed = c.session_id not in open_ids
+
+
+def _load_groups(db: Session, scope: AnalyticsScope, reps: list[Rep]) -> None:
+    """Label each rep with their team (the filtered one first), else their job title."""
+    ids = [r.user_id for r in reps]
+    groups: dict[UUID, str] = {}
+    rows = (
+        db.query(TeamMember.user_id, Team.id, Team.name)
+        .join(Team, Team.id == TeamMember.team_id)
+        .filter(
+            Team.organization_id == scope.org_id,
+            Team.archived_at.is_(None),
+            TeamMember.removed_at.is_(None),
+            TeamMember.user_id.in_(ids),
+        )
+        .order_by(Team.name)
+    )
+    for uid, team_id, name in rows:
+        if team_id == scope.target_id or uid not in groups:
+            groups[uid] = name
+    for uid, title in db.query(Profile.id, Profile.onboarding_data["job_title"].astext).filter(
+        Profile.id.in_(ids)
+    ):
+        if (title or "").strip():
+            groups.setdefault(uid, title.strip())
+    for r in reps:
+        r.group = groups.get(r.user_id)
+
+
 def load_activity(
-    db: Session, scope: AnalyticsScope, reps: list[Rep], now: datetime, since: datetime
+    db: Session,
+    scope: AnalyticsScope,
+    reps: list[Rep],
+    now: datetime,
+    since: datetime,
+    period: Optional[Period] = None,
 ):
     """Practice counts, objection scores, analyzed calls, and skill samples since `since`."""
     rep_ids = [r.user_id for r in reps]
@@ -636,7 +900,9 @@ def load_activity(
     practice: Counter = Counter()
     scores: list[Scored] = []
     samples: list[SkillSample] = []
-    skill_since = now - timedelta(days=SKILL_WINDOW_DAYS)
+    skill_since = since if period else now - timedelta(days=SKILL_WINDOW_DAYS)
+    practice_since = period.start if period else now - timedelta(days=7)
+    until = period.end if period else None
     for uid, at, mode, score, objections, overall, topic, module, metrics, radar in (
         db.query(
             TrainingSession.user_id,
@@ -656,6 +922,7 @@ def load_activity(
             TrainingSession.user_id.in_(rep_ids),
             TrainingSession.status == "completed",
             at_col >= since,
+            *([at_col <= until] if until else []),
             func.coalesce(meta["evaluation_status"].astext, "gradeable").notin_(
                 ("incomplete", "evaluation_unavailable")
             ),
@@ -663,7 +930,7 @@ def load_activity(
     ):
         at = as_utc(at)
         uploaded = mode == "uploaded_call"
-        if not uploaded and at >= now - timedelta(days=7):
+        if not uploaded and at >= practice_since:
             practice[uid] += 1
         if score is not None:
             scores.append(Scored(at, float(score), uploaded, _list(objections)))
@@ -677,17 +944,18 @@ def load_activity(
                     topic=f"{topic or ''} {module or ''}",
                     overall=float(overall),
                     real_call=uploaded,
+                    user_id=uid,
                 )
             )
 
-    call_q = analyzed_calls_query(db, scope, since)
+    call_q = analyzed_calls_query(db, scope, since, until)
     calls: list[Call] = []
     for sid, uid, client, analysis, flagged, at, full_name in call_q:
         if not is_analyzed(analysis):
             continue
         at = as_utc(at)
         name = names.get(uid) or (full_name or "").strip() or "Rep"
-        calls.append(Call(sid, name, client, at, analysis, bool(flagged)))
+        calls.append(Call(sid, name, client, at, analysis, bool(flagged), uid))
         dims = dimension_scores_from_analysis(analysis)
         obj = dims.get("objection_handling")
         if uid not in names:
@@ -704,26 +972,41 @@ def load_activity(
                     },
                     objection=None if obj is None else float(obj),
                     objections=details,
+                    overall=call_overall(analysis) or mean_or_none(list(dims.values())),
                     real_call=True,
+                    user_id=uid,
                 )
             )
 
     return practice, scores, calls, samples
 
 
-def build_overview_kpis(db: Session, scope: AnalyticsScope) -> OverviewKpisOut:
+def build_overview_kpis(
+    db: Session, scope: AnalyticsScope, period: Optional[Period] = None
+) -> OverviewKpisOut:
     now = datetime.now(timezone.utc)
-    tz = zone_for_org(load_org(db, scope.org_id))
-    since = now - timedelta(days=WINDOW_DAYS * 2)
+    tz = period.tz if period else zone_for_org(load_org(db, scope.org_id))
+    since = period.prior_start if period else now - timedelta(days=WINDOW_DAYS * 2)
 
     reps = load_reps(db, scope)
     rep_ids = [r.user_id for r in reps]
 
     courses, enrollments, done_keys = _load_courses(db, scope.org_id, rep_ids)
-    overdue = _load_overdue(db, scope.org_id, rep_ids, enrollments, done_keys, now, tz)
+    overdue = _load_overdue(
+        db,
+        scope.org_id,
+        rep_ids,
+        enrollments,
+        done_keys,
+        min(now, period.end) if period else now,
+        tz,
+    )
 
-    practice, scores, calls, samples = load_activity(db, scope, reps, now, since)
+    practice, scores, calls, samples = load_activity(db, scope, reps, now, since, period)
+    _mark_reviewed(db, scope, calls, since, period.end if period else None)
+    _load_groups(db, scope, reps)
     return compute_overview_kpis(
+        period=period,
         samples=samples,
         now=now,
         tz=tz,

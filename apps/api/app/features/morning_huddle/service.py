@@ -10,7 +10,7 @@ from typing import Optional
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from sqlalchemy import func, text
+from sqlalchemy import text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -22,13 +22,16 @@ from app.features.analytics_v2.overview_kpis import (
     SKILL_WINDOW_DAYS,
     WINDOW_DAYS,
     Call,
+    Period,
     Rep,
     analyzed_calls_query,
     call_flag_reason,
+    call_overall,
     compute_skill_focus,
     is_analyzed,
     load_activity,
     load_reps,
+    unreviewed_calls,
 )
 from app.features.analytics_v2.schemas import SkillScoreOut
 from app.features.analytics_v2.scope import AnalyticsScope, load_org, resolve_scope
@@ -37,7 +40,6 @@ from app.features.auth.context import AuthContext
 from app.features.playground.hub_classifier import ADMIN_ASSIGNED_TAG
 from app.features.work_board.notifications import push_work_board_notification
 from app.features.work_board.service import WorkBoardService
-from app.models.call_capture import UnifiedSession
 from app.models.company_dna import CompanyDna
 from app.models.morning_huddle import (
     CallEvaluation,
@@ -72,6 +74,7 @@ from .schemas import (
     FlaggedCallOut,
     FlaggedCallsOut,
     HuddleActionOut,
+    HuddleRepOut,
     InventoryUnitIn,
     MorningHuddleOut,
     NextDigestOut,
@@ -142,14 +145,6 @@ def assigned_message(count: int) -> str:
     return f"Assigned to {count} rep{'' if count == 1 else 's'}"
 
 
-def _overall(analysis: dict) -> Optional[int]:
-    coaching = analysis.get("rep_coaching")
-    raw = (coaching if isinstance(coaching, dict) and coaching else analysis).get("overall_score")
-    if not isinstance(raw, (int, float)):
-        return None
-    return int(round(raw * 10 if raw <= 10 else raw))
-
-
 def _digest_out(row: RooftopSettings, now: datetime) -> NextDigestOut:
     enabled = bool(row.digest_enabled) and settings.MORNING_HUDDLE_SCHEDULER_ENABLED
     when = next_digest_at(now, row.huddle_digest_time, zone(row.timezone))
@@ -204,18 +199,18 @@ def _assigned_today(db: Session, org_id: UUID, today: date) -> dict[str, set[UUI
     return out
 
 
-def _flagged(db: Session, scope: AnalyticsScope, now: datetime, reps: dict[UUID, Rep]):
+def _flagged(
+    db: Session,
+    scope: AnalyticsScope,
+    now: datetime,
+    reps: dict[UUID, Rep],
+    period: Optional[Period] = None,
+):
     """Unreviewed flagged calls in the same window the Overview KPI uses."""
-    q = (
-        analyzed_calls_query(db, scope, now - timedelta(days=WINDOW_DAYS))
-        .outerjoin(CallEvaluation, CallEvaluation.session_id == UnifiedSession.id)
-        .filter(
-            func.coalesce(CallEvaluation.reviewed_by_manager, False).is_(False),
-            # A score or note left on the review page also counts as reviewed.
-            UnifiedSession.manager_score.is_(None),
-            func.coalesce(func.trim(UnifiedSession.manager_coaching_notes), "") == "",
-        )
+    since, until = (
+        (period.start, period.end) if period else (now - timedelta(days=WINDOW_DAYS), None)
     )
+    q = unreviewed_calls(analyzed_calls_query(db, scope, since, until))
     out = []
     for sid, uid, client, analysis, flagged, at, name in q:
         if not is_analyzed(analysis):
@@ -231,13 +226,20 @@ def _flagged(db: Session, scope: AnalyticsScope, now: datetime, reps: dict[UUID,
 
 
 def build_huddle(
-    db: Session, scope: AnalyticsScope, prefs: RooftopSettings, now: datetime, page=1, size=3
+    db: Session,
+    scope: AnalyticsScope,
+    prefs: RooftopSettings,
+    now: datetime,
+    page=1,
+    size=3,
+    period: Optional[Period] = None,
 ) -> MorningHuddleOut:
     org_id = scope.org_id
     today = now.astimezone(zone(prefs.timezone)).date()
     reps = load_reps(db, scope)
     rep_ids = {r.user_id for r in reps}
-    *_, samples = load_activity(db, scope, reps, now, now - timedelta(days=SKILL_WINDOW_DAYS))
+    since = period.start if period else now - timedelta(days=SKILL_WINDOW_DAYS)
+    *_, samples = load_activity(db, scope, reps, now, since, period)
     done = _assigned_today(db, org_id, today)
     dna = _dna(db, org_id)
 
@@ -253,8 +255,10 @@ def build_huddle(
             lowest_skill_name=skill.label if skill else None,
             lowest_skill_score=skill.score if skill else None,
             already_assigned_today=assigned(DRILL_PREFIX + key),
+            assigned_rep_ids=sorted(rep_ids & done.get(DRILL_PREFIX + key, set())),
+            goal=DRILLS[key][2],
         )
-        for key, skill in pick_drills(compute_skill_focus(now, samples).skills)
+        for key, skill in pick_drills(compute_skill_focus(now, samples, period).skills)
     ]
     units = [
         AgingUnitOut(
@@ -264,14 +268,17 @@ def build_huddle(
             spiff_bonus=float(u.spiff_bonus) if u.spiff_bonus else None,
             walkaround_scenario_id=u.walkaround_scenario_id,
             already_assigned_today=assigned(f"unit:{u.id}"),
+            assigned_rep_ids=sorted(rep_ids & done.get(f"unit:{u.id}", set())),
         )
         for u in db.query(InventoryUnit)
         .filter(InventoryUnit.rooftop_id == org_id, InventoryUnit.status == "available")
         .order_by(InventoryUnit.days_on_lot.desc(), InventoryUnit.id)
         .limit(MAX_UNITS)
     ]
-    flagged = _flagged(db, scope, now, {r.user_id: r for r in reps})
+    flagged = _flagged(db, scope, now, {r.user_id: r for r in reps}, period)
     url = REVIEW_URL + (f"&team_id={scope.target_id}" if scope.scope_type == "team" else "")
+    if period:
+        url += "&" + period.query()
     actions = order_actions(drills, units)
     items, page = paginate(actions, page, size)
     return MorningHuddleOut(
@@ -283,6 +290,10 @@ def build_huddle(
         page=page,
         page_size=size,
         total=len(actions),
+        reps=[
+            HuddleRepOut(user_id=r.user_id, name=r.name)
+            for r in sorted(reps, key=lambda r: r.name.lower())
+        ],
     )
 
 
@@ -404,7 +415,7 @@ def _assign(db, scope, scenario, rep_ids, source, now, today) -> int:
 
 def _mark_reviewed(db, scope, call: Call, reason: str, now: datetime) -> None:
     values = {
-        "overall_score": _overall(call.analysis),
+        "overall_score": call_overall(call.analysis),
         "flagged": True,
         "flag_reason": reason[:255],
         "reviewed_by_manager": True,
@@ -456,12 +467,14 @@ def _now() -> datetime:
 
 
 def get_huddle(
-    auth: AuthContext, team_id: Optional[UUID], page: int, size: int
+    auth: AuthContext, team_id: Optional[UUID], page: int, size: int, period=None
 ) -> MorningHuddleOut:
     now = _now()
     with get_db_session() as db:
         scope = _scope(db, auth, team_id)
-        return build_huddle(db, scope, ensure_settings(db, scope.org_id, now), now, page, size)
+        return build_huddle(
+            db, scope, ensure_settings(db, scope.org_id, now), now, page, size, period
+        )
 
 
 def _run_assignment(auth, team_id, source, resolve) -> AssignmentOut:
@@ -487,21 +500,27 @@ def _run_assignment(auth, team_id, source, resolve) -> AssignmentOut:
     )
 
 
+def _targets(reps: dict, rep_ids: Optional[list[UUID]]) -> list[UUID]:
+    targets = list(dict.fromkeys(rep_ids)) if rep_ids else list(reps)
+    if any(r not in reps for r in targets):
+        raise PermissionError("One or more reps are not on this team")
+    return targets
+
+
 def assign_drill(auth, team_id, scenario_id: str, rep_ids: Optional[list[UUID]]) -> AssignmentOut:
     key = scenario_id.removeprefix(DRILL_PREFIX)
     if not scenario_id.startswith(DRILL_PREFIX) or key not in DRILLS:
         raise LookupError("Drill not found")
 
     def resolve(db, scope, reps, now):
-        targets = list(dict.fromkeys(rep_ids)) if rep_ids else list(reps)
-        if any(r not in reps for r in targets):
-            raise PermissionError("One or more reps are not on this team")
-        return drill_spec(key, _dna(db, scope.org_id)), targets, None
+        return drill_spec(key, _dna(db, scope.org_id)), _targets(reps, rep_ids), None
 
     return _run_assignment(auth, team_id, "huddle_drill", resolve)
 
 
-def spotlight_unit(auth, team_id, unit_id: UUID) -> AssignmentOut:
+def spotlight_unit(
+    auth, team_id, unit_id: UUID, rep_ids: Optional[list[UUID]] = None
+) -> AssignmentOut:
     def resolve(db, scope, reps, now):
         unit = db.get(InventoryUnit, unit_id)
         if not unit or unit.rooftop_id != scope.org_id:
@@ -509,19 +528,38 @@ def spotlight_unit(auth, team_id, unit_id: UUID) -> AssignmentOut:
         if unit.status != "available":
             raise ValueError("This vehicle is no longer available.")
 
+        spec = walkaround_spec(unit, _dna(db, scope.org_id))
+
         def link(scenario):
             unit.walkaround_scenario_id = scenario.id
+            # The scenario is cached per unit; keep it in step with the latest import.
+            if scenario.description != spec.description:
+                old = scenario.title.removesuffix(" Walkaround")
+                new = unit_label(unit)
+                persona = db.get(Persona, scenario.persona_id)
+                if persona:
+                    persona.background = spec.description
+                    persona.system_prompt = persona.system_prompt.replace(
+                        f"looking at a {old}.", f"looking at a {new}."
+                    )
+                scenario.title = spec.title[:255]
+                scenario.description = spec.description
+                scenario.brief = {
+                    **(scenario.brief or {}),
+                    "situation_brief": spec.description,
+                    "practice_prompt": spec.prompt[:8000],
+                }
 
-        return walkaround_spec(unit, _dna(db, scope.org_id)), list(reps), link
+        return spec, _targets(reps, rep_ids), link
 
     return _run_assignment(auth, team_id, "aging_unit", resolve)
 
 
-def list_flagged_calls(auth, team_id, page: int, size: int) -> FlaggedCallListOut:
+def list_flagged_calls(auth, team_id, page: int, size: int, period=None) -> FlaggedCallListOut:
     with get_db_session() as db:
         scope = _scope(db, auth, team_id)
         reps = {r.user_id: r for r in load_reps(db, scope)}
-        rows = _flagged(db, scope, _now(), reps)
+        rows = _flagged(db, scope, _now(), reps, period)
         items, page = paginate(rows, page, size)
         return FlaggedCallListOut(
             items=[
@@ -530,7 +568,7 @@ def list_flagged_calls(auth, team_id, page: int, size: int) -> FlaggedCallListOu
                     rep_name=c.rep_name,
                     client_name=c.client_name,
                     reason=reason,
-                    overall_score=_overall(c.analysis),
+                    overall_score=call_overall(c.analysis),
                     occurred_at=c.at,
                     can_assign=uid in reps,
                 )
@@ -542,16 +580,16 @@ def list_flagged_calls(auth, team_id, page: int, size: int) -> FlaggedCallListOu
         )
 
 
-def _find_flagged(db, scope, reps, now, session_id):
-    for call, uid, reason in _flagged(db, scope, now, reps):
+def _find_flagged(db, scope, reps, now, session_id, period=None):
+    for call, uid, reason in _flagged(db, scope, now, reps, period):
         if call.session_id == session_id:
             return call, uid, reason
     raise LookupError("Flagged call not found")
 
 
-def assign_call_roleplay(auth, session_id: UUID) -> AssignmentOut:
+def assign_call_roleplay(auth, session_id: UUID, period=None) -> AssignmentOut:
     def resolve(db, scope, reps, now):
-        call, uid, reason = _find_flagged(db, scope, reps, now, session_id)
+        call, uid, reason = _find_flagged(db, scope, reps, now, session_id, period)
         if uid not in reps:
             raise ValueError("This call doesn't belong to an active rep.")
         spec = call_spec(
@@ -565,12 +603,12 @@ def assign_call_roleplay(auth, session_id: UUID) -> AssignmentOut:
     return _run_assignment(auth, None, "call_capture", resolve)
 
 
-def review_call(auth, session_id: UUID) -> None:
+def review_call(auth, session_id: UUID, period=None) -> None:
     now = _now()
     with get_db_session() as db:
         scope = _scope(db, auth, None)
         reps = {r.user_id: r for r in load_reps(db, scope)}
-        call, _, reason = _find_flagged(db, scope, reps, now, session_id)
+        call, _, reason = _find_flagged(db, scope, reps, now, session_id, period)
         _mark_reviewed(db, scope, call, reason, now)
 
 
@@ -583,7 +621,9 @@ def import_inventory(auth, units: list[InventoryUnitIn]) -> int:
         row["trim"] = row["trim"] or None
         rows[row["vin"]] = {"id": uuid4(), "rooftop_id": auth.org_id, "updated_at": now, **row}
     stmt = insert(InventoryUnit).values(list(rows.values()))
-    cols = [c for c in InventoryUnitIn.model_fields if c != "vin"] + ["updated_at"]
+    # Optional columns left out of the file keep their saved values.
+    sent = set().union(*(u.model_fields_set for u in units))
+    cols = [c for c in InventoryUnitIn.model_fields if c != "vin" and c in sent] + ["updated_at"]
     with get_db_session() as db:
         db.execute(
             stmt.on_conflict_do_update(

@@ -12,6 +12,8 @@ export type HuddleDrill = {
   lowest_skill_name: string | null;
   lowest_skill_score: number | null;
   already_assigned_today: boolean;
+  assigned_rep_ids?: string[];
+  goal?: string | null;
 };
 
 export type HuddleUnit = {
@@ -21,6 +23,7 @@ export type HuddleUnit = {
   spiff_bonus: number | null;
   walkaround_scenario_id: string | null;
   already_assigned_today: boolean;
+  assigned_rep_ids?: string[];
 };
 
 export type HuddleDigest = {
@@ -45,6 +48,7 @@ export type MorningHuddle = Page & {
   flagged_calls: { count: number; review_url: string };
   next_digest: HuddleDigest;
   actions: HuddleAction[];
+  reps?: { user_id: string; name: string }[];
 };
 
 export type FlaggedCall = {
@@ -60,10 +64,10 @@ export type FlaggedCall = {
 type Assignment = { assigned_count: number; scenario_id: string; message: string };
 
 export const HUDDLE_KEY = 'morning-huddle';
-export const HUDDLE_PAGE_SIZE = 3;
+export const HUDDLE_PAGE_SIZE = 4;
 
-function url(path = '', params: Record<string, string | number | null> = {}) {
-  const qs = new URLSearchParams();
+function url(path = '', params: Record<string, string | number | null> = {}, range = '') {
+  const qs = new URLSearchParams(range);
   for (const [k, v] of Object.entries(params)) if (v != null) qs.set(k, String(v));
   const query = qs.toString();
   return `/api/v1/manager/morning-huddle${path}${query ? `?${query}` : ''}`;
@@ -77,11 +81,11 @@ async function unwrap<T>(req: Promise<AuthFetchResult<T>>): Promise<T> {
   return res.data;
 }
 
-function useHuddleQuery<T>(path: string, teamId: string | null, page: number, pageSize: number) {
+function useHuddleQuery<T>(path: string, teamId: string | null, page: number, pageSize: number, range: string) {
   const userId = useAuthStore((s) => s.user?.id);
   return useQuery({
-    queryKey: [HUDDLE_KEY, path, userId, readActiveUnitId(), teamId, page],
-    queryFn: () => unwrap(api.get<T>(url(path, { team_id: teamId, page, page_size: pageSize }))),
+    queryKey: [HUDDLE_KEY, path, userId, readActiveUnitId(), teamId, range, page],
+    queryFn: () => unwrap(api.get<T>(url(path, { team_id: teamId, page, page_size: pageSize }, range))),
     enabled: Boolean(userId),
     placeholderData: keepPreviousData,
     staleTime: 30_000,
@@ -90,19 +94,24 @@ function useHuddleQuery<T>(path: string, teamId: string | null, page: number, pa
   });
 }
 
-export const useMorningHuddle = (teamId: string | null, page: number) =>
-  useHuddleQuery<MorningHuddle>('', teamId, page, HUDDLE_PAGE_SIZE);
+// The API returns at most 13 actions, so one request serves both cards and pages locally.
+export const useMorningHuddle = (teamId: string | null, range: string) =>
+  useHuddleQuery<MorningHuddle>('', teamId, 1, 20, range);
 
-export const useFlaggedCalls = (teamId: string | null, page: number) =>
-  useHuddleQuery<Page & { items: FlaggedCall[] }>('/flagged-calls', teamId, page, 10);
+export const useFlaggedCalls = (teamId: string | null, page: number, range: string) =>
+  useHuddleQuery<Page & { items: FlaggedCall[] }>('/flagged-calls', teamId, page, 10, range);
 
 export const huddleApi = {
-  assignDrill: (scenarioId: string, teamId: string | null) =>
-    unwrap(api.post<Assignment>(url('/assign-drill', { team_id: teamId }), { scenario_id: scenarioId })),
-  spotlightUnit: (unitId: string, teamId: string | null) =>
-    unwrap(api.post<Assignment>(url('/spotlight-unit', { team_id: teamId }), { unit_id: unitId })),
-  assignCall: (id: string) => unwrap(api.post<Assignment>(url(`/flagged-calls/${id}/assign`))),
-  reviewCall: (id: string) => unwrap(api.post<{ reviewed: boolean }>(url(`/flagged-calls/${id}/review`))),
+  assignDrill: (scenarioId: string, teamId: string | null, repIds?: string[]) =>
+    unwrap(
+      api.post<Assignment>(url('/assign-drill', { team_id: teamId }), { scenario_id: scenarioId, rep_ids: repIds }),
+    ),
+  spotlightUnit: (unitId: string, teamId: string | null, repIds?: string[]) =>
+    unwrap(api.post<Assignment>(url('/spotlight-unit', { team_id: teamId }), { unit_id: unitId, rep_ids: repIds })),
+  assignCall: (id: string, range: string) =>
+    unwrap(api.post<Assignment>(url(`/flagged-calls/${id}/assign`, {}, range))),
+  reviewCall: (id: string, range: string) =>
+    unwrap(api.post<{ reviewed: boolean }>(url(`/flagged-calls/${id}/review`, {}, range))),
   importInventory: (units: InventoryUnitInput[]) =>
     unwrap(api.post<{ imported: number }>(url('/inventory'), { units })),
   updateDigest: (enabled: boolean, digestTime: string) =>

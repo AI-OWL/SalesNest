@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.features.analytics_v2 import service
-from app.features.analytics_v2.overview_kpis import build_overview_kpis
+from app.features.analytics_v2.overview_kpis import build_overview_kpis, resolve_period
 from app.features.analytics_v2.schemas import (
     AnalyticsMetaOut,
     OverviewKpisOut,
@@ -67,6 +67,9 @@ def get_meta(
 @router.get("/overview-kpis", response_model=OverviewKpisOut)
 def get_overview_kpis(
     team_id: Optional[UUID] = Query(None),
+    start_date: Optional[date] = Query(None),
+    end_date: Optional[date] = Query(None),
+    tz: Optional[str] = Query(None, max_length=64),
     auth: AuthContext = Depends(require_admin()),
     db: Session = Depends(get_db),
 ):
@@ -74,7 +77,7 @@ def get_overview_kpis(
         scope = resolve_scope(
             db, auth, scope_type="team" if team_id else "location", scope_id=team_id
         )
-        return build_overview_kpis(db, scope)
+        return build_overview_kpis(db, scope, resolve_period(start_date, end_date, tz))
     except PermissionError as e:
         raise HTTPException(status_code=404, detail="Not found") from e
     except ValueError as e:

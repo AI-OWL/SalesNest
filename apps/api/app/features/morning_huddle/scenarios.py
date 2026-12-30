@@ -20,7 +20,7 @@ DRILLS: dict[str, tuple[str, str, str, list[str]]] = {
         ["That monthly payment is over my budget.", "I can get a lower price somewhere else."],
     ),
     "trade_in": (
-        "Trade-In Pushback Drill",
+        "Trade In Pushback Drill",
         "Push back on the trade-in appraisal and insist your vehicle is worth more.",
         "Explain the appraisal clearly and keep the deal moving.",
         ["My trade-in is worth more than that.", "I got a higher online offer for my trade."],
@@ -134,7 +134,7 @@ def drill_spec(key: str, dna: Dna) -> ScenarioSpec:
     return ScenarioSpec(
         DRILL_PREFIX + key,
         drill_title(key, dna),
-        f"{DRILL_MINUTES}-minute drill. {goal}",
+        f"{DRILL_MINUTES} minute drill. {goal}",
         prompt + _grounding(dna),
         objections,
     )

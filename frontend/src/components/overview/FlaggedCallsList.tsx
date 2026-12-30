@@ -8,14 +8,17 @@ import { OVERVIEW_PILL, plural } from '@/components/workspace/AdminOverviewKpis'
 import { REP_CARD_SURFACE } from '@/features/home/RepOverviewCardShell';
 import { cn } from '@/lib/utils';
 import { FOCUS_RING, InlineError, LINK_BTN, Pager, PRIMARY_BTN, QUIET_BTN, useHuddleToast } from './huddleUi';
+import { rangePhrase } from './overviewRange';
 import { HUDDLE_KEY, huddleApi, useFlaggedCalls, type FlaggedCall } from './morningHuddleApi';
 
 function CallRow({
   call,
+  range,
   onDone,
   onError,
 }: {
   call: FlaggedCall;
+  range: string;
   onDone: (message: string) => void;
   onError: (message: string | null) => void;
 }) {
@@ -23,15 +26,16 @@ function CallRow({
   const mutation = useMutation({
     mutationFn: async (assign: boolean) => {
       if (assign) {
-        await huddleApi.assignCall(call.session_id);
+        await huddleApi.assignCall(call.session_id, range);
         return `Roleplay assigned to ${call.rep_name}`;
       }
-      await huddleApi.reviewCall(call.session_id);
+      await huddleApi.reviewCall(call.session_id, range);
       return 'Marked as reviewed';
     },
     onMutate: () => onError(null),
     onSuccess: async (message) => {
       onDone(message);
+      void queryClient.invalidateQueries({ queryKey: ['admin-overview-kpis'] });
       await queryClient.invalidateQueries({ queryKey: [HUDDLE_KEY] });
     },
     onError: (err: Error) => onError(err.message),
@@ -77,11 +81,22 @@ function CallRow({
   );
 }
 
-export function FlaggedCallsList({ teamId }: { teamId: string | null }) {
+export function FlaggedCallsList({ params }: { params: URLSearchParams }) {
+  const teamId = params.get('team_id');
+  const start = params.get('start_date');
+  const end = params.get('end_date');
+  const range =
+    start && end
+      ? new URLSearchParams({ start_date: start, end_date: end, tz: params.get('tz') || 'UTC' }).toString()
+      : '';
+  const when =
+    start && end && !Number.isNaN(Date.parse(start) + Date.parse(end))
+      ? rangePhrase({ preset: 'custom', start, end })
+      : 'in the last 30 days';
   const [page, setPage] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const toast = useHuddleToast();
-  const query = useFlaggedCalls(teamId, page);
+  const query = useFlaggedCalls(teamId, page, range);
   const data = query.data;
 
   return (
@@ -96,7 +111,7 @@ export function FlaggedCallsList({ teamId }: { teamId: string | null }) {
             {data ? `${plural(data.total, 'flagged call')} to review` : 'Flagged calls'}
           </h2>
           <p className="text-sn-sm text-[color:var(--t2)]">
-            Calls from the last 30 days{teamId ? ' for the selected team' : ''}. Assigning a roleplay lets the rep
+            Calls {when}{teamId ? ' for the selected team' : ''}. Assigning a roleplay lets the rep
             practice the moment they missed.
           </p>
         </div>
@@ -120,7 +135,7 @@ export function FlaggedCallsList({ teamId }: { teamId: string | null }) {
             <>
               <ul className={cn('divide-y divide-[color:var(--line2)] transition-opacity', query.isPlaceholderData && 'opacity-60')}>
                 {data.items.map((c) => (
-                  <CallRow key={c.session_id} call={c} onDone={toast.show} onError={setError} />
+                  <CallRow key={c.session_id} call={c} range={range} onDone={toast.show} onError={setError} />
                 ))}
               </ul>
               {data.total > data.page_size ? (

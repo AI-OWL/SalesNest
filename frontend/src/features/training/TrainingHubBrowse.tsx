@@ -617,7 +617,7 @@ export function TrainingHubBrowse({
               Team assignments
             </p>
             <h2 className="text-sn-md font-semibold tracking-tight text-[color:var(--t1)]">
-              Assign scenarios to reps
+              Assign scenarios to reps or teams
             </h2>
             <p className="mt-1.5 text-sn-sm leading-relaxed text-[color:var(--t2)]">
               Open a scenario to preview, practice, or assign teammates, including their scores.

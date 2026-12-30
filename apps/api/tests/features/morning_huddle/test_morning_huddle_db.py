@@ -122,14 +122,21 @@ def test_huddle_flow(db_session):
 
     first = service.assign_drill(auth, None, "drill:appointment", [reps[0]])
     assert first.message == "Assigned to 1 rep"
+    h = service.get_huddle(auth, None, 1, 3)
+    assert {r.user_id for r in h.reps} == set(reps)
+    assert h.recommended_drill.assigned_rep_ids == [reps[0]] and h.recommended_drill.goal
     rest = service.assign_drill(auth, None, "drill:appointment", None)
     assert (rest.assigned_count, rest.scenario_id) == (1, first.scenario_id)
     assert service.assign_drill(auth, None, "drill:appointment", None).assigned_count == 0
     with pytest.raises(PermissionError):
         service.assign_drill(auth, None, "drill:appointment", [uuid4()])
 
-    spot = service.spotlight_unit(auth, None, h.aging_unit_spotlight.unit_id)
-    assert spot.assigned_count == 2
+    unit_id = h.aging_unit_spotlight.unit_id
+    with pytest.raises(PermissionError):
+        service.spotlight_unit(auth, None, unit_id, [uuid4()])
+    assert service.spotlight_unit(auth, None, unit_id, [reps[0]]).assigned_count == 1
+    spot = service.spotlight_unit(auth, None, unit_id)
+    assert spot.assigned_count == 1
     h = service.get_huddle(auth, None, 1, 3)
     assert (
         h.recommended_drill.already_assigned_today and h.aging_unit_spotlight.already_assigned_today
@@ -163,3 +170,52 @@ def test_huddle_flow(db_session):
         assert db.query(RoleplayAssignment).filter_by(status="completed").count() == 1
         inbox = db.get(Profile, boss).onboarding_data
         assert str(inbox).count("morning_huddle_digest") == 1
+
+
+def test_inventory_reimport(db_session):
+    from app.models.morning_huddle import InventoryUnit
+
+    now = datetime.now(timezone.utc)
+    org, boss, rep = uuid4(), uuid4(), uuid4()
+    auth = SimpleNamespace(org_id=org, user_id=boss, role="admin")
+    with db_session() as db:
+        db.execute(Organization.__table__.insert().values(id=org))
+        for uid, role in [(boss, "admin"), (rep, "salesrep")]:
+            db.execute(
+                Profile.__table__.insert().values(
+                    id=uid, organization_id=org, role=role, full_name="Sam", created_at=now
+                )
+            )
+
+    base = dict(year=2026, make="Toyota", model="RAV4")
+    full = [
+        InventoryUnitIn(vin=f"vin{i:04}", days_on_lot=i, trim="XLE", spiff_bonus=250.5, **base)
+        for i in range(2000)
+    ]
+    assert service.import_inventory(auth, full) == 2000
+    top = service.get_huddle(auth, None, 1, 3).aging_unit_spotlight
+    assert (top.label, top.days_on_lot, top.spiff_bonus) == ("2026 Toyota RAV4 XLE", 1999, 250.5)
+    spot = service.spotlight_unit(auth, None, top.unit_id)
+
+    # A file without the optional columns keeps them; duplicates collapse to the last row.
+    again = [InventoryUnitIn(vin="VIN1999", days_on_lot=d, **base) for d in (2000, 2100)]
+    assert service.import_inventory(auth, again) == 1
+    top = service.get_huddle(auth, None, 1, 3).aging_unit_spotlight
+    assert (top.label, top.days_on_lot, top.spiff_bonus) == ("2026 Toyota RAV4 XLE", 2100, 250.5)
+
+    service.import_inventory(
+        auth, [InventoryUnitIn(vin="VIN1999", days_on_lot=2100, trim="Limited", **base)]
+    )
+    service.spotlight_unit(auth, None, top.unit_id)
+    with db_session() as db:
+        scenario = db.get(PlaygroundScenario, spot.scenario_id)
+        assert scenario.title == "2026 Toyota RAV4 Limited Walkaround"
+        assert "2100 days" in scenario.brief["situation_brief"]
+        assert "RAV4 Limited." in db.get(Persona, scenario.persona_id).system_prompt
+
+    service.import_inventory(
+        auth, [InventoryUnitIn(vin="VIN1999", days_on_lot=2100, status="sold", **base)]
+    )
+    assert service.get_huddle(auth, None, 1, 3).aging_unit_spotlight.days_on_lot == 1998
+    with db_session() as db:
+        assert db.query(InventoryUnit).count() == 2000

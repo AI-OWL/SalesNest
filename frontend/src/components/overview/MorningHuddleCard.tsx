@@ -3,123 +3,85 @@
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { motion, useReducedMotion } from 'framer-motion';
-import { ArrowUpRight, Car, Check, ChevronRight, Loader2, Pencil, Upload, type LucideIcon } from 'lucide-react';
+import { BellRinging, CarProfile, CheckCircle, Flag, Package, type Icon as PhosphorIcon } from '@phosphor-icons/react';
+import { Check, Pencil, Upload } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { OVERVIEW_PILL, plural } from '@/components/workspace/AdminOverviewKpis';
-import { OverviewKpiInfoTip } from '@/components/workspace/OverviewWeekGlanceKpi';
 import { REP_CARD_SURFACE } from '@/features/home/RepOverviewCardShell';
 import { cn } from '@/lib/utils';
-import { EDGE, FOCUS_RING, InlineError, LINK_BTN, Pager, PRIMARY_BTN, QUIET_BTN, useHuddleToast } from './huddleUi';
-import { InventoryImportDialog } from './InventoryImportDialog';
+import type { AssignTarget } from './AssignHuddleDialog';
 import {
-  actionKey,
-  HUDDLE_KEY,
-  huddleApi,
-  useMorningHuddle,
-  type HuddleAction,
-  type HuddleDigest,
-  type MorningHuddle,
-} from './morningHuddleApi';
+  AMBER_TEXT,
+  BLUE_TEXT,
+  CARD_FOOT,
+  CARD_HEAD,
+  CardTitle,
+  DIVIDER,
+  EDGE,
+  FOCUS_RING,
+  InlineError,
+  noHyphens,
+  Pager,
+  PRIMARY_BTN,
+  QUIET_BTN,
+  ROW_HOVER,
+  scoreTone,
+  skillLook,
+  VIOLET,
+  TEXT_LINK,
+} from './huddleUi';
+import { InventoryImportDialog } from './InventoryImportDialog';
+import { actionKey, HUDDLE_KEY, HUDDLE_PAGE_SIZE, huddleApi, useMorningHuddle, type HuddleAction, type HuddleDigest } from './morningHuddleApi';
+import { rangePhrase, rangeQuery, type OverviewRange } from './overviewRange';
 
 const TITLE = 'Morning Huddle & Quick Actions';
-const ROW = 'flex min-h-[68px] w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition-colors';
-const ROW_HOVER = cn(
-  'group hover:border-[color:color-mix(in_oklab,var(--blue)_45%,transparent)] hover:bg-[color:var(--s3)]',
-  FOCUS_RING,
-);
-const AMBER_TEXT = 'text-[color:color-mix(in_oklab,var(--a)_55%,var(--t1))]';
-
-function RowText({ title, sub, tone }: { title: string; sub: ReactNode; tone?: string }) {
-  return (
-    <span className="min-w-0 flex-1">
-      <span className={cn('line-clamp-2 text-sn-sm font-semibold', tone ?? 'text-[color:var(--t1)]')}>{title}</span>
-      <span className={cn('mt-0.5 block text-sn-xs', tone ?? 'text-[color:var(--t2)]')}>{sub}</span>
-    </span>
-  );
-}
-
-function AssignRow({
-  title,
-  sub,
-  icon: Icon,
-  assigned,
-  disabled,
-  assign,
-  onAssigned,
-  onError,
-}: {
+const ROW = 'flex h-full min-h-[68px] w-full items-center gap-3.5 px-4 py-3 text-left sm:px-5';
+const NEUTRAL = 'bg-[color:var(--s3)] text-[color:var(--t2)] dark:bg-[color:var(--s4)]';
+type RowProps = {
+  icon: PhosphorIcon;
+  tone?: string;
   title: string;
   sub: ReactNode;
-  icon: LucideIcon;
-  assigned: boolean;
-  disabled: boolean;
-  assign: () => Promise<{ message: string }>;
-  onAssigned: (message: string) => void;
-  onError: (message: string | null) => void;
-}) {
-  const mutation = useMutation({
-    mutationFn: assign,
-    onMutate: () => onError(null),
-    onSuccess: (res) => onAssigned(res.message),
-    onError: (err: Error) => onError(err.message),
-  });
+  cta?: string;
+  primary?: boolean;
+  done?: string;
+  href?: string;
+  onClick?: () => void;
+  disabled?: boolean;
+};
 
-  if (assigned) {
-    return (
-      <div className={cn(ROW, EDGE, 'bg-[color:var(--s3)]')}>
-        <RowText title={title} sub={sub} />
-        <span className={cn('inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-sn-xs font-medium', OVERVIEW_PILL.blue)}>
-          <Check className="size-3.5" aria-hidden />
-          Assigned
+function Row({ icon: Icon, tone = NEUTRAL, title, sub, cta, primary, done, href, onClick, disabled }: RowProps) {
+  const inner = (
+    <>
+      <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-xl', tone)}>
+        <Icon size={22} weight="duotone" aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="line-clamp-2 text-[14px] font-medium leading-snug text-[color:var(--t1)]">{noHyphens(title)}</span>
+        <span className="mt-0.5 block text-[12.5px] leading-snug tabular-nums text-[color:var(--t3)]">{sub}</span>
+      </span>
+      {done ? (
+        <span className={cn('inline-flex shrink-0 items-center gap-1 text-[13px]', BLUE_TEXT)}>
+          <Check className="size-4" aria-hidden />
+          {done}
         </span>
-      </div>
-    );
-  }
-  return (
-    <button
-      type="button"
-      disabled={disabled || mutation.isPending}
-      aria-busy={mutation.isPending}
-      onClick={() => mutation.mutate()}
-      className={cn(ROW, EDGE, mutation.isPending ? 'bg-[color:var(--s3)]' : disabled ? 'opacity-60' : ROW_HOVER)}
-    >
-      <RowText title={title} sub={sub} />
-      {mutation.isPending ? (
-        <Loader2 className="size-4 shrink-0 animate-spin text-[color:var(--blue)]" aria-label="Assigning" />
-      ) : (
-        <Icon className="size-4 shrink-0 text-[color:var(--t2)] transition-colors group-hover:text-[color:var(--blue)]" aria-hidden />
-      )}
-    </button>
+      ) : cta ? (
+        <span
+          className={cn(
+            'inline-flex h-8 min-w-[4.5rem] shrink-0 items-center justify-center rounded-lg px-3 text-[13px] font-medium transition-colors',
+            primary
+              ? 'bg-[color:var(--blue)] text-white group-hover:bg-[color:var(--blue-h)]'
+              : cn('border text-[color:var(--t1)] group-hover:border-[color:var(--blue)] group-hover:text-[color:var(--blue)]', EDGE),
+          )}
+        >
+          {cta}
+        </span>
+      ) : null}
+    </>
   );
-}
-
-function CallsRow({ count, href }: { count: number; href: string }) {
-  if (!count) {
-    return (
-      <div className={cn(ROW, EDGE)}>
-        <RowText title="All calls reviewed" sub="0 flagged calls in the last 30 days" />
-        <Check className="size-4 shrink-0 text-[color:var(--t3)]" aria-hidden />
-      </div>
-    );
-  }
-  return (
-    <Link
-      href={href}
-      className={cn(
-        ROW,
-        FOCUS_RING,
-        'border-[color:var(--ab)] bg-[color:var(--at)] hover:border-[color:var(--a)] hover:bg-[color:color-mix(in_oklab,var(--a)_18%,transparent)]',
-      )}
-    >
-      <RowText
-        tone={AMBER_TEXT}
-        title={count === 1 ? '1 Flagged Call Needs Review' : `${count} Flagged Calls Need Review`}
-        sub="Turn real call mistakes into auto-roleplays"
-      />
-      <ChevronRight className="size-4 shrink-0 text-[color:var(--a)]" aria-hidden />
-    </Link>
-  );
+  if (href) return <Link href={href} className={cn(ROW, ROW_HOVER)}>{inner}</Link>;
+  if (onClick && !disabled) return <button type="button" onClick={onClick} className={cn(ROW, ROW_HOVER)}>{inner}</button>;
+  return <div className={cn(ROW, disabled && 'opacity-60')}>{inner}</div>;
 }
 
 function DigestFooter({ digest }: { digest: HuddleDigest }) {
@@ -135,8 +97,11 @@ function DigestFooter({ digest }: { digest: HuddleDigest }) {
   });
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[color:var(--line2)] px-4 py-2.5 text-sn-xs sm:px-5">
-      <span className="text-[color:var(--t2)]">Next Flock huddle digest:</span>
+    <div className={cn(CARD_FOOT, 'text-[13px]')}>
+      <span className="inline-flex items-center gap-2 text-[color:var(--t2)]">
+        <BellRinging size={17} weight="duotone" className="text-[color:var(--blue)]" aria-hidden />
+        Next Flock huddle digest
+      </span>
       <Popover
         open={open}
         onOpenChange={(next) => {
@@ -183,62 +148,64 @@ function DigestFooter({ digest }: { digest: HuddleDigest }) {
   );
 }
 
-function markAssigned(data: MorningHuddle | undefined, key: string) {
-  if (!data) return data;
-  return {
-    ...data,
-    actions: data.actions.map((a): HuddleAction => {
-      if (actionKey(a) !== key) return a;
-      if (a.kind === 'drill') return { ...a, drill: { ...a.drill, already_assigned_today: true } };
-      if (a.kind === 'unit') return { ...a, unit: { ...a.unit, already_assigned_today: true } };
-      return a;
-    }),
-  };
-}
-
-export function MorningHuddleCard({ teamId = null }: { teamId?: string | null }) {
-  const queryClient = useQueryClient();
-  const reduceMotion = useReducedMotion();
-  const toast = useHuddleToast();
-  const [page, setPage] = useState(1);
-  const [error, setError] = useState<string | null>(null);
+export function MorningHuddleCard({
+  teamId,
+  range,
+  onAssign,
+  notify,
+}: {
+  teamId: string | null;
+  range: OverviewRange;
+  onAssign: (target: AssignTarget) => void;
+  notify: (message: string) => void;
+}) {
+  const rangeQs = rangeQuery(range);
+  const phrase = noHyphens(rangePhrase(range));
+  const filters = `${teamId}|${rangeQs}`;
+  // Back to the first page whenever the team or dates change.
+  const [paging, setPaging] = useState({ filters, page: 1 });
   const [importing, setImporting] = useState(false);
-  const query = useMorningHuddle(teamId, page);
+  const query = useMorningHuddle(teamId, rangeQs);
   const data = query.data;
+  const actions = data?.actions ?? [];
+  const last = Math.max(1, Math.ceil(actions.length / HUDDLE_PAGE_SIZE));
+  const page = Math.min(paging.filters === filters ? paging.page : 1, last);
+  const shown = actions.slice((page - 1) * HUDDLE_PAGE_SIZE, page * HUDDLE_PAGE_SIZE);
+  const reps = data?.recommended_drill.eligible_rep_count ?? 0;
 
-  function renderAction(a: HuddleAction, huddle: MorningHuddle) {
-    const key = actionKey(a);
-    const reps = huddle.recommended_drill.eligible_rep_count;
-    const common = {
-      disabled: reps === 0,
-      onError: setError,
-      onAssigned: (message: string) => {
-        queryClient.setQueriesData<MorningHuddle>({ queryKey: [HUDDLE_KEY, ''] }, (d) => markAssigned(d, key));
-        void queryClient.invalidateQueries({ queryKey: [HUDDLE_KEY] });
-        void queryClient.invalidateQueries({ queryKey: ['work-board-items-admin'] });
-        toast.show(message);
-      },
-    };
+  function renderAction(a: HuddleAction) {
+    if (!data) return null;
+    const assign = (item: { already_assigned_today: boolean; assigned_rep_ids?: string[] }, primary = false) => ({
+      cta: item.already_assigned_today ? undefined : 'Assign',
+      done: item.already_assigned_today ? 'Assigned' : undefined,
+      primary,
+      disabled: reps === 0 || query.isPlaceholderData,
+      onClick: () => onAssign({ actionId: actionKey(a), teamId }),
+    });
+    const progress = (ids?: string[]) => (ids?.length ? ` · ${ids.length} of ${reps} assigned` : '');
 
     switch (a.kind) {
       case 'drill': {
         const d = a.drill;
+        const score = d.lowest_skill_score;
+        const top = d.scenario_id === data.recommended_drill.scenario_id;
         return (
-          <AssignRow
-            {...common}
-            icon={ArrowUpRight}
-            title={`Assign "${d.title}"`}
-            assigned={d.already_assigned_today}
-            assign={() => huddleApi.assignDrill(d.scenario_id, teamId)}
+          <Row
+            {...skillLook(d.scenario_id.replace('drill:', ''))}
+            title={d.title}
+            {...assign(d, top)}
             sub={
               <>
-                {d.duration_minutes}-min voice warmup ·{' '}
-                {reps === 0 ? 'Add reps to assign' : reps === 1 ? '1 rep' : `All ${reps} reps`}
-                {d.lowest_skill_score != null ? (
-                  <span className="block tabular-nums text-[color:var(--t3)]">
-                    {d.lowest_skill_name}: {d.lowest_skill_score}/100
-                  </span>
+                {d.duration_minutes} min voice drill
+                {score != null ? (
+                  <>
+                    {' · '}
+                    <span className="whitespace-nowrap">
+                      Team score <span className={cn('font-medium', scoreTone(score).text)}>{score}</span>
+                    </span>
+                  </>
                 ) : null}
+                {d.already_assigned_today ? '' : progress(d.assigned_rep_ids)}
               </>
             }
           />
@@ -247,91 +214,112 @@ export function MorningHuddleCard({ teamId = null }: { teamId?: string | null })
       case 'unit': {
         const u = a.unit;
         return (
-          <AssignRow
-            {...common}
-            icon={Car}
-            title={`Spotlight Aging Unit: ${u.label}`}
-            assigned={u.already_assigned_today}
-            assign={() => huddleApi.spotlightUnit(u.unit_id, teamId)}
+          <Row
+            icon={CarProfile}
+            tone={VIOLET}
+            title={u.label}
+            {...assign(u)}
             sub={
-              plural(u.days_on_lot, 'day') +
-              ' on lot' +
-              (u.spiff_bonus ? ` · $${u.spiff_bonus.toLocaleString()} bonus cash spiff` : '')
+              `Walkaround · ${plural(u.days_on_lot, 'day')} on lot` +
+              (u.spiff_bonus ? ` · $${u.spiff_bonus.toLocaleString()} spiff` : '') +
+              (u.already_assigned_today ? '' : progress(u.assigned_rep_ids))
             }
           />
         );
       }
       case 'inventory':
         return (
-          <button type="button" onClick={() => setImporting(true)} className={cn(ROW, EDGE, ROW_HOVER, 'border-dashed')}>
-            <RowText title="Connect inventory feed" sub="Import a CSV to spotlight your oldest vehicles" />
-            <Upload className="size-4 shrink-0 text-[color:var(--t2)] transition-colors group-hover:text-[color:var(--blue)]" aria-hidden />
-          </button>
+          <Row
+            icon={Package}
+            tone={VIOLET}
+            title="Add your inventory"
+            sub="Import a CSV to spotlight aging vehicles"
+            cta="Import"
+            onClick={() => setImporting(true)}
+          />
         );
-      case 'calls':
-        return <CallsRow count={huddle.flagged_calls.count} href={huddle.flagged_calls.review_url} />;
+      case 'calls': {
+        const { count, review_url } = data.flagged_calls;
+        return count ? (
+          <Row
+            icon={Flag}
+            tone={OVERVIEW_PILL.amber}
+            title={`${plural(count, 'flagged call')} to review`}
+            sub={<span className={AMBER_TEXT}>Turn missed moments into practice</span>}
+            cta="Review"
+            href={review_url}
+          />
+        ) : (
+          <Row icon={CheckCircle} tone={OVERVIEW_PILL.blue} title="No flagged calls to review" sub={`Nothing waiting ${phrase}`} />
+        );
+      }
     }
   }
 
   return (
     <section aria-label={TITLE} className={cn(REP_CARD_SURFACE, 'flex h-full flex-col')}>
-      <div className="p-4 pb-3 sm:p-5 sm:pb-4">
-        <div>
-          <div className="text-sn-lg">
-            <h3 className="inline font-semibold text-[color:var(--t1)]">{TITLE}</h3>
-            <span className="ml-1.5 inline-flex align-[-1px]">
-              <OverviewKpiInfoTip
-                title={TITLE}
-                meaning="Automated daily drills, aging inventory spotlights, and flagged calls pulled before your 9:00 AM shift."
-              />
-            </span>
-          </div>
-          <p className="mt-0.5 text-sn-sm text-[color:var(--t2)]">Launch 1-click drills before the 9:00 AM floor shift</p>
-        </div>
+      <div className={CARD_HEAD}>
+        <CardTitle
+          title={TITLE}
+          info="Today's suggested practice. Pick an action to choose who gets it. Drills and flagged calls follow the dates you pick. Inventory always shows what is on the lot now."
+        />
+        {data?.aging_unit_spotlight ? (
+          <button type="button" className={TEXT_LINK} onClick={() => setImporting(true)}>
+            <Upload className="size-3.5" aria-hidden />
+            Update inventory
+          </button>
+        ) : null}
       </div>
 
-      <div className="flex flex-1 flex-col gap-2.5 px-4 pb-3 sm:px-5">
-        {error ? <InlineError message={error} onDismiss={() => setError(null)} /> : null}
+      <div className={cn('flex flex-1 flex-col border-t', EDGE)}>
         {query.isError ? (
-          <InlineError
-            message={query.error.message.includes('set up') ? query.error.message : "Couldn't load today's huddle."}
-            onRetry={() => void query.refetch()}
-          />
+          <div className="p-4 sm:px-5">
+            <InlineError
+              message={query.error.message.includes('set up') ? query.error.message : "Couldn't load your huddle."}
+              onRetry={() => void query.refetch()}
+            />
+          </div>
+        ) : null}
+        {data && reps === 0 ? (
+          <p className="border-b border-[color:color-mix(in_oklab,var(--t1)_7%,transparent)] px-4 py-2.5 text-[13px] text-[color:var(--t2)] sm:px-5">
+            Add reps to this team to assign practice.
+          </p>
         ) : null}
 
         {data ? (
           <>
-            <motion.ul
-              key={data.page}
-              initial={reduceMotion ? false : { opacity: 0, y: 4 }}
-              animate={{ opacity: query.isPlaceholderData ? 0.6 : 1, y: 0 }}
-              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-              className="flex flex-1 flex-col gap-2.5"
+            <ul
+              aria-busy={query.isPlaceholderData}
+              className={cn('flex flex-1 flex-col transition-opacity duration-200', DIVIDER, query.isPlaceholderData && 'opacity-60')}
             >
-              {data.actions.map((a) => (
-                <li key={actionKey(a)}>{renderAction(a, data)}</li>
+              {shown.map((a) => (
+                <li key={actionKey(a)} className={shown.length === HUDDLE_PAGE_SIZE ? 'flex-1' : undefined}>
+                  {renderAction(a)}
+                </li>
               ))}
-            </motion.ul>
-            <Pager label="Huddle actions pages" page={data.page} pageSize={data.page_size} total={data.total} onChange={setPage}
-              extra={
-                data.aging_unit_spotlight ? (
-                  <button type="button" className={LINK_BTN} onClick={() => setImporting(true)}>
-                    <Upload className="size-3.5" aria-hidden />
-                    Update inventory
-                  </button>
-                ) : null
-              }
-            />
+            </ul>
+            {last > 1 ? (
+              <div className={cn('border-t px-4 py-1.5 sm:px-5', EDGE)}>
+                <Pager
+                  label="Huddle actions pages"
+                  page={page}
+                  pageSize={HUDDLE_PAGE_SIZE}
+                  total={actions.length}
+                  onChange={(n) => setPaging({ filters, page: n })}
+                />
+              </div>
+            ) : null}
           </>
         ) : query.isError ? null : (
-          <div aria-busy="true" aria-label={`Loading ${TITLE}`} className="flex flex-col gap-2.5">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className={cn(ROW, EDGE)}>
+          <div aria-busy="true" aria-label={`Loading ${TITLE}`} className={DIVIDER}>
+            {Array.from({ length: HUDDLE_PAGE_SIZE }, (_, i) => (
+              <div key={i} className={ROW}>
+                <div className="sn-sk size-10 rounded-xl" />
                 <div className="flex flex-1 flex-col gap-2">
                   <div className="sn-sk h-3.5 w-3/5 rounded" />
                   <div className="sn-sk h-3 w-2/5 rounded" />
                 </div>
-                <div className="sn-sk size-4 rounded" />
+                <div className="sn-sk h-8 w-[4.5rem] rounded-lg" />
               </div>
             ))}
           </div>
@@ -339,8 +327,7 @@ export function MorningHuddleCard({ teamId = null }: { teamId?: string | null })
       </div>
 
       {data ? <DigestFooter digest={data.next_digest} /> : null}
-      <InventoryImportDialog open={importing} onOpenChange={setImporting} onImported={toast.show} />
-      {toast.node}
+      <InventoryImportDialog open={importing} onOpenChange={setImporting} onImported={notify} />
     </section>
   );
 }

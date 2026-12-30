@@ -3,36 +3,62 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
+import { isStaffRole } from '@/lib/auth/roles';
 import { companyDnaWorkspaceQueryOptions } from '@/lib/companyDnaQuery';
 import { orgDisplayNameFromProfile, pickBestOrgDisplayName } from '@/lib/orgNewHireCourseTitle';
 import { organizationNameFromProfile } from '@/lib/utils/display';
 import { useAuthStore } from '@/store/authStore';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 
-/** Labels mirror the admin sidebar. Routes not listed (editors, live sessions, setup) get no bar. */
+/** Labels mirror the sidebar. */
 const PAGE_LABELS: [RegExp, string][] = [
-  [/^\/(workspace|dashboard|hatch\/admin)\/?$/, 'Overview'],
+  [/^\/(workspace|dashboard|home|hatch\/(admin|dashboard|learn))\/?$/, 'Overview'],
   [/^\/team\/calls/, 'Team calls'],
-  [/^\/(team|teams|my-teams|sessions)(\/|$)/, 'Your Team'],
-  [/^\/(companydna|company-dna|hatch\/admin\/company-dna)(\/|$)/, 'Company DNA'],
-  [/^\/analytics(\/|$)/, 'Analytics'],
-  [/^\/library\/create\/?$/, 'Create training'],
-  [/^\/(library|lab)(\/|$)|^\/hatch\/admin\/course\/?$/, 'Courses'],
-  [/^\/training\/history(\/|$)/, 'Practice history'],
-  [/^\/training(\/scenarios(\/.*)?)?\/?$/, 'Role play'],
-  [/^\/settings\/integrations\/?$/, 'Integrations'],
-  [/^\/settings\/?$/, 'Account'],
+  [/^\/(team|teams|my-teams|sessions)(\/|$)|^\/hatch\/(admin\/(team|invite|progress)|team-progress)/, 'Your Team'],
+  [/^\/(companydna|company-dna|hatch\/(admin\/(company-dna|company-intelligence|product-context)|company-research))(\/|$)/, 'Company DNA'],
+  [/^\/(analytics|hatch\/learn\/analytics)(\/|$)/, 'Analytics'],
+  [/^\/(library|hatch\/admin\/course)\/create\/?$/, 'Create training'],
+  [/^\/(library|lab|home\/programs|hatch\/admin\/(course|curriculum|preview|training-structure))(\/|$)/, 'Courses'],
+  [/^\/(training\/history|hatch\/learn\/history|history)(\/|$)/, 'Practice history'],
+  [/^\/(training|ai-practice|hatch\/(learn\/training|training-hub|admin\/training-scenarios))(\/|$)/, 'Role play'],
+  [/^\/(practice|hatch\/admin\/practice)(\/|$)/, 'Knowledge practice'],
+  [/^\/(leaderboard|hatch\/learn\/leaderboard)(\/|$)/, 'Leaderboard'],
+  [/^\/hatch\/setup(\/|$)/, 'Setup'],
+  [/^\/hatch\/placement(\/|$)/, 'Placement'],
+  [/^\/(settings\/integrations|hatch\/admin\/crm-enrichment)(\/|$)/, 'Integrations'],
+  [/^\/(settings|hatch\/admin\/settings)(\/|$)/, 'Account'],
   [/^\/home\/call-insights(\/|$)/, 'Call coaching'],
   [/^\/notifications(\/|$)/, 'Notifications'],
-  [/^\/billing\/?$/, 'Billing'],
+  [/^\/billing(\/|$)/, 'Billing'],
   [/^\/profile(\/|$)/, 'Profile'],
   [/^\/flock(\/|$)/, 'Flock'],
   [/^\/work-board(\/|$)/, 'Work board'],
   [/^\/reports(\/|$)/, 'Reports'],
+  [/^\/open-house(\/|$)/, 'Practice desk'],
+  [/^\/owner\/?$/, 'Portfolio Health'],
+  [/^\/owner\/locations/, 'Branches'],
+  [/^\/owner\/managers/, 'Team & Managers'],
+  [/^\/owner\/training/, 'Training & content'],
 ];
 
-export function workspacePageLabel(pathname: string): string | null {
-  return PAGE_LABELS.find(([re]) => re.test(pathname))?.[1] ?? null;
+const REP_LABELS: [RegExp, string][] = [
+  [/^\/hatch\/learn\/analytics\/progress/, 'My Progress'],
+  [/^\/(team|teams|my-teams)(\/|$)/, 'Your teams'],
+];
+
+/** Live calls and placement tests run full screen. */
+const NO_BAR = /^\/training\/(?!history|scenarios|playground|preparation|analyze)[^/]+\/?$|^\/hatch\/placement\/(call|quiz)/;
+
+export const capitalizeFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+export function workspacePageLabel(pathname: string, role?: string): string | null {
+  if (!pathname || NO_BAR.test(pathname)) return null;
+  const labels = role === 'salesrep' ? [...REP_LABELS, ...PAGE_LABELS] : PAGE_LABELS;
+  const known = labels.find(([re]) => re.test(pathname))?.[1];
+  if (known) return known;
+  const parts = pathname.split('/').filter(Boolean);
+  const slug = (parts[0] === 'owner' || parts[0] === 'hatch' ? parts[1] : parts[0]) ?? 'overview';
+  return capitalizeFirst(slug.replace(/[-_]+/g, ' '));
 }
 
 type TopBarSlot = {
@@ -73,14 +99,16 @@ export function WorkspaceTopBar({ page }: { page: string }) {
   const orgName = useHatchAdminStore(
     (s) => (s.enhancedDashboard ?? s.dashboard)?.organization_name?.trim() || '',
   );
-  const { data: dna } = useQuery(companyDnaWorkspaceQueryOptions());
-  const company =
+  const isStaff = useAuthStore((s) => isStaffRole(s.role));
+  const { data: dna } = useQuery({ ...companyDnaWorkspaceQueryOptions(), enabled: isStaff });
+  const company = capitalizeFirst(
     pickBestOrgDisplayName([
-      orgName,
+      isStaff ? orgName : '',
       organizationNameFromProfile(profile),
-      dna?.company_name,
+      isStaff ? dna?.company_name : '',
       orgDisplayNameFromProfile(profile),
-    ]) ?? '';
+    ]) ?? '',
+  );
 
   return (
     <header className="flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-[color:var(--line)] bg-[color:var(--s1)] px-4 py-2 sm:px-7">

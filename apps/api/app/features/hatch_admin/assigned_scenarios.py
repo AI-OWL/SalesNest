@@ -111,6 +111,7 @@ def _row_from_orm(
         situation_brief=(str(brief.get("situation_brief") or "").strip() or None),
         practice_prompt=(str(brief.get("practice_prompt") or "").strip() or None),
         user_notes=(str(brief.get("user_notes") or "").strip() or None),
+        generated_from=(str(brief.get("huddle_key") or "").split(":")[0] or None),
     )
 
 
@@ -306,9 +307,14 @@ class AssignedScenarioService:
                         person.completed = True
                         person.best_score = hit[1]
 
+            from app.features.call_review.service import overdue_scenario_ids
+
+            late = overdue_scenario_ids(db, organization_id, list(user_ids))
             out: list[AssignedScenarioRow] = []
             for s in assigned:
-                out.append(_row_from_orm(s, by_scenario.get(s.id, [])))
+                row = _row_from_orm(s, by_scenario.get(s.id, []))
+                row.overdue = s.id in late
+                out.append(row)
             return AssignedScenarioListResponse(scenarios=out)
 
     def _resolve_assignees(

@@ -2311,11 +2311,12 @@ class PlaygroundService:
                 )
                 if not allowed:
                     from app.features.auth.role_model import is_admin_role
+                    from app.features.auth.store_access import active_org_id
 
                     profile = db.query(Profile).filter(Profile.id == user_id).first()
                     if (
                         not profile
-                        or profile.organization_id != org_id
+                        or active_org_id(profile, db) != org_id
                         or not is_admin_role(profile.role)
                     ):
                         raise ValueError("Scenario not found")

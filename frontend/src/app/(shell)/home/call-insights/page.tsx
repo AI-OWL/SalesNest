@@ -15,6 +15,7 @@ import {
   parseCallInsightsTab,
   type CallInsightsTabId,
 } from '@/features/call-capture/CallInsightsTabBar'
+import { RealCallCapture } from '@/features/call-review/RealCallCapture'
 import { FlaggedCallsList } from '@/components/overview/FlaggedCallsList'
 import { isStaffRole } from '@/lib/auth/roles'
 import { useAuthStore } from '@/store/authStore'
@@ -33,7 +34,7 @@ function CallCoachingPageInner() {
   const switchTab = useCallback(
     (tab: CallInsightsTabId) => {
       setActiveTab(tab)
-      router.replace(tab === 'connections' ? '/home/call-insights?tab=connections' : '/home/call-insights', {
+      router.replace(tab === 'calls' ? '/home/call-insights' : `/home/call-insights?tab=${tab}`, {
         scroll: false,
       })
     },
@@ -46,21 +47,29 @@ function CallCoachingPageInner() {
   }, [searchParams])
 
   const isConnectionsTab = isAdmin && activeTab === 'connections'
+  const isCallsTab = isAdmin && activeTab === 'calls'
+  const isReviewsTab = !isAdmin || activeTab === 'reviews'
   const showFlagged = isStaffRole(role) && searchParams.get('filter') === 'flagged'
 
   return (
     <div className="sn-v3-scrollbar min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-[var(--bg)]">
       <PageHeader
-        className="bg-transparent"
+        className="flex-col bg-transparent px-4 sm:flex-row sm:px-7"
         relaxedTitleSpacing
-        overline={CALL_CAPTURE_REVIEW.pageOverline}
+        overline={isAdmin ? 'Sales Coaching' : CALL_CAPTURE_REVIEW.pageOverline}
         title={
-          isConnectionsTab ? CALL_CAPTURE_REVIEW.pageTitleConnections : CALL_CAPTURE_REVIEW.pageTitle
+          isConnectionsTab
+            ? CALL_CAPTURE_REVIEW.pageTitleConnections
+            : isAdmin
+              ? 'Real Call Capture'
+              : CALL_CAPTURE_REVIEW.pageTitle
         }
         description={
           isConnectionsTab
             ? CALL_CAPTURE_REVIEW.pageSubtitleConnections
-            : CALL_CAPTURE_REVIEW.pageSubtitle
+            : isCallsTab
+              ? 'One rubric across every captured call. Inspect a call and turn what went wrong into practice.'
+              : CALL_CAPTURE_REVIEW.pageSubtitle
         }
         actions={
           isConnectionsTab ? (
@@ -77,7 +86,14 @@ function CallCoachingPageInner() {
         </div>
       ) : null}
 
-      <div className={cn(activeTab !== 'reviews' && 'hidden', 'pt-6')} aria-hidden={activeTab !== 'reviews'}>
+      {isCallsTab ? (
+        <div className="pt-6">
+          <RealCallCapture key={searchParams.toString()} params={new URLSearchParams(searchParams.toString())} />
+        </div>
+      ) : null}
+
+      {/* Stays mounted so new recordings keep syncing. */}
+      <div className={cn(!isReviewsTab && 'hidden', 'pt-6')} aria-hidden={!isReviewsTab}>
         {showFlagged ? (
           <FlaggedCallsList params={new URLSearchParams(searchParams.toString())} />
         ) : (

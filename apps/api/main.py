@@ -98,6 +98,8 @@ from app.features.user import routes as user_routes
 from app.features.visual_assets import routes as visual_assets_routes
 from app.features.webhooks import router as webhooks_router
 from app.features.work_board import routes as work_board_routes
+from app.features.admin_stores import routes as admin_stores_routes
+from app.features.call_review import routes as call_review_routes
 from app.features.morning_huddle import routes as morning_huddle_routes
 from app.features.workspace import routes as workspace_routes
 from app.middleware.library_courses_path_rewrite import LibraryCoursesPathRewriteMiddleware
@@ -187,6 +189,13 @@ async def start_work_board_jobs() -> None:
 
     start_work_board_scheduler()
     start_morning_huddle_scheduler()
+
+
+@app.on_event("startup")
+async def start_dna_sync_jobs() -> None:
+    from app.features.company_dna.scheduler import start_dna_sync_scheduler
+
+    start_dna_sync_scheduler()
 
 
 @app.on_event("startup")
@@ -414,6 +423,8 @@ app.include_router(invitation_routes.router, prefix="/api/invitations", tags=["T
 app.include_router(billing_router, prefix="/api/billing", tags=["Billing"])
 app.include_router(billing_v1_router, prefix="/api/v1", tags=["Stripe"])
 app.include_router(morning_huddle_routes.router, prefix="/api/v1", tags=["Morning Huddle"])
+app.include_router(call_review_routes.router, prefix="/api/v1", tags=["Call Review"])
+app.include_router(admin_stores_routes.router, prefix="/api/v1", tags=["Admin Stores"])
 app.include_router(billing_agent_router, prefix="/api/v1/agent", tags=["Paid Agent"])
 # Internal SalesNest ops console (clients / engagement / metering / …)
 app.include_router(platform_ops_router, prefix="/api/v1", tags=["Platform Ops"])

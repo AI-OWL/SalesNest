@@ -108,6 +108,7 @@ class CRMData:
                 provider=provider,
                 status="connected",
                 credentials_encrypted=encrypted,
+                field_mapping={"auto_sync_enabled": provider in ("hubspot", "salesforce")},
             )
             db.add(connection)
             db.flush()
@@ -528,6 +529,7 @@ class CRMData:
             last_sync_error=connection.last_sync_error,
             auto_sync_enabled=bool(mapping.get("auto_sync_enabled", False)),
             sync_frequency=mapping.get("sync_frequency"),
+            auto_sync_checked_at=mapping.get("auto_sync_checked_at"),
             sync_timeline_days=int(mapping.get("sync_timeline_days") or 90),
             created_at=connection.created_at,
             updated_at=connection.updated_at,

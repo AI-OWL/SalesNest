@@ -1355,6 +1355,8 @@ export type AdminAssignedScenarioRow = {
   situation_brief?: string | null;
   practice_prompt?: string | null;
   user_notes?: string | null;
+  generated_from?: string | null;
+  overdue?: boolean;
 };
 
 export async function fetchAdminTrainingScenarios() {

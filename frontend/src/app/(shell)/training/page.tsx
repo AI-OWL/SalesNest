@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { BarChart3, FileText } from 'lucide-react';
@@ -22,10 +22,12 @@ import { trainingPracticeHistoryPaths } from '@/features/training/trainingPracti
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
 import { RepPageHeader } from '@/components/layout/RepPageHeader';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
+import { QUIET_BTN } from '@/components/overview/huddleUi';
 import { useAuthRole, useAuthRoleReady } from '@/lib/auth/useAuthRole';
 
 export default function PracticeHubPage() {
   const router = useRouter();
+  const [actionsSlot, setActionsSlot] = useState<HTMLDivElement | null>(null);
   const { user, initialized: authInitialized } = useAuthStore();
   const role = useAuthRole();
   const roleReady = useAuthRoleReady();
@@ -59,35 +61,43 @@ export default function PracticeHubPage() {
   if (!authInitialized || !roleReady || !role || (role !== 'salesrep' && role !== 'admin')) {
     return (
       <HatchLearnDashboardShell innerClassName="py-10">
-        <RouteMorphLoading label="Loading Role play" variant="embedded" />
+        <RouteMorphLoading label="Loading Role Play & Practice" variant="embedded" />
       </HatchLearnDashboardShell>
     );
   }
 
   return (
     <HatchLearnDashboardShell>
-      <div className="sn-dashboard-readable w-full space-y-8">
+      <div className="sn-dashboard-readable w-full">
         <RepPageHeader
-          roleLabel="Training"
-          pageTitle="Role play"
-          subtitle="Practice customer conversations with realistic scenarios, or create your own"
+          roleLabel={role === 'admin' ? 'Sales Coaching' : 'Training'}
+          pageTitle="Role Play & Practice"
+          subtitle={
+            role === 'admin'
+              ? 'Voice scenarios built from your Company DNA and real calls. Practice them or assign them to your team.'
+              : 'Practice customer conversations with realistic scenarios, or create your own.'
+          }
           actions={
-            <div className="flex flex-col items-end gap-2 sm:flex-row sm:items-center">
-              <Link href={analyticsHref} className="btn-primary text-sn-xs font-semibold sm:text-sn-sm">
+            <div className="flex flex-wrap items-center gap-2">
+              <Link href={analyticsHref} className={`${QUIET_BTN} h-9`}>
                 <BarChart3 className="size-4 shrink-0" aria-hidden />
-                Role play analytics
+                Analytics
               </Link>
-              <Link href="/training/analyze" className="btn-primary text-sn-xs font-semibold sm:text-sn-sm">
+              <Link href="/training/analyze" className={`${QUIET_BTN} h-9`}>
                 <FileText className="size-4 shrink-0" aria-hidden />
                 Analyze a real call
               </Link>
+              <div ref={setActionsSlot} className="contents" />
             </div>
           }
         />
-        <TrainingHubBrowse
-          coachPreset={coachPlan.coachPreset}
-          prioritySessionName={coachPlan.prioritySessionName}
-        />
+        <Suspense fallback={null}>
+          <TrainingHubBrowse
+            coachPreset={coachPlan.coachPreset}
+            prioritySessionName={coachPlan.prioritySessionName}
+            actionsSlot={actionsSlot}
+          />
+        </Suspense>
       </div>
     </HatchLearnDashboardShell>
   );

@@ -9,6 +9,7 @@ import { orgDisplayNameFromProfile, pickBestOrgDisplayName } from '@/lib/orgNewH
 import { organizationNameFromProfile } from '@/lib/utils/display';
 import { useAuthStore } from '@/store/authStore';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
+import { useAdminStores } from './StoreSwitcher';
 
 /** Labels mirror the sidebar. */
 const PAGE_LABELS: [RegExp, string][] = [
@@ -20,14 +21,15 @@ const PAGE_LABELS: [RegExp, string][] = [
   [/^\/(library|hatch\/admin\/course)\/create\/?$/, 'Create training'],
   [/^\/(library|lab|home\/programs|hatch\/admin\/(course|curriculum|preview|training-structure))(\/|$)/, 'Courses'],
   [/^\/(training\/history|hatch\/learn\/history|history)(\/|$)/, 'Practice history'],
-  [/^\/(training|ai-practice|hatch\/(learn\/training|training-hub|admin\/training-scenarios))(\/|$)/, 'Role play'],
+  [/^\/(training|ai-practice|hatch\/(learn\/training|training-hub|admin\/training-scenarios))(\/|$)/, 'Role Play & Practice'],
   [/^\/(practice|hatch\/admin\/practice)(\/|$)/, 'Knowledge practice'],
   [/^\/(leaderboard|hatch\/learn\/leaderboard)(\/|$)/, 'Leaderboard'],
   [/^\/hatch\/setup(\/|$)/, 'Setup'],
   [/^\/hatch\/placement(\/|$)/, 'Placement'],
   [/^\/(settings\/integrations|hatch\/admin\/crm-enrichment)(\/|$)/, 'Integrations'],
   [/^\/(settings|hatch\/admin\/settings)(\/|$)/, 'Account'],
-  [/^\/home\/call-insights(\/|$)/, 'Call coaching'],
+  [/^\/home\/call-insights(\/|$)/, 'Real Call Capture'],
+  [/^\/home\/deal-risk(\/|$)/, 'Deal Risk Brief'],
   [/^\/notifications(\/|$)/, 'Notifications'],
   [/^\/billing(\/|$)/, 'Billing'],
   [/^\/profile(\/|$)/, 'Profile'],
@@ -42,6 +44,7 @@ const PAGE_LABELS: [RegExp, string][] = [
 ];
 
 const REP_LABELS: [RegExp, string][] = [
+  [/^\/home\/call-insights(\/|$)/, 'Call coaching'],
   [/^\/hatch\/learn\/analytics\/progress/, 'My Progress'],
   [/^\/(team|teams|my-teams)(\/|$)/, 'Your teams'],
 ];
@@ -101,13 +104,16 @@ export function WorkspaceTopBar({ page }: { page: string }) {
   );
   const isStaff = useAuthStore((s) => isStaffRole(s.role));
   const { data: dna } = useQuery({ ...companyDnaWorkspaceQueryOptions(), enabled: isStaff });
+  const isAdmin = useAuthStore((s) => s.role === 'admin');
+  const { data: stores } = useAdminStores(isAdmin);
+  const store = stores && stores.stores.length > 1 ? stores.stores.find((s) => s.id === stores.active_id)?.name : '';
   const company = capitalizeFirst(
-    pickBestOrgDisplayName([
+    store || (pickBestOrgDisplayName([
       isStaff ? orgName : '',
       organizationNameFromProfile(profile),
       isStaff ? dna?.company_name : '',
       orgDisplayNameFromProfile(profile),
-    ]) ?? '',
+    ]) ?? ''),
   );
 
   return (

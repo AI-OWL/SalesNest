@@ -7,10 +7,12 @@ import {
   useMemo,
   useRef,
   useState,
+  type ReactNode,
 } from 'react';
-import { useRouter } from 'next/navigation';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, ChevronLeft, ChevronRight, Mic } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Building2, ChevronRight, Headphones, Mic, Plus } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { INDUSTRY_CONTEXTS, useIndustryContextStore } from '@/store/industryContextStore';
 import { authFetch } from '@/lib/api/authFetch';
@@ -23,17 +25,15 @@ import {
   type PlaygroundScenario,
   type ScenarioCallSetup,
 } from '@/features/playground/api';
-import { ScenarioGrid } from '@/features/playground/components/ScenarioGrid';
-import {
-  TRAINING_FOCUS_PILL_ACTIVE,
-  TRAINING_FOCUS_PILL_IDLE,
-} from '@/features/training/trainingHubUi';
-import { HATCH_ERROR_ALERT_BANNER_CLASS } from '@/components/hatch/hatchUiTokens';
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { LibraryCourseSearchInput } from '@/components/library/LibraryCourseListToolbar';
+import { DIALOG_SHELL, DIALOG_TITLE, InlineError, Pager, PRIMARY_BTN, QUIET_BTN } from '@/components/overview/huddleUi';
+import { EmptyState, FilterChip } from '@/features/call-review/ui';
 import { cn } from '@/lib/utils';
 import {
   TRAINING_HUB_CATEGORIES,
   filterScenariosByCategory,
+  filterScenariosBySubcategory,
 } from './trainingHubCatalog';
 import { filterLibraryScenariosTwoTier, scenarioMatchesDnaFocus } from './trainingHubTaxonomyFilter';
 import { resolveDashboardIndustryToHub } from './industryContextMapping';
@@ -42,14 +42,15 @@ import { pickRecommendedTrainingScenario } from '@/features/training/pickRecomme
 import { type CallDirection } from './components/CallDirectionSelector';
 import { type TrainingCallCase } from './components/TrainingCaseSelector';
 import { ScenarioPreviewDialog } from './components/ScenarioPreviewDialog';
+import { ScenarioRow, type ScenarioRowItem } from './components/ScenarioRow';
 import { CustomPracticeComposer } from './components/CustomPracticeComposer';
 import { DocumentScenarioReviewDialog } from './components/DocumentScenarioReviewDialog';
 import { PracticeVoiceCallOverlay } from './components/PracticeVoiceCallOverlay';
 import { AdminAssignScenarioDialog } from './components/AdminAssignScenarioDialog';
-import { LibraryTrainingScenariosSection, ADMIN_TRAINING_SCENARIOS_QUERY_KEY, adminTrainingScenariosQueryKey } from '@/components/library/LibraryTrainingScenariosSection';
+import { ADMIN_TRAINING_SCENARIOS_QUERY_KEY, adminTrainingScenariosQueryKey } from '@/components/library/LibraryTrainingScenariosSection';
 import { useAuthRole } from '@/lib/auth/useAuthRole';
 import { adminRowToPlaygroundScenario } from '@/features/training/adminScenarioAdapter';
-import { fetchAdminTrainingScenarios, postAdminTrainingScenario } from '@/features/hatch-admin/api';
+import { deleteAdminTrainingScenario, fetchAdminTrainingScenarios, postAdminTrainingScenario } from '@/features/hatch-admin/api';
 import {
   createPlaygroundScenarioDraft,
   type PlaygroundConfirmedScenario,
@@ -58,7 +59,9 @@ import {
 
 const FIRST_INDUSTRY = TRAINING_HUB_CATEGORIES[0];
 const PLAYGROUND_QUERY_KEY = ['playground-scenarios-hub'] as const;
-const SCENARIO_PAGE_SIZE = 9;
+const SCENARIO_PAGE_SIZE = 10;
+const TEAM_FILTERS = ['team', 'generated', 'overdue'] as const;
+type TeamFilter = (typeof TEAM_FILTERS)[number];
 
 /** Display labels without hyphens / dashes on the Training Hub surface. */
 function hubDisplayLabel(text: string): string {
@@ -98,9 +101,12 @@ const HUB_SECTION_CLASS = 'rounded-2xl bg-[color:var(--s2)]/70 p-6 sm:p-7';
 export function TrainingHubBrowse({
   coachPreset,
   prioritySessionName,
+  actionsSlot,
 }: {
   coachPreset?: TrainingHubCoachPreset | null;
   prioritySessionName?: string | null;
+  /** Header element that hosts the Create scenario button. */
+  actionsSlot?: HTMLElement | null;
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -138,7 +144,6 @@ export function TrainingHubBrowse({
   }, [setIndustryContext, user?.id]);
 
   const [recommendedDismissed, setRecommendedDismissed] = useState(false);
-  const [recommendedStarting, setRecommendedStarting] = useState(false);
   const [industryId, setIndustryId] = useState<string>(FIRST_INDUSTRY.id);
   /** Industry motion filter (pills). */
   const [subFocusId, setSubFocusId] = useState<string>('');
@@ -181,8 +186,8 @@ export function TrainingHubBrowse({
       return res.data.scenarios;
     },
     enabled: isAdmin && Boolean(user?.id),
-    staleTime: 5 * 60_000,
-    refetchOnMount: false,
+    staleTime: 30_000,
+    refetchOnMount: true,
     refetchOnWindowFocus: false,
   });
 
@@ -236,7 +241,7 @@ export function TrainingHubBrowse({
   const topicPills = useMemo(() => {
     if (useDnaTopics) {
       return [
-        { id: '', label: 'All sections' },
+        { id: '', label: 'All' },
         ...focusAreas.map((area) => ({
           id: area.id,
           label: hubDisplayLabel(area.label),
@@ -244,7 +249,7 @@ export function TrainingHubBrowse({
       ];
     }
     return [
-      { id: '', label: 'All topics' },
+      { id: '', label: 'All' },
       ...category.subcategories.map((sub) => ({
         id: sub.id,
         label: hubDisplayLabel(sub.label),
@@ -278,9 +283,9 @@ export function TrainingHubBrowse({
     })();
   }, [useDnaTopics, isPending, hasHardDnaScenarios, getToken, queryClient, user?.id, dnaBuildAttempt]);
 
-  const filteredScenarios = useMemo(() => {
+  const scenariosIn = useCallback((topicId: string) => {
     if (useDnaTopics) {
-      const area = focusAreas.find((item) => item.id === effectiveSubFocusId) ?? null;
+      const area = focusAreas.find((item) => item.id === topicId) ?? null;
       const tagged = libraryScenarios.filter((scenario) =>
         scenarioBelongsToDna(scenario, focusAreas),
       );
@@ -290,36 +295,95 @@ export function TrainingHubBrowse({
       return pool.filter((scenario) => (scenario.difficulty || '').toLowerCase() === 'hard');
     }
     const subcategory =
-      effectiveSubFocusId
-        ? category.subcategories.find((s) => s.id === effectiveSubFocusId) ?? null
+      topicId
+        ? category.subcategories.find((s) => s.id === topicId) ?? null
         : null;
     return filterLibraryScenariosTwoTier({
       scenarios: libraryScenarios,
       category,
       subcategory,
     });
-  }, [useDnaTopics, focusAreas, libraryScenarios, category, effectiveSubFocusId]);
+  }, [useDnaTopics, focusAreas, libraryScenarios, category]);
+  const filteredScenarios = useMemo(() => scenariosIn(effectiveSubFocusId), [scenariosIn, effectiveSubFocusId]);
 
-  const totalScenarioPages = Math.max(1, Math.ceil(filteredScenarios.length / SCENARIO_PAGE_SIZE));
-  const safeScenarioPage = Math.min(currentScenarioPage, totalScenarioPages);
-  const visibleScenarios = useMemo(
-    () =>
-      filteredScenarios.slice(
-        (safeScenarioPage - 1) * SCENARIO_PAGE_SIZE,
-        safeScenarioPage * SCENARIO_PAGE_SIZE,
-      ),
-    [filteredScenarios, safeScenarioPage],
-  );
+  const urlFilter = useSearchParams()?.get('filter') ?? null;
+  const [teamFilter, setTeamFilter] = useState<TeamFilter | null>(null);
+  const [search, setSearch] = useState('');
+  const [createOpen, setCreateOpen] = useState(false);
+  useEffect(() => {
+    setTeamFilter(TEAM_FILTERS.find((t) => t === urlFilter) ?? null);
+  }, [urlFilter]);
+
+  /** Team and library scenarios in one list, each tagged with the categories it belongs to. */
+  const { teamItems, libraryItems } = useMemo(() => {
+    const topicsOf = (s: PlaygroundScenario) =>
+      useDnaTopics
+        ? focusAreas.filter((a) => scenarioMatchesDnaFocus(s, a)).map((a) => a.id)
+        : category.subcategories
+            .filter((sub) => !sub.matchAll && filterScenariosBySubcategory([s], sub).length > 0)
+            .map((sub) => sub.id);
+    const label = (id?: string) => topicPills.find((p) => p.id && p.id === id)?.label ?? null;
+    const build = (scenario: PlaygroundScenario, team?: ScenarioRowItem['team']) => {
+      const topics = topicsOf(scenario);
+      const shown = topics.includes(effectiveSubFocusId) ? effectiveSubFocusId : topics[0];
+      return { scenario, team, topics, category: label(shown) };
+    };
+    const byId = new Map(scenarios.map((s) => [s.id, s]));
+    const owned = isAdmin ? adminScenariosQuery.data ?? [] : [];
+    const ownedIds = new Set(owned.map((r) => r.id));
+    return {
+      teamItems: isAdmin
+        ? owned.map((row) => {
+            const card = adminRowToPlaygroundScenario(row);
+            const known = byId.get(row.id);
+            return build(known ? { ...card, tags: known.tags, focus_ids: known.focus_ids } : card, row);
+          })
+        : assignedScenarios.map((s) => build(s)),
+      libraryItems: scenariosIn('').filter((s) => !ownedIds.has(s.id)).map((s) => build(s)),
+    };
+  }, [useDnaTopics, focusAreas, category, topicPills, effectiveSubFocusId, scenarios, isAdmin, adminScenariosQuery.data, assignedScenarios, scenariosIn]);
+
+  const byTeamFilter = useMemo(() => ({
+    team: teamItems,
+    generated: teamItems.filter((i) => i.team?.generated_from),
+    overdue: teamItems.filter((i) => i.team?.overdue),
+  }), [teamItems]);
+
+  const visibleFilter = teamFilter && (teamFilter === 'overdue' || byTeamFilter[teamFilter].length) ? teamFilter : null;
+  const listItems = useMemo(() => {
+    let items = visibleFilter ? byTeamFilter[visibleFilter] : [...teamItems, ...libraryItems];
+    if (!visibleFilter && effectiveSubFocusId) {
+      const inTopic = new Set(filteredScenarios.map((s) => s.id));
+      items = [
+        ...teamItems.filter((i) => i.topics.includes(effectiveSubFocusId)),
+        ...libraryItems.filter((i) => inTopic.has(i.scenario.id)),
+      ];
+    }
+    const q = search.trim().toLowerCase();
+    if (!q) return items;
+    return items.filter(({ scenario: s, category: c }) =>
+      `${s.title} ${hubDisplayLabel(s.title)} ${s.persona_name} ${s.description ?? ''} ${c ?? ''}`.toLowerCase().includes(q),
+    );
+  }, [visibleFilter, byTeamFilter, teamItems, libraryItems, effectiveSubFocusId, filteredScenarios, search]);
+
+  const safeScenarioPage = Math.min(currentScenarioPage, Math.max(1, Math.ceil(listItems.length / SCENARIO_PAGE_SIZE)));
+  const visibleScenarios = listItems.slice((safeScenarioPage - 1) * SCENARIO_PAGE_SIZE, safeScenarioPage * SCENARIO_PAGE_SIZE);
 
   useEffect(() => {
     setCurrentScenarioPage(1);
-  }, [
-    industryId,
-    effectiveSubFocusId,
-    callPracticeDirection,
-    trainingPracticeCase,
-    scenarios.length,
-  ]);
+  }, [industryId, effectiveSubFocusId, visibleFilter, search]);
+
+  const removeMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await deleteAdminTrainingScenario(id);
+      if (res.error) throw new Error(res.error);
+    },
+    onSuccess: () => {
+      for (const queryKey of [ADMIN_TRAINING_SCENARIOS_QUERY_KEY, PLAYGROUND_QUERY_KEY, ['call-review']]) {
+        void queryClient.invalidateQueries({ queryKey });
+      }
+    },
+  });
 
   // Profile / DNA industry is the source of truth for Focus Area terminology.
   useEffect(() => {
@@ -476,6 +540,7 @@ export function TrainingHubBrowse({
     if (isAdmin) {
       const result = await createPlaygroundScenarioDraft({ userPrompt: prompt });
       setScenarioDrafts(result.drafts);
+      setCreateOpen(false);
       setDraftReviewOpen(true);
       return;
     }
@@ -490,6 +555,7 @@ export function TrainingHubBrowse({
       },
       token,
     );
+    setCreateOpen(false);
     await beginPracticeCall(session.session_id);
   }, [isAdmin, getToken, beginPracticeCall, callPracticeDirection, trainingPracticeCase]);
 
@@ -499,6 +565,7 @@ export function TrainingHubBrowse({
       file: input.file,
     });
     setScenarioDrafts(result.drafts);
+    setCreateOpen(false);
     setDraftReviewOpen(true);
   }, []);
 
@@ -564,7 +631,7 @@ export function TrainingHubBrowse({
             scenario={recommendedScenario}
             onOpen={() => void openScenarioPreview(recommendedScenario)}
             onStart={() => void handleStartRecommended()}
-            starting={recommendedStarting}
+            starting={false}
             onDismiss={() => setRecommendedDismissed(true)}
           />
         ) : null}
@@ -598,139 +665,152 @@ export function TrainingHubBrowse({
 
   // ── Main UI ───────────────────────────────────────────────────────────────
 
+  const pick = (topic: string, filter: TeamFilter | null = null) => {
+    setSubFocusId(topic);
+    setTeamFilter(filter);
+  };
+  const teamChips: { id: TeamFilter; label: string }[] = [
+    { id: 'team', label: isAdmin ? 'Team scenarios' : 'Assigned to me' },
+    { id: 'generated', label: 'Auto generated' },
+    { id: 'overdue', label: 'Overdue' },
+  ];
+  const createButton: ReactNode = (
+    <button type="button" className={cn(PRIMARY_BTN, 'h-9')} onClick={() => setCreateOpen(true)}>
+      <Plus className="size-4" aria-hidden />
+      {isAdmin ? 'Create scenario' : 'Custom practice'}
+    </button>
+  );
+  const loadingList = isPending || (isAdmin && adminScenariosQuery.isPending && adminScenariosQuery.fetchStatus !== 'idle');
+  const nothingYet = !teamItems.length && !libraryItems.length;
+
   return (
     <div id="training-hub-practice" className="space-y-5">
-      {recommendedScenario ? (
+      {actionsSlot ? createPortal(createButton, actionsSlot) : actionsSlot === undefined ? <div className="flex justify-end">{createButton}</div> : null}
+
+      {recommendedScenario && !visibleFilter ? (
         <RecommendedScenarioBar
           scenario={recommendedScenario}
           onOpen={() => void openScenarioPreview(recommendedScenario)}
           onStart={() => void handleStartRecommended()}
-          starting={recommendedStarting}
+          starting={false}
           onDismiss={() => setRecommendedDismissed(true)}
         />
       ) : null}
 
-      {isAdmin ? (
-        <section className="space-y-4">
-          <div>
-            <p className="mb-1 text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
-              Team assignments
-            </p>
-            <h2 className="text-sn-md font-semibold tracking-tight text-[color:var(--t1)]">
-              Assign scenarios to reps or teams
-            </h2>
-            <p className="mt-1.5 text-sn-sm leading-relaxed text-[color:var(--t2)]">
-              Open a scenario to preview, practice, or assign teammates, including their scores.
-            </p>
-          </div>
-          <LibraryTrainingScenariosSection
-            onSelect={openScenarioPreview}
-            onAssign={setAssignScenario}
-          />
-        </section>
-      ) : assignedScenarios.length > 0 ? (
-        <section className="space-y-4">
-          <div>
-            <p className="mb-1 text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
-              From your admin
-            </p>
-            <h2 className="text-sn-md font-semibold tracking-tight text-[color:var(--t1)]">
-              Assigned scenarios
-            </h2>
-            <p className="mt-1.5 text-sn-sm leading-relaxed text-[color:var(--t2)]">
-              Practice these first. They were created for your team.
-            </p>
-          </div>
-          <ScenarioGrid
-            scenarios={assignedScenarios}
-            loading={false}
-            onSelect={openScenarioPreview}
-            variant="soft"
-            onAssign={isAdmin ? setAssignScenario : undefined}
-          />
-        </section>
-      ) : null}
-
-      {/* ── Scenario library (floating on canvas) ───────────────────────── */}
-      <section className="space-y-6">
-
-        {isPending ? (
-          <RouteMorphLoading label="Loading scenarios" variant="embedded" />
-        ) : (
-          <>
-        {topicPills.length > 1 ? (
-          <div>
-            <p className="mb-2.5 text-sn-xs font-semibold uppercase tracking-wider text-[color:var(--t3)]">
-              {useDnaTopics ? 'Company sections' : 'Browse by topic'}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {topicPills.map((pill) => {
-                const isActive = (pill.id || '') === effectiveSubFocusId;
-                return (
-                  <button
-                    key={`topic-${pill.id || 'all'}`}
-                    type="button"
-                    onClick={() => setSubFocusId(pill.id)}
-                    aria-pressed={isActive}
-                    className={cn(
-                      'rounded-full px-4 py-2 text-sn-xs font-medium transition-colors',
-                      isActive ? TRAINING_FOCUS_PILL_ACTIVE : TRAINING_FOCUS_PILL_IDLE,
-                    )}
-                  >
+      {loadingList ? (
+        <div className="space-y-3" aria-busy="true" aria-label="Loading scenarios">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="sn-sk h-28 rounded-[14px]" />
+          ))}
+        </div>
+      ) : (
+        <>
+          {nothingYet && !visibleFilter ? null : (
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+              <div className="flex min-w-0 flex-wrap gap-2" role="group" aria-label={useDnaTopics ? 'Company sections' : 'Topics'}>
+                <FilterChip on={!visibleFilter && !effectiveSubFocusId} count={teamItems.length + libraryItems.length} onClick={() => pick('')}>
+                  All
+                </FilterChip>
+                {teamChips
+                  .filter((c) => byTeamFilter[c.id].length > 0 || visibleFilter === c.id)
+                  .map((c) => (
+                    <FilterChip
+                      key={c.id}
+                      on={visibleFilter === c.id}
+                      count={byTeamFilter[c.id].length}
+                      dot={c.id === 'overdue' ? 'amber' : undefined}
+                      onClick={() => pick('', c.id)}
+                    >
+                      {c.label}
+                    </FilterChip>
+                  ))}
+                {topicPills.slice(1).map((pill) => (
+                  <FilterChip key={pill.id} on={!visibleFilter && pill.id === effectiveSubFocusId} onClick={() => pick(pill.id)}>
                     {pill.label}
-                  </button>
-                );
-              })}
+                  </FilterChip>
+                ))}
+              </div>
+              {nothingYet ? null : (
+                <LibraryCourseSearchInput
+                  value={search}
+                  onChange={setSearch}
+                  placeholder="Search scenarios"
+                  className="h-9 shrink-0 rounded-lg shadow-none lg:w-64"
+                />
+              )}
             </div>
-          </div>
-        ) : null}
+          )}
 
-        {isError ? (
-          <div
-            className={cn(
-              HATCH_ERROR_ALERT_BANNER_CLASS,
-              'flex items-center justify-between gap-3 rounded-xl',
-            )}
-            role="alert"
-          >
-            <span>{error instanceof Error ? error.message : 'Failed to load scenarios'}</span>
-            <button type="button" onClick={() => refetch()} className="font-semibold hover:underline">
-              Retry
-            </button>
-          </div>
-        ) : null}
+          {isError ? (
+            <InlineError message={error instanceof Error ? error.message : 'Failed to load scenarios'} onRetry={() => void refetch()} />
+          ) : null}
+          {adminScenariosQuery.isError ? (
+            <InlineError message="Couldn't load your team scenarios." onRetry={() => void adminScenariosQuery.refetch()} />
+          ) : null}
+          {removeMutation.error ? <InlineError message={removeMutation.error.message} onDismiss={() => removeMutation.reset()} /> : null}
+          {buildingFromDna && !nothingYet ? (
+            <p role="status" className="text-[13px] text-[color:var(--t2)]">Building more scenarios from your company knowledge…</p>
+          ) : null}
 
-        <div>
-          {filteredScenarios.length === 0 ? (
-            <div className="py-14 text-center">
-              <p className="text-sn-sm font-medium text-[color:var(--t1)]">
-                {buildingFromDna
+          {listItems.length ? (
+            <>
+              <ul className="space-y-3">
+                {visibleScenarios.map((item) => (
+                  <ScenarioRow
+                    key={item.scenario.id}
+                    item={item}
+                    onOpen={(s) => void openScenarioPreview(s)}
+                    onAssign={isAdmin ? setAssignScenario : undefined}
+                    onRemove={
+                      isAdmin
+                        ? (s) => {
+                            if (window.confirm(`Remove “${s.title}”?`)) removeMutation.mutate(s.id);
+                          }
+                        : undefined
+                    }
+                  />
+                ))}
+              </ul>
+              <Pager label="Scenario pages" page={safeScenarioPage} pageSize={SCENARIO_PAGE_SIZE} total={listItems.length} onChange={setCurrentScenarioPage} />
+            </>
+          ) : search.trim() ? (
+            <EmptyState icon={Headphones} title="No scenarios match your search">
+              <button type="button" className={QUIET_BTN} onClick={() => setSearch('')}>Clear search</button>
+            </EmptyState>
+          ) : visibleFilter ? (
+            <EmptyState icon={Headphones} title="No overdue roleplays" text="Your team is caught up on assigned practice.">
+              <button type="button" className={QUIET_BTN} onClick={() => pick('')}>Show all scenarios</button>
+            </EmptyState>
+          ) : (
+            <EmptyState
+              icon={Headphones}
+              title={
+                buildingFromDna
                   ? 'Building the hardest scenarios from your company knowledge'
                   : dnaBuildError
                     ? 'Scenarios could not be built yet'
-                    : scenarios.length === 0
+                    : nothingYet
                       ? 'No scenarios in your workspace yet'
-                      : useDnaTopics
-                        ? 'No scenarios for this section yet'
-                        : 'No scenarios for this focus yet'}
-              </p>
-              <p className="mx-auto mt-1 max-w-sm text-sn-sm text-[color:var(--t2)]">
-                {buildingFromDna
+                      : 'No scenarios in this category yet'
+              }
+              text={
+                buildingFromDna
                   ? 'Pricing, policies, objections, and the rest of Company Information are turned into the toughest practice for each section.'
                   : dnaBuildError
                     ? dnaBuildError
-                    : scenarios.length === 0
-                      ? hasCompanyDna
-                        ? 'Scenarios appear here once your workspace has generated practice cards from Company Information.'
-                        : 'Ask your admin to complete Company Information, or use custom practice below to describe a prospect and start a conversation.'
-                      : useDnaTopics
-                        ? 'These come from your company knowledge. Try another section, or describe a prospect below.'
-                        : 'Try another topic or use custom practice below.'}
-              </p>
+                    : nothingYet && !hasCompanyDna
+                      ? isAdmin
+                        ? 'Complete Company DNA to get tailored scenarios, or create your own now.'
+                        : 'Ask your admin to complete Company Information, or describe a prospect and start practicing.'
+                      : nothingYet
+                        ? 'Scenarios appear here once your workspace has generated practice from Company Information.'
+                        : 'Try another category, or describe a prospect of your own.'
+              }
+            >
               {dnaBuildError ? (
                 <button
                   type="button"
-                  className="mt-4 text-sn-sm font-semibold text-[color:var(--blue)] hover:underline"
+                  className={QUIET_BTN}
                   onClick={() => {
                     dnaGenerateStarted.current = false;
                     setDnaBuildError(null);
@@ -740,90 +820,35 @@ export function TrainingHubBrowse({
                   Try again
                 </button>
               ) : null}
-            </div>
-          ) : (
-            <>
-              <ScenarioGrid
-                scenarios={visibleScenarios}
-                loading={false}
-                onSelect={openScenarioPreview}
-                variant="soft"
-                onAssign={isAdmin ? setAssignScenario : undefined}
-              />
-
-              {filteredScenarios.length > 0 ? (
-                <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-sn-xs tabular-nums text-[color:var(--t3)]">
-                    {(safeScenarioPage - 1) * SCENARIO_PAGE_SIZE + 1}
-                    {' to '}
-                    {Math.min(safeScenarioPage * SCENARIO_PAGE_SIZE, filteredScenarios.length)} of {filteredScenarios.length}
-                  </p>
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => setCurrentScenarioPage((p) => Math.max(1, p - 1))}
-                      disabled={safeScenarioPage <= 1}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-35"
-                      aria-label="Previous page"
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                    </button>
-
-                    {Array.from({ length: totalScenarioPages }, (_, i) => i + 1)
-                      .filter((p) => p === 1 || p === totalScenarioPages || Math.abs(p - safeScenarioPage) <= 1)
-                      .reduce<(number | '…')[]>((acc, p, i, arr) => {
-                        if (i > 0 && typeof arr[i - 1] === 'number' && p - (arr[i - 1] as number) > 1) acc.push('…');
-                        acc.push(p);
-                        return acc;
-                      }, [])
-                      .map((p, i) =>
-                        p === '…' ? (
-                          <span key={`scenario-ellipsis-${i}`} className="w-8 text-center text-sn-xs text-[color:var(--t2)]">
-                            …
-                          </span>
-                        ) : (
-                          <button
-                            key={p}
-                            type="button"
-                            onClick={() => setCurrentScenarioPage(p as number)}
-                            className={cn(
-                              'inline-flex h-8 w-8 items-center justify-center rounded-lg text-sn-xs font-semibold tabular-nums transition-colors',
-                              safeScenarioPage === p
-                                ? 'bg-[color:var(--blue)] text-white'
-                                : 'text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
-                            )}
-                            aria-label={`Go to page ${p}`}
-                            aria-current={safeScenarioPage === p ? 'page' : undefined}
-                          >
-                            {p}
-                          </button>
-                        ),
-                      )}
-
-                    <button
-                      type="button"
-                      onClick={() => setCurrentScenarioPage((p) => Math.min(totalScenarioPages, p + 1))}
-                      disabled={safeScenarioPage >= totalScenarioPages}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-35"
-                      aria-label="Next page"
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-              ) : null}
-            </>
+              {buildingFromDna ? null : (
+                <button type="button" className={QUIET_BTN} onClick={() => setCreateOpen(true)}>
+                  {isAdmin ? 'Create scenario' : 'Custom practice'}
+                </button>
+              )}
+            </EmptyState>
           )}
-        </div>
-          </>
-        )}
-      </section>
+        </>
+      )}
 
-      <CustomPracticeCard
-        isAdmin={isAdmin}
-        onStartText={handleCustomSubmit}
-        onBuildFromDocument={handleBuildFromDocument}
-      />
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent className={cn(DIALOG_SHELL, 'sm:max-w-xl')}>
+          <div className="px-6 pb-4 pr-12 pt-6">
+            <DialogTitle className={DIALOG_TITLE}>{isAdmin ? 'Create scenario' : 'Custom practice'}</DialogTitle>
+            <DialogDescription className="mt-1.5 text-[13px] text-[color:var(--t2)]">
+              {isAdmin
+                ? 'Describe the prospect and the situation. You can review the scenario before you assign it.'
+                : 'Describe the prospect and the situation to start practicing.'}
+            </DialogDescription>
+          </div>
+          <div className="px-6 pb-6">
+            <CustomPracticeComposer
+              createScenarioMode={isAdmin}
+              onStartText={handleCustomSubmit}
+              onBuildFromDocument={handleBuildFromDocument}
+            />
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <ScenarioPreviewDialog
         scenario={previewScenario}

@@ -453,6 +453,13 @@ async def deactivate_person(
         ),
         {"user_id": str(user_id), "meta": __import__("json").dumps(settings_note)},
     )
+    await db.execute(
+        text(
+            "DELETE FROM user_tenant_roles "
+            "WHERE user_id = CAST(:user_id AS uuid) AND source = 'assigned'"
+        ),
+        {"user_id": str(user_id)},
+    )
     await db.commit()
     await audit.write_audit_log(
         db,

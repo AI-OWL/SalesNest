@@ -69,6 +69,7 @@ class Settings(BaseSettings):
     WORK_BOARD_DIGEST_DAYS: int = 7
     WORK_BOARD_SCHEDULER_ENABLED: bool = True
     MORNING_HUDDLE_SCHEDULER_ENABLED: bool = True
+    DNA_SYNC_SCHEDULER_ENABLED: bool = True
 
     # Custom Teams (admin cohorts)
     TEAMS_FEATURE_ENABLED: bool = True

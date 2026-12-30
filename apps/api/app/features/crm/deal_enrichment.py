@@ -246,6 +246,7 @@ async def _hubspot_enrich_deal(
 async def pull_hubspot_deals(
     access_token: str,
     timeline_days: int = 90,
+    enrich: bool = True,
 ) -> List[DealRecord]:
     """
     Fetch up to 500 recent HubSpot deals: deals updated or closed in the
@@ -338,8 +339,11 @@ async def pull_hubspot_deals(
                 lost_r = (pr.get("hs_closed_lost_reason") or "").strip() or None
                 ddays = _days_between_utc(created, closed) if created and closed else None
                 try:
-                    async with sem:
-                        nlist, ctitle = await _hubspot_enrich_deal(client, headers, did)
+                    if enrich:
+                        async with sem:
+                            nlist, ctitle = await _hubspot_enrich_deal(client, headers, did)
+                    else:
+                        nlist, ctitle = [], None
                 except Exception as ex:
                     logger.debug("HubSpot per-deal enrichment skipped for %s: %s", did, ex)
                     nlist, ctitle = [], None
@@ -537,6 +541,7 @@ def _pick_oauth_crm_connection(organization_id: UUID) -> Optional[str]:
 async def pull_deals_for_org(
     organization_id: UUID,
     timeline_days: int = 90,
+    enrich: bool = True,
 ) -> List[DealRecord]:
     try:
         provider = _pick_oauth_crm_connection(organization_id)
@@ -546,10 +551,16 @@ async def pull_deals_for_org(
         creds = await data.get_credentials(organization_id, provider)
         if not creds or not creds.access_token:
             return []
+        if creds.refresh_token and creds.is_expired():
+            from app.features.crm.providers import get_provider
+
+            creds = await get_provider(provider).refresh_tokens(creds)
+            await data.update_credentials(organization_id, provider, creds)
         if provider == "hubspot":
             deals = await pull_hubspot_deals(
                 access_token=creds.access_token,
                 timeline_days=timeline_days,
+                enrich=enrich,
             )
         elif provider == "salesforce":
             if not creds.instance_url:

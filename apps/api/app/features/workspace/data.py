@@ -13,6 +13,7 @@ from app.models import (
     WorkspaceSyncRun,
 )
 from app.workspace.contracts import ConnectorCredentials
+from app.workspace.ingestion.idempotency import event_changed
 
 from .dto import McpToolRegistryItem, WorkspaceConnectionResponse
 
@@ -148,6 +149,8 @@ class WorkspaceData:
                 .first()
             )
             if row:
+                if row.status == "disconnected":
+                    row.watch_enabled = True
                 row.credentials_encrypted = encrypted
                 row.status = "connected"
                 row.sync_mode = sync_mode
@@ -162,7 +165,7 @@ class WorkspaceData:
                     connection_kind=connection_kind,
                     status="connected",
                     credentials_encrypted=encrypted,
-                    watch_enabled=False,
+                    watch_enabled=True,
                     sync_mode=sync_mode,
                     mcp_server_id=mcp_server_id or f"mcp-{provider}",
                 )
@@ -306,7 +309,7 @@ class WorkspaceData:
                 .filter(WorkspaceConnection.id == run.connection_id)
                 .first()
             )
-            if conn:
+            if conn and conn.status != "disconnected":
                 conn.sync_cursor = cursor_after
                 conn.last_sync_at = datetime.utcnow()
                 conn.last_sync_status = status
@@ -321,10 +324,10 @@ class WorkspaceData:
         sync_run_id: Optional[UUID],
         event,
     ) -> bool:
-        """Returns True if inserted, False if duplicate (O(1) unique constraint)."""
+        """Returns True if inserted or changed, False if unchanged (O(1) unique constraint)."""
         with get_db_session() as db:
             exists = (
-                db.query(WorkspaceIngestEvent.id)
+                db.query(WorkspaceIngestEvent)
                 .filter(
                     WorkspaceIngestEvent.connection_id == connection_id,
                     WorkspaceIngestEvent.provider == event.provider,
@@ -333,7 +336,13 @@ class WorkspaceData:
                 .first()
             )
             if exists:
-                return False
+                if not event_changed(exists, event):
+                    return False
+                exists.sync_run_id = sync_run_id
+                exists.occurred_at = event.occurred_at
+                exists.snippet = event.snippet
+                exists.payload = event.payload
+                return True
             db.add(
                 WorkspaceIngestEvent(
                     organization_id=organization_id,

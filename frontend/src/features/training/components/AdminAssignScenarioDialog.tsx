@@ -112,6 +112,7 @@ export function AdminAssignScenarioDialog({
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ADMIN_TRAINING_SCENARIOS_QUERY_KEY });
       void queryClient.invalidateQueries({ queryKey: ['playground-scenarios-hub'] });
+      void queryClient.invalidateQueries({ queryKey: ['call-review'] });
       void queryClient.invalidateQueries({ queryKey: ['admin-scenario-practice', scenarioId] });
       onOpenChange(false);
     },

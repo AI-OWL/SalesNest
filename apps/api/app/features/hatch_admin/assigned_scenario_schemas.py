@@ -36,6 +36,8 @@ class AssignedScenarioRow(BaseModel):
     situation_brief: Optional[str] = None
     practice_prompt: Optional[str] = None
     user_notes: Optional[str] = None
+    generated_from: Optional[str] = None  # call | drill | unit for auto-generated roleplays
+    overdue: bool = False
 
 
 class AssignedScenarioListResponse(BaseModel):

@@ -188,3 +188,119 @@ class OverviewKpisOut(BaseModel):
     skill_focus: SkillFocusOut
     coaching: list[CoachingRepOut] = []
     roster: list[RosterRepOut] = []
+
+
+# Member profile
+
+
+class ProfileTeamOut(BaseModel):
+    id: UUID
+    name: str
+    members: int
+    joined_at: Optional[datetime] = None
+    created: bool = False  # built this team without being a member
+
+
+class ProfileMetricOut(BaseModel):
+    label: str
+    score: int
+    samples: int = 1
+    delta: Optional[int] = None
+
+
+class ProfileObjectionOut(BaseModel):
+    objection: str
+    overcome: bool
+    response: str = ""
+    better: str = ""
+
+
+class ProfileSessionOut(BaseModel):
+    """A roleplay or a real call."""
+
+    id: UUID
+    kind: Literal["roleplay", "course", "uploaded", "call"]
+    title: str
+    persona: Optional[str] = None
+    difficulty: Optional[str] = None
+    at: datetime
+    duration_seconds: int = 0
+    score: Optional[int] = None
+    flag: Optional[str] = None
+    headline: str = ""
+    summary: str = ""
+    metrics: list[ProfileMetricOut] = []
+    strengths: list[str] = []
+    improvements: list[str] = []
+    objections: list[ProfileObjectionOut] = []
+
+
+class ProfileModuleOut(BaseModel):
+    title: str
+    status: Literal["completed", "in_progress", "not_started"]
+    completed_at: Optional[datetime] = None
+    score: Optional[int] = None
+    time_seconds: int = 0
+
+
+class ProfileCourseOut(BaseModel):
+    id: UUID
+    title: str
+    status: Literal["completed", "in_progress", "not_started", "overdue"]
+    assigned_at: Optional[datetime] = None  # None = started on their own
+    due_at: Optional[datetime] = None
+    completed_at: Optional[datetime] = None
+    modules: list[ProfileModuleOut]
+
+
+class ProfileAssignmentOut(BaseModel):
+    id: UUID
+    kind: Literal["roleplay", "course", "module", "task"]
+    title: str
+    source: str
+    status: Literal["completed", "open", "overdue"]
+    assigned_at: datetime
+    due_at: Optional[datetime] = None
+    best_score: Optional[int] = None
+
+
+class ProfileGoalOut(BaseModel):
+    year: int
+    month: int
+    sales: float
+    target: float
+
+
+class ProfileAchievementOut(BaseModel):
+    title: str
+    description: str = ""
+    unlocked_at: datetime
+
+
+class MemberProfileOut(BaseModel):
+    job_title: Optional[str] = None
+    hire_date: Optional[date] = None
+    last_login: Optional[date] = None
+    teams: list[ProfileTeamOut]
+    summary: RosterRepOut
+    practice_goal: int
+    target: int
+    objection: ObjectionScoreOut
+    focus_skills: list[SkillScoreOut]
+    practice_delta: Optional[int] = None
+    call_delta: Optional[int] = None
+    practice_seconds: int = 0
+    skills: list[ProfileMetricOut]
+    sessions: list[ProfileSessionOut]
+    courses: list[ProfileCourseOut]
+    assignments: list[ProfileAssignmentOut]
+    goals: list[ProfileGoalOut]
+    personal_goals: list[str] = []
+    focus_areas: list[str] = []
+    total_sessions: int = 0
+    total_seconds: int = 0
+    xp: int = 0
+    level: int = 1
+    streak: int = 0
+    best_streak: int = 0
+    achievements: list[ProfileAchievementOut]

@@ -27,8 +27,8 @@ import { inHatch, memberInitials, timeAgo, type RosterRow } from './teamRoster';
 
 export const SURFACE = cn(REP_CARD_SURFACE, 'h-auto');
 export const MUTED = 'text-[color:var(--t3)]';
-const FILL = 'bg-[color:var(--s3)] dark:bg-[color:var(--s4)]';
-const NEUTRAL = cn(FILL, 'text-[color:var(--t2)]');
+export const FILL = 'bg-[color:var(--s3)] dark:bg-[color:var(--s4)]';
+export const NEUTRAL = cn(FILL, 'text-[color:var(--t2)]');
 const BTN = cn(QUIET_BTN, 'relative z-10 bg-[color:var(--s2)] hover:border-[color:var(--bb)] hover:bg-[color:var(--bt)] hover:text-[color:var(--blue)] dark:bg-transparent');
 const NUDGE_BTN = cn(
   BTN,
@@ -71,7 +71,7 @@ type RepViewProps = {
   salesState: 'loading' | 'error' | 'ready';
 };
 
-function status(rep?: RosterRep) {
+export function status(rep?: RosterRep) {
   if (!rep) return { label: 'Sales rep', tone: NEUTRAL };
   if (rep.needs_attention) return { label: 'Needs attention', tone: rep.urgent ? OVERVIEW_PILL.red : OVERVIEW_PILL.amber };
   if (rep.status === 'ready') return { label: 'Floor ready', tone: OVERVIEW_PILL.blue };
@@ -95,11 +95,11 @@ function gap({ rep, skill }: RosterRow, target: number, goal: number): { text: s
   return { text: 'No data yet', hint: 'Gaps appear after scored practice or calls', real: false };
 }
 
-export function MemberAvatar({ member, tone = OVERVIEW_PILL.blue, large }: { member: TeamMember; tone?: string; large?: boolean }) {
+export function MemberAvatar({ member, tone = OVERVIEW_PILL.blue, large, className }: { member: TeamMember; tone?: string; large?: boolean; className?: string }) {
   return (
-    <Avatar aria-hidden className={cn('transition-transform duration-200 motion-safe:group-hover:scale-105', large ? 'size-11' : 'size-10')}>
+    <Avatar aria-hidden className={cn('transition-transform duration-200 motion-safe:group-hover:scale-105', large ? 'size-11' : 'size-10', className)}>
       {member.avatar_url ? <AvatarImage src={member.avatar_url} alt="" referrerPolicy="no-referrer" /> : null}
-      <AvatarFallback className={cn('font-medium', large ? 'text-[14px]' : 'text-[13px]', tone)}>
+      <AvatarFallback className={cn('font-medium', className ? 'text-[18px]' : large ? 'text-[14px]' : 'text-[13px]', tone)}>
         {memberInitials(member.full_name)}
       </AvatarFallback>
     </Avatar>
@@ -115,7 +115,7 @@ function Name({ member }: { member: TeamMember }) {
   );
 }
 
-function Pill({ tone, children, title }: { tone: string; children: ReactNode; title?: string }) {
+export function Pill({ tone, children, title }: { tone: string; children: ReactNode; title?: string }) {
   return (
     <span title={title} className={cn('relative z-10 shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[11.5px] font-medium', tone)}>
       {children}
@@ -123,18 +123,18 @@ function Pill({ tone, children, title }: { tone: string; children: ReactNode; ti
   );
 }
 
-function Score({ value, count, noun, target, className }: { value?: number | null; count?: number; noun: string; target: number; className?: string }) {
+export function Score({ value, count, noun, target, className }: { value?: number | null; count?: number; noun: string; target: number; className?: string }) {
   if (value == null) {
     return (
-      <span className={cn(MUTED, className)} title={`No scored ${noun}s`}>
-        <span aria-hidden>–</span>
-        <span className="sr-only">No {noun} score</span>
+      <span className={cn('font-medium tabular-nums', MUTED, className)} title={`No scored ${noun}s`}>
+        0
+        <span className="sr-only"> {noun} score, no scored {noun}s</span>
       </span>
     );
   }
   const tone = scoreTone(value, target);
   return (
-    <span className={cn('font-medium tabular-nums', tone.text, className)} title={`Average of ${plural(count ?? 0, `scored ${noun}`)}`}>
+    <span className={cn('font-medium tabular-nums', tone.text, className)} title={count === 1 ? `Score: ${value}/100` : `Average of ${plural(count ?? 0, `scored ${noun}`)}`}>
       {value}
       <span className="sr-only"> {noun} score, {tone.label}</span>
     </span>
@@ -142,19 +142,19 @@ function Score({ value, count, noun, target, className }: { value?: number | nul
 }
 
 function Ramp({ rep, wide }: { rep?: RosterRep; wide?: boolean }) {
-  if (!rep) return <span className={MUTED}>–</span>;
-  if (!rep.modules_total) return <span className={cn('text-[13px]', MUTED)}>{READY_LABEL[rep.status]}</span>;
-  const pct = Math.round((rep.modules_done / rep.modules_total) * 100);
+  const done = rep?.modules_done ?? 0;
+  const total = rep?.modules_total ?? 0;
+  const pct = total ? Math.round((done / total) * 100) : 0;
   return (
     <div className={wide ? undefined : 'max-w-[11rem] xl:max-w-[9rem]'}>
       <div className="mb-1.5 flex justify-between gap-2 text-[12.5px] tabular-nums">
         <span className="whitespace-nowrap text-[color:var(--t1)]">
-          {rep.modules_done}/{rep.modules_total} modules
+          {done}/{total} modules
         </span>
         <span className={MUTED}>{pct}%</span>
       </div>
       <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-[color:var(--s4)] dark:bg-[color:var(--s1)]">
-        <div className={cn('h-full rounded-full', rep.needs_attention ? 'bg-[color:var(--a)]' : 'bg-[color:var(--blue)]')} style={{ width: `${pct}%` }} />
+        <div className={cn('h-full rounded-full', rep?.needs_attention ? 'bg-[color:var(--a)]' : 'bg-[color:var(--blue)]')} style={{ width: `${pct}%` }} />
       </div>
     </div>
   );
@@ -241,7 +241,7 @@ export function RepList(props: RepViewProps) {
       <div className={cn(COLS, HEAD, 'xl:grid')}>
         <span>Rep</span>
         <Head label="Hatch progress" info="Modules passed on the rep's new hire course, or their furthest course if they have none." />
-        <Head label="Practice / Real" info={`Average practice score and average real call score ${phrase}. Red is under 50, amber is below ${target}, blue is on target.`} />
+        <Head label="Practice / Real" info={`Average practice score and average real call score ${phrase}. Red is under 50, amber is below ${target}, blue is on target. 0 means nothing was scored.`} />
         <Head label="Sales MTD" info={`Revenue the rep reported for ${month} against their target.`} />
         <Head label="Top gap" info={`The rep's weakest skill below ${target} ${phrase}, or the main reason they need attention.`} />
         <span className="pr-2 text-right">Action</span>
@@ -267,15 +267,11 @@ export function RepList(props: RepViewProps) {
                 <Ramp rep={rep} />
               </Cell>
               <Cell label="Practice / Real">
-                {rep?.practice_score == null && rep?.call_score == null ? (
-                  <span className={cn('text-[13px]', MUTED)}>No scores yet</span>
-                ) : (
-                  <span className="inline-flex items-baseline gap-1.5 text-[14px]">
-                    <Score value={rep.practice_score} count={rep.practice_scored} noun="practice session" target={target} />
-                    <span aria-hidden className={cn(MUTED, 'opacity-60')}>/</span>
-                    <Score value={rep.call_score} count={rep.calls_scored} noun="call" target={target} />
-                  </span>
-                )}
+                <span className="inline-flex items-baseline gap-1.5 text-[14px]">
+                  <Score value={rep?.practice_score} count={rep?.practice_scored} noun="practice session" target={target} />
+                  <span aria-hidden className={cn(MUTED, 'opacity-60')}>/</span>
+                  <Score value={rep?.call_score} count={rep?.calls_scored} noun="call" target={target} />
+                </span>
               </Cell>
               <Cell label="Sales MTD">
                 <Sales id={member.id} {...props} />
@@ -364,7 +360,7 @@ export function RepGrid({ rows, actions, target, goal }: RepViewProps) {
 }
 
 const joined = (m: TeamMember) =>
-  m.joined_at ? new Date(m.joined_at).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) : '–';
+  m.joined_at ? new Date(m.joined_at).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) : '';
 
 export function LeaderView({ members, grid, menu }: { members: TeamMember[]; grid: boolean; menu: (m: TeamMember) => ReactNode }) {
   const buttons = (m: TeamMember, className?: string) => (
@@ -392,7 +388,7 @@ export function LeaderView({ members, grid, menu }: { members: TeamMember[]; gri
                 <Pill tone={VIOLET}>{formatRoleLabel(m.role)}</Pill>
               </div>
               {who(m)}
-              <p className={cn('text-[13px]', MUTED)}>Joined {joined(m)}</p>
+              {m.joined_at ? <p className={cn('text-[13px]', MUTED)}>Joined {joined(m)}</p> : null}
               <div className="mt-auto">{buttons(m, 'inline-flex flex-1')}</div>
             </div>
           </Pop>

@@ -86,7 +86,7 @@ export type OverviewKpis = {
   };
 };
 
-export function useOverviewKpis(teamId: string | null, range: string) {
+export function useOverviewKpis(teamId: string | null, range: string, enabled = true) {
   const userId = useAuthStore((s) => s.user?.id);
   return useQuery({
     queryKey: ['admin-overview-kpis', userId, readActiveUnitId(), teamId, range],
@@ -97,7 +97,7 @@ export function useOverviewKpis(teamId: string | null, range: string) {
       if (res.error || !res.data) throw new Error(res.error || 'Failed to load overview');
       return res.data;
     },
-    enabled: Boolean(userId),
+    enabled: Boolean(userId) && enabled,
     staleTime: 30_000,
     refetchOnMount: true,
   });

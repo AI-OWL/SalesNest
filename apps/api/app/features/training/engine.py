@@ -297,7 +297,9 @@ class TrainingEngine:
             with get_db_session() as db:
                 profile = db.query(Profile).filter(Profile.id == session.user_id).first()
                 if profile and profile.organization_id:
-                    organization_id = profile.organization_id
+                    from app.features.auth.store_access import active_org_id
+
+                    organization_id = active_org_id(profile, db)
         except Exception as e:
             print(f"Could not resolve organization_id: {e}")
 

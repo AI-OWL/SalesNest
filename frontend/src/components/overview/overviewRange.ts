@@ -68,3 +68,8 @@ export function rangeQuery({ start, end }: Pick<OverviewRange, 'start' | 'end'>)
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   return new URLSearchParams({ start_date: start, end_date: end, tz }).toString();
 }
+
+/** A rolling 30 days, so scores don't vanish on the first of the month. */
+export function last30Days(now = new Date()): OverviewRange {
+  return { preset: 'custom', start: isoDateOnly(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29)), end: isoDateOnly(now) };
+}

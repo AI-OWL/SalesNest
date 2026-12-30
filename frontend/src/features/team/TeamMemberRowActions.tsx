@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils';
 
 type Props = {
   name: string;
-  onViewProfile: () => void;
+  onViewProfile?: () => void;
   onViewRankings?: () => void;
   onAssignRoleplay?: () => void;
   onNudge?: () => void;

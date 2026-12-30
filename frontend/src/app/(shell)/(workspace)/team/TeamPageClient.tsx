@@ -11,7 +11,6 @@ import { SessionsMetrics } from '@/components/sessions/SessionsMetrics';
 import type { SessionTabId } from '@/components/sessions/sessionFilters';
 import { RankingsTabContent } from '@/features/leaderboard/RankingsTabContent';
 import { TeamTabContent } from '@/features/team/TeamTabContent';
-import { TeamConnectionsTabContent } from '@/features/team/TeamConnectionsTabContent';
 import { CustomTeamsTabContent } from '@/features/team/CustomTeamsTabContent';
 import {
   TeamManagerTabBar,
@@ -57,7 +56,7 @@ const SessionTable = dynamic(
 function TeamPageInner({ data }: { data: SessionsPageData }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { role, profile } = useAuthStore();
+  const { role } = useAuthStore();
   const { paywallStatus, checkPaywall } = useInvitationsStore();
   const outOfSeats = Boolean(paywallStatus?.requires_payment);
 
@@ -79,18 +78,12 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
 
   const switchManagerTab = useCallback(
     (tab: TeamManagerTabId, repId?: string | null) => {
-      if (tab === 'connections' && !isAdmin) {
-        tab = 'team';
-      }
       setManagerTab(tab);
       if (tab === 'rankings' && repId) {
         setRankingsFocusUserId(repId);
         router.replace(`/team?tab=rankings&rep=${encodeURIComponent(repId)}`, { scroll: false });
       } else if (tab === 'rankings') {
         router.replace('/team?tab=rankings', { scroll: false });
-      } else if (tab === 'connections') {
-        setRankingsFocusUserId(null);
-        router.replace('/team?tab=connections', { scroll: false });
       } else if (tab === 'teams') {
         setRankingsFocusUserId(null);
         router.replace('/team?tab=teams', { scroll: false });
@@ -99,7 +92,7 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
         router.replace('/team?tab=team', { scroll: false });
       }
     },
-    [router, isAdmin],
+    [router],
   );
 
   const tabParam = searchParams.get('tab');
@@ -111,12 +104,12 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
     setRankingsFocusUserId((prev) => (prev === repParam ? prev : repParam));
   }, [tabParam, repParam]);
 
+  // Older notifications still link here; connected accounts now live under call insights.
   useEffect(() => {
-    if (!profile) return;
-    if (managerTab === 'connections' && !isAdmin) {
-      switchManagerTab('team');
+    if (isAdmin && (tabParam === 'connections' || tabParam === 'manage')) {
+      router.replace('/home/call-insights?tab=connections');
     }
-  }, [profile, managerTab, isAdmin, switchManagerTab]);
+  }, [tabParam, isAdmin, router]);
 
   /** Reps: Practice sessions | Teams. Managers keep the full org tabs. */
   const [repTab, setRepTab] = useState<'practice' | 'teams'>(() =>
@@ -151,13 +144,6 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
   }, []);
 
   const managerHeader = (() => {
-    if (managerTab === 'connections') {
-      return {
-        title: 'Connected accounts',
-        description:
-          'See which reps have linked Slack, Gmail, and other team tools. Send reminders to reps who still need to connect.',
-      };
-    }
     if (managerTab === 'teams') {
       return {
         title: 'Teams',
@@ -271,7 +257,6 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
               <TeamManagerTabBar
                 active={managerTab}
                 onChange={(tab) => switchManagerTab(tab)}
-                showConnectionsTab={isAdmin}
                 showOrgTabs
               />
             </div>
@@ -328,11 +313,6 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
                   onFocusConsumed={() => setRankingsFocusUserId(null)}
                 />
               </div>
-              {isAdmin ? (
-                <div className={cn(managerTab !== 'connections' && 'hidden')} aria-hidden={managerTab !== 'connections'}>
-                  <TeamConnectionsTabContent driveTopLoader={managerTab === 'connections'} />
-                </div>
-              ) : null}
               <div className={cn(managerTab !== 'teams' && 'hidden')} aria-hidden={managerTab !== 'teams'}>
                 <CustomTeamsTabContent active={managerTab === 'teams'} />
               </div>

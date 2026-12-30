@@ -128,6 +128,9 @@ class Module:
     tags: str = ""
     required: bool = True
     passed_at: Optional[datetime] = None
+    key: str = ""  # Hatch module id, or the 1-based blueprint index
+    label: str = ""  # display title when `title` also carries an id
+    lessons: tuple[str, ...] = ()
 
     @property
     def text(self) -> str:
@@ -140,6 +143,9 @@ class Course:
     assigned_at: Optional[datetime]  # None = started without an enrollment
     onboarding: bool = False
     completed_at: Optional[datetime] = None
+    course_id: Optional[UUID] = None
+    title: str = ""
+    due_at: Optional[datetime] = None
 
 
 @dataclass
@@ -630,7 +636,10 @@ def _tags(value: Any) -> str:
 
 
 def _load_courses(
-    db: Session, org_id: UUID, rep_ids: list[UUID]
+    db: Session,
+    org_id: UUID,
+    rep_ids: list[UUID],
+    started: frozenset[tuple[UUID, UUID]] = frozenset(),
 ) -> tuple[dict[UUID, list[Course]], list[HatchEnrollment], set[tuple[UUID, UUID]]]:
     enrollments = (
         db.query(HatchEnrollment)
@@ -679,7 +688,7 @@ def _load_courses(
             continue
         passed[index] = min(passed.get(index, as_utc(at)), as_utc(at))
 
-    keys = set(by_key) | set(lms_passed)
+    keys = set(by_key) | set(lms_passed) | set(started)
     course_ids = {cid for _, cid in keys}
     if not course_ids:
         return {}, [], set()
@@ -688,19 +697,24 @@ def _load_courses(
         c.id: c
         for c in db.query(
             HatchCourse.id,
+            HatchCourse.title,
             HatchCourse.status,
             HatchCourse.library_audience,
             HatchCourse.blueprint["modules"].label("modules"),
         ).filter(HatchCourse.id.in_(course_ids))
     }
     hatch_modules: dict[UUID, list] = defaultdict(list)
-    for m in db.query(
-        HatchModule.id,
-        HatchModule.course_id,
-        HatchModule.title,
-        HatchModule.is_required,
-        HatchModule.module_metadata["skillTags"].label("tags"),
-    ).filter(HatchModule.course_id.in_(course_ids)):
+    for m in (
+        db.query(
+            HatchModule.id,
+            HatchModule.course_id,
+            HatchModule.title,
+            HatchModule.is_required,
+            HatchModule.module_metadata["skillTags"].label("tags"),
+        )
+        .filter(HatchModule.course_id.in_(course_ids))
+        .order_by(HatchModule.order_index)
+    ):
         hatch_modules[m.course_id].append(m)
 
     module_passed: dict[tuple[UUID, UUID], datetime] = {}
@@ -731,6 +745,9 @@ def _load_courses(
                     title=f"{m.get('title') or ''} {m.get('id') or ''}",
                     tags=_tags(m.get("skillTags")),
                     passed_at=passed.get(i),
+                    key=str(i),
+                    label=str(m.get("title") or f"Module {i}"),
+                    lessons=tuple(str(_dict(x).get("id")) for x in _list(m.get("lessons"))),
                 )
                 for i, m in enumerate(blueprint, start=1)
             ]
@@ -741,6 +758,7 @@ def _load_courses(
                     tags=_tags(m.tags),
                     required=bool(m.is_required),
                     passed_at=module_passed.get((enr.id, m.id)) if enr else None,
+                    key=str(m.id),
                 )
                 for m in hatch_modules.get(cid, [])
             ]
@@ -760,6 +778,9 @@ def _load_courses(
                 assigned_at=as_utc(enr.enrolled_at) if enr else None,
                 onboarding=course.library_audience in _ONBOARDING_AUDIENCES,
                 completed_at=completed_at,
+                course_id=cid,
+                title=course.title or "",
+                due_at=_first(enr.target_finish_at) if enr else None,
             )
         )
     return out, enrollments, done_keys
@@ -1068,13 +1089,17 @@ def load_activity(
 
 
 def build_overview_kpis(
-    db: Session, scope: AnalyticsScope, period: Optional[Period] = None
+    db: Session,
+    scope: AnalyticsScope,
+    period: Optional[Period] = None,
+    reps: Optional[list[Rep]] = None,
 ) -> OverviewKpisOut:
     now = datetime.now(timezone.utc)
     tz = period.tz if period else zone_for_org(load_org(db, scope.org_id))
     since = period.prior_start if period else now - timedelta(days=WINDOW_DAYS * 2)
 
-    reps = load_reps(db, scope)
+    if reps is None:
+        reps = load_reps(db, scope)
     rep_ids = [r.user_id for r in reps]
 
     courses, enrollments, done_keys = _load_courses(db, scope.org_id, rep_ids)

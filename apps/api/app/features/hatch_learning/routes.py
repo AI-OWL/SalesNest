@@ -16,6 +16,7 @@ from sqlalchemy.orm import joinedload
 from starlette.concurrency import run_in_threadpool
 
 from app.config import settings
+from app.features.auth.store_access import active_org_id
 from app.database import get_db_session
 from app.features.auth.context import AuthContext, get_auth_context
 from app.features.auth.dependencies import get_current_user
@@ -310,7 +311,7 @@ async def get_module(module_id: UUID, user=Depends(get_current_user)):
             from app.models.profiles import Profile
 
             prof = db.query(Profile).filter(Profile.id == user.id).first()
-            org = prof.organization_id if prof else None
+            org = active_org_id(prof, db)
         return detail, org
 
     result, org_id = await run_in_threadpool(_load)
@@ -1836,7 +1837,7 @@ async def hatch_module_assessment_mentor_chat(
         )
 
         profile = data.get_profile(str(auth.user_id))
-        org_id = profile.organization_id if profile else None
+        org_id = active_org_id(profile)
         module_title_str = str(module.title or "").strip() or "Module"
 
     # Hang-up navigates to the report before the voice worker finishes POSTing
@@ -1934,7 +1935,7 @@ async def hatch_read_block_tutor_chat(
         )
         module_digest = build_module_content_digest(module_blocks)
         profile = data.get_profile(str(auth.user_id))
-        org_id = profile.organization_id if profile else None
+        org_id = active_org_id(profile)
         module_title_str = str(module.title or "").strip() or "Module"
 
     company_context = build_company_context(org_id) if org_id else ""
@@ -2151,7 +2152,7 @@ async def arena_start(module_id: UUID, user=Depends(get_current_user)):
         if not progress:
             progress = data.create_module_progress(enrollment.id, module_id)
         profile = data.get_profile(str(user.id))
-        org_id = profile.organization_id if profile else None
+        org_id = active_org_id(profile)
         if not org_id:
             raise HTTPException(status_code=400, detail="User has no organization")
     company_context = build_company_context(org_id)
@@ -2218,7 +2219,7 @@ async def arena_get_session(module_id: UUID, user=Depends(get_current_user)):
             raise HTTPException(status_code=404, detail="No active arena. Call arena/start first.")
         state_dict = dict(progress.arena_state)
         profile = data.get_profile(str(user.id))
-        org_id = profile.organization_id if profile else None
+        org_id = active_org_id(profile)
     state = ArenaState(**merge_arena_state_dict(state_dict))
     api_key = getattr(settings, "OPENAI_API_KEY", None) or ""
     company_context = build_company_context(org_id) if org_id else ""
@@ -2259,7 +2260,7 @@ async def arena_call_complete(
             raise HTTPException(status_code=404, detail="No active arena")
         state_dict = dict(progress.arena_state)
         profile = data.get_profile(str(user.id))
-        org_id = profile.organization_id if profile else None
+        org_id = active_org_id(profile)
     state = ArenaState(**merge_arena_state_dict(state_dict))
     company_context = build_company_context(org_id) if org_id else ""
     orchestrator = ArenaOrchestrator(api_key=api_key, company_context=company_context)
@@ -2334,7 +2335,7 @@ async def arena_mentor_complete(
     with get_db_session() as db:
         data = HatchLearningData(db)
         profile = data.get_profile(str(user.id))
-        org_id = profile.organization_id if profile else None
+        org_id = active_org_id(profile)
     company_context = build_company_context(org_id) if org_id else ""
     orchestrator = ArenaOrchestrator(api_key=api_key, company_context=company_context)
     result = orchestrator.after_mentor(state, passed, payload.mentor_transcript_summary)
@@ -2386,7 +2387,7 @@ async def arena_mentor_chat(
             raise HTTPException(status_code=404, detail="No active arena")
         state_dict = dict(progress.arena_state)
         profile = data.get_profile(str(user.id))
-        org_id = profile.organization_id if profile else None
+        org_id = active_org_id(profile)
     state = ArenaState(**merge_arena_state_dict(state_dict))
     last_record = state.session_history[-1] if state.session_history else {}
     grade_data = last_record.get("grade", {})
@@ -2415,7 +2416,8 @@ def arena_progress(module_id: UUID, user=Depends(get_current_user)):
     with get_db_session() as db:
         data = HatchLearningData(db)
         profile = data.get_profile(str(user.id))
-    company_context = build_company_context(profile.organization_id) if profile else ""
+        arena_org_id = active_org_id(profile, db)
+    company_context = build_company_context(arena_org_id) if profile else ""
     orchestrator = ArenaOrchestrator(api_key=api_key, company_context=company_context)
     progress_data = orchestrator.get_progress(state)
     return ArenaProgressResponse(

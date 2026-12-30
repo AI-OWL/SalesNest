@@ -20,6 +20,7 @@ from sqlalchemy import Date, cast, func
 from sqlalchemy.orm import Session, joinedload
 
 from app.features.auth.role_model import is_admin_role, normalize_role
+from app.features.auth.store_access import active_org_id
 from app.features.invitations import service as invitation_service
 from app.features.teams.constants import TEAM_NOTIF_TYPES
 from app.models import (
@@ -354,7 +355,7 @@ def _serialize_sent_invite_notification(
 
 def _sync_invitation_statuses(db: Session, profile: Optional[Profile], user_id: Any) -> int:
     if profile and profile.organization_id:
-        return invitation_service.sync_expired_invitations(db, org_id=profile.organization_id)
+        return invitation_service.sync_expired_invitations(db, org_id=active_org_id(profile, db))
     return invitation_service.sync_expired_invitations(db, invited_by_id=_as_uuid(user_id))
 
 
@@ -1019,7 +1020,7 @@ def build_notifications(
                 coaching_rows = (
                     db.query(WorkspaceCoachingAlert)
                     .filter(
-                        WorkspaceCoachingAlert.organization_id == profile.organization_id,
+                        WorkspaceCoachingAlert.organization_id == active_org_id(profile, db),
                         WorkspaceCoachingAlert.status.in_(
                             ("pending", "approved", "course_generated")
                         ),
@@ -1107,7 +1108,7 @@ def build_notifications(
                     )
 
     if profile and profile.organization_id and any(n.get("type") == "dna_gaps" for n in items):
-        live = _live_dna_overall(db, profile.organization_id)
+        live = _live_dna_overall(db, active_org_id(profile, db))
         if live is not None and live >= DNA_GAPS_ALERT_MAX_PERCENT:
             items = [n for n in items if n.get("type") != "dna_gaps"]
 

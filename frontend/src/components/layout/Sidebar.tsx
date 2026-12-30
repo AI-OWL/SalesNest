@@ -4,6 +4,8 @@ import { useState, useEffect, useMemo, useCallback, useRef, Fragment, Suspense, 
 import { usePathname, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
+  AlertTriangle,
+  Target,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -76,6 +78,11 @@ import { SidebarRepProgress } from '@/components/layout/SidebarRepProgress';
 import { SidebarProfileMenu } from '@/components/layout/SidebarProfileMenu';
 import { SalesNestLogo } from '@/components/layout/SalesNestLogo';
 import { CommandPaletteTrigger } from '@/components/command/CommandPalette';
+import { StoreSwitcher } from '@/components/layout/StoreSwitcher';
+import { last30Days, rangeQuery } from '@/components/overview/overviewRange';
+import { useOverviewKpis } from '@/components/workspace/AdminOverviewKpis';
+import { useNavCounts } from '@/features/call-review/api';
+
 const LS_COLLAPSED = 'sb-collapsed';
 const LS_LEGACY_EXPANDED = 'sn-sidebar';
 /** v3: accordion groups start closed on login; prior keys may have left sections open. */
@@ -88,6 +95,7 @@ type NavGroupId =
   | 'operations'
   | 'admin-analytics'
   | 'admin-training'
+  | 'admin-coaching'
   | 'admin-team'
   | 'admin-account'
   | 'rep-analytics'
@@ -102,6 +110,7 @@ const NAV_GROUP_DEFAULTS: Record<NavGroupId, boolean> = {
   operations: false,
   'admin-analytics': false,
   'admin-training': false,
+  'admin-coaching': true,
   'admin-team': false,
   'admin-account': false,
   'rep-analytics': false,
@@ -126,6 +135,7 @@ function readStoredNavGroups(): Record<NavGroupId, boolean> {
       operations: parsed.operations ?? NAV_GROUP_DEFAULTS.operations,
       'admin-analytics': parsed['admin-analytics'] ?? NAV_GROUP_DEFAULTS['admin-analytics'],
       'admin-training': parsed['admin-training'] ?? NAV_GROUP_DEFAULTS['admin-training'],
+      'admin-coaching': parsed['admin-coaching'] ?? NAV_GROUP_DEFAULTS['admin-coaching'],
       'admin-team': parsed['admin-team'] ?? NAV_GROUP_DEFAULTS['admin-team'],
       'admin-account': parsed['admin-account'] ?? NAV_GROUP_DEFAULTS['admin-account'],
       'rep-analytics': parsed['rep-analytics'] ?? NAV_GROUP_DEFAULTS['rep-analytics'],
@@ -259,6 +269,22 @@ function SidebarNavGroupHeader({
   );
 }
 
+type BadgeVariant = 'sessions' | 'alert' | 'warn';
+
+function NavBadge({ count, variant, label }: { count: number; variant?: BadgeVariant; label?: string }) {
+  return (
+    <span
+      className={cn('sn-ni__badge hide-on-collapse', `sn-ni__badge--${variant ?? 'sessions'}`)}
+      title={label}
+    >
+      {count > 99 ? '99+' : count}
+      {label ? <span className="sr-only">, {label}</span> : null}
+    </span>
+  );
+}
+
+const variantDot = (v?: BadgeVariant) => (v === 'alert' ? 'bg-[color:var(--r)]' : 'bg-[color:var(--a)]');
+
 function SidebarNavLink({
   href,
   label,
@@ -268,6 +294,7 @@ function SidebarNavLink({
   onNavigate,
   badge,
   badgeVariant,
+  badgeLabel,
   onPrefetch,
   variant = 'default',
   tourId,
@@ -279,7 +306,8 @@ function SidebarNavLink({
   collapsed: boolean;
   onNavigate?: () => void;
   badge?: number;
-  badgeVariant?: 'sessions' | 'alert';
+  badgeVariant?: BadgeVariant;
+  badgeLabel?: string;
   onPrefetch?: () => void;
   variant?: 'default' | 'cta';
   tourId?: string;
@@ -293,24 +321,20 @@ function SidebarNavLink({
       onClick={() => onNavigate?.()}
       onMouseEnter={() => onPrefetch?.()}
       onFocus={() => onPrefetch?.()}
-      title={collapsed ? label : undefined}
-      aria-label={collapsed ? label : undefined}
+      title={collapsed ? (showBadge && badgeLabel ? `${label}: ${badgeLabel}` : label) : undefined}
+      aria-label={collapsed ? (showBadge && badgeLabel ? `${label}: ${badgeLabel}` : label) : undefined}
       aria-current={active ? 'page' : undefined}
       className={cn('sn-ni', variant === 'cta' && 'sn-ni--cta', active && 'on')}
     >
-      <span className="sn-ni__icon">
+      <span className="sn-ni__icon relative">
         <NavIconRenderer kind={icon} />
+        {collapsed && showBadge && badgeLabel ? (
+          <span className={cn('sn-ni__dot', variantDot(badgeVariant))} aria-hidden />
+        ) : null}
       </span>
       <span className="sn-ni__label hide-on-collapse">{label}</span>
       {showBadge ? (
-        <span
-          className={cn(
-            'sn-ni__badge hide-on-collapse',
-            badgeVariant === 'alert' ? 'sn-ni__badge--alert' : 'sn-ni__badge--sessions',
-          )}
-        >
-          {badge! > 99 ? '99+' : badge}
-        </span>
+        <NavBadge count={badge!} variant={badgeVariant} label={badgeLabel} />
       ) : null}
     </Link>
   );
@@ -505,7 +529,8 @@ export function Sidebar() {
 
   const brandHomeHref = role ? defaultAppHomeForRole(role) : '/workspace';
 
-  const isActiveHref = (href: string) => {
+  const isActiveHref = (target: string) => {
+    const href = target.replace(/\?filter=.*$/, '');
     if (href === '/home') return pathname === '/home' || pathname === '/';
     if (href === '/home/programs') {
       return pathname === '/home/programs' || pathname.startsWith('/home/programs/');
@@ -627,6 +652,12 @@ export function Sidebar() {
 
   const roleNavLoading = role == null;
 
+  const adminCounts = authReady && role === 'admin';
+  const { data: counts } = useNavCounts(adminCounts);
+  const [teamRange] = useState(() => rangeQuery(last30Days()));
+  const { data: teamKpis } = useOverviewKpis(null, teamRange, adminCounts);
+  const repsNeedingAttention = teamKpis?.roster?.filter((r) => r.needs_attention).length ?? 0;
+
   const navPrefetchForHref = useCallback(
     (href: string) => {
       if (href === '/home' || href === '/home/programs') {
@@ -668,7 +699,8 @@ export function Sidebar() {
     href: string;
     icon: NavIcon;
     badge?: number;
-    badgeVariant?: 'sessions' | 'alert';
+    badgeVariant?: BadgeVariant;
+    badgeLabel?: string;
     variant?: 'default' | 'cta';
   };
 
@@ -679,6 +711,8 @@ export function Sidebar() {
         kind: 'group';
         id: NavGroupId;
         label: string;
+        /** With an icon the group reads as one nav row that expands. */
+        icon?: NavIcon;
         items: NavLinkItem[];
       };
 
@@ -749,20 +783,41 @@ export function Sidebar() {
       ];
     }
 
-    // ── Admin nav (flat) — Work Board + Practice desk stay off sidenav ─────
+    // ── Admin nav — Work Board + Practice desk stay off sidenav ─────
     const items: NavItem[] = [];
+    /** A counted link opens straight on the items behind the number. */
+    const counted = (
+      label: string,
+      path: string,
+      icon: NavIcon,
+      count: number | undefined,
+      filter: string,
+      noun: [string, string],
+      badgeVariant: BadgeVariant,
+    ): NavLinkItem =>
+      count
+        ? {
+            label,
+            href: `${path}?filter=${filter}`,
+            icon,
+            badge: count,
+            badgeVariant,
+            badgeLabel: `${count} ${noun[count === 1 ? 0 : 1]}`,
+          }
+        : { label, href: path, icon };
     if (canCreateModules) {
       items.push({ label: 'Create training', href: '/library/create', icon: Plus, variant: 'cta' as const });
     }
     items.push(
       { label: 'Overview', href: workspaceHref, icon: 'workspaceGrid' as const },
-      { label: 'Your Team', href: '/team', icon: Users },
+      counted('Your Team', '/team', Users, repsNeedingAttention, 'attention', ['rep needs attention', 'reps need attention'], 'warn'),
       {
         label: 'Company DNA',
         href: '/companydna',
         icon: Dna,
         badge: workspaceDnaAttention ? 1 : undefined,
         badgeVariant: workspaceDnaAttention ? ('alert' as const) : undefined,
+        badgeLabel: 'Company DNA needs attention',
       },
       { label: 'Analytics', href: '/analytics?section=team&teamTab=skills', icon: BarChart3 },
       {
@@ -771,13 +826,31 @@ export function Sidebar() {
         icon: BookOpen,
         badge: libraryCourseCount > 0 ? libraryCourseCount : undefined,
       },
-      { label: 'Role play', href: '/training', icon: Phone },
-      { label: 'Practice history', href: '/training/history', icon: History },
+      {
+        kind: 'group',
+        id: 'admin-coaching',
+        label: 'Sales Coaching',
+        icon: Target,
+        items: [
+          counted('Role Play & Practice', '/training', Phone, counts?.overdue_roleplays, 'overdue', ['overdue roleplay', 'overdue roleplays'], 'warn'),
+          counted('Real Call Capture', '/home/call-insights', Headphones, counts?.flagged_calls, 'flagged', ['flagged call to review', 'flagged calls to review'], 'alert'),
+          counted('Deal Risk Brief', '/home/deal-risk', AlertTriangle, counts?.deals_at_risk, 'at_risk', ['deal at risk', 'deals at risk'], 'alert'),
+          { label: 'Practice history', href: '/training/history', icon: History },
+        ],
+      },
       { label: 'Integrations', href: '/settings/integrations', icon: Plug },
       { label: 'Account', href: '/settings', icon: User },
     );
     return items;
-  }, [workspaceHref, role, libraryCourseCount, canCreateModules, briefingUnreadCount, workspaceDnaAttention]);
+  }, [workspaceHref, role, libraryCourseCount, canCreateModules, briefingUnreadCount, workspaceDnaAttention, counts, repsNeedingAttention]);
+
+  // Landing inside the coaching group reveals where you are.
+  const inCoaching = /^\/(training|home\/call-insights|home\/deal-risk)(\/|$)/.test(pathname ?? '');
+  useEffect(() => {
+    if (inCoaching && role === 'admin') {
+      setNavGroups((prev) => (prev['admin-coaching'] ? prev : { ...prev, 'admin-coaching': true }));
+    }
+  }, [inCoaching, role, user?.id]);
 
   const desktopWidth = effectiveCollapsed ? 72 : 240;
 
@@ -908,6 +981,8 @@ export function Sidebar() {
           </div>
         )}
 
+        {role === 'admin' ? <StoreSwitcher collapsed={effectiveCollapsed} /> : null}
+
         <nav className="sn-sidebar__nav-wrap" aria-label="Main" aria-busy={roleNavLoading}>
           {roleNavLoading ? (
             <div className="space-y-1.5 px-2 py-1" aria-label="Loading navigation">
@@ -956,12 +1031,44 @@ export function Sidebar() {
                         badgeVariant={
                           'badgeVariant' in linkItem ? linkItem.badgeVariant : undefined
                         }
+                        badgeLabel={linkItem.badgeLabel}
                         variant={'variant' in linkItem ? linkItem.variant : undefined}
                         onPrefetch={() => navPrefetchForHref(linkItem.href)}
                         tourId={tourIdForNavItem(linkItem.href, linkItem.label)}
                       />
                     ))
                   : null;
+                if (item.icon && !effectiveCollapsed) {
+                  const total = item.items.reduce((sum, l) => sum + (l.badge ?? 0), 0);
+                  const urgent = item.items.some((l) => l.badge && l.badgeVariant === 'alert');
+                  const inside = item.items.some((l) => isActiveHref(l.href));
+                  return (
+                    <Fragment key={`group-${item.id}`}>
+                      <button
+                        type="button"
+                        aria-expanded={open}
+                        aria-controls={`nav-${item.id}`}
+                        onClick={() => toggleNavGroup(item.id)}
+                        className={cn('sn-ni w-full text-left', inside && !open && 'on')}
+                      >
+                        <span className="sn-ni__icon">
+                          <NavIconRenderer kind={item.icon} />
+                        </span>
+                        <span className="sn-ni__label">{item.label}</span>
+                        {!open && total > 0 ? (
+                          <NavBadge count={total} variant={urgent ? 'alert' : 'warn'} label={`${total} items need attention`} />
+                        ) : null}
+                        <ChevronDown
+                          className={cn('sn-sidebar__section-chevron !mr-0', open && 'sn-sidebar__section-chevron--open')}
+                          aria-hidden
+                        />
+                      </button>
+                      <div id={`nav-${item.id}`} hidden={!open} className="sn-sidebar__subnav">
+                        {links}
+                      </div>
+                    </Fragment>
+                  );
+                }
                 return (
                   <Fragment key={`group-${item.id}`}>
                     <SidebarNavGroupHeader
@@ -989,6 +1096,7 @@ export function Sidebar() {
                   badgeVariant={
                     'badgeVariant' in linkItem ? linkItem.badgeVariant : undefined
                   }
+                  badgeLabel={linkItem.badgeLabel}
                   variant={'variant' in linkItem ? linkItem.variant : undefined}
                   onPrefetch={() => navPrefetchForHref(linkItem.href)}
                   tourId={tourIdForNavItem(linkItem.href, linkItem.label)}

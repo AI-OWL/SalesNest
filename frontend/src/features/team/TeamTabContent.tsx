@@ -3,10 +3,9 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { ArrowUpDown, ChevronDown, LayoutGrid, List, Loader2, Mail, Search, UserPlus, Users, X, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { isoDateOnly } from '@/lib/analytics/analyticsDateRange'
 import { useAuthStore } from '@/store/authStore'
 import { useInvitationsStore } from '@/store/invitationsStore'
 import { nudgeMember, removeMember, updateMemberRole, type TeamMember } from '@/features/settings/api'
@@ -14,7 +13,7 @@ import { HatchCourseEnrollModal } from '@/components/library/HatchCourseEnrollMo
 import { AssignHuddleDialog, type AssignTarget } from '@/components/overview/AssignHuddleDialog'
 import { BLUE_TEXT, DIVIDER, EDGE, FOCUS_RING, InlineError, Pager, PRIMARY_BTN, QUIET_BTN, TEXT_LINK, useHuddleToast } from '@/components/overview/huddleUi'
 import { DateRangeFilter, FILTER_EDGE } from '@/components/overview/OverviewFilters'
-import { presetRange, rangePhrase, rangeQuery, type OverviewRange } from '@/components/overview/overviewRange'
+import { last30Days, presetRange, rangePhrase, rangeQuery } from '@/components/overview/overviewRange'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { OVERVIEW_PILL, repHref, useOverviewKpis, type OverviewKpis } from '@/components/workspace/AdminOverviewKpis'
 import { OverviewKpiInfoTip } from '@/components/workspace/OverviewWeekGlanceKpi'
@@ -35,12 +34,6 @@ const CHIP = cn('inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap
 const chipClass = (on: boolean) =>
   cn(CHIP, on ? cn(OVERVIEW_PILL.blue, 'ring-1 ring-inset ring-[color:var(--bb)]') : 'text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] dark:hover:bg-[color:var(--s4)]')
 const ICON_BTN = cn('inline-flex size-9 shrink-0 items-center justify-center rounded-lg border bg-[color:var(--s2)] text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] dark:hover:bg-[color:var(--s4)]', FILTER_EDGE, FOCUS_RING)
-
-/** A rolling 30 days, so scores don't vanish on the first of the month. */
-function defaultRange(): OverviewRange {
-  const now = new Date()
-  return { preset: 'custom', start: isoDateOnly(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29)), end: isoDateOnly(now) }
-}
 
 type Filter = { id: string; label: string; count: number }
 
@@ -70,11 +63,15 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
   const { show: showToast, node: toast } = useHuddleToast()
   const { invitations, fetchInvitations, revokeInvitation, checkPaywall } = useInvitationsStore()
 
-  const [picked, setPicked] = useState<string | null>(null)
+  const urlFilter = useSearchParams()?.get('filter') ?? null
+  const [picked, setPicked] = useState<string | null>(urlFilter)
+  useEffect(() => {
+    if (urlFilter) setPicked(urlFilter)
+  }, [urlFilter])
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState<RosterSort>('priority')
   const [grid, setGrid] = useState(false)
-  const [range, setRange] = useState(defaultRange)
+  const [range, setRange] = useState(() => last30Days())
   const [paging, setPaging] = useState({ key: '', page: 1 })
   const [roleplay, setRoleplay] = useState<AssignTarget | null>(null)
   const [assignTarget, setAssignTarget] = useState<TeamMember | null>(null)
@@ -304,7 +301,7 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
   const teamPick = teams.find((f) => f.id === filter)
   const sortLabel = ROSTER_SORTS.find((s) => s.id === sort)?.label
 
-  const isDefault = range.preset === 'custom' && rangeQs === rangeQuery(defaultRange())
+  const isDefault = range.preset === 'custom' && rangeQs === rangeQuery(last30Days())
   const phrase = isDefault ? 'in the last 30 days' : rangePhrase(range)
   const wider = presetRange('sixMonths')
   const noScores = scored && rows.length > 0 && !rows.some((r) => r.rep?.practice_score != null || r.rep?.call_score != null)

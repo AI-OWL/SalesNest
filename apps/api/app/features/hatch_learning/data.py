@@ -12,6 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from app.models.hatch_call_attempts import HatchCallAttempt
+from app.features.auth.store_access import active_org_id
 from app.models.hatch_courses import HatchCourse
 from app.models.hatch_enrollments import HatchEnrollment
 from app.models.hatch_module_content_blocks import HatchModuleContentBlock
@@ -348,7 +349,10 @@ class HatchLearningData:
             return None
 
         profile = self.get_profile(user_id)
-        if not profile or profile.organization_id != organization_id:
+        if not profile or (
+            profile.organization_id != organization_id
+            and active_org_id(profile, self.db) != organization_id
+        ):
             return None
 
         cv = str(course.version or "1")

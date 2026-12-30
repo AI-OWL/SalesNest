@@ -138,7 +138,7 @@ function AdminCustomTeamsTabContent({ active = true }: { active?: boolean }) {
 
   const creating = active && searchParams.get('create') === '1'
 
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(() => searchParams.get('team'))
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('active')
   const [editing, setEditing] = useState(false)
@@ -223,7 +223,7 @@ function AdminCustomTeamsTabContent({ active = true }: { active?: boolean }) {
 
   // Keep selection valid as list/filter changes; auto-select first team (skip while creating).
   useEffect(() => {
-    if (!active || creating) return
+    if (!active || creating || !listQuery.data) return
     if (filteredTeams.length === 0) {
       if (selectedId) setSelectedId(null)
       return
@@ -234,7 +234,7 @@ function AdminCustomTeamsTabContent({ active = true }: { active?: boolean }) {
       setAdding(false)
       setSeededKey('')
     }
-  }, [active, creating, filteredTeams, selectedId])
+  }, [active, creating, filteredTeams, selectedId, listQuery.data])
 
   const detailQuery = useQuery({
     queryKey: ['teams', selectedId],

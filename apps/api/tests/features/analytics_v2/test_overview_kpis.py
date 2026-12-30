@@ -190,3 +190,36 @@ def test_skill_focus_breaks_down_by_rep():
     assert [(r.name, r.score) for r in rows] == [("Ben", 60), ("Ana", 90), ("Cy", None)]
     assert (rows[0].skills[0].key, rows[0].skills[0].score) == ("appointment", 50)
     assert out.skill_focus.skills[1].score == 80
+
+
+def test_roster_covers_every_rep_with_ramp_progress():
+    ana, ben, cy = (Rep(uuid4(), n, OLD) for n in ("Ana", "Ben", "Cy"))
+    seen = NOW - timedelta(hours=2)
+    ben.last_active_at = seen
+    out = _compute(
+        reps=[ana, ben, cy],
+        courses={
+            ana.user_id: [
+                Course([Module("A", passed_at=OLD), Module("B")], OLD, onboarding=True),
+                Course([Module("C", passed_at=OLD)], OLD, completed_at=OLD),
+            ],
+            ben.user_id: [Course([Module("A", passed_at=OLD)], OLD, completed_at=OLD)],
+        },
+        practice={ben.user_id: 5, cy.user_id: 5},
+        samples=[SkillSample(NOW, overall=90, user_id=ben.user_id)],
+    )
+    a, b, c = out.roster
+    assert [r.name for r in out.coaching] == ["Ana"]
+    assert (a.needs_attention, a.modules_done, a.modules_total, a.last_active_at) == (
+        True,
+        1,
+        2,
+        OLD,
+    )
+    assert (b.needs_attention, b.practice_score, b.modules_done, b.last_active_at) == (
+        False,
+        90,
+        1,
+        seen,
+    )
+    assert (c.practice_score, c.modules_total, c.last_active_at) == (None, 0, None)

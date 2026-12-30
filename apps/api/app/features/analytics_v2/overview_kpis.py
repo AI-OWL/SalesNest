@@ -33,11 +33,14 @@ from app.features.analytics_v2.schemas import (
     ObjectionScoreOut,
     OverviewKpisOut,
     RepSkillsOut,
+    RosterRepOut,
     SkillFocusOut,
     SkillScoreOut,
 )
 from app.features.analytics_v2.scope import AnalyticsScope, load_org
 from app.features.analytics_v2.timezone_util import validate_iana_timezone, zone_for_org
+from app.features.client_compat.notification_feed import INBOX_KEY
+from app.features.team.nudge import NUDGE_KEY, recent_nudge
 from app.features.team.org_rep_roster import org_sales_rep_clause
 from app.features.teams.service import TeamsService
 from app.models.call_capture import UnifiedSession
@@ -115,6 +118,8 @@ class Rep:
     name: str
     joined_at: datetime
     group: Optional[str] = None
+    last_active_at: Optional[datetime] = None
+    nudged_at: Optional[datetime] = None
 
 
 @dataclass
@@ -290,6 +295,20 @@ def _readiness(courses: list[Course], month_start: datetime) -> tuple[str, Optio
     if any(m.passed_at is None for m in checks):
         return "checks_pending", None
     return "ready", max([min(done), *(m.passed_at for m in checks)])
+
+
+def _ramp(courses: list[Course]) -> tuple[int, int]:
+    """(passed, total) modules on the course that decides readiness."""
+    pool = [c for c in courses if c.onboarding] or courses
+
+    def counts(c: Course) -> tuple[int, int]:
+        mods = [m for m in c.modules if m.required] or c.modules
+        return sum(1 for m in mods if m.passed_at), len(mods)
+
+    if not pool:
+        return 0, 0
+    best = max(pool, key=lambda c: (bool(c.completed_at), counts(c)[0], counts(c)[1]))
+    return counts(best)
 
 
 def _objection_categories(rows: list[Scored]) -> list[ObjectionCategoryOut]:
@@ -470,6 +489,7 @@ def compute_overview_kpis(
     ready_rows: list[FloorReadyRepOut] = []
     attention: list[AttentionRepOut] = []
     coaching: list[CoachingRepOut] = []
+    roster: list[RosterRepOut] = []
     gained = 0
     for rep in sorted(reps, key=lambda r: r.name.lower()):
         rep_courses = courses.get(rep.user_id, [])
@@ -505,25 +525,39 @@ def compute_overview_kpis(
         call_avg = _round(mean_or_none(call_scores))
         worst = min((v for v in (avg, call_avg) if v is not None), default=None)
         flagged = rep_flags[rep.user_id]
-        if behind or flagged or (worst is not None and worst < LOW_SCORE):
-            missed, kind = _missed_objections(mine)
-            new_hire = status == "in_onboarding" and any(c.onboarding for c in rep_courses)
-            coaching.append(
-                CoachingRepOut(
-                    **row.model_dump(),
-                    status=status,
-                    group=rep.group or ("New hire" if new_hire else None),
-                    practice_score=avg,
-                    practice_scored=len(rep_scores[rep.user_id]),
-                    call_score=call_avg,
-                    calls_scored=len(call_scores),
-                    flagged_calls=flagged,
-                    missed_objections=missed,
-                    missed_objection_type=kind,
-                    urgent=bool(flagged or row.overdue)
-                    or (worst is not None and worst < CALL_RISK_SCORE),
-                )
+        needs = bool(behind or flagged or (worst is not None and worst < LOW_SCORE))
+        missed, kind = _missed_objections(mine)
+        new_hire = status == "in_onboarding" and any(c.onboarding for c in rep_courses)
+        entry = CoachingRepOut(
+            **row.model_dump(),
+            status=status,
+            group=rep.group or ("New hire" if new_hire else None),
+            practice_score=avg,
+            practice_scored=len(rep_scores[rep.user_id]),
+            call_score=call_avg,
+            calls_scored=len(call_scores),
+            flagged_calls=flagged,
+            missed_objections=missed,
+            missed_objection_type=kind,
+            urgent=bool(flagged or row.overdue) or (worst is not None and worst < CALL_RISK_SCORE),
+        )
+        if needs:
+            coaching.append(entry)
+        done, total = _ramp(rep_courses)
+        seen = [m.passed_at for c in rep_courses for m in c.modules if m.passed_at]
+        if rep.last_active_at:
+            seen.append(rep.last_active_at)
+        roster.append(
+            RosterRepOut(
+                **entry.model_dump(),
+                needs_attention=needs,
+                team=rep.group,
+                modules_done=done,
+                modules_total=total,
+                last_active_at=max(seen, default=None),
+                nudged_at=rep.nudged_at,
             )
+        )
 
     ready = sum(r.status == "ready" for r in ready_rows)
     ready_rows.sort(key=lambda r: r.status != "ready")
@@ -580,6 +614,7 @@ def compute_overview_kpis(
         ),
         attention=attention,
         coaching=coaching,
+        roster=roster,
         call_alerts=CallAlertsOut(
             flags=len(flags), analyzed_calls=len(recent_calls), items=flags[:MAX_CALL_ITEMS]
         ),
@@ -884,6 +919,57 @@ def _load_groups(db: Session, scope: AnalyticsScope, reps: list[Rep]) -> None:
         r.group = groups.get(r.user_id)
 
 
+def _load_last_active(db: Session, scope: AnalyticsScope, reps: list[Rep], now: datetime):
+    """Latest practice, course work, or captured call, regardless of the selected range."""
+    ids = [r.user_id for r in reps]
+    if not ids:
+        return
+    latest: dict[UUID, datetime] = {}
+    for q in (
+        db.query(
+            TrainingSession.user_id,
+            func.max(func.coalesce(TrainingSession.completed_at, TrainingSession.started_at)),
+        )
+        .filter(TrainingSession.user_id.in_(ids), TrainingSession.status == "completed")
+        .group_by(TrainingSession.user_id),
+        db.query(CourseLessonProgress.user_id, func.max(CourseLessonProgress.updated_at))
+        .filter(
+            CourseLessonProgress.organization_id == scope.org_id,
+            CourseLessonProgress.user_id.in_(ids),
+        )
+        .group_by(CourseLessonProgress.user_id),
+        db.query(HatchEnrollment.user_id, func.max(HatchModuleProgress.updated_at))
+        .join(HatchModuleProgress, HatchModuleProgress.enrollment_id == HatchEnrollment.id)
+        .filter(
+            HatchEnrollment.organization_id == scope.org_id,
+            HatchEnrollment.user_id.in_(ids),
+            HatchModuleProgress.started_at.isnot(None),
+        )
+        .group_by(HatchEnrollment.user_id),
+        db.query(
+            UnifiedSession.sales_rep_id,
+            func.max(func.coalesce(UnifiedSession.started_at, UnifiedSession.created_at)),
+        )
+        .filter(
+            UnifiedSession.organization_id == scope.org_id,
+            UnifiedSession.sales_rep_id.in_(ids),
+            UnifiedSession.state.in_((PENDING_REP_REVIEW, RELEASED_TO_ADMIN)),
+        )
+        .group_by(UnifiedSession.sales_rep_id),
+    ):
+        for uid, at in q:
+            if at:
+                latest[uid] = max(as_utc(at), latest.get(uid, as_utc(at)))
+    nudges = dict(
+        db.query(Profile.id, Profile.onboarding_data[INBOX_KEY][NUDGE_KEY].astext)
+        .filter(Profile.id.in_(ids))
+        .all()
+    )
+    for r in reps:
+        r.last_active_at = latest.get(r.user_id)
+        r.nudged_at = recent_nudge(nudges.get(r.user_id), now)
+
+
 def load_activity(
     db: Session,
     scope: AnalyticsScope,
@@ -1005,6 +1091,7 @@ def build_overview_kpis(
     practice, scores, calls, samples = load_activity(db, scope, reps, now, since, period)
     _mark_reviewed(db, scope, calls, since, period.end if period else None)
     _load_groups(db, scope, reps)
+    _load_last_active(db, scope, reps, now)
     return compute_overview_kpis(
         period=period,
         samples=samples,

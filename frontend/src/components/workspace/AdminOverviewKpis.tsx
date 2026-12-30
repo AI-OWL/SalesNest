@@ -37,6 +37,16 @@ export type CoachingRep = OverviewAttentionRep & {
   urgent?: boolean;
 };
 
+export type RosterRep = CoachingRep & {
+  status: ReadyStatus;
+  needs_attention: boolean;
+  team?: string | null;
+  modules_done: number;
+  modules_total: number;
+  last_active_at?: string | null;
+  nudged_at?: string | null;
+};
+
 type SkillScore = { key: string; label: string; score: number | null; samples: number };
 
 export type OverviewKpis = {
@@ -62,6 +72,7 @@ export type OverviewKpis = {
   };
   attention: OverviewAttentionRep[];
   coaching?: CoachingRep[];
+  roster?: RosterRep[];
   call_alerts: {
     flags: number;
     analyzed_calls: number;

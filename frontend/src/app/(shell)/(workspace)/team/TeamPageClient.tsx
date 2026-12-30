@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { History, Plus, UserPlus, Users, UsersRound } from 'lucide-react';
+import { History, Plus, UserPlus, UsersRound } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { PageHeader } from '@/components/ui/PageHeader';
 import type { SessionsPageData } from '@/lib/types/sessions';
@@ -21,20 +21,7 @@ import {
 import { useAuthStore } from '@/store/authStore';
 import { useInvitationsStore } from '@/store/invitationsStore';
 import { isStaffRole } from '@/lib/auth/roles';
-import { TeamSampleDataPill } from '@/features/team/TeamRosterSummaryStrip';
 import { cn } from '@/lib/utils';
-
-function scrollToTeamRoster() {
-  const reduce =
-    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  document.getElementById('team-roster')?.scrollIntoView({
-    behavior: reduce ? 'auto' : 'smooth',
-    block: 'start',
-  });
-}
-
-const teamOutlineButtonClass =
-  'inline-flex items-center gap-2 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-2 text-sn-sm font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40';
 
 const teamInviteButtonClass =
   'inline-flex items-center gap-2 rounded-[10px] bg-[color:var(--blue)] px-4 py-2 text-sn-sm font-semibold text-white transition-all hover:brightness-110 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40';
@@ -185,15 +172,15 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
       };
     }
     return {
-      title: 'My Team',
-      description: "Review each rep's progress and manage their training.",
+      title: 'Your Team',
+      description: 'Floor readiness, Hatch progress, and coaching needs.',
     };
   })();
 
   return (
     <div className="sn-v3-scrollbar min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-[var(--bg)]">
           <PageHeader
-            className="border-b-0"
+            className="border-b-0 max-md:flex-wrap max-sm:px-4 max-md:[&>div:first-child]:basis-full max-md:[&>div:last-child]:shrink max-md:[&>div:last-child]:justify-start"
             overline="Team"
             title={
               isManagerView
@@ -209,7 +196,6 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
                   ? 'Teams you belong to, members, and what the group is working on.'
                   : 'Review your practice sessions and track how you are performing.'
             }
-            titleAside={isManagerView && managerTab === 'team' ? <TeamSampleDataPill /> : undefined}
             actions={
               isManagerView ? (
                 managerTab === 'teams' ? (
@@ -221,18 +207,31 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
                   ) : null
                 ) : managerTab === 'team' ? (
                   <>
-                    <button type="button" className={teamOutlineButtonClass} onClick={scrollToTeamRoster}>
-                      <Users className="size-4" aria-hidden />
-                      Manage members
-                    </button>
+                    {paywallStatus && paywallStatus.team_member_limit > 0 ? (
+                      <span
+                        title={paywallStatus.message || 'Includes pending invitations'}
+                        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[13px] tabular-nums text-[color:var(--t2)]"
+                      >
+                        {outOfSeats ? <span aria-hidden className="size-1.5 rounded-full bg-[color:var(--a)]" /> : null}
+                        {paywallStatus.team_member_count} / {paywallStatus.team_member_limit} seats used
+                        <span aria-hidden>·</span>
+                        <Link
+                          href="/billing?adjust=seats"
+                          aria-label="Manage seats"
+                          className="rounded font-medium text-[color:var(--blue)] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]"
+                        >
+                          Manage
+                        </Link>
+                      </span>
+                    ) : null}
                     {outOfSeats ? (
                       <Link href="/billing?adjust=seats" className={teamInviteButtonClass}>
                         Upgrade seats
                       </Link>
                     ) : (
                       <Link href="/team/invite" className={teamInviteButtonClass}>
-                        <UserPlus className="size-4" aria-hidden />
-                        Invite member
+                        <Plus className="size-4" aria-hidden />
+                        Invite rep
                       </Link>
                     )}
                   </>

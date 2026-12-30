@@ -189,7 +189,9 @@ function AssignForm({
 function AssignLoader(props: AssignTarget & { range: string; onClose: () => void; onDone: (m: string) => void }) {
   const query = useMorningHuddle(props.teamId, props.range);
   const huddle = query.isPlaceholderData ? undefined : query.data;
-  const action = huddle?.actions.find((a) => actionKey(a) === props.actionId);
+  const action =
+    huddle?.actions.find((a) => actionKey(a) === props.actionId) ??
+    (huddle && props.fallback ? { kind: 'drill' as const, drill: huddle.recommended_drill } : undefined);
   if (huddle && action && (action.kind === 'drill' || action.kind === 'unit')) {
     return <AssignForm {...props} action={action} huddle={huddle} />;
   }
@@ -216,6 +218,8 @@ export type AssignTarget = {
   teamId: string | null;
   /** Preselects just this rep. */
   rep?: { id: string; score: number | null };
+  /** Use the recommended drill when `actionId` isn't on today's list. */
+  fallback?: boolean;
 };
 
 export function AssignHuddleDialog({

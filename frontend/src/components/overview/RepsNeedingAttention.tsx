@@ -35,7 +35,7 @@ function initials(name: string) {
 }
 
 /** Most actionable reasons first. */
-function reasons(r: CoachingRep, goal: number): string[] {
+export function reasons(r: CoachingRep, goal: number): string[] {
   const out: string[] = [];
   if (r.flagged_calls) out.push(plural(r.flagged_calls, 'flagged call'));
   if (r.missed_objections) {

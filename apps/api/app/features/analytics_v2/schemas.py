@@ -133,6 +133,17 @@ class CoachingRepOut(AttentionRepOut):
     urgent: bool = False
 
 
+class RosterRepOut(CoachingRepOut):
+    """Every rep, for the Team members roster."""
+
+    needs_attention: bool = False
+    team: Optional[str] = None  # team name or job title, for roster filters
+    modules_done: int = 0
+    modules_total: int = 0
+    last_active_at: Optional[datetime] = None
+    nudged_at: Optional[datetime] = None  # set while a nudge is still in its cooldown
+
+
 class CallFlagOut(BaseModel):
     session_id: UUID
     rep_name: str
@@ -176,3 +187,4 @@ class OverviewKpisOut(BaseModel):
     call_alerts: CallAlertsOut
     skill_focus: SkillFocusOut
     coaching: list[CoachingRepOut] = []
+    roster: list[RosterRepOut] = []

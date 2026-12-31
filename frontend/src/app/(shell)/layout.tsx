@@ -16,6 +16,7 @@ function pathUsesEnterpriseFrame(pathname: string): boolean {
     pathname.startsWith('/hatch/learn') ||
     pathname.startsWith('/practice') ||
     pathname.startsWith('/library') ||
+    pathname.startsWith('/courses') ||
     pathname.startsWith('/companydna') ||
     pathname.startsWith('/company-dna') ||
     pathname.startsWith('/dashboard') ||

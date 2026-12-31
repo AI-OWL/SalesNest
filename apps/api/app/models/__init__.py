@@ -42,6 +42,14 @@ from .call_capture import (
     UnifiedSession,
 )
 from .company_dna import CompanyDna
+from .course_builder import (
+    ConnectorAccount,
+    CourseAssignment,
+    CourseBuilderCourse,
+    CourseBuilderModule,
+    CourseSource,
+    DocumentChunk,
+)
 from .course_engine import CourseFlashcardSrs, CourseLessonProgress, CourseSpacedReinforcement
 from .crm_connections import CRMConnection
 from .dashboard_chart_preferences import DashboardChartPreference
@@ -85,6 +93,13 @@ from .hatch_quiz_attempt_items import HatchQuizAttemptItem
 from .hatch_quiz_attempts import HatchQuizAttempt
 from .hatch_time_events import HatchTimeEvent
 from .hatch_visual_assets import HatchVisualAsset
+from .integrations import (
+    Integration,
+    IntegrationCatalog,
+    IntegrationOAuthState,
+    IntegrationWebhookEvent,
+    McpApiKey,
+)
 from .landing_voice_leads import LandingVoiceLead
 from .leads import Lead
 from .open_house import (
@@ -220,6 +235,11 @@ __all__ = [
     "AgentMemoryEntry",
     "WorkspaceCoachingAlert",
     "WorkspaceIdentityLink",
+    "Integration",
+    "IntegrationCatalog",
+    "IntegrationOAuthState",
+    "IntegrationWebhookEvent",
+    "McpApiKey",
     "UserGamification",
     "XpEvent",
     "Achievement",
@@ -251,6 +271,12 @@ __all__ = [
     "HatchQuizAttempt",
     "HatchQuizAttemptItem",
     "HatchTimeEvent",
+    "ConnectorAccount",
+    "CourseAssignment",
+    "CourseBuilderCourse",
+    "CourseBuilderModule",
+    "CourseSource",
+    "DocumentChunk",
     "HatchCallAttempt",
     "HatchPlacementConfig",
     "HatchPlacementAttempt",

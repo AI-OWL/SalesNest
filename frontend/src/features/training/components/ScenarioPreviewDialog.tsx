@@ -40,6 +40,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { PersonaPortrait } from '@/features/training/components/PersonaPortrait';
 import { cn } from '@/lib/utils';
 import {
   TRAINING_DISC_CHIP_CLASS,
@@ -203,11 +204,6 @@ function displayTag(tag: string): string {
     .replace(/\s+/g, ' ')
     .trim()
     .replace(/\b\w/g, (char) => char.toUpperCase());
-}
-
-function buyerInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).slice(0, 2);
-  return ((parts[0]?.[0] ?? 'B') + (parts[1]?.[0] ?? '')).toUpperCase();
 }
 
 function assigneeLabel(assignee: AdminAssignedScenarioAssignee): string {
@@ -376,14 +372,11 @@ export function ScenarioPreviewDialog({
           {/* Compact buyer strip */}
           <div className="mt-3.5 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)]/70 px-3.5 py-2.5">
             <div className="flex items-center gap-3">
-              <div
-                className={cn(
-                  'flex size-10 shrink-0 items-center justify-center rounded-xl bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s2))] text-sn-xs font-bold text-[color:var(--blue)] ring-1',
-                  disc?.ring ?? 'ring-[color:var(--blue)]/25',
-                )}
-              >
-                {buyerInitials(scenario.persona_name)}
-              </div>
+              <PersonaPortrait
+                name={scenario.persona_name}
+                className={cn('size-10 text-sn-xs ring-1', disc?.ring ?? 'ring-[color:var(--blue)]/25')}
+                sizes="40px"
+              />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="truncate text-sn-sm font-semibold text-[color:var(--t1)]">

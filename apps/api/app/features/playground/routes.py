@@ -7,7 +7,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 
-from app.features.auth import AuthContext, get_auth_context, require_org
+from app.features.auth import AuthContext, get_auth_context, require_admin, require_org
 from app.features.auth.routes import get_token
 
 from .schemas import (
@@ -15,12 +15,36 @@ from .schemas import (
     PlaygroundScenariosListResponse,
     PlaygroundStartRequest,
     PlaygroundStartResponse,
+    RoleplayGuidelinesResponse,
+    RoleplayGuidelinesUpdate,
 )
 from .service import PlaygroundService
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
+
+
+@router.get("/guidelines", response_model=RoleplayGuidelinesResponse)
+def get_guidelines(auth: AuthContext = Depends(require_org())):
+    """Workspace roleplay rules that new scenarios and live calls follow."""
+    from app.voice.roleplay_guidelines import load
+
+    return RoleplayGuidelinesResponse(guidelines=load(auth.org_id))
+
+
+@router.put("/guidelines", response_model=RoleplayGuidelinesResponse)
+def put_guidelines(
+    payload: RoleplayGuidelinesUpdate,
+    auth: AuthContext = Depends(require_admin()),
+):
+    """Replace the workspace's roleplay rules. Admin only."""
+    from app.voice.roleplay_guidelines import save
+
+    try:
+        return RoleplayGuidelinesResponse(guidelines=save(auth.org_id, payload.guidelines))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
 
 
 @router.get("/scenarios", response_model=PlaygroundScenariosListResponse)

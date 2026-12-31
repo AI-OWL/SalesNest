@@ -1,7 +1,15 @@
 export type AnalyticsPresetDays = 1 | 7 | 30 | 90;
 
+export type AnalyticsCalendarPreset =
+  | 'today'
+  | 'yesterday'
+  | 'this_week'
+  | 'this_month'
+  | 'last_30_days';
+
 export type AnalyticsDateRange =
   | { mode: 'preset'; days: AnalyticsPresetDays }
+  | { mode: 'calendar'; preset: AnalyticsCalendarPreset }
   | { mode: 'custom'; start: string; end: string }
   | { mode: 'all' };
 
@@ -12,15 +20,27 @@ export type AnalyticsPeriodDescriptor = {
   unit: AnalyticsPeriodUnit;
 };
 
-export const DEFAULT_ANALYTICS_DATE_RANGE: AnalyticsDateRange = { mode: 'preset', days: 30 };
+export const DEFAULT_ANALYTICS_DATE_RANGE: AnalyticsDateRange = {
+  mode: 'calendar',
+  preset: 'last_30_days',
+};
 
 /** Lifetime window for the rep Performance Report — History is also all-time by default. */
 export const ALL_TIME_ANALYTICS_RANGE: AnalyticsDateRange = { mode: 'all' };
 
+export const ANALYTICS_CALENDAR_OPTIONS: { preset: AnalyticsCalendarPreset; label: string }[] = [
+  { preset: 'today', label: 'Today' },
+  { preset: 'yesterday', label: 'Yesterday' },
+  { preset: 'this_week', label: 'This week' },
+  { preset: 'this_month', label: 'This month' },
+  { preset: 'last_30_days', label: 'Last 30 days' },
+];
+
+/** @deprecated Use ANALYTICS_CALENDAR_OPTIONS. Kept for older call sites. */
 export const ANALYTICS_PRESET_OPTIONS: { days: AnalyticsPresetDays; label: string }[] = [
   { days: 1, label: 'Today' },
   { days: 7, label: 'This week' },
-  { days: 30, label: 'Month' },
+  { days: 30, label: 'Last 30 days' },
   { days: 90, label: '90D' },
 ];
 
@@ -31,9 +51,18 @@ export const REP_ANALYTICS_PRESET_OPTIONS: { days: Exclude<AnalyticsPresetDays, 
   { days: 90, label: 'Last 90 days' },
 ];
 
+export const CALENDAR_PRESET_LABEL: Record<AnalyticsCalendarPreset, string> = {
+  today: 'Today',
+  yesterday: 'Yesterday',
+  this_week: 'This week',
+  this_month: 'This month',
+  last_30_days: 'Last 30 days',
+};
+
 export function analyticsRangeQueryKey(range: AnalyticsDateRange): string {
   if (range.mode === 'all') return 'all';
   if (range.mode === 'preset') return `preset:${range.days}`;
+  if (range.mode === 'calendar') return `calendar:${range.preset}`;
   return `custom:${range.start}:${range.end}`;
 }
 
@@ -48,6 +77,10 @@ export function analyticsRangeQueryString(range: AnalyticsDateRange): string {
   if (range.mode === 'preset') {
     return `range_days=${range.days}`;
   }
+  if (range.mode === 'calendar') {
+    const bounds = calendarPresetIsoBounds(range.preset);
+    return new URLSearchParams({ start_date: bounds.start, end_date: bounds.end }).toString();
+  }
   const params = new URLSearchParams({
     start_date: range.start,
     end_date: range.end,
@@ -59,6 +92,10 @@ export function analyticsRangeQueryString(range: AnalyticsDateRange): string {
 export function effectiveRangeDays(range: AnalyticsDateRange): number {
   if (range.mode === 'all') return 3650;
   if (range.mode === 'preset') return range.days;
+  if (range.mode === 'calendar') {
+    const { startMs, endMs } = analyticsRangeBounds(range);
+    return Math.max(1, Math.round((endMs - startMs) / 86_400_000));
+  }
   const start = parseIsoDate(range.start);
   const end = parseIsoDate(range.end);
   if (!start || !end) return 30;
@@ -92,6 +129,7 @@ export function formatAnalyticsPeriod(count: number, unit: AnalyticsPeriodUnit):
 /** Short period label for compact UI: "3 days", "4 weeks", "1 month". */
 export function analyticsRangePeriodLabel(range: AnalyticsDateRange): string {
   if (range.mode === 'all') return 'All time';
+  if (range.mode === 'calendar') return CALENDAR_PRESET_LABEL[range.preset];
   if (range.mode === 'preset' && range.days === 1) return 'Today';
   const { count, unit } = analyticsRangePeriodDescriptorFromRange(range);
   return formatAnalyticsPeriod(count, unit);
@@ -100,6 +138,7 @@ export function analyticsRangePeriodLabel(range: AnalyticsDateRange): string {
 /** Caption for KPI sections: "Today", "Last 3 days", "Last 4 weeks", "Last 7 months". */
 export function analyticsRangeMetricsCaption(range: AnalyticsDateRange): string {
   if (range.mode === 'all') return 'All time';
+  if (range.mode === 'calendar') return CALENDAR_PRESET_LABEL[range.preset];
   if (range.mode === 'preset' && range.days === 1) return 'Today';
   const { count, unit } = analyticsRangePeriodDescriptorFromRange(range);
   return `Last ${formatAnalyticsPeriod(count, unit)}`;
@@ -107,6 +146,7 @@ export function analyticsRangeMetricsCaption(range: AnalyticsDateRange): string 
 
 export function analyticsRangeLabel(range: AnalyticsDateRange): string {
   if (range.mode === 'all') return 'All time';
+  if (range.mode === 'calendar') return CALENDAR_PRESET_LABEL[range.preset];
   if (range.mode === 'preset' && range.days === 1) return 'Today';
   if (range.mode === 'custom') {
     return `${formatDisplayDate(range.start)} to ${formatDisplayDate(range.end)}`;
@@ -123,10 +163,17 @@ export function analyticsRangeBounds(range: AnalyticsDateRange): { startMs: numb
   if (range.mode === 'custom') {
     const start = parseIsoDate(range.start);
     const end = parseIsoDate(range.end);
-    if (!start || !end) return analyticsRangeBounds(presetRange(30));
+    if (!start || !end) return analyticsRangeBounds(calendarRange('last_30_days'));
     const startMs = startOfLocalDay(start.getTime());
     const endMs = endOfLocalDay(end.getTime());
     return startMs <= endMs ? { startMs, endMs } : { startMs: endMs, endMs: startMs };
+  }
+  if (range.mode === 'calendar') {
+    const bounds = calendarPresetIsoBounds(range.preset);
+    const start = parseIsoDate(bounds.start);
+    const end = parseIsoDate(bounds.end);
+    if (!start || !end) return analyticsRangeBounds(presetRange(30));
+    return { startMs: startOfLocalDay(start.getTime()), endMs: endOfLocalDay(end.getTime()) };
   }
   const endMs = endOfLocalDay(Date.now());
   const startMs = startOfLocalDay(Date.now() - (range.days - 1) * 86_400_000);
@@ -154,6 +201,7 @@ function endOfLocalDay(ts: number): number {
 
 export function analyticsRangeComparisonLead(range: AnalyticsDateRange): string {
   if (range.mode === 'all') return 'all saved practice';
+  if (range.mode === 'calendar' && range.preset === 'yesterday') return 'prior day';
   if (effectiveRangeDays(range) === 1) return 'prior day';
   const { count, unit } = analyticsRangePeriodDescriptorFromRange(range);
   return `prior ${formatAnalyticsPeriod(count, unit)}`;
@@ -224,6 +272,40 @@ export function isSameAnalyticsRange(a: AnalyticsDateRange, b: AnalyticsDateRang
 
 export function presetRange(days: AnalyticsPresetDays): AnalyticsDateRange {
   return { mode: 'preset', days };
+}
+
+export function calendarRange(preset: AnalyticsCalendarPreset): AnalyticsDateRange {
+  return { mode: 'calendar', preset };
+}
+
+/** Inclusive local ISO dates for a named calendar preset. Weeks start on Monday. */
+export function calendarPresetIsoBounds(preset: AnalyticsCalendarPreset): { start: string; end: string } {
+  const today = new Date();
+  today.setHours(12, 0, 0, 0);
+  if (preset === 'today') {
+    const iso = isoDateOnly(today);
+    return { start: iso, end: iso };
+  }
+  if (preset === 'yesterday') {
+    const day = new Date(today);
+    day.setDate(day.getDate() - 1);
+    const iso = isoDateOnly(day);
+    return { start: iso, end: iso };
+  }
+  if (preset === 'this_week') {
+    const day = today.getDay();
+    const mondayOffset = day === 0 ? 6 : day - 1;
+    const start = new Date(today);
+    start.setDate(today.getDate() - mondayOffset);
+    return { start: isoDateOnly(start), end: isoDateOnly(today) };
+  }
+  if (preset === 'this_month') {
+    const start = new Date(today.getFullYear(), today.getMonth(), 1, 12);
+    return { start: isoDateOnly(start), end: isoDateOnly(today) };
+  }
+  const start = new Date(today);
+  start.setDate(today.getDate() - 29);
+  return { start: isoDateOnly(start), end: isoDateOnly(today) };
 }
 
 export function allRange(): AnalyticsDateRange {

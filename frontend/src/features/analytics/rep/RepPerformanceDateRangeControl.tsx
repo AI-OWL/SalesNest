@@ -4,17 +4,17 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { CalendarRange, Check, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
+  ANALYTICS_CALENDAR_OPTIONS,
   allRange,
   analyticsRangeLabel,
+  calendarRange,
   customRange,
   defaultCustomRange,
   effectiveRangeDays,
   isoDateOnly,
   isSameAnalyticsRange,
-  presetRange,
-  REP_ANALYTICS_PRESET_OPTIONS,
+  type AnalyticsCalendarPreset,
   type AnalyticsDateRange,
-  type AnalyticsPresetDays,
 } from '@/lib/analytics/analyticsDateRange';
 import { REP_ANALYTICS_PRIMARY_BTN_CLASS, REP_ANALYTICS_SELECTED_CLASS, repAnalyticsUi } from './repAnalyticsUi';
 
@@ -58,8 +58,8 @@ export function RepPerformanceDateRangeControl({
     return () => document.removeEventListener('mousedown', onDoc);
   }, [open]);
 
-  const selectPreset = (days: AnalyticsPresetDays) => {
-    onChange(presetRange(days));
+  const selectPreset = (preset: AnalyticsCalendarPreset) => {
+    onChange(calendarRange(preset));
     setOpen(false);
     setCustomMode(false);
   };
@@ -143,14 +143,14 @@ export function RepPerformanceDateRangeControl({
                   {allActive ? <Check className="size-4 shrink-0" aria-hidden /> : null}
                 </button>
               </li>
-              {REP_ANALYTICS_PRESET_OPTIONS.map((opt) => {
-                const candidate = presetRange(opt.days);
+              {ANALYTICS_CALENDAR_OPTIONS.map((opt) => {
+                const candidate = calendarRange(opt.preset);
                 const active = isSameAnalyticsRange(value, candidate);
                 return (
-                  <li key={opt.days}>
+                  <li key={opt.preset}>
                     <button
                       type="button"
-                      onClick={() => selectPreset(opt.days)}
+                      onClick={() => selectPreset(opt.preset)}
                       className={cn(
                         repAnalyticsUi.interactive,
                         'flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left text-sn-sm',
@@ -177,7 +177,7 @@ export function RepPerformanceDateRangeControl({
                       : 'text-[color:var(--t1)] hover:bg-[color:var(--s2)]/60',
                   )}
                 >
-                  Custom range
+                  Custom date range
                   {customActive ? <Check className="size-4 shrink-0" aria-hidden /> : null}
                 </button>
               </li>

@@ -1,7 +1,7 @@
 'use client'
 
-import { CourseGenerationStudio } from '@/features/course-generation/CourseGenerationStudio'
+import { CourseBuilderStudio } from '@/features/course-builder/CourseBuilderStudio'
 
 export function CourseEngineWizard({ onClose }: { onClose?: () => void }) {
-  return <CourseGenerationStudio onClose={onClose} />
+  return <CourseBuilderStudio onClose={onClose} />
 }

@@ -29,6 +29,13 @@ from .schemas import (
 
 logger = logging.getLogger(__name__)
 
+
+def _stamp_roleplay_guidelines(session_meta: dict, org_id: Optional[UUID]) -> dict:
+    from app.voice.roleplay_guidelines import load, stamp
+
+    return stamp(session_meta, load(org_id))
+
+
 # Floor for the org AI library. Generation size is situations × difficulties;
 # pad with fallbacks only if the total is below this. Not a target or cap.
 PLAYGROUND_AI_GENERATED_COUNT = 12
@@ -1620,6 +1627,7 @@ class PlaygroundService:
                     count=len(chunk),
                     motion_groups=[s.motion_group for s in chunk],
                     slot_briefs=chunk,
+                    org_id=org_id,
                 )
                 for bi, p in enumerate(batch):
                     slot = chunk[bi % len(chunk)] if chunk else None
@@ -2157,6 +2165,10 @@ class PlaygroundService:
         practice_prompt = confirmed.practice_prompt.strip()
         # Prefer the rep's original description when building the live prompt.
         user_described = (confirmed.user_notes or "").strip() or practice_prompt
+        from app.voice.roleplay_guidelines import confirmed_fields, enforce
+        from app.voice.roleplay_guidelines import load as load_guidelines
+
+        await enforce(load_guidelines(org_id), confirmed_fields(confirmed))
         if confirmed.system_prompt and confirmed.system_prompt.strip():
             background_parts: list[str] = []
             if confirmed.background and confirmed.background.strip():
@@ -2188,7 +2200,7 @@ class PlaygroundService:
             )
         else:
             persona_data = await self._generate_custom_persona(
-                company_context, user_described, hub_id=hub_id
+                company_context, user_described, hub_id=hub_id, org_id=org_id
             )
             persona_data["name"] = confirmed.persona_name[:120]
             if confirmed.persona_disc_type:
@@ -2248,6 +2260,7 @@ class PlaygroundService:
                 org_id,
                 is_automobile=hub_id == "automobile",
             )
+            session_meta = _stamp_roleplay_guidelines(session_meta, org_id)
 
             session = TrainingSession(
                 user_id=user_id,
@@ -2388,6 +2401,7 @@ class PlaygroundService:
                 org_id,
                 is_automobile=hub_id == "automobile",
             )
+            session_meta = _stamp_roleplay_guidelines(session_meta, org_id)
 
             session = TrainingSession(
                 user_id=user_id,
@@ -2427,7 +2441,7 @@ class PlaygroundService:
             hub_id = self._hub_id_from_profile(profile)
         company_context = self._get_company_context(org_id, hub_id=hub_id)
         persona_data = await self._generate_custom_persona(
-            company_context, custom_prompt, hub_id=hub_id
+            company_context, custom_prompt, hub_id=hub_id, org_id=org_id
         )
 
         with get_db_session() as db:
@@ -2473,6 +2487,7 @@ class PlaygroundService:
                 org_id,
                 is_automobile=hub_id == "automobile",
             )
+            session_meta = _stamp_roleplay_guidelines(session_meta, org_id)
 
             session = TrainingSession(
                 user_id=user_id,
@@ -2913,6 +2928,7 @@ Generate {n} {label} CLIENT personas for DNA focus "{area.id}". {diff_line}"""
         count: Optional[int] = None,
         motion_groups: Optional[List[List[str]]] = None,
         slot_briefs: Optional[List] = None,
+        org_id: Optional[UUID] = None,
     ) -> List[dict]:
         """Generate client personas via OpenAI for bulk hub generation."""
         if focus_area is not None and dna_slice is not None and count is not None:
@@ -2931,6 +2947,10 @@ Generate {n} {label} CLIENT personas for DNA focus "{area.id}". {diff_line}"""
             system_prompt, user_prompt = self._hub_prompts(
                 company_context, hub_id, dna_topics=dna_topics
             )
+        from app.voice.roleplay_guidelines import load as load_guidelines
+        from app.voice.roleplay_guidelines import with_guidelines
+
+        system_prompt = with_guidelines(system_prompt, load_guidelines(org_id))
         personas = await self._openai_json_personas(system_prompt, user_prompt)
         personas = [
             _coerce_generated_scenario_persona(p, hub_id, i) for i, p in enumerate(personas) if p
@@ -3072,12 +3092,20 @@ Generate one client persona matching the request and the vertical "{hid}"."""
         }
 
     async def _generate_custom_persona(
-        self, company_context: str, custom_prompt: str, hub_id: str = "real-estate"
+        self,
+        company_context: str,
+        custom_prompt: str,
+        hub_id: str = "real-estate",
+        org_id: Optional[UUID] = None,
     ) -> dict:
         """Generate a single persona from a custom user prompt (signup hub)."""
         system_prompt, user_prompt = self._custom_persona_prompts(
             company_context, custom_prompt, hub_id
         )
+        from app.voice.roleplay_guidelines import load as load_guidelines
+        from app.voice.roleplay_guidelines import with_guidelines
+
+        system_prompt = with_guidelines(system_prompt, load_guidelines(org_id))
 
         try:
             raw = await openai_chat_json(

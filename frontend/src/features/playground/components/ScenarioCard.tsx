@@ -9,13 +9,13 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
-  TRAINING_DISC_AVATAR_CLASS,
   TRAINING_DISC_CARD_CLASS,
   TRAINING_DISC_CARD_HOVER_CLASS,
   TRAINING_DISC_CARD_SURFACE_CLASS,
   resolveScenarioDiscKey,
   type TrainingDiscKey,
 } from '@/features/training/trainingHubUi';
+import { PersonaPortrait } from '@/features/training/components/PersonaPortrait';
 import { cn } from '@/lib/utils';
 import type { PlaygroundScenario } from '../api';
 
@@ -36,12 +36,6 @@ const DISC_CONFIG: Record<
   S: { label: 'Steady', Icon: Shield },
   C: { label: 'Conscientious', Icon: Brain },
 };
-
-function personaInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return '?';
-  return (parts[0][0] + (parts[1]?.[0] ?? '')).toUpperCase();
-}
 
 export function ScenarioCard({
   scenario,
@@ -128,15 +122,11 @@ export function ScenarioCard({
       >
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <span
-            className={cn(
-              'flex size-10 shrink-0 items-center justify-center rounded-full text-sn-sm font-bold',
-              TRAINING_DISC_AVATAR_CLASS,
-            )}
-            aria-hidden
-          >
-            {personaInitials(scenario.persona_name)}
-          </span>
+          <PersonaPortrait
+            name={scenario.persona_name}
+            className="size-10 text-sn-sm ring-1 ring-[color:var(--line2)]"
+            sizes="40px"
+          />
           <div className="min-w-0">
             <p className="truncate text-sn-sm font-semibold text-[color:var(--t1)]">
               {scenario.persona_name}

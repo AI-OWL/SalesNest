@@ -4,11 +4,11 @@ import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import { BRAND_ASSETS, BRAND_LOGO_SIZES } from '@/lib/branding/brandAssets';
 
-export type SalesNestLogoVariant = 'full' | 'mark';
+export type SalesNestLogoVariant = 'full' | 'mark' | 'wordmark';
 
 interface SalesNestLogoProps {
   className?: string;
-  /** `mark` = icon only. `full` = icon + SalesNest wordmark. */
+  /** `mark` = icon only. `full` = icon + SalesNest wordmark. `wordmark` = lowercase name only. */
   variant?: SalesNestLogoVariant;
   /** Set on above-the-fold logos (auth shell, nav). */
   priority?: boolean;
@@ -27,6 +27,19 @@ export function SalesNestLogo({ className, variant = 'full', priority = false }:
         priority={priority}
         className={cn('h-auto w-auto object-contain object-left', className)}
       />
+    );
+  }
+
+  if (variant === 'wordmark') {
+    return (
+      <span
+        className={cn(
+          'inline-block max-w-full truncate text-lg font-semibold leading-none tracking-[-0.02em] text-[color:var(--t1)]',
+          className,
+        )}
+      >
+        salesnest
+      </span>
     );
   }
 

@@ -10,20 +10,11 @@
 
 import { Loader2, Mic, MicOff, PhoneOff, Volume2, VolumeX } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { PersonaPortrait } from '@/features/training/components/PersonaPortrait';
 import {
   resolvePracticeCallStatus,
   type PracticeCallStatus,
 } from '@/features/training/components/PracticePersonaCard';
-
-function getInitials(name: string): string {
-  if (!name.trim()) return 'P';
-  return name
-    .split(/\s+/)
-    .map((n) => n[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2);
-}
 
 function formatCallTime(seconds: number): string {
   const mins = Math.floor(seconds / 60);
@@ -202,16 +193,16 @@ export function MeetStyleCallSurface({
             {isAIThinking && !prospectSpeaking ? (
               <span className="pointer-events-none absolute -inset-3 animate-spin rounded-full border-[3px] border-transparent border-t-[color:var(--blue)]" />
             ) : null}
-            <div
+            <PersonaPortrait
+              name={displayName}
+              sizes="168px"
               className={cn(
-                'relative flex size-[8.5rem] items-center justify-center rounded-full text-[2.5rem] font-semibold tracking-tight sm:size-[10.5rem] sm:text-[3rem]',
+                'relative size-[8.5rem] text-[2.5rem] font-semibold tracking-tight sm:size-[10.5rem] sm:text-[3rem]',
                 prospectSpeaking
-                  ? 'bg-[color:var(--blue)] text-white shadow-[0_0_0_8px_color-mix(in_oklab,var(--blue)_16%,transparent)]'
-                  : 'bg-[color:var(--s4)] text-[color:var(--t1)] shadow-[0_16px_40px_-18px_rgba(0,0,0,0.45)] ring-1 ring-[color:var(--line2)]',
+                  ? 'shadow-[0_0_0_8px_color-mix(in_oklab,var(--blue)_16%,transparent)]'
+                  : 'shadow-[0_16px_40px_-18px_rgba(0,0,0,0.45)] ring-1 ring-[color:var(--line2)]',
               )}
-            >
-              {getInitials(displayName)}
-            </div>
+            />
           </div>
 
           <h1 className="mt-6 text-center text-xl font-semibold tracking-tight text-[color:var(--t1)] sm:text-2xl">

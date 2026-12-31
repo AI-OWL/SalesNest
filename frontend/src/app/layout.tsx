@@ -47,12 +47,20 @@ export const metadata: Metadata = {
   title: 'SalesNest',
   description: 'Hatch-powered sales training platform',
   icons: {
-    icon: [
-      { url: BRAND_ASSETS.favicon32, sizes: '32x32', type: 'image/png' },
-      { url: BRAND_ASSETS.favicon512, sizes: '512x512', type: 'image/png' },
-    ],
-    shortcut: BRAND_ASSETS.favicon32,
+    icon: [{ url: BRAND_ASSETS.favicon512, sizes: '512x512', type: 'image/png' }],
+    shortcut: BRAND_ASSETS.favicon512,
     apple: BRAND_ASSETS.favicon512,
+  },
+  openGraph: {
+    title: 'SalesNest',
+    description: 'Hatch-powered sales training platform',
+    images: [{ url: BRAND_ASSETS.ogImage, width: 1200, height: 630, alt: 'SalesNest' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'SalesNest',
+    description: 'Hatch-powered sales training platform',
+    images: [BRAND_ASSETS.ogImage],
   },
 }
 

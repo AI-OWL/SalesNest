@@ -9,6 +9,7 @@ export const BRAND_ASSETS = {
   logoMark: '/brand/logo-mark.png',
   favicon32: '/brand/favicon-32.png',
   favicon512: '/brand/favicon-512.png',
+  ogImage: '/brand/kit/png/salesnest-og-1200x630.png',
 } as const;
 
 export const BRAND_LOGO_SIZES = {

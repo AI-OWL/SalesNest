@@ -133,7 +133,7 @@ export function LandingNav() {
           onClick={() => setOpen(false)}
           aria-label="SalesNest home"
         >
-          <SalesNestLogo variant="full" priority className="text-lg sm:text-xl" />
+          <SalesNestLogo variant="mark" priority className="h-8 w-auto sm:h-9" />
         </Link>
 
         <div className="absolute left-1/2 hidden -translate-x-1/2 items-center justify-center gap-1 md:flex lg:gap-2">

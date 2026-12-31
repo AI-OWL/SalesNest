@@ -333,6 +333,9 @@ async def start_predefined_scenario_session(
             org_id,
             is_automobile=scenario.industry == Industry.AUTOMOBILE,
         )
+        from app.voice.roleplay_guidelines import load as load_guidelines, stamp as stamp_guidelines
+
+        meta = stamp_guidelines(meta, load_guidelines(org_id))
     created = await engine.create_session(
         TrainingSessionCreate(
             user_id=str(user_id),

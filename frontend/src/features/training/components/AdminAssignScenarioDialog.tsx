@@ -19,10 +19,10 @@ import {
 } from '@/features/hatch-admin/api';
 import type { PlaygroundScenario } from '@/features/playground/api';
 import {
-  TRAINING_DISC_CHIP_CLASS,
   TRAINING_DISC_SOLID_TEXT_CLASS,
   resolveScenarioDiscKey,
 } from '@/features/training/trainingHubUi';
+import { PersonaPortrait } from '@/features/training/components/PersonaPortrait';
 import { cn } from '@/lib/utils';
 
 const DISC_LABEL: Record<string, string> = {
@@ -31,12 +31,6 @@ const DISC_LABEL: Record<string, string> = {
   S: 'Steady',
   C: 'Conscientious',
 };
-
-function personaInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return '?';
-  return (parts[0][0] + (parts[1]?.[0] ?? '')).toUpperCase();
-}
 
 const ORG_SCENARIO_ID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -134,15 +128,11 @@ export function AdminAssignScenarioDialog({
             </DialogDescription>
             {scenario && discKey ? (
               <div className="flex items-center gap-2.5 pt-1">
-                <span
-                  className={cn(
-                    'flex size-8 shrink-0 items-center justify-center rounded-full text-sn-xs font-bold',
-                    TRAINING_DISC_CHIP_CLASS[discKey],
-                  )}
-                  aria-hidden
-                >
-                  {personaInitials(scenario.persona_name)}
-                </span>
+                <PersonaPortrait
+                  name={scenario.persona_name}
+                  className="size-8 text-sn-xs"
+                  sizes="32px"
+                />
                 <div className="min-w-0 leading-tight">
                   <p className="truncate text-sn-sm font-semibold text-[color:var(--t1)]">
                     {scenario.persona_name}

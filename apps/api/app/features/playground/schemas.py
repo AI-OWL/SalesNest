@@ -148,3 +148,11 @@ PlaygroundStartRequest.model_rebuild()
 class PlaygroundStartResponse(BaseModel):
     session_id: str
     persona_name: str
+
+
+class RoleplayGuidelinesResponse(BaseModel):
+    guidelines: List[str] = Field(default_factory=list)
+
+
+class RoleplayGuidelinesUpdate(BaseModel):
+    guidelines: List[str] = Field(default_factory=list, max_length=30)

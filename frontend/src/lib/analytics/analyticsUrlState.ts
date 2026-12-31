@@ -3,7 +3,12 @@
  * Keeps refresh/share links stable.
  */
 
-import type { AnalyticsCompareMode, AnalyticsDateRange, AnalyticsPresetDays } from '@/lib/analytics/analyticsDateRange';
+import type {
+  AnalyticsCalendarPreset,
+  AnalyticsCompareMode,
+  AnalyticsDateRange,
+  AnalyticsPresetDays,
+} from '@/lib/analytics/analyticsDateRange';
 import type { AdminAnalyticsSection } from '@/store/adminAnalyticsStore';
 
 export type AnalyticsGranularity = 'day' | 'week' | 'month';
@@ -55,6 +60,16 @@ export function normalizeAnalyticsSection(raw: string | null): AdminAnalyticsSec
 type SearchParamsLike = { get(name: string): string | null };
 
 export function parseRangeFromSearchParams(params: SearchParamsLike): AnalyticsDateRange | null {
+  const calendar = params.get('range');
+  if (
+    calendar === 'today' ||
+    calendar === 'yesterday' ||
+    calendar === 'this_week' ||
+    calendar === 'this_month' ||
+    calendar === 'last_30_days'
+  ) {
+    return { mode: 'calendar', preset: calendar as AnalyticsCalendarPreset };
+  }
   const start = params.get('start_date');
   const end = params.get('end_date');
   if (start && end) return { mode: 'custom', start, end };
@@ -95,6 +110,8 @@ export function buildAnalyticsSearchParams(input: {
   params.set('section', input.section);
   if (input.dateRange.mode === 'preset') {
     params.set('range_days', String(input.dateRange.days));
+  } else if (input.dateRange.mode === 'calendar') {
+    params.set('range', input.dateRange.preset);
   } else if (input.dateRange.mode === 'custom') {
     params.set('start_date', input.dateRange.start);
     params.set('end_date', input.dateRange.end);

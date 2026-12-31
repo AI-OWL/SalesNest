@@ -176,6 +176,12 @@ class Settings(BaseSettings):
 
     # MCP data services (stdio servers for LLM tool discovery)
     MCP_GOOGLE_DRIVE_ENABLED: bool = True
+    # Unified integrations platform
+    INTEGRATIONS_HEALTH_SCHEDULER_ENABLED: bool = True
+    INTEGRATIONS_HEALTH_INTERVAL_SECONDS: int = 120
+    INTEGRATIONS_WEBHOOK_SECRET: str = ""
+    INTEGRATIONS_OAUTH_STATE_SECRET: str = ""
+    MCP_PUBLIC_BASE_URL: str = ""
 
     # Call capture (live meeting / PSTN coaching)
     ZOOM_CLIENT_ID: str = ""

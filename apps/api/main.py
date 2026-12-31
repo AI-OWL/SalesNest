@@ -54,6 +54,7 @@ from app.features.billing.agent import router as billing_agent_router
 from app.features.call_capture.routes import router as call_capture_router
 from app.features.client_compat import routes as client_compat_routes
 from app.features.company_dna import routes as company_dna_routes
+from app.features.course_builder import routes as course_builder_routes
 from app.features.course_engine import routes as course_engine_routes
 from app.features.crm import routes as crm_routes
 from app.features.dashboard import routes as dashboard_routes
@@ -69,6 +70,7 @@ from app.features.hatch_learning import routes as hatch_learning_routes
 from app.features.hatch_placement import routes as hatch_placement_routes
 from app.features.health import routes as health_routes
 from app.features.heatmap import routes as heatmap_routes
+from app.features.integrations import routes as integrations_routes
 from app.features.intelligence import routes as intelligence_routes
 from app.features.intelligence.company_intelligence_routes import (
     router as company_intelligence_router,
@@ -204,6 +206,13 @@ async def start_visual_asset_jobs() -> None:
     from app.features.visual_assets.scheduler import start_visual_asset_scheduler
 
     start_visual_asset_scheduler()
+
+
+@app.on_event("startup")
+async def start_integrations_health_jobs() -> None:
+    from app.features.integrations.scheduler import start_integrations_health_scheduler
+
+    start_integrations_health_scheduler()
 
 
 def _error_cors_headers(request: Request) -> dict[str, str]:
@@ -347,6 +356,16 @@ app.include_router(
 )
 app.include_router(crm_routes.router, prefix="/api/crm", tags=["CRM Integrations"])
 app.include_router(
+    integrations_routes.router,
+    prefix="/api/integrations",
+    tags=["Integrations"],
+)
+app.include_router(
+    integrations_routes.mcp_router,
+    prefix="/api/mcp",
+    tags=["MCP"],
+)
+app.include_router(
     dashboard_routes.router,
     prefix="/api/dashboard",
     tags=["Dashboard Hero Chart"],
@@ -429,6 +448,11 @@ app.include_router(
     course_engine_routes.router,
     prefix="/api/courses",
     tags=["Course Engine"],
+)
+app.include_router(
+    course_builder_routes.router,
+    prefix="/api/v1",
+    tags=["Course Builder"],
 )
 app.include_router(
     visual_assets_routes.router,

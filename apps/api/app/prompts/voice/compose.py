@@ -62,6 +62,12 @@ def compose_training_system_prompt(
     if dna_digest:
         system_prompt = f"{system_prompt}\n\n{dna_digest}"
 
+    from app.voice.roleplay_guidelines import voice_block
+
+    guidelines = voice_block(meta)
+    if guidelines:
+        system_prompt = f"{system_prompt}\n\n{guidelines}"
+
     # Kia pilot hidden-vehicle profile (playground AI/custom paths; predefined may
     # already embed via ScenarioSystemPromptBuilder — skip duplicate).
     from training_hub.kia_hidden_buyer import (

@@ -48,7 +48,7 @@ import {
 import { hatchLearnIsImmersivePathname } from '@/lib/hatchLearnImmersive';
 import { useAuthStore } from '@/store/authStore';
 import { useAuthRole } from '@/lib/auth/useAuthRole';
-import { greetingFirstNameFromAuth, organizationNameFromProfile } from '@/lib/utils/display';
+import { greetingFirstNameFromAuth } from '@/lib/utils/display';
 import { useGamificationStore } from '@/store/gamificationStore';
 import { useIsMobile } from '@/hooks/useMediaQuery';
 import {
@@ -464,7 +464,6 @@ export function Sidebar() {
         return d !== 'there' ? d : 'SalesNest User';
       })()
     : 'SalesNest User';
-  const companyName = organizationNameFromProfile(profile);
   const initials = displayName
     .split(' ')
     .filter(Boolean)
@@ -821,6 +820,13 @@ export function Sidebar() {
           >
             <Menu className="h-5 w-5" />
           </button>
+          <Link
+            href={brandHomeHref}
+            className="ml-1 min-w-0 rounded-[var(--r-sm)] transition-opacity duration-150 hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40"
+            aria-label="SalesNest home"
+          >
+            <SalesNestLogo variant="full" className="text-base sm:text-lg max-w-[min(180px,100%)]" />
+          </Link>
           {role != null ? (
             <div className="ml-auto flex min-w-0 shrink items-center gap-2 pr-0.5">
               <CommandPaletteTrigger className="h-8 w-auto max-w-[9.5rem] px-2.5 [&>kbd]:hidden" />
@@ -860,17 +866,10 @@ export function Sidebar() {
             <Link
               href={brandHomeHref}
               onClick={closeMobileMenu}
-              className="sn-sidebar__logo-full min-w-0 flex-1"
+              className="sn-sidebar__logo-full min-w-0 flex-1 rounded-[var(--r-sm)] transition-opacity duration-150 hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40"
               aria-label="SalesNest home"
             >
-              <span className="flex min-w-0 flex-col">
-                <SalesNestLogo variant="full" className="text-base sm:text-lg max-w-[min(180px,100%)]" />
-                {companyName ? (
-                  <span className="truncate text-sn-xs font-medium text-[color:var(--t2)]" title={companyName}>
-                    {companyName}
-                  </span>
-                ) : null}
-              </span>
+              <SalesNestLogo variant="full" className="text-base sm:text-lg max-w-[min(180px,100%)]" />
             </Link>
             <button
               type="button"
@@ -886,20 +885,16 @@ export function Sidebar() {
             <Link
               href={brandHomeHref}
               onClick={closeMobileMenu}
-              className={effectiveCollapsed ? 'sn-sidebar__logo-mark' : 'sn-sidebar__logo-full min-w-0'}
+              className={cn(
+                effectiveCollapsed ? 'sn-sidebar__logo-mark' : 'sn-sidebar__logo-full min-w-0',
+                'rounded-[var(--r-sm)] transition-opacity duration-150 hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40',
+              )}
               aria-label="SalesNest home"
             >
               {effectiveCollapsed ? (
                 <SalesNestLogo variant="mark" className="h-8 w-8" />
               ) : (
-                <span className="flex min-w-0 flex-col">
-                  <SalesNestLogo variant="full" className="text-base sm:text-lg max-w-[min(180px,100%)]" />
-                  {companyName ? (
-                    <span className="truncate text-sn-xs font-medium text-[color:var(--t2)]" title={companyName}>
-                      {companyName}
-                    </span>
-                  ) : null}
-                </span>
+                <SalesNestLogo variant="full" className="text-base sm:text-lg max-w-[min(180px,100%)]" />
               )}
             </Link>
             {!forceEditorRail && !forceExpandedCourseView ? (

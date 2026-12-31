@@ -4,17 +4,17 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { CalendarRange } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
-  ANALYTICS_PRESET_OPTIONS,
+  ANALYTICS_CALENDAR_OPTIONS,
   analyticsRangeLabel,
   analyticsRangePeriodLabel,
+  calendarRange,
   customRange,
   defaultCustomRange,
   effectiveRangeDays,
   isoDateOnly,
   isSameAnalyticsRange,
-  presetRange,
+  type AnalyticsCalendarPreset,
   type AnalyticsDateRange,
-  type AnalyticsPresetDays,
 } from '@/lib/analytics/analyticsDateRange';
 
 type AnalyticsDateRangeControlProps = {
@@ -37,8 +37,14 @@ export function AnalyticsDateRangeControl({
   const [draftEnd, setDraftEnd] = useState('');
 
   const customActive = value.mode === 'custom';
-  const presetActive =
-    value.mode === 'preset' ? value.days : null;
+  const calendarActive: AnalyticsCalendarPreset | null =
+    value.mode === 'calendar'
+      ? value.preset
+      : value.mode === 'preset' && value.days === 1
+        ? 'today'
+        : value.mode === 'preset' && value.days === 30
+          ? 'last_30_days'
+          : null;
 
   useEffect(() => {
     if (value.mode === 'custom') {
@@ -87,7 +93,7 @@ export function AnalyticsDateRangeControl({
       ? `${analyticsRangePeriodLabel(value)} · ${analyticsRangeLabel(value)}`
       : 'Pick dates';
 
-  const customButtonLabel = customActive ? analyticsRangePeriodLabel(value) : 'Custom';
+  const customButtonLabel = customActive ? analyticsRangePeriodLabel(value) : 'Custom date range';
 
   return (
     <div ref={rootRef} className={cn('relative inline-flex items-center', className)}>
@@ -96,14 +102,14 @@ export function AnalyticsDateRangeControl({
         aria-label={ariaLabel}
         className="inline-flex max-w-full flex-wrap items-center gap-0.5 rounded-[18px] border border-[color:var(--line2)] bg-[color:var(--s1)] p-1 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:border-[color:color-mix(in_oklab,var(--line)_72%,transparent)] dark:bg-[color:color-mix(in_oklab,var(--s1)_90%,black_10%)] dark:shadow-[inset_0_1px_0_color-mix(in_oklab,var(--line)_24%,transparent)] sm:gap-1 sm:p-1.5"
       >
-        {ANALYTICS_PRESET_OPTIONS.map((opt) => {
-          const active = presetActive === opt.days;
+        {ANALYTICS_CALENDAR_OPTIONS.map((opt) => {
+          const active = calendarActive === opt.preset;
           return (
             <button
-              key={opt.days}
+              key={opt.preset}
               type="button"
               aria-pressed={active}
-              onClick={() => onChange(presetRange(opt.days as AnalyticsPresetDays))}
+              onClick={() => onChange(calendarRange(opt.preset))}
               className={cn(
                 'min-w-[2.75rem] rounded-[12px] px-2 py-2 text-sn-xs font-semibold leading-none tracking-[-0.02em] transition-colors duration-150 sm:min-w-[52px] sm:px-3 sm:py-2.5 sm:text-sn-sm',
                 active

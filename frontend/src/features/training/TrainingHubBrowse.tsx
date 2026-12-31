@@ -46,6 +46,7 @@ import { CustomPracticeComposer } from './components/CustomPracticeComposer';
 import { DocumentScenarioReviewDialog } from './components/DocumentScenarioReviewDialog';
 import { PracticeVoiceCallOverlay } from './components/PracticeVoiceCallOverlay';
 import { AdminAssignScenarioDialog } from './components/AdminAssignScenarioDialog';
+import { RoleplayGuidelinesPanel, WorkspaceGuidelinesNote } from './components/RoleplayGuidelinesPanel';
 import { LibraryTrainingScenariosSection, ADMIN_TRAINING_SCENARIOS_QUERY_KEY, adminTrainingScenariosQueryKey } from '@/components/library/LibraryTrainingScenariosSection';
 import { useAuthRole } from '@/lib/auth/useAuthRole';
 import { adminRowToPlaygroundScenario } from '@/features/training/adminScenarioAdapter';
@@ -588,6 +589,8 @@ export function TrainingHubBrowse({
           </button>
         </section>
 
+        <WorkspaceGuidelinesNote />
+
         <CustomPracticeCard
           onStartText={handleCustomSubmit}
           onBuildFromDocument={handleBuildFromDocument}
@@ -609,6 +612,8 @@ export function TrainingHubBrowse({
           onDismiss={() => setRecommendedDismissed(true)}
         />
       ) : null}
+
+      {isAdmin ? <RoleplayGuidelinesPanel /> : <WorkspaceGuidelinesNote />}
 
       {isAdmin ? (
         <section className="space-y-4">

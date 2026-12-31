@@ -46,12 +46,17 @@ from app.features.adaptive_review import admin_routes as adaptive_review_admin_r
 from app.features.adaptive_review import internal_routes as adaptive_review_internal_routes
 from app.features.adaptive_review import routes as adaptive_review_routes
 from app.features.admin_dashboard import router as admin_dashboard_router
+from app.features.admin_portal import connector_routes as admin_connector_routes
+from app.features.admin_portal import routes as admin_portal_routes
+from app.features.admin_stores import routes as admin_stores_routes
 from app.features.analytics import routes as analytics_routes
+from app.features.analytics_hub import routes as analytics_hub_routes
 from app.features.auth import routes as auth_routes
 from app.features.billing import router as billing_router
 from app.features.billing import v1_router as billing_v1_router
 from app.features.billing.agent import router as billing_agent_router
 from app.features.call_capture.routes import router as call_capture_router
+from app.features.call_review import routes as call_review_routes
 from app.features.client_compat import routes as client_compat_routes
 from app.features.company_dna import routes as company_dna_routes
 from app.features.course_engine import routes as course_engine_routes
@@ -59,6 +64,7 @@ from app.features.crm import routes as crm_routes
 from app.features.dashboard import routes as dashboard_routes
 from app.features.deal_feed import routes as deal_feed_routes
 from app.features.delivery_coaching import routes as delivery_coaching_routes
+from app.features.digests import routes as digest_routes
 from app.features.gamification import routes as gamification_routes
 from app.features.hatch_admin import monitoring_routes as hatch_monitoring_routes
 from app.features.hatch_admin import routes as hatch_admin_routes
@@ -76,6 +82,7 @@ from app.features.intelligence.company_intelligence_routes import (
 from app.features.intelligence.location_routes import router as location_intel_router
 from app.features.invitations import routes as invitation_routes
 from app.features.landing import routes as landing_routes
+from app.features.morning_huddle import routes as morning_huddle_routes
 from app.features.onboarding import routes as onboarding_routes
 from app.features.onboarding_rag import company_information_routes
 from app.features.onboarding_rag import routes as onboarding_rag_routes
@@ -86,8 +93,10 @@ from app.features.personas import routes as persona_routes
 from app.features.platform_ops import api_router as platform_ops_router
 from app.features.playground import routes as playground_routes
 from app.features.practice_desk import routes as practice_desk_routes
+from app.features.practice_personas import routes as practice_persona_routes
 from app.features.pulse import routes as pulse_routes
 from app.features.rep_goals import routes as rep_goals_routes
+from app.features.rep_overview import routes as rep_overview_routes
 from app.features.scoring import routes as scoring_routes
 from app.features.settings import routes as settings_routes
 from app.features.support_agent import routes as support_agent_routes
@@ -136,6 +145,8 @@ app.add_middleware(
     expose_headers=[
         "*",
         "X-Correlation-ID",
+        "X-Trace-ID",
+        "traceparent",
         "X-Response-Time",
         "X-Total-Count",
         "Accept-Ranges",
@@ -152,7 +163,12 @@ class _SkipMediaGZipMiddleware(GZipMiddleware):
     async def __call__(self, scope, receive, send):  # type: ignore[no-untyped-def]
         if scope["type"] == "http":
             path = scope.get("path") or ""
-            if path.startswith("/media/") or path.endswith("/recording/audio"):
+            if (
+                path.startswith("/media/")
+                or path.endswith("/recording/audio")
+                or path == "/api/v1/analytics/stream"
+                or (path.startswith("/api/whisper/") and path.endswith("/stream"))
+            ):
                 await self.app(scope, receive, send)
                 return
         await super().__call__(scope, receive, send)
@@ -180,9 +196,30 @@ async def start_pulse_jobs() -> None:
 
 @app.on_event("startup")
 async def start_work_board_jobs() -> None:
+    from app.features.morning_huddle.scheduler import start_morning_huddle_scheduler
     from app.features.work_board.scheduler import start_work_board_scheduler
 
     start_work_board_scheduler()
+    start_morning_huddle_scheduler()
+
+    from app.features.admin_portal.scheduler import start_admin_portal_scheduler
+
+    start_admin_portal_scheduler()
+
+    from app.features.digests.scheduler import start_digest_scheduler
+
+    start_digest_scheduler()
+
+    from app.features.revenue.meetings import start_scheduler as start_revenue_scheduler
+
+    start_revenue_scheduler()
+
+
+@app.on_event("startup")
+async def start_dna_sync_jobs() -> None:
+    from app.features.company_dna.scheduler import start_dna_sync_scheduler
+
+    start_dna_sync_scheduler()
 
 
 @app.on_event("startup")
@@ -384,6 +421,9 @@ app.include_router(work_board_routes.router, prefix="/api/work-board", tags=["Wo
 app.include_router(teams_routes.router, prefix="/api/teams", tags=["Teams"])
 app.include_router(teams_routes.internal_router, prefix="/api", tags=["Teams Jobs"])
 app.include_router(rep_goals_routes.router, prefix="/api/rep-goals", tags=["Rep Goals"])
+app.include_router(rep_overview_routes.router, prefix="/api/overview", tags=["Rep Overview"])
+app.include_router(digest_routes.router, prefix="/api/digests", tags=["Daily Digests"])
+app.include_router(digest_routes.cron_router, prefix="/api/internal/cron", tags=["Daily Digests"])
 app.include_router(
     company_intelligence_router,
     prefix="/api/hatch/admin",
@@ -409,6 +449,17 @@ app.include_router(
 app.include_router(invitation_routes.router, prefix="/api/invitations", tags=["Team Invitations"])
 app.include_router(billing_router, prefix="/api/billing", tags=["Billing"])
 app.include_router(billing_v1_router, prefix="/api/v1", tags=["Stripe"])
+app.include_router(morning_huddle_routes.router, prefix="/api/v1", tags=["Morning Huddle"])
+app.include_router(admin_portal_routes.router, prefix="/api/admin", tags=["Admin Portal"])
+app.include_router(admin_connector_routes.router, prefix="/api/admin", tags=["Admin Portal"])
+from app.features.revenue import connect_routes as revenue_connect_routes
+from app.features.revenue import routes as revenue_routes
+
+app.include_router(revenue_routes.router, prefix="/api", tags=["Revenue Coaching"])
+app.include_router(revenue_connect_routes.router)
+app.include_router(call_review_routes.router, prefix="/api/v1", tags=["Call Review"])
+app.include_router(analytics_hub_routes.router, prefix="/api/v1", tags=["Analytics Hub"])
+app.include_router(admin_stores_routes.router, prefix="/api/v1", tags=["Admin Stores"])
 app.include_router(billing_agent_router, prefix="/api/v1/agent", tags=["Paid Agent"])
 # Internal SalesNest ops console (clients / engagement / metering / …)
 app.include_router(platform_ops_router, prefix="/api/v1", tags=["Platform Ops"])
@@ -451,6 +502,11 @@ app.include_router(
     playground_routes.router,
     prefix="/api/playground",
     tags=["Playground"],
+)
+app.include_router(
+    practice_persona_routes.router,
+    prefix="/api/practice/personas",
+    tags=["Practice personas"],
 )
 app.include_router(client_compat_routes.router)
 

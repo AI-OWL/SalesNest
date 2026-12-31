@@ -68,6 +68,16 @@ class Settings(BaseSettings):
     # Work Board weekly digest email cadence (days between digests per profile).
     WORK_BOARD_DIGEST_DAYS: int = 7
     WORK_BOARD_SCHEDULER_ENABLED: bool = True
+    MORNING_HUDDLE_SCHEDULER_ENABLED: bool = True
+    ADMIN_PORTAL_SCHEDULER_ENABLED: bool = True
+    # Daily digests. POST /api/internal/cron/digests answers 503 while CRON_SECRET is unset.
+    DIGEST_SCHEDULER_ENABLED: bool = True
+    CRON_SECRET: str = ""
+    # Server-wide Slack credentials serve only SLACK_ORG_ID; other orgs connect their own.
+    SLACK_BOT_TOKEN: str = ""
+    SLACK_WEBHOOK_URL: str = ""
+    SLACK_ORG_ID: str = ""
+    DNA_SYNC_SCHEDULER_ENABLED: bool = True
 
     # Custom Teams (admin cohorts)
     TEAMS_FEATURE_ENABLED: bool = True
@@ -163,6 +173,8 @@ class Settings(BaseSettings):
     GOOGLE_CLIENT_SECRET: str = ""
     SLACK_CLIENT_ID: str = ""
     SLACK_CLIENT_SECRET: str = ""
+    NOTION_CLIENT_ID: str = ""  # optional; Notion also connects with an integration secret
+    NOTION_CLIENT_SECRET: str = ""
     MICROSOFT_CLIENT_ID: str = ""
     MICROSOFT_CLIENT_SECRET: str = ""
     MICROSOFT_TENANT_ID: str = "common"
@@ -173,6 +185,35 @@ class Settings(BaseSettings):
     WORKSPACE_OAUTH_STATE_TTL_SECONDS: int = 600
     # Proactive token refresh buffer before access-token expiry (seconds)
     WORKSPACE_TOKEN_REFRESH_BUFFER_SECONDS: int = 300
+
+    # Integrations hub and remote MCP server. Public origin of this API, used for OAuth
+    # callbacks, webhook URLs, and the MCP endpoint.
+    INTEGRATIONS_PUBLIC_API_URL: str = "http://localhost:8000"
+    INTEGRATIONS_SCHEDULER_ENABLED: bool = True
+    INTEGRATIONS_SYNC_INTERVAL_SECONDS: int = 900
+    INTEGRATIONS_NATIVE_QA_ENABLED: bool = True
+    HUBSPOT_OAUTH_SCOPES: str = "oauth crm.objects.contacts.read crm.objects.deals.read"
+    HUBSPOT_OAUTH_OPTIONAL_SCOPES: str = "crm.objects.deals.write crm.objects.owners.read"
+    SLACK_SIGNING_SECRET: str = ""
+    ZOOM_WEBHOOK_SECRET_TOKEN: str = ""
+    NOTION_WEBHOOK_VERIFICATION_TOKEN: str = ""
+    GONG_CLIENT_ID: str = ""
+    GONG_CLIENT_SECRET: str = ""
+    AIRCALL_CLIENT_ID: str = ""
+    AIRCALL_CLIENT_SECRET: str = ""
+    DIALPAD_CLIENT_ID: str = ""
+    DIALPAD_CLIENT_SECRET: str = ""
+    MCP_SERVER_ENABLED: bool = True
+    MCP_OAUTH_ENABLED: bool = True
+    MCP_ACCESS_TOKEN_TTL_SECONDS: int = 3600
+    MCP_REFRESH_TOKEN_TTL_DAYS: int = 30
+    MCP_RATE_LIMIT_PER_MINUTE: int = 60
+
+    # Revenue coaching: unified scoring, review queue, live coaching
+    REVENUE_AUTO_SCORING_ENABLED: bool = True
+    # Off: approved emails open in the rep's own mail client. On: sent through Resend.
+    REVIEW_EMAIL_DELIVERY_ENABLED: bool = False
+    WHISPER_MODEL: str = ""  # falls back to the default chat model
 
     # MCP data services (stdio servers for LLM tool discovery)
     MCP_GOOGLE_DRIVE_ENABLED: bool = True

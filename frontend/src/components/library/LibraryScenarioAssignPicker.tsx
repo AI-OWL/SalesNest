@@ -1,7 +1,10 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Check, Loader2, Search } from 'lucide-react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Check, Loader2, Search, Users } from 'lucide-react';
+import { fetchTeam } from '@/features/teams/api';
+import { teamMemberUserIdSet, useAdminTeams } from '@/hooks/useAdminTeams';
 import type { AnalyticsSearchableMemberRow } from '@/features/hatch-admin/api';
 import { LibraryPrimaryCtaButton } from '@/components/library/libraryPrimaryCta';
 import { cn } from '@/lib/utils';
@@ -14,6 +17,86 @@ function initials(name: string | null, email: string | null) {
     .slice(0, 2)
     .map((p) => p[0]?.toUpperCase() ?? '')
     .join('');
+}
+
+/** Selects (or clears) every rep on a team in one click. */
+function TeamQuickSelect({
+  members,
+  selectedIds,
+  setIds,
+}: {
+  members: AnalyticsSearchableMemberRow[];
+  selectedIds: string[];
+  setIds: (next: (prev: string[]) => string[]) => void;
+}) {
+  const queryClient = useQueryClient();
+  const { teams, orgTeamId } = useAdminTeams();
+  const [rosters, setRosters] = useState<Record<string, string[]>>({});
+  const options = teams.filter((t) => t.id !== orgTeamId && t.repCount > 0);
+  const isOn = (ids: string[] | undefined, selected: string[]) =>
+    Boolean(ids?.length) && ids!.every((id) => selected.includes(id));
+
+  const toggleTeam = useMutation({
+    mutationFn: async (teamId: string) => {
+      const team = await queryClient.fetchQuery({
+        queryKey: ['teams', teamId],
+        staleTime: 30_000,
+        queryFn: async () => {
+          const res = await fetchTeam(teamId);
+          if (res.error || !res.data) throw new Error(res.error || 'Failed to load team');
+          return res.data;
+        },
+      });
+      const roster = teamMemberUserIdSet(team.members ?? []);
+      const ids = members.map((m) => m.user_id).filter((id) => roster.has(id.toLowerCase()));
+      if (!ids.length) throw new Error('empty');
+      return ids;
+    },
+    onSuccess: (ids, teamId) => {
+      setRosters((prev) => ({ ...prev, [teamId]: ids }));
+      setIds((prev) =>
+        isOn(ids, prev) ? prev.filter((id) => !ids.includes(id)) : [...new Set([...prev, ...ids])],
+      );
+    },
+  });
+
+  if (!options.length) return null;
+  return (
+    <div>
+      <p className="mb-2 text-sn-xs font-medium text-[color:var(--t2)]">Select a whole team</p>
+      <div className="flex flex-wrap gap-1.5">
+        {options.map((team) => {
+          const on = isOn(rosters[team.id], selectedIds);
+          const Icon = toggleTeam.isPending && toggleTeam.variables === team.id ? Loader2 : on ? Check : Users;
+          return (
+            <button
+              key={team.id}
+              type="button"
+              aria-pressed={on}
+              disabled={toggleTeam.isPending}
+              onClick={() => toggleTeam.mutate(team.id)}
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sn-xs font-medium transition-colors',
+                on
+                  ? 'bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)]'
+                  : 'bg-[color:var(--s3)] text-[color:var(--t2)] hover:bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s3))] hover:text-[color:var(--t1)]',
+              )}
+            >
+              <Icon className={cn('size-3.5', Icon === Loader2 && 'animate-spin')} aria-hidden />
+              {team.name}
+            </button>
+          );
+        })}
+      </div>
+      {toggleTeam.isError ? (
+        <p role="alert" className="mt-2 text-sn-xs text-[color:var(--r)]">
+          {toggleTeam.error.message === 'empty'
+            ? 'No one on this team can be assigned this scenario.'
+            : "Couldn't load that team. Try again."}
+        </p>
+      ) : null}
+    </div>
+  );
 }
 
 export function LibraryScenarioAssignPicker({
@@ -90,6 +173,9 @@ export function LibraryScenarioAssignPicker({
 
   return (
     <div className={cn(hub ? 'space-y-4' : 'space-y-3')}>
+      {hub && !membersLoading && members.length > 0 ? (
+        <TeamQuickSelect members={members} selectedIds={selectedIds} setIds={setIds} />
+      ) : null}
       {members.length > 0 ? (
         <div className="flex items-center gap-3">
           <div className="relative min-w-0 flex-1">

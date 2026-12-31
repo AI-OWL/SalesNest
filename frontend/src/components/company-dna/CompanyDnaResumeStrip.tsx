@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { legacyPath } from '@/features/admin-portal/routes';
 import { useCallback, useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronRight, Dna, X } from 'lucide-react'
@@ -148,7 +149,7 @@ export function CompanyDnaResumeStrip({
   variant = 'sidebar',
   collapsed = false,
 }: CompanyDnaResumeStripProps) {
-  const pathname = usePathname() ?? ''
+  const pathname = legacyPath(usePathname() ?? '')
   const role = useAuthStore((s) => s.role)
   const [dismissed, setDismissed] = useState(false)
 

@@ -31,14 +31,20 @@ export function overviewKpiBarHeights(trend: number[] | undefined): number[] {
   return slice.map((v) => 8 + ((v - min) / span) * 20);
 }
 
-function OverviewKpiInfoTip({ title, meaning }: { title: string; meaning: string }) {
+export function OverviewKpiInfoTip({ title, meaning }: { title: string; meaning: string }) {
+  const [open, setOpen] = useState(false);
   return (
     <TooltipProvider delayDuration={150}>
-      <Tooltip>
+      <Tooltip open={open} onOpenChange={setOpen}>
         <TooltipTrigger asChild>
           <button
             type="button"
-            onClick={(e) => e.stopPropagation()}
+            // Radix closes tooltips on click; keep it open so touch users can read it.
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setOpen(true);
+            }}
             className="inline-flex size-4 shrink-0 items-center justify-center rounded-full text-[color:var(--t3)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35"
             aria-label={`About ${title}`}
           >

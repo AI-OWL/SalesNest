@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { traceIdOf, traceparent } from '@/lib/api/trace'
 
 function backendBase(): string {
   return (process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000').replace(
@@ -38,7 +39,8 @@ export async function proxyBackendAuthRequest(
   const pathBase = normalizedPath.split('?')[0]?.split('#')[0] ?? normalizedPath
   const target = `${base}${pathBase}${u.search}`
 
-  const headers: Record<string, string> = { Authorization: auth }
+  const tp = traceparent(req.headers.get('traceparent'))
+  const headers: Record<string, string> = { Authorization: auth, traceparent: tp }
 
   let body: BodyInit | undefined
   if (!['GET', 'HEAD', 'DELETE'].includes(method)) {
@@ -65,7 +67,7 @@ export async function proxyBackendAuthRequest(
 
     const text = await r.text()
     const ct = r.headers.get('content-type') || 'application/json'
-    return new NextResponse(text, { status: r.status, headers: { 'content-type': ct } })
+    return new NextResponse(text, { status: r.status, headers: { 'content-type': ct, 'x-trace-id': traceIdOf(tp) } })
   } catch (err) {
     return _proxyUpstreamFailure(err)
   }
@@ -86,16 +88,18 @@ export async function proxyBackendPublicRequest(
   const pathBase = normalizedPath.split('?')[0]?.split('#')[0] ?? normalizedPath
   const target = `${base}${pathBase}${u.search}`
 
+  const tp = traceparent(req.headers.get('traceparent'))
   try {
     const r = await fetch(target, {
       method,
+      headers: { traceparent: tp },
       cache: 'no-store',
       signal: AbortSignal.timeout(15_000),
     })
 
     const text = await r.text()
     const ct = r.headers.get('content-type') || 'application/json'
-    return new NextResponse(text, { status: r.status, headers: { 'content-type': ct } })
+    return new NextResponse(text, { status: r.status, headers: { 'content-type': ct, 'x-trace-id': traceIdOf(tp) } })
   } catch (err) {
     return _proxyUpstreamFailure(err)
   }

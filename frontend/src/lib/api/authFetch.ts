@@ -13,6 +13,7 @@ import { useAuthStore } from '@/store/authStore'
 import { isLocalMode } from '@/lib/auth/authMode'
 import { readActiveUnitId } from '@/lib/auth/roles'
 import { rewriteLibraryCoursesApiPath } from '@/lib/api/rewriteLibraryCoursesApiPath'
+import { traceparent } from '@/lib/api/trace'
 
 const log = createLogger('api.authFetch')
 
@@ -272,6 +273,11 @@ export async function authFetch<T = unknown>(
     }
   }
 
+  // Only our own API: third-party hosts may reject the extra CORS header.
+  if (!endpoint.startsWith('http') || endpoint.startsWith(API_URL)) {
+    headers['traceparent'] = traceparent(headers['traceparent'])
+  }
+
   const activeUnit = readActiveUnitId()
   if (activeUnit) {
     headers['X-SalesNest-Unit-Id'] = activeUnit
@@ -471,6 +477,7 @@ export async function authSSE(
         'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json',
         'Accept': 'text/event-stream',
+        'traceparent': traceparent(),
       },
       body: body ? JSON.stringify(body) : undefined,
     })
@@ -491,6 +498,7 @@ export async function authSSE(
             'Authorization': `Bearer ${freshToken}`,
             'Content-Type': 'application/json',
             'Accept': 'text/event-stream',
+            'traceparent': traceparent(),
           },
           body: body ? JSON.stringify(body) : undefined,
         })

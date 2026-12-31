@@ -142,7 +142,7 @@ async def connect_api_key(
 async def update_connection(
     provider: str,
     body: UpdateWorkspaceConnectionRequest,
-    auth: AuthContext = Depends(require_org()),
+    auth: AuthContext = Depends(require_manager()),
 ):
     org_id = auth.org_id
     result = await get_engine().update_connection(

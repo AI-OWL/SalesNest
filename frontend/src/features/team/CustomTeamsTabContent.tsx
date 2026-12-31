@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { samePortalHref } from '@/features/admin-portal/routes';
 import { Toast, useToast } from '@/app/(shell)/settings/settings-sections'
 import { ScrollPop } from '@/components/ui/scroll-pop'
 import {
@@ -138,7 +139,7 @@ function AdminCustomTeamsTabContent({ active = true }: { active?: boolean }) {
 
   const creating = active && searchParams.get('create') === '1'
 
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(() => searchParams.get('team'))
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('active')
   const [editing, setEditing] = useState(false)
@@ -153,10 +154,10 @@ function AdminCustomTeamsTabContent({ active = true }: { active?: boolean }) {
       setEditing(false)
       setAdding(false)
       setSeededKey('')
-      router.replace('/team?tab=teams&create=1', { scroll: false })
+      router.replace(samePortalHref('/team?tab=teams&create=1'), { scroll: false })
       return
     }
-    router.replace('/team?tab=teams', { scroll: false })
+    router.replace(samePortalHref('/team?tab=teams'), { scroll: false })
   }
 
   const listQuery = useQuery({
@@ -223,7 +224,7 @@ function AdminCustomTeamsTabContent({ active = true }: { active?: boolean }) {
 
   // Keep selection valid as list/filter changes; auto-select first team (skip while creating).
   useEffect(() => {
-    if (!active || creating) return
+    if (!active || creating || !listQuery.data) return
     if (filteredTeams.length === 0) {
       if (selectedId) setSelectedId(null)
       return
@@ -234,7 +235,7 @@ function AdminCustomTeamsTabContent({ active = true }: { active?: boolean }) {
       setAdding(false)
       setSeededKey('')
     }
-  }, [active, creating, filteredTeams, selectedId])
+  }, [active, creating, filteredTeams, selectedId, listQuery.data])
 
   const detailQuery = useQuery({
     queryKey: ['teams', selectedId],

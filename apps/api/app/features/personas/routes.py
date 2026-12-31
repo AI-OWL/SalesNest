@@ -29,6 +29,18 @@ from .engine import PersonaEngine
 router = APIRouter()
 
 
+async def _enforce_guidelines(user, fields: dict) -> None:
+    from app.voice import roleplay_guidelines as guidelines
+
+    fields = {
+        k: v
+        for k, v in fields.items()
+        if k in ("name", "industry", "tone", "objection_patterns", "background", "system_prompt")
+    }
+    if fields:
+        await guidelines.enforce(guidelines.load_for_user(get_user_id(user)), fields)
+
+
 def _list_personas_sync(
     active_only: bool,
     disc_type: Optional[str],
@@ -114,6 +126,7 @@ async def create_persona(
     engine = PersonaEngine(use_admin=True)
 
     try:
+        await _enforce_guidelines(user, persona.model_dump())
         created_persona = await engine.create_persona(persona)
 
         if not created_persona:
@@ -134,6 +147,7 @@ async def update_persona(
     engine = PersonaEngine(use_admin=True)
 
     try:
+        await _enforce_guidelines(user, updates.model_dump(exclude_none=True))
         updated_persona = await engine.update_persona(persona_id, updates)
 
         if not updated_persona:

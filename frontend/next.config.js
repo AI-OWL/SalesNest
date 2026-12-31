@@ -53,9 +53,19 @@ const nextConfig = {
       { source: '/ops/finance', destination: '/ops/metering', permanent: false },
       { source: '/ops/marketing', destination: '/ops/leads', permanent: false },
       { source: '/ops/people', destination: '/ops/clients', permanent: false },
+      { source: '/overview', destination: '/workspace', permanent: false },
+      { source: '/call-capture', destination: '/home/call-insights', permanent: false },
       { source: '/leads', destination: '/notifications', permanent: false },
       { source: '/leads/:path*', destination: '/notifications', permanent: false },
     ]
+  },
+  // The load balancer only sends /api/* to the backend, so MCP OAuth discovery is forwarded here.
+  async rewrites() {
+    const api = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/+$/, '')
+    return ['oauth-protected-resource', 'oauth-authorization-server'].flatMap((doc) => [
+      { source: `/.well-known/${doc}`, destination: `${api}/api/mcp/.well-known/${doc}` },
+      { source: `/.well-known/${doc}/api/mcp`, destination: `${api}/api/mcp/.well-known/${doc}` },
+    ])
   },
   // Allow Spline to load scenes from their CDN
   async headers() {

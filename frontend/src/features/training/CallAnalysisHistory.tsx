@@ -8,7 +8,7 @@ import { isPracticeHistoryRow } from '@/features/training/fetchTrainingSessionsL
 import { recentSessionListTitle } from '@/features/training/recentSessionListTitle';
 import { Button } from '@/components/ui/button';
 import { HATCH_ERROR_ALERT_BANNER_CLASS } from '@/components/hatch/hatchUiTokens';
-import { cn } from '@/lib/utils';
+import { cn, noHyphens } from '@/lib/utils';
 
 export type CallAnalysisRow = {
   id: string;
@@ -50,7 +50,7 @@ function toRow(row: Record<string, unknown>): CallAnalysisRow | null {
     dateLabel:
       dt && !Number.isNaN(dt.getTime())
         ? dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-        : '—',
+        : '',
     score,
   };
 }
@@ -156,11 +156,8 @@ export function CallAnalysisHistory({
 
   return (
     <div className="overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)]">
-      <div className="border-b border-[color:var(--line2)] px-5 py-4 sm:px-6">
-        <h2 className="text-sn-base font-bold tracking-[-0.02em] text-[color:var(--t1)]">Call reviews</h2>
-        <p className="mt-1 text-sn-sm text-[color:var(--t2)]">
-          Open a review for the full analysis. Rename a call if the title needs a change.
-        </p>
+      <div className="border-b border-[color:var(--line2)] px-4 py-3 sm:px-5">
+        <h2 className="text-[14px] font-medium text-[color:var(--t1)]">Call reviews</h2>
       </div>
       {error ? (
         <p className={cn(HATCH_ERROR_ALERT_BANNER_CLASS, 'm-4')} role="alert">
@@ -173,7 +170,7 @@ export function CallAnalysisHistory({
           const meta = [row.customer, row.dateLabel].filter(Boolean).join(' · ');
           return (
             <li key={row.id} className="border-b border-[color:var(--line2)] last:border-b-0">
-              <div className="flex items-center gap-3 px-4 py-3 sm:px-6">
+              <div className="flex items-center gap-3 px-4 py-3 sm:px-5">
                 <div className="min-w-0 flex-1">
                   {editing ? (
                     <input
@@ -185,22 +182,22 @@ export function CallAnalysisHistory({
                         if (event.key === 'Enter') void saveName(row);
                         if (event.key === 'Escape') setEditingId(null);
                       }}
-                      className="h-9 w-full rounded-lg bg-[color:var(--bg)] px-3 text-sn-base font-semibold text-[color:var(--t1)] outline-none ring-1 ring-[color:var(--blue)]"
+                      className="h-9 w-full rounded-lg bg-[color:var(--bg)] px-3 text-[14px] font-medium text-[color:var(--t1)] outline-none ring-1 ring-[color:var(--blue)]"
                     />
                   ) : (
                     <button
                       type="button"
                       onClick={() => openReview(row.id)}
-                      className="block w-full truncate text-left text-sn-base font-semibold text-[color:var(--t1)] hover:text-[color:var(--blue)]"
+                      className="block w-full truncate text-left text-[14px] font-medium text-[color:var(--t1)] hover:text-[color:var(--blue)]"
                     >
-                      {row.title}
+                      {noHyphens(row.title)}
                     </button>
                   )}
                   <p className="mt-0.5 truncate text-sn-xs text-[color:var(--t3)]">{meta}</p>
                 </div>
                 <span
                   className={cn(
-                    'shrink-0 rounded-full px-2.5 py-1 text-sn-xs font-semibold tabular-nums',
+                    'shrink-0 rounded-md px-2 py-0.5 text-sn-xs font-medium tabular-nums',
                     row.score == null
                       ? 'bg-[color:var(--s3)] text-[color:var(--t2)]'
                       : row.score >= 80

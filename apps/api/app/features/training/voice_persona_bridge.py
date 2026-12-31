@@ -577,6 +577,13 @@ async def resolve_voice_bundle_for_training_session(
 
         session_metadata = ensure_voice_dna_in_metadata(session_metadata, user_id)
 
+    from app.voice import roleplay_guidelines as guidelines
+
+    # Read live so edits apply to existing bots and stored metadata can't override them.
+    session_metadata = guidelines.stamp(
+        session_metadata or {}, guidelines.load_for_user(user_id) if user_id else []
+    )
+
     persona: Optional[PersonaResponse] = persona_from_predefined_metadata(session_metadata)
     pe = PersonaEngine()
     persona_id = getattr(ts, "persona_id", None)

@@ -3,6 +3,7 @@
 import { useCallback } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { usePathname, useRouter } from 'next/navigation';
+import { legacyPath } from '@/features/admin-portal/routes';
 import { X } from 'lucide-react';
 import { Dialog, DialogPortal, DialogOverlay } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
@@ -18,7 +19,7 @@ export function SettingsModal() {
   const setTab = useSettingsModalStore((s) => s.setTab);
   const closeModal = useSettingsModalStore((s) => s.closeModal);
   const role = useAuthStore((s) => s.role);
-  const pathname = usePathname();
+  const pathname = legacyPath(usePathname() ?? '');
   const router = useRouter();
   const { toast, show: showToast } = useToast();
 

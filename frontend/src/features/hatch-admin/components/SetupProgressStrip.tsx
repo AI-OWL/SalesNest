@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { legacyPath } from '@/features/admin-portal/routes';
 import { ChevronRight, CheckCircle2 } from 'lucide-react';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { cn } from '@/lib/utils';
@@ -12,7 +13,7 @@ import { cn } from '@/lib/utils';
  * Shown only when setup is incomplete; lets users see progress and jump to any step.
  */
 export function SetupProgressStrip() {
-  const pathname = usePathname();
+  const pathname = legacyPath(usePathname() ?? '');
   const { checklist, fetchChecklist } = useHatchAdminStore();
   const setupCompleted = checklist?.all_completed ?? false;
   const completedCount = checklist?.completed_count ?? 0;

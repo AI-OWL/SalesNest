@@ -1355,6 +1355,10 @@ export type AdminAssignedScenarioRow = {
   situation_brief?: string | null;
   practice_prompt?: string | null;
   user_notes?: string | null;
+  generated_from?: string | null;
+  overdue?: boolean;
+  call_type?: string | null;
+  source_scenario_id?: string | null;
 };
 
 export async function fetchAdminTrainingScenarios() {
@@ -1371,8 +1375,9 @@ export type ScenarioPracticeMember = {
   best_score: number | null;
 };
 
-export async function fetchAdminTrainingScenarioPracticeStatus(scenarioId: string) {
+export async function fetchAdminTrainingScenarioPracticeStatus(scenarioId: string, callType?: string) {
   const qs = new URLSearchParams({ scenario_id: scenarioId });
+  if (callType) qs.set('call_type', callType);
   return api.get<{
     scenario_id: string;
     assigned_user_ids: string[];
@@ -1389,14 +1394,15 @@ export async function fetchAdminTrainingScenario(scenarioId: string) {
 export async function postAdminTrainingScenario(body: {
   confirmed_scenario: PlaygroundConfirmedScenario;
   assignee_ids: string[];
+  call_type?: string;
 }) {
   return api.post<{ scenario: AdminAssignedScenarioRow }>('/api/hatch/admin/training-scenarios', body);
 }
 
-export async function patchAdminTrainingScenarioAssignees(scenarioId: string, assigneeIds: string[]) {
+export async function patchAdminTrainingScenarioAssignees(scenarioId: string, assigneeIds: string[], callType?: string) {
   return api.patch<{ scenario: AdminAssignedScenarioRow }>(
     `/api/hatch/admin/training-scenarios/${encodeURIComponent(scenarioId)}/assignees`,
-    { assignee_ids: assigneeIds },
+    { assignee_ids: assigneeIds, call_type: callType },
   );
 }
 

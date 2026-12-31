@@ -88,7 +88,7 @@ export function notificationVisibleForRole(
 ): boolean {
   const t = String(type || '').toLowerCase();
   const canonical = normalizeInboxRole(role);
-  if (DEAL_FEED_SHARED_NOTIFICATION_TYPES.has(t)) return true;
+  if (DEAL_FEED_SHARED_NOTIFICATION_TYPES.has(t) || t === 'daily_digest') return true;
   if (t === 'drop.flagged_needs_review' || t === 'company_info.field_flagged') return canonical === 'admin';
   if (canonical === 'admin') {
     return !REP_INBOX_NOTIFICATION_TYPES.has(t);

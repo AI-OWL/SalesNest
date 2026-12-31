@@ -29,6 +29,7 @@ from fastapi import (
 from app.config import settings
 from app.database import get_db_session
 from app.features.auth.dependencies import get_current_user
+from app.features.auth.store_access import active_org_id
 from app.models.profiles import Profile
 
 from . import store
@@ -87,7 +88,7 @@ def _assert_rag_session_access(user, session_id: str) -> None:
         if str(od.get("rag_session_id") or "").strip() == sid:
             return
 
-        org_id = str(profile.organization_id) if profile.organization_id else ""
+        org_id = str(active_org_id(profile, db)) if profile.organization_id else ""
         if org_id:
             row = store.get_autofill_map(sid)
             notify = (row or {}).get("gap_email_notify") or {}
@@ -377,7 +378,7 @@ def refresh_gap_report(
     with get_db_session() as db:
         profile = db.query(Profile).filter(Profile.id == user_id).first()
         if profile and profile.organization_id:
-            org_id = str(profile.organization_id)
+            org_id = str(active_org_id(profile, db))
     row = store.get_autofill_map(session_id) or {}
     from .gap_check import evaluate_gap_report
 

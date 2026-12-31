@@ -31,6 +31,13 @@ async def provider_webhook(
     """
     Public webhook endpoint — validate provider-specific secrets in production.
     """
+    if request.url.path.startswith("/api/webhooks/"):
+        from app.features.integrations.adapters import ADAPTERS
+
+        if provider in ADAPTERS:  # signature-verified integrations pipeline
+            from app.features.revenue.connect_routes import public_hook
+
+            return await public_hook(provider, request)
     content_type = request.headers.get("content-type", "")
     payload = await request.json() if content_type.startswith("application/json") else {}
     headers = dict(request.headers)

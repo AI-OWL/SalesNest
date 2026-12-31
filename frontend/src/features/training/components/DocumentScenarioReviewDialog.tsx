@@ -13,6 +13,7 @@ import type {
   PlaygroundScenarioDraft,
 } from '@/features/training/api/playgroundScenarioDraft';
 import { cn } from '@/lib/utils';
+import { DIALOG_TITLE } from '@/components/overview/huddleUi';
 
 type DraftEdits = {
   title: string;
@@ -117,8 +118,10 @@ export function DocumentScenarioReviewDialog({
 }: DocumentScenarioReviewDialogProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [edits, setEdits] = useState<DraftEdits[]>([]);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    setError(null);
     if (!drafts.length) {
       setEdits([]);
       setActiveIndex(0);
@@ -153,12 +156,24 @@ export function DocumentScenarioReviewDialog({
   if (!drafts.length || !draft || !current) return null;
 
   const handleConfirm = async () => {
-    const selected = drafts
-      .map((d, idx) => ({ draft: d, edit: edits[idx] }))
-      .filter((row) => row.edit?.included)
-      .map((row) => toConfirmed(row.draft, row.edit));
-    if (!selected.length) return;
-    await onConfirm(selected);
+    const rows = drafts
+      .map((d, idx) => ({ draft: d, edit: edits[idx], idx }))
+      .filter((row) => row.edit?.included);
+    if (!rows.length) return;
+    setError(null);
+    try {
+      await onConfirm(rows.map((row) => toConfirmed(row.draft, row.edit)));
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Something went wrong. Try again.';
+      // `created` counts the leading scenarios saved before the failure; skip them on retry.
+      const created = (err as { created?: number } | null)?.created ?? 0;
+      if (created > 0) {
+        const done = new Set(rows.slice(0, created).map((row) => row.idx));
+        setEdits((prev) => prev.map((e, idx) => (done.has(idx) ? { ...e, included: false } : e)));
+      }
+      if (rows[created]) setActiveIndex(rows[created].idx);
+      setError(created > 0 ? `${message} (${created} created before this one.)` : message);
+    }
   };
 
   const canConfirm =
@@ -169,9 +184,9 @@ export function DocumentScenarioReviewDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent placement="right">
+      <DialogContent placement="right" className="sn-coaching">
         <DialogHeader className="shrink-0 space-y-1 px-6 pb-1 pt-5 text-left">
-          <DialogTitle className="pr-8 text-sn-md font-semibold tracking-tight text-[color:var(--t1)]">
+          <DialogTitle className={cn(DIALOG_TITLE, 'pr-8')}>
             {multi ? 'Review scenarios' : dialogTitle}
           </DialogTitle>
           <p className="text-sn-sm text-[color:var(--t3)]">
@@ -242,6 +257,11 @@ export function DocumentScenarioReviewDialog({
         </div>
 
         <div className="sticky bottom-0 shrink-0 border-t border-[color:var(--line2)] bg-[color:var(--s2)] px-6 py-4">
+          {error ? (
+            <p className="mb-3 text-sn-xs text-[color:var(--r)]" role="alert">
+              {error}
+            </p>
+          ) : null}
           <div className="flex items-center gap-2">
             {multi && !isFirst ? (
               <button
@@ -271,7 +291,7 @@ export function DocumentScenarioReviewDialog({
                 type="button"
                 onClick={() => setActiveIndex((i) => Math.min(drafts.length - 1, i + 1))}
                 disabled={confirming}
-                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[color:var(--blue)] px-5 text-sn-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[color:var(--blue)] px-5 text-sn-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
               >
                 Next
                 <ChevronRight className="size-4" aria-hidden />
@@ -281,7 +301,7 @@ export function DocumentScenarioReviewDialog({
                 type="button"
                 onClick={() => void handleConfirm()}
                 disabled={confirming || !canConfirm}
-                className="inline-flex h-10 min-w-[140px] items-center justify-center rounded-xl bg-[color:var(--blue)] px-5 text-sn-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                className="inline-flex h-10 min-w-[140px] items-center justify-center rounded-xl bg-[color:var(--blue)] px-5 text-sn-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
               >
                 {confirming ? (
                   <>

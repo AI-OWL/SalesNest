@@ -7,7 +7,6 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Dna,
   Menu,
   Users,
   Phone,
@@ -18,7 +17,6 @@ import {
   History,
   Plus,
   Trophy,
-  Plug,
   LayoutDashboard,
   TrendingUp,
   UserCog,
@@ -30,17 +28,17 @@ import {
   ReceiptText,
   CreditCard,
   MessageSquare,
-  User,
-  Headphones,
   UsersRound,
   RefreshCw,
+  Briefcase,
+  Headset,
+  Gauge,
+  Plug,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { cn } from '@/lib/utils';
-import { companyDnaWorkspaceQueryOptions } from '@/lib/companyDnaQuery';
 import {
-  prefetchAnalyticsNav,
   prefetchCompanyDnaNav,
   prefetchLibraryNav,
   prefetchWorkspaceNav,
@@ -48,7 +46,7 @@ import {
 import { hatchLearnIsImmersivePathname } from '@/lib/hatchLearnImmersive';
 import { useAuthStore } from '@/store/authStore';
 import { useAuthRole } from '@/lib/auth/useAuthRole';
-import { greetingFirstNameFromAuth, organizationNameFromProfile } from '@/lib/utils/display';
+import { greetingFirstNameFromAuth } from '@/lib/utils/display';
 import { useGamificationStore } from '@/store/gamificationStore';
 import { useIsMobile } from '@/hooks/useMediaQuery';
 import {
@@ -76,6 +74,14 @@ import { SidebarRepProgress } from '@/components/layout/SidebarRepProgress';
 import { SidebarProfileMenu } from '@/components/layout/SidebarProfileMenu';
 import { SalesNestLogo } from '@/components/layout/SalesNestLogo';
 import { CommandPaletteTrigger } from '@/components/command/CommandPalette';
+import { StoreSwitcher } from '@/components/layout/StoreSwitcher';
+import { last30Days, rangeQuery } from '@/components/overview/overviewRange';
+import { useOverviewKpis } from '@/components/workspace/AdminOverviewKpis';
+import { useNavCounts } from '@/features/call-review/api';
+import { AdminCreateMenu, AdminLiveStatus, AdminSubNav } from '@/features/admin-portal/AdminShell';
+import { ADMIN_NAV, findNav, hasSubNav, moduleHome, type NavModule } from '@/features/admin-portal/nav';
+import { legacyPath } from '@/features/admin-portal/routes';
+
 const LS_COLLAPSED = 'sb-collapsed';
 const LS_LEGACY_EXPANDED = 'sn-sidebar';
 /** v3: accordion groups start closed on login; prior keys may have left sections open. */
@@ -88,8 +94,10 @@ type NavGroupId =
   | 'operations'
   | 'admin-analytics'
   | 'admin-training'
+  | 'admin-coaching'
   | 'admin-team'
   | 'admin-account'
+  | 'rep-coaching'
   | 'rep-analytics'
   | 'rep-training'
   | 'rep-team'
@@ -102,8 +110,10 @@ const NAV_GROUP_DEFAULTS: Record<NavGroupId, boolean> = {
   operations: false,
   'admin-analytics': false,
   'admin-training': false,
+  'admin-coaching': true,
   'admin-team': false,
   'admin-account': false,
+  'rep-coaching': false,
   'rep-analytics': false,
   'rep-training': false,
   'rep-team': false,
@@ -126,8 +136,10 @@ function readStoredNavGroups(): Record<NavGroupId, boolean> {
       operations: parsed.operations ?? NAV_GROUP_DEFAULTS.operations,
       'admin-analytics': parsed['admin-analytics'] ?? NAV_GROUP_DEFAULTS['admin-analytics'],
       'admin-training': parsed['admin-training'] ?? NAV_GROUP_DEFAULTS['admin-training'],
+      'admin-coaching': parsed['admin-coaching'] ?? NAV_GROUP_DEFAULTS['admin-coaching'],
       'admin-team': parsed['admin-team'] ?? NAV_GROUP_DEFAULTS['admin-team'],
       'admin-account': parsed['admin-account'] ?? NAV_GROUP_DEFAULTS['admin-account'],
+      'rep-coaching': parsed['rep-coaching'] ?? NAV_GROUP_DEFAULTS['rep-coaching'],
       'rep-analytics': parsed['rep-analytics'] ?? NAV_GROUP_DEFAULTS['rep-analytics'],
       'rep-training': parsed['rep-training'] ?? NAV_GROUP_DEFAULTS['rep-training'],
       'rep-team': parsed['rep-team'] ?? NAV_GROUP_DEFAULTS['rep-team'],
@@ -259,6 +271,22 @@ function SidebarNavGroupHeader({
   );
 }
 
+type BadgeVariant = 'sessions' | 'alert' | 'warn';
+
+function NavBadge({ count, variant, label }: { count: number; variant?: BadgeVariant; label?: string }) {
+  return (
+    <span
+      className={cn('sn-ni__badge hide-on-collapse', `sn-ni__badge--${variant ?? 'sessions'}`)}
+      title={label}
+    >
+      {count > 99 ? '99+' : count}
+      {label ? <span className="sr-only">, {label}</span> : null}
+    </span>
+  );
+}
+
+const variantDot = (v?: BadgeVariant) => (v === 'alert' ? 'bg-[color:var(--r)]' : 'bg-[color:var(--a)]');
+
 function SidebarNavLink({
   href,
   label,
@@ -268,6 +296,7 @@ function SidebarNavLink({
   onNavigate,
   badge,
   badgeVariant,
+  badgeLabel,
   onPrefetch,
   variant = 'default',
   tourId,
@@ -279,7 +308,8 @@ function SidebarNavLink({
   collapsed: boolean;
   onNavigate?: () => void;
   badge?: number;
-  badgeVariant?: 'sessions' | 'alert';
+  badgeVariant?: BadgeVariant;
+  badgeLabel?: string;
   onPrefetch?: () => void;
   variant?: 'default' | 'cta';
   tourId?: string;
@@ -293,24 +323,20 @@ function SidebarNavLink({
       onClick={() => onNavigate?.()}
       onMouseEnter={() => onPrefetch?.()}
       onFocus={() => onPrefetch?.()}
-      title={collapsed ? label : undefined}
-      aria-label={collapsed ? label : undefined}
+      title={collapsed ? (showBadge && badgeLabel ? `${label}: ${badgeLabel}` : label) : undefined}
+      aria-label={collapsed ? (showBadge && badgeLabel ? `${label}: ${badgeLabel}` : label) : undefined}
       aria-current={active ? 'page' : undefined}
       className={cn('sn-ni', variant === 'cta' && 'sn-ni--cta', active && 'on')}
     >
-      <span className="sn-ni__icon">
+      <span className="sn-ni__icon relative">
         <NavIconRenderer kind={icon} />
+        {collapsed && showBadge && badgeLabel ? (
+          <span className={cn('sn-ni__dot', variantDot(badgeVariant))} aria-hidden />
+        ) : null}
       </span>
       <span className="sn-ni__label hide-on-collapse">{label}</span>
       {showBadge ? (
-        <span
-          className={cn(
-            'sn-ni__badge hide-on-collapse',
-            badgeVariant === 'alert' ? 'sn-ni__badge--alert' : 'sn-ni__badge--sessions',
-          )}
-        >
-          {badge! > 99 ? '99+' : badge}
-        </span>
+        <NavBadge count={badge!} variant={badgeVariant} label={badgeLabel} />
       ) : null}
     </Link>
   );
@@ -334,8 +360,10 @@ function AnalyticsSectionWatcher({ onChange }: { onChange: (section: string) => 
   return null;
 }
 
-export function Sidebar() {
-  const pathname = usePathname();
+/** `admin` swaps in the admin portal menu. */
+export function Sidebar({ admin = false }: { admin?: boolean }) {
+  const rawPathname = usePathname();
+  const pathname = rawPathname && legacyPath(rawPathname);
   const [analyticsSection, setAnalyticsSection] = useState('training-calls');
   const queryClient = useQueryClient();
   const { user, profile } = useAuthStore();
@@ -417,13 +445,30 @@ export function Sidebar() {
         pathname === '/library/courses' ||
         pathname.startsWith('/hatch/admin/course')),
   );
+  const adminNav = admin ? findNav(rawPathname ?? '') : null;
+  const adminModuleId = adminNav?.module.id;
+  /** Large module whose side panel was dismissed to see the full sidebar. */
+  const [dismissed, setDismissed] = useState<string | null>(null);
+  useEffect(() => {
+    setDismissed(null);
+  }, [adminModuleId]);
+  // Detail pages, editors, and live calls keep the plain sidebar.
+  const panelModule = !isMobile && adminNav?.link && hasSubNav(adminNav.module) ? adminNav.module : null;
+  const subNav = panelModule && dismissed !== panelModule.id ? panelModule : null;
+
   const effectiveCollapsed = isMobile
     ? false
     : forceEditorRail
       ? true
       : forceExpandedCourseView
         ? false
-        : collapsed;
+        : panelModule
+          ? Boolean(subNav)
+          : collapsed;
+  const toggleCollapsed = () => {
+    if (panelModule) setDismissed(subNav ? panelModule.id : null);
+    else setCollapsed((c) => !c);
+  };
 
   useEffect(() => {
     setMobileOpen(false);
@@ -464,7 +509,6 @@ export function Sidebar() {
         return d !== 'there' ? d : 'SalesNest User';
       })()
     : 'SalesNest User';
-  const companyName = organizationNameFromProfile(profile);
   const initials = displayName
     .split(' ')
     .filter(Boolean)
@@ -496,7 +540,6 @@ export function Sidebar() {
     refetchOnWindowFocus: true,
   });
   const briefingUnreadCount = briefingUnread.data ?? 0;
-  const canCreateModules = isStaffRole(role);
   const researchIndustry = (companyDna?.industry && companyDna.industry.trim()) || '';
 
   const showLearnNav =
@@ -506,7 +549,9 @@ export function Sidebar() {
 
   const brandHomeHref = role ? defaultAppHomeForRole(role) : '/workspace';
 
-  const isActiveHref = (href: string) => {
+  const isActiveHref = (target: string) => {
+    const href = target.replace(/\?filter=.*$/, '');
+    if (href === '/app') return pathname === '/app';
     if (href === '/home') return pathname === '/home' || pathname === '/';
     if (href === '/home/programs') {
       return pathname === '/home/programs' || pathname.startsWith('/home/programs/');
@@ -616,20 +661,17 @@ export function Sidebar() {
     Boolean(pathname?.startsWith('/hatch')) && hatchLearnIsImmersivePathname(pathname ?? '');
 
   const workspaceHref = role ? defaultAppHomeForRole(role) : '/workspace';
-  const { data: dnaSidebar } = useQuery({
-    ...companyDnaWorkspaceQueryOptions(),
-    enabled: Boolean(user && isStaffRole(role)),
-  });
-  
-  const workspaceDnaAttention =
-    dnaSidebar != null && typeof dnaSidebar.health_scores?.overall === 'number'
-      ? dnaSidebar.health_scores.overall < 70
-      : false;
-
   const roleNavLoading = role == null;
 
+  const adminCounts = authReady && admin;
+  const { data: counts } = useNavCounts(adminCounts);
+  const [teamRange] = useState(() => rangeQuery(last30Days()));
+  const { data: teamKpis } = useOverviewKpis(null, teamRange, adminCounts);
+  const repsNeedingAttention = teamKpis?.roster?.filter((r) => r.needs_attention).length ?? 0;
+
   const navPrefetchForHref = useCallback(
-    (href: string) => {
+    (target: string) => {
+      const href = legacyPath(target.split('?')[0]);
       if (href === '/home' || href === '/home/programs') {
         if (user?.id) {
           void prefetchRepHomeCourseData(queryClient, user.id).catch(() => {});
@@ -652,10 +694,6 @@ export function Sidebar() {
         prefetchWorkspaceNav(queryClient);
         return;
       }
-      if (href === '/analytics') {
-        prefetchAnalyticsNav(queryClient);
-        return;
-      }
       if (href === '/companydna') {
         prefetchCompanyDnaNav(queryClient);
       }
@@ -669,7 +707,8 @@ export function Sidebar() {
     href: string;
     icon: NavIcon;
     badge?: number;
-    badgeVariant?: 'sessions' | 'alert';
+    badgeVariant?: BadgeVariant;
+    badgeLabel?: string;
     variant?: 'default' | 'cta';
   };
 
@@ -680,6 +719,8 @@ export function Sidebar() {
         kind: 'group';
         id: NavGroupId;
         label: string;
+        /** With an icon the group reads as one nav row that expands. */
+        icon?: NavIcon;
         items: NavLinkItem[];
       };
 
@@ -697,6 +738,19 @@ export function Sidebar() {
       // Streak, Settings, and Profile stay in the sidebar footer (not listed here).
       return [
         { label: 'Overview', href: workspaceHref, icon: 'workspaceGrid' as const },
+        {
+          kind: 'group',
+          id: 'rep-coaching',
+          label: 'Deals & coaching',
+          items: [
+            { label: 'Performance', href: '/app', icon: Gauge },
+            { label: 'Deals', href: '/app/deals', icon: Briefcase },
+            { label: 'Real calls', href: '/app/calls', icon: Headset },
+            { label: 'Micro-drills', href: '/app/practice', icon: Zap },
+            { label: 'Review queue', href: '/app/review-queue', icon: Inbox },
+            { label: 'Connections', href: '/app/integrations', icon: Plug },
+          ],
+        },
         {
           kind: 'group',
           id: 'rep-analytics',
@@ -750,35 +804,59 @@ export function Sidebar() {
       ];
     }
 
-    // ── Admin nav (flat) — Work Board + Practice desk stay off sidenav ─────
-    const items: NavItem[] = [];
-    if (canCreateModules) {
-      items.push({ label: 'Create training', href: '/library/create', icon: Plus, variant: 'cta' as const });
-    }
-    items.push(
-      { label: 'Overview', href: workspaceHref, icon: 'workspaceGrid' as const },
-      { label: 'Your Team', href: '/team', icon: Users },
-      {
-        label: 'Company DNA',
-        href: '/companydna',
-        icon: Dna,
-        badge: workspaceDnaAttention ? 1 : undefined,
-        badgeVariant: workspaceDnaAttention ? ('alert' as const) : undefined,
-      },
-      { label: 'Analytics', href: '/analytics?section=team&teamTab=skills', icon: BarChart3 },
-      {
-        label: 'Courses',
-        href: '/library',
-        icon: BookOpen,
-        badge: libraryCourseCount > 0 ? libraryCourseCount : undefined,
-      },
-      { label: 'Role play', href: '/training', icon: Phone },
-      { label: 'Practice history', href: '/training/history', icon: History },
-      { label: 'Integrations', href: '/settings/integrations', icon: Plug },
-      { label: 'Account', href: '/settings', icon: User },
+    return [];
+  }, [workspaceHref, role, briefingUnreadCount]);
+
+  // Landing inside the coaching group reveals where you are.
+  const inCoaching = /^\/app(\/|$)/.test(pathname ?? '');
+  useEffect(() => {
+    if (inCoaching) setNavGroups((prev) => (prev['rep-coaching'] ? prev : { ...prev, 'rep-coaching': true }));
+  }, [inCoaching, user?.id]);
+
+  /** A counted link opens straight on the items behind the number. */
+  const adminBadges = useMemo(() => {
+    const out: Record<string, Pick<NavLinkItem, 'href' | 'badge' | 'badgeVariant' | 'badgeLabel'>> = {};
+    const counted = (path: string, count: number | undefined, filter: string, noun: [string, string], badgeVariant: BadgeVariant) => {
+      if (count) out[path] = { href: `${path}?filter=${filter}`, badge: count, badgeVariant, badgeLabel: `${count} ${noun[count === 1 ? 0 : 1]}` };
+    };
+    counted('/admin/teams', repsNeedingAttention, 'attention', ['rep needs attention', 'reps need attention'], 'warn');
+    counted('/admin/roleplay/practice', counts?.overdue_roleplays, 'overdue', ['overdue roleplay', 'overdue roleplays'], 'warn');
+    counted('/admin/calls', counts?.flagged_calls, 'flagged', ['flagged call to review', 'flagged calls to review'], 'alert');
+    counted('/admin/calls/deal-risk', counts?.deals_at_risk, 'at_risk', ['deal at risk', 'deals at risk'], 'alert');
+    if (libraryCourseCount > 0) out['/admin/roleplay/courses'] = { href: '/admin/roleplay/courses', badge: libraryCourseCount };
+    return out;
+  }, [libraryCourseCount, counts, repsNeedingAttention]);
+
+  const renderAdminModule = (m: NavModule) => {
+    const inside = m.id === adminModuleId;
+    const flagged = m.links.map((l) => adminBadges[l.href]).filter((b) => b?.badgeLabel);
+    const total = flagged.reduce((sum, b) => sum + (b.badge ?? 0), 0);
+    const variant: BadgeVariant = flagged.some((b) => b.badgeVariant === 'alert') ? 'alert' : 'warn';
+    const totalLabel = flagged.length === 1 ? flagged[0].badgeLabel : `${total} items need attention`;
+    const home = moduleHome(m);
+    const href = adminBadges[home]?.href ?? home;
+    const plain = adminBadges[home]?.badgeLabel ? undefined : adminBadges[home]?.badge;
+
+    return (
+      <SidebarNavLink
+        key={m.id}
+        href={href}
+        label={m.label}
+        icon={m.icon}
+        active={inside}
+        collapsed={effectiveCollapsed}
+        badge={total || plain}
+        badgeVariant={total ? variant : undefined}
+        badgeLabel={total ? totalLabel : undefined}
+        onPrefetch={() => navPrefetchForHref(home)}
+        tourId={m.tour}
+        onNavigate={() => {
+          setDismissed(null);
+          if (isMobile) closeMobileMenu();
+        }}
+      />
     );
-    return items;
-  }, [workspaceHref, role, libraryCourseCount, canCreateModules, briefingUnreadCount, workspaceDnaAttention]);
+  };
 
   const desktopWidth = effectiveCollapsed ? 72 : 240;
 
@@ -865,11 +943,6 @@ export function Sidebar() {
             >
               <span className="flex min-w-0 flex-col">
                 <SalesNestLogo variant="full" className="text-base sm:text-lg max-w-[min(180px,100%)]" />
-                {companyName ? (
-                  <span className="truncate text-sn-xs font-medium text-[color:var(--t2)]" title={companyName}>
-                    {companyName}
-                  </span>
-                ) : null}
               </span>
             </Link>
             <button
@@ -894,11 +967,6 @@ export function Sidebar() {
               ) : (
                 <span className="flex min-w-0 flex-col">
                   <SalesNestLogo variant="full" className="text-base sm:text-lg max-w-[min(180px,100%)]" />
-                  {companyName ? (
-                    <span className="truncate text-sn-xs font-medium text-[color:var(--t2)]" title={companyName}>
-                      {companyName}
-                    </span>
-                  ) : null}
                 </span>
               )}
             </Link>
@@ -907,7 +975,7 @@ export function Sidebar() {
                 type="button"
                 className="sn-sidebar__collapse-btn md:flex hidden"
                 aria-label={effectiveCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-                onClick={() => setCollapsed((c) => !c)}
+                onClick={toggleCollapsed}
               >
                 {effectiveCollapsed ? (
                   <ChevronRight strokeWidth={1.4} className="shrink-0" aria-hidden />
@@ -918,6 +986,8 @@ export function Sidebar() {
             ) : null}
           </div>
         )}
+
+        {role === 'admin' ? <StoreSwitcher collapsed={effectiveCollapsed} /> : null}
 
         <nav className="sn-sidebar__nav-wrap" aria-label="Main" aria-busy={roleNavLoading}>
           {roleNavLoading ? (
@@ -935,6 +1005,11 @@ export function Sidebar() {
                 </div>
               ))}
             </div>
+          ) : admin ? (
+            <>
+              <AdminCreateMenu collapsed={effectiveCollapsed} onNavigate={isMobile ? closeMobileMenu : undefined} />
+              {ADMIN_NAV.filter((m) => !m.hidden).map(renderAdminModule)}
+            </>
           ) : (
             primaryMenu.map((item, idx) => {
               if (item.kind === 'section') {
@@ -967,12 +1042,44 @@ export function Sidebar() {
                         badgeVariant={
                           'badgeVariant' in linkItem ? linkItem.badgeVariant : undefined
                         }
+                        badgeLabel={linkItem.badgeLabel}
                         variant={'variant' in linkItem ? linkItem.variant : undefined}
                         onPrefetch={() => navPrefetchForHref(linkItem.href)}
                         tourId={tourIdForNavItem(linkItem.href, linkItem.label)}
                       />
                     ))
                   : null;
+                if (item.icon && !effectiveCollapsed) {
+                  const total = item.items.reduce((sum, l) => sum + (l.badge ?? 0), 0);
+                  const urgent = item.items.some((l) => l.badge && l.badgeVariant === 'alert');
+                  const inside = item.items.some((l) => isActiveHref(l.href));
+                  return (
+                    <Fragment key={`group-${item.id}`}>
+                      <button
+                        type="button"
+                        aria-expanded={open}
+                        aria-controls={`nav-${item.id}`}
+                        onClick={() => toggleNavGroup(item.id)}
+                        className={cn('sn-ni w-full text-left', inside && !open && 'on')}
+                      >
+                        <span className="sn-ni__icon">
+                          <NavIconRenderer kind={item.icon} />
+                        </span>
+                        <span className="sn-ni__label">{item.label}</span>
+                        {!open && total > 0 ? (
+                          <NavBadge count={total} variant={urgent ? 'alert' : 'warn'} label={`${total} items need attention`} />
+                        ) : null}
+                        <ChevronDown
+                          className={cn('sn-sidebar__section-chevron !mr-0', open && 'sn-sidebar__section-chevron--open')}
+                          aria-hidden
+                        />
+                      </button>
+                      <div id={`nav-${item.id}`} hidden={!open} className="sn-sidebar__subnav">
+                        {links}
+                      </div>
+                    </Fragment>
+                  );
+                }
                 return (
                   <Fragment key={`group-${item.id}`}>
                     <SidebarNavGroupHeader
@@ -1000,6 +1107,7 @@ export function Sidebar() {
                   badgeVariant={
                     'badgeVariant' in linkItem ? linkItem.badgeVariant : undefined
                   }
+                  badgeLabel={linkItem.badgeLabel}
                   variant={'variant' in linkItem ? linkItem.variant : undefined}
                   onPrefetch={() => navPrefetchForHref(linkItem.href)}
                   tourId={tourIdForNavItem(linkItem.href, linkItem.label)}
@@ -1031,6 +1139,7 @@ export function Sidebar() {
 
         <div className="sn-sidebar__utility-section">
           {role === 'salesrep' ? <SidebarRepProgress collapsed={effectiveCollapsed} /> : null}
+          {admin && !effectiveCollapsed ? <AdminLiveStatus /> : null}
           {!effectiveCollapsed ? (
             <div className="min-w-0 px-2 pb-1.5">
               <CommandPaletteTrigger className="h-9 w-full min-w-0 max-w-full" />
@@ -1067,6 +1176,19 @@ export function Sidebar() {
         }}
         aria-hidden
       />
+
+      {subNav ? (
+        <AdminSubNav
+          key={subNav.id}
+          module={subNav}
+          current={adminNav?.link?.href}
+          hrefFor={(l) => adminBadges[l.href]?.href ?? l.href}
+          badge={(l) => {
+            const b = adminBadges[l.href];
+            return b?.badge ? <NavBadge count={b.badge} variant={b.badgeVariant} label={b.badgeLabel} /> : null;
+          }}
+        />
+      ) : null}
     </>
   );
 }

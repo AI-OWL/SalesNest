@@ -23,8 +23,17 @@ def _page_patterns() -> list[re.Pattern[str]]:
     patterns = []
     for page in FRONTEND_APP.rglob("page.tsx"):
         parts = [p for p in page.parent.relative_to(FRONTEND_APP).parts if not p.startswith("(")]
-        segments = ["[^/]+" if p.startswith("[") else re.escape(p) for p in parts]
-        patterns.append(re.compile("^/" + "/".join(segments) + "$"))
+        segments: list[str] = []
+        for part in parts:
+            # Next catch-alls (`[...slug]`) serve one or more extra path segments.
+            if part.startswith("[...") and part.endswith("]"):
+                segments.append(".+")
+                break
+            if part.startswith("[[...") and part.endswith("]]"):
+                segments.append(".*")
+                break
+            segments.append("[^/]+" if part.startswith("[") else re.escape(part))
+        patterns.append(re.compile("^/" + "/".join(segments) + "$" if segments else "^/$"))
     return patterns
 
 

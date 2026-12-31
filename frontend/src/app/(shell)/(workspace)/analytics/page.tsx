@@ -1,10 +1,10 @@
 import { Suspense } from 'react';
-import AdminAnalyticsPage from '@/components/analytics/adminPage/AdminAnalyticsPage';
+import { AnalyticsHub } from '@/components/analytics/hub/AnalyticsHub';
 
 export default function AnalyticsOverviewPage() {
   return (
     <Suspense fallback={null}>
-      <AdminAnalyticsPage />
+      <AnalyticsHub />
     </Suspense>
   );
 }

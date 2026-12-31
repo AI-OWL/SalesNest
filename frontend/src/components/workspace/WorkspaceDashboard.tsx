@@ -79,12 +79,12 @@ export function WorkspaceDashboard({
             aria-label="Get started"
             className="mt-6 rounded-2xl border border-[color:var(--bb)] bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s2))] px-6 py-6 sm:px-8 sm:py-7"
           >
-            <p className="text-sn-xs font-bold uppercase tracking-[0.08em] text-[color:var(--blue)]">
+            <p className="text-[13px] font-medium text-[color:var(--blue)]">
               Get started
             </p>
-            <h2 className="mt-2 text-[clamp(1.35rem,2.8vw,1.65rem)] font-bold tracking-[-0.03em] text-[color:var(--t1)]">
+            <h3 className="mt-1.5 text-[18px] font-medium tracking-[-0.01em] text-[color:var(--t1)]">
               {setupCopy.title || workspaceCopy.firstRun.title}
-            </h2>
+            </h3>
             <div className="mt-5">
               <WorkspaceOnboardingEmptyActions
                 phase={onboardingPhase}
@@ -97,7 +97,6 @@ export function WorkspaceDashboard({
         ) : null}
 
         <AdminTeamOverview
-          dashboard={dashboard}
           displayFirstName={displayFirstName}
           cc={cc}
           teamAnalytics={teamAnalytics}

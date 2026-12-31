@@ -114,13 +114,6 @@ const ADMIN_STEPS: AppTourStep[] = [
     placement: 'right',
   },
   {
-    id: 'integrations',
-    target: 'nav-integrations',
-    title: 'Integrations',
-    body: 'Connect your CRM, Drive, and other tools so deal notes and files stay up to date.',
-    placement: 'right',
-  },
-  {
     id: 'notifications',
     target: 'nav-notifications',
     title: 'Notifications',
@@ -131,7 +124,7 @@ const ADMIN_STEPS: AppTourStep[] = [
     id: 'settings',
     target: 'nav-settings',
     title: 'Settings & help',
-    body: 'Billing, appearance, team admin, and Help, including restarting this product tour.',
+    body: 'Integrations for your CRM and Drive, billing, appearance, team admin, and Help, including restarting this product tour.',
     placement: 'right',
   },
   {

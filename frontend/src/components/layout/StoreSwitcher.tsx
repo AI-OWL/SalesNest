@@ -260,6 +260,7 @@ export function StoreSwitcher({ collapsed }: { collapsed: boolean }) {
               value={query}
               onValueChange={setQuery}
               placeholder="Search stores"
+              aria-label="Search stores"
               className="h-9 text-[13px] placeholder:text-[color:var(--t3)]"
             />
             <CommandList className="max-h-60">

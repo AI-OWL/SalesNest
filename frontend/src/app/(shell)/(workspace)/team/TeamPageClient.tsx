@@ -3,15 +3,15 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { History, Plus, UserPlus, UsersRound } from 'lucide-react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { samePortalHref } from '@/features/admin-portal/routes';
+import { History, Plus, UserPlus, Users, UsersRound } from 'lucide-react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { PageHeader } from '@/components/ui/PageHeader';
 import type { SessionsPageData } from '@/lib/types/sessions';
 import { SessionsMetrics } from '@/components/sessions/SessionsMetrics';
 import type { SessionTabId } from '@/components/sessions/sessionFilters';
 import { RankingsTabContent } from '@/features/leaderboard/RankingsTabContent';
 import { TeamTabContent } from '@/features/team/TeamTabContent';
+import { TeamConnectionsTabContent } from '@/features/team/TeamConnectionsTabContent';
 import { CustomTeamsTabContent } from '@/features/team/CustomTeamsTabContent';
 import {
   TeamManagerTabBar,
@@ -21,7 +21,20 @@ import {
 import { useAuthStore } from '@/store/authStore';
 import { useInvitationsStore } from '@/store/invitationsStore';
 import { isStaffRole } from '@/lib/auth/roles';
+import { TeamSampleDataPill } from '@/features/team/TeamRosterSummaryStrip';
 import { cn } from '@/lib/utils';
+
+function scrollToTeamRoster() {
+  const reduce =
+    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.getElementById('team-roster')?.scrollIntoView({
+    behavior: reduce ? 'auto' : 'smooth',
+    block: 'start',
+  });
+}
+
+const teamOutlineButtonClass =
+  'inline-flex items-center gap-2 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-2 text-sn-sm font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40';
 
 const teamInviteButtonClass =
   'inline-flex items-center gap-2 rounded-[10px] bg-[color:var(--blue)] px-4 py-2 text-sn-sm font-semibold text-white transition-all hover:brightness-110 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40';
@@ -57,7 +70,7 @@ const SessionTable = dynamic(
 function TeamPageInner({ data }: { data: SessionsPageData }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { role } = useAuthStore();
+  const { role, profile } = useAuthStore();
   const { paywallStatus, checkPaywall } = useInvitationsStore();
   const outOfSeats = Boolean(paywallStatus?.requires_payment);
 
@@ -79,25 +92,29 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
 
   const switchManagerTab = useCallback(
     (tab: TeamManagerTabId, repId?: string | null) => {
+      if (tab === 'connections' && !isAdmin) {
+        tab = 'team';
+      }
       setManagerTab(tab);
       if (tab === 'rankings' && repId) {
         setRankingsFocusUserId(repId);
-        router.replace(samePortalHref(`/team?tab=rankings&rep=${encodeURIComponent(repId)}`), { scroll: false });
+        router.replace(`/team?tab=rankings&rep=${encodeURIComponent(repId)}`, { scroll: false });
       } else if (tab === 'rankings') {
-        router.replace(samePortalHref('/team?tab=rankings'), { scroll: false });
+        router.replace('/team?tab=rankings', { scroll: false });
+      } else if (tab === 'connections') {
+        setRankingsFocusUserId(null);
+        router.replace('/team?tab=connections', { scroll: false });
       } else if (tab === 'teams') {
         setRankingsFocusUserId(null);
-        router.replace(samePortalHref('/team?tab=teams'), { scroll: false });
+        router.replace('/team?tab=teams', { scroll: false });
       } else {
         setRankingsFocusUserId(null);
-        router.replace(samePortalHref('/team?tab=team'), { scroll: false });
+        router.replace('/team?tab=team', { scroll: false });
       }
     },
-    [router],
+    [router, isAdmin],
   );
 
-  // The admin portal already shows these views as its own tabs.
-  const inPortal = usePathname() === '/admin/teams';
   const tabParam = searchParams.get('tab');
   const repParam = searchParams.get('rep');
 
@@ -107,12 +124,12 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
     setRankingsFocusUserId((prev) => (prev === repParam ? prev : repParam));
   }, [tabParam, repParam]);
 
-  // Older notifications still link here; connected accounts now live under call insights.
   useEffect(() => {
-    if (isAdmin && (tabParam === 'connections' || tabParam === 'manage')) {
-      router.replace(samePortalHref('/home/call-insights?tab=connections'));
+    if (!profile) return;
+    if (managerTab === 'connections' && !isAdmin) {
+      switchManagerTab('team');
     }
-  }, [tabParam, isAdmin, router]);
+  }, [profile, managerTab, isAdmin, switchManagerTab]);
 
   /** Reps: Practice sessions | Teams. Managers keep the full org tabs. */
   const [repTab, setRepTab] = useState<'practice' | 'teams'>(() =>
@@ -147,6 +164,13 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
   }, []);
 
   const managerHeader = (() => {
+    if (managerTab === 'connections') {
+      return {
+        title: 'Connected accounts',
+        description:
+          'See which reps have linked Slack, Gmail, and other team tools. Send reminders to reps who still need to connect.',
+      };
+    }
     if (managerTab === 'teams') {
       return {
         title: 'Teams',
@@ -161,15 +185,15 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
       };
     }
     return {
-      title: 'Your Team',
-      description: 'Floor readiness, Hatch progress, and coaching needs.',
+      title: 'My Team',
+      description: "Review each rep's progress and manage their training.",
     };
   })();
 
   return (
     <div className="sn-v3-scrollbar min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-[var(--bg)]">
           <PageHeader
-            className="border-b-0 max-md:flex-wrap max-sm:px-4 max-md:[&>div:first-child]:basis-full max-md:[&>div:last-child]:shrink max-md:[&>div:last-child]:justify-start"
+            className="border-b-0"
             overline="Team"
             title={
               isManagerView
@@ -185,6 +209,7 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
                   ? 'Teams you belong to, members, and what the group is working on.'
                   : 'Review your practice sessions and track how you are performing.'
             }
+            titleAside={isManagerView && managerTab === 'team' ? <TeamSampleDataPill /> : undefined}
             actions={
               isManagerView ? (
                 managerTab === 'teams' ? (
@@ -196,31 +221,18 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
                   ) : null
                 ) : managerTab === 'team' ? (
                   <>
-                    {paywallStatus && paywallStatus.team_member_limit > 0 ? (
-                      <span
-                        title={paywallStatus.message || 'Includes pending invitations'}
-                        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[13px] tabular-nums text-[color:var(--t2)]"
-                      >
-                        {outOfSeats ? <span aria-hidden className="size-1.5 rounded-full bg-[color:var(--a)]" /> : null}
-                        {paywallStatus.team_member_count} / {paywallStatus.team_member_limit} seats used
-                        <span aria-hidden>·</span>
-                        <Link
-                          href="/billing?adjust=seats"
-                          aria-label="Manage seats"
-                          className="rounded font-medium text-[color:var(--blue)] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]"
-                        >
-                          Manage
-                        </Link>
-                      </span>
-                    ) : null}
+                    <button type="button" className={teamOutlineButtonClass} onClick={scrollToTeamRoster}>
+                      <Users className="size-4" aria-hidden />
+                      Manage members
+                    </button>
                     {outOfSeats ? (
                       <Link href="/billing?adjust=seats" className={teamInviteButtonClass}>
                         Upgrade seats
                       </Link>
                     ) : (
                       <Link href="/team/invite" className={teamInviteButtonClass}>
-                        <Plus className="size-4" aria-hidden />
-                        Invite rep
+                        <UserPlus className="size-4" aria-hidden />
+                        Invite member
                       </Link>
                     )}
                   </>
@@ -255,11 +267,12 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
             }
           />
 
-          {inPortal ? null : isManagerView ? (
+          {isManagerView ? (
             <div className="mx-auto w-full min-w-0 max-w-none px-4 pb-2 pt-1 sm:px-7">
               <TeamManagerTabBar
                 active={managerTab}
                 onChange={(tab) => switchManagerTab(tab)}
+                showConnectionsTab={isAdmin}
                 showOrgTabs
               />
             </div>
@@ -316,6 +329,11 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
                   onFocusConsumed={() => setRankingsFocusUserId(null)}
                 />
               </div>
+              {isAdmin ? (
+                <div className={cn(managerTab !== 'connections' && 'hidden')} aria-hidden={managerTab !== 'connections'}>
+                  <TeamConnectionsTabContent driveTopLoader={managerTab === 'connections'} />
+                </div>
+              ) : null}
               <div className={cn(managerTab !== 'teams' && 'hidden')} aria-hidden={managerTab !== 'teams'}>
                 <CustomTeamsTabContent active={managerTab === 'teams'} />
               </div>

@@ -59,29 +59,6 @@ def resolve_session_voice(config: dict[str, Any]) -> LiveKitVoice:
     )
 
 
-def _session_tts(config: dict[str, Any], chosen: LiveKitVoice | None = None):
-    """Prefer the persona's ElevenLabs voice when the worker has a key."""
-    key = (os.getenv("ELEVENLABS_API_KEY") or os.getenv("ELEVEN_API_KEY") or "").strip()
-    voice_id = str(config.get("tts_voice") or "").strip()
-    if key and voice_id and str(config.get("tts_provider") or "") == "elevenlabs":
-        try:
-            from livekit.plugins import elevenlabs
-
-            model = str(config.get("tts_model") or "eleven_turbo_v2_5").strip()
-            raw = config.get("tts_voice_settings") if isinstance(config.get("tts_voice_settings"), dict) else {}
-            settings = elevenlabs.VoiceSettings(
-                stability=float(raw.get("stability", 0.42)),
-                similarity_boost=float(raw.get("similarity_boost", 0.76)),
-                style=float(raw.get("style", 0.28)),
-                use_speaker_boost=True,
-            )
-            logger.info("elevenlabs_voice voice_id=%s model=%s", voice_id, model)
-            return elevenlabs.TTS(voice_id=voice_id, model=model, api_key=key, voice_settings=settings)
-        except Exception:
-            logger.exception("elevenlabs_tts_unavailable voice_id=%s", voice_id)
-    return _livekit_tts(config, chosen=chosen)
-
-
 def _livekit_tts(
     config: dict[str, Any], chosen: LiveKitVoice | None = None
 ) -> inference.TTS:
@@ -142,7 +119,7 @@ def build_agent_session(
         ),
         "stt": stt,
         "llm": openai.LLM(model=llm_model),
-        "tts": _session_tts(config, chosen=chosen_voice),
+        "tts": _livekit_tts(config, chosen=chosen_voice),
         "turn_detection": TurnDetector(),
         "min_endpointing_delay": min_endpoint,
         "max_endpointing_delay": max_endpoint,

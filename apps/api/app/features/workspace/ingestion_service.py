@@ -3,7 +3,6 @@ Async workspace pull/webhook ingestion — used by API (manual sync) and ingesti
 """
 
 import logging
-from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 from app.models import WorkspaceConnection
@@ -11,7 +10,6 @@ from app.services.workspace_token_vault import WorkspaceTokenVault
 from app.workspace.coaching.identity_enrichment import resolve_event_identity
 from app.workspace.connectors.env import ConnectorEnv
 from app.workspace.connectors.registry import get_connector
-from app.workspace.ingestion.idempotency import _utc
 from app.workspace.ingestion.masking import mask_ingest_event
 from app.workspace.ingestion.structuring import attach_structured_payload
 
@@ -19,31 +17,6 @@ from .data import WorkspaceData
 from .ingest_orchestrator import WorkspaceIngestOrchestrator
 
 logger = logging.getLogger(__name__)
-
-_NEWEST_FIRST = ("google_drive", "google_gmail")
-_CHECK_EVERY = timedelta(minutes=15)
-_RETRY_AFTER = timedelta(hours=1)
-
-
-def advance_cursor(provider: str, cursor: dict, event) -> dict:
-    """Move the sync cursor forward without skipping newer changes."""
-    nxt = dict(cursor)
-    next_token = (event.payload or {}).get("next_page_token")
-    if provider in _NEWEST_FIRST:
-        nxt.pop("page_token", None)  # a saved page token would only walk into older items
-    elif next_token:
-        nxt["page_token"] = next_token
-    if event.occurred_at:
-        prev = nxt.get("modified_after")
-        if not prev or _utc(event.occurred_at) > _utc(datetime.fromisoformat(prev)):
-            nxt["modified_after"] = event.occurred_at.isoformat()
-    return nxt
-
-
-def sync_due(connection, now: datetime) -> bool:
-    last = _utc(connection.last_sync_at)
-    gap = _RETRY_AFTER if connection.status == "error" else _CHECK_EVERY
-    return last is None or now - last >= gap
 
 
 class WorkspaceIngestionService:
@@ -75,8 +48,6 @@ class WorkspaceIngestionService:
         run_id = self.data.create_sync_run(connection, trigger=trigger, mode="pull")
         ingested = 0
         cursor = dict(connection.sync_cursor or {})
-        if connection.provider in _NEWEST_FIRST:
-            cursor.pop("page_token", None)
         try:
             async for raw_event in connector.fetch_events_since(credentials, cursor):
                 resolved = await resolve_event_identity(
@@ -93,7 +64,11 @@ class WorkspaceIngestionService:
                 )
                 if inserted:
                     ingested += 1
-                cursor = advance_cursor(connection.provider, cursor, event)
+                next_token = (event.payload or {}).get("next_page_token")
+                if next_token:
+                    cursor["page_token"] = next_token
+                if event.occurred_at:
+                    cursor["modified_after"] = event.occurred_at.isoformat()
 
             self.data.finish_sync_run(
                 run_id,
@@ -121,7 +96,7 @@ class WorkspaceIngestionService:
                 run_id,
                 status="failed",
                 events_ingested=ingested,
-                cursor_after=dict(connection.sync_cursor or {}),
+                cursor_after=cursor,
                 error_message=str(e),
             )
             raise
@@ -213,7 +188,7 @@ class WorkspaceIngestionService:
                 db.query(WorkspaceConnection)
                 .filter(
                     WorkspaceConnection.watch_enabled.is_(True),
-                    WorkspaceConnection.status.in_(("connected", "error")),
+                    WorkspaceConnection.status == "connected",
                 )
                 .all()
             )
@@ -221,26 +196,10 @@ class WorkspaceIngestionService:
                 db.expunge(row)
             connections = list(rows)
 
-        now = datetime.now(timezone.utc)
         for conn in connections:
-            if conn.sync_mode in ("pull", "hybrid") and sync_due(conn, now):
+            if conn.sync_mode in ("pull", "hybrid"):
                 try:
                     total += await self.run_pull_sync(conn, trigger="scheduled")
-                except Exception as e:
+                except Exception:
                     logger.exception("Scheduled sync failed for %s", conn.id)
-                    self._record_preflight_failure(conn, e)
         return total
-
-    def _record_preflight_failure(self, conn, error: Exception) -> None:
-        """Failures before a run starts (e.g. revoked token) still need to surface and back off."""
-        row = self.data.get_connection_by_id(conn.id)
-        if not row or row.last_sync_at != conn.last_sync_at:
-            return
-        run_id = self.data.create_sync_run(row, trigger="scheduled", mode="pull")
-        self.data.finish_sync_run(
-            run_id,
-            status="failed",
-            events_ingested=0,
-            cursor_after=dict(row.sync_cursor or {}),
-            error_message=str(error)[:500],
-        )

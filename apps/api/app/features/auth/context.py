@@ -91,10 +91,6 @@ async def get_auth_context(
                 str(profile.active_unit_id) if profile.active_unit_id else ""
             )
             org_id = resolve_owner_active_org(db, home_org_id, requested) or home_org_id
-        elif role == "admin":
-            from .store_access import active_org_id
-
-            org_id = active_org_id(profile, db)
         return profile, role, home_org_id, org_id
 
     profile, role, home_org_id, org_id = await run_in_threadpool(_load)

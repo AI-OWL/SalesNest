@@ -13,7 +13,6 @@ from app.models import (
     WorkspaceSyncRun,
 )
 from app.workspace.contracts import ConnectorCredentials
-from app.workspace.ingestion.idempotency import event_changed
 
 from .dto import McpToolRegistryItem, WorkspaceConnectionResponse
 
@@ -60,11 +59,7 @@ class WorkspaceData:
             with get_db_session() as db:
                 rows = (
                     db.query(WorkspaceConnection)
-                    .filter(
-                        WorkspaceConnection.organization_id == organization_id,
-                        # On-demand knowledge base connectors; managed in the admin portal.
-                        WorkspaceConnection.connection_kind != "documents",
-                    )
+                    .filter(WorkspaceConnection.organization_id == organization_id)
                     .all()
                 )
                 return [self.connection_to_response(r) for r in rows]
@@ -153,11 +148,6 @@ class WorkspaceData:
                 .first()
             )
             if row:
-                if row.status == "disconnected":
-                    row.watch_enabled = True
-                # Token refresh keeps "pull"; a fresh connect here takes over an on-demand row.
-                if row.connection_kind == "documents" and sync_mode == "hybrid":
-                    row.connection_kind, row.watch_enabled = connection_kind, True
                 row.credentials_encrypted = encrypted
                 row.status = "connected"
                 row.sync_mode = sync_mode
@@ -172,7 +162,7 @@ class WorkspaceData:
                     connection_kind=connection_kind,
                     status="connected",
                     credentials_encrypted=encrypted,
-                    watch_enabled=True,
+                    watch_enabled=False,
                     sync_mode=sync_mode,
                     mcp_server_id=mcp_server_id or f"mcp-{provider}",
                 )
@@ -269,8 +259,6 @@ class WorkspaceData:
             row.status = "disconnected"
             row.credentials_encrypted = None
             row.watch_enabled = False
-            if isinstance(row.metadata_, dict) and "access" in row.metadata_:
-                row.metadata_ = {k: v for k, v in row.metadata_.items() if k != "access"}
             row.updated_at = datetime.utcnow()
             return True
 
@@ -318,7 +306,7 @@ class WorkspaceData:
                 .filter(WorkspaceConnection.id == run.connection_id)
                 .first()
             )
-            if conn and conn.status != "disconnected":
+            if conn:
                 conn.sync_cursor = cursor_after
                 conn.last_sync_at = datetime.utcnow()
                 conn.last_sync_status = status
@@ -333,10 +321,10 @@ class WorkspaceData:
         sync_run_id: Optional[UUID],
         event,
     ) -> bool:
-        """Returns True if inserted or changed, False if unchanged (O(1) unique constraint)."""
+        """Returns True if inserted, False if duplicate (O(1) unique constraint)."""
         with get_db_session() as db:
             exists = (
-                db.query(WorkspaceIngestEvent)
+                db.query(WorkspaceIngestEvent.id)
                 .filter(
                     WorkspaceIngestEvent.connection_id == connection_id,
                     WorkspaceIngestEvent.provider == event.provider,
@@ -345,13 +333,7 @@ class WorkspaceData:
                 .first()
             )
             if exists:
-                if not event_changed(exists, event):
-                    return False
-                exists.sync_run_id = sync_run_id
-                exists.occurred_at = event.occurred_at
-                exists.snippet = event.snippet
-                exists.payload = event.payload
-                return True
+                return False
             db.add(
                 WorkspaceIngestEvent(
                     organization_id=organization_id,

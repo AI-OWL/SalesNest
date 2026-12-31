@@ -19,7 +19,7 @@ function report(metric: Metric) {
     rating: metric.rating,
     delta: metric.delta,
     navigationType: metric.navigationType,
-    path: typeof window !== 'undefined' ? window.location.pathname.replace(/^\/assess\/.+/, '/assess/[token]') : '',
+    path: typeof window !== 'undefined' ? window.location.pathname : '',
   })
 
   try {

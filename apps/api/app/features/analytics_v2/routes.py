@@ -12,18 +12,14 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.features.analytics_v2 import service
-from app.features.analytics_v2.member_profile import build_member_profile
-from app.features.analytics_v2.overview_kpis import build_overview_kpis, resolve_period
 from app.features.analytics_v2.schemas import (
     AnalyticsMetaOut,
-    MemberProfileOut,
-    OverviewKpisOut,
     PrimaryTab,
     RepTableOut,
     TabSummaryOut,
 )
-from app.features.analytics_v2.scope import AnalyticsScope, resolve_scope
-from app.features.auth import AuthContext, require_admin, require_org
+from app.features.analytics_v2.scope import resolve_scope
+from app.features.auth import AuthContext, require_org
 
 logger = logging.getLogger(__name__)
 
@@ -64,50 +60,6 @@ def get_meta(
 ):
     start, end = _resolve_dates(range_days, start_date, end_date)
     return service.build_meta(db, auth, start=start, end=end)
-
-
-@router.get("/overview-kpis", response_model=OverviewKpisOut)
-def get_overview_kpis(
-    team_id: Optional[UUID] = Query(None),
-    start_date: Optional[date] = Query(None),
-    end_date: Optional[date] = Query(None),
-    tz: Optional[str] = Query(None, max_length=64),
-    auth: AuthContext = Depends(require_admin()),
-    db: Session = Depends(get_db),
-):
-    try:
-        scope = resolve_scope(
-            db, auth, scope_type="team" if team_id else "location", scope_id=team_id
-        )
-        return build_overview_kpis(db, scope, resolve_period(start_date, end_date, tz))
-    except PermissionError as e:
-        raise HTTPException(status_code=404, detail="Not found") from e
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e)) from e
-
-
-@router.get("/members/{user_id}/profile", response_model=MemberProfileOut)
-def get_member_profile(
-    user_id: UUID,
-    start_date: date = Query(...),
-    end_date: date = Query(...),
-    tz: Optional[str] = Query(None, max_length=64),
-    auth: AuthContext = Depends(require_admin()),
-    db: Session = Depends(get_db),
-):
-    """Everything one workspace member, rep or admin, has practiced, learned, and achieved."""
-    try:
-        if user_id == auth.user_id:  # an owner viewing another unit isn't a member of it
-            scope = AnalyticsScope(
-                auth.org_id, user_id, auth.role, "self", user_id, frozenset({user_id})
-            )
-        else:
-            scope = resolve_scope(db, auth, scope_type="rep", scope_id=user_id)
-        return build_member_profile(db, scope, user_id, resolve_period(start_date, end_date, tz))
-    except PermissionError as e:
-        raise HTTPException(status_code=404, detail="Not found") from e
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e)) from e
 
 
 @router.get("/{tab}/summary", response_model=TabSummaryOut)

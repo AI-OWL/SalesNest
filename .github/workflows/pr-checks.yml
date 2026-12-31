@@ -58,8 +58,6 @@ jobs:
       - run: npm run build
         working-directory: frontend
         env:
-          # Next's production build typechecks the full app graph and OOMs on the default Node heap.
-          NODE_OPTIONS: --max-old-space-size=4096
           NEXT_PUBLIC_API_URL: https://api.example.com
           NEXT_PUBLIC_WS_URL: wss://api.example.com
           NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co

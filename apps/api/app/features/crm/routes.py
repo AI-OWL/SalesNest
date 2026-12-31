@@ -95,9 +95,7 @@ def get_organization_id(user) -> UUID:
         profile = db.query(Profile).filter(Profile.id == user_id).first()
         if not profile:
             raise HTTPException(status_code=404, detail="Profile not found")
-        from app.features.auth.store_access import active_org_id
-
-        org_raw = active_org_id(profile, db)
+        org_raw = profile.organization_id
         if org_raw is None:
             raise HTTPException(
                 status_code=400,

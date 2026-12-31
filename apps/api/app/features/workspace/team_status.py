@@ -34,15 +34,15 @@ def get_team_workspace_providers(db: Session, organization_id: UUID) -> List[str
         admin_ids = [p.id for p in admin_profiles if is_admin_role(p.role)]
         if admin_ids:
             user_rows = (
-                db.query(WorkspaceUserConnection.provider, WorkspaceUserConnection.metadata_)
+                db.query(WorkspaceUserConnection.provider)
                 .filter(
                     WorkspaceUserConnection.profile_id.in_(admin_ids),
                     WorkspaceUserConnection.status.in_(("connected", "error")),
                 )
+                .distinct()
                 .all()
             )
-            # An admin's personal Kota connection doesn't oblige reps to connect.
-            providers = {p for p, meta in user_rows if "access" not in (meta or {})}
+            providers = {r[0] for r in user_rows}
 
     return sorted(providers)
 

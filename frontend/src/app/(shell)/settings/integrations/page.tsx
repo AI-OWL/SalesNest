@@ -2,8 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { samePortalHref } from '@/features/admin-portal/routes';
-import { IntegrationsGate } from '@/features/revenue/IntegrationsGate';
 import { CRMConnectFlowModal } from '@/features/crm/components/CRMConnectFlowModal'
 import { CRMConnectGuideModal } from '@/features/crm/components/CRMConnectGuideModal'
 import { resolveSyncTimelineDays } from '@/lib/crm/syncTimelineDays'
@@ -47,10 +45,6 @@ type SyncUiState = 'idle' | 'syncing' | 'done'
 const workspaceCallbackClaimed = new Set<string>()
 
 export default function IntegrationsPage() {
-  return <IntegrationsGate classic={<ClassicIntegrations />} />
-}
-
-function ClassicIntegrations() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const [fromPath, setFromPath] = useState<string | null>(null)
@@ -178,15 +172,15 @@ function ClassicIntegrations() {
       try {
         await completeWorkspaceOAuth(provider, code, state, token)
         showToast('Workspace tool connected.', 'success')
-        if (fromQuery && (fromQuery.startsWith('/companydna') || fromQuery.startsWith('/admin/knowledge'))) {
+        if (fromQuery && fromQuery.startsWith('/companydna')) {
           router.replace(fromQuery)
           return
         }
-        router.replace(samePortalHref(cleanPath))
+        router.replace(cleanPath)
       } catch (e) {
         console.error('[workspace] OAuth callback failed', { provider, error: e })
         showToast('Workspace connection failed.', 'error')
-        router.replace(samePortalHref(cleanPath))
+        router.replace(cleanPath)
       }
     })()
   }, [
@@ -232,7 +226,7 @@ function ClassicIntegrations() {
             return
           }
 
-          window.history.replaceState({}, '', samePortalHref('/settings/integrations'))
+          window.history.replaceState({}, '', '/settings/integrations')
           await fetchConnections(token)
           setConnectFlowProvider(provider)
           setShowConnectFlow(true)

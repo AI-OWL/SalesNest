@@ -175,13 +175,6 @@ def _ensure_crm_source_file(dna: CompanyDna, provider: str) -> None:
     dna.source_files = files
 
 
-_CRM_PATTERN_PREFIXES = (
-    "Buyer language from CRM deals:",
-    "Stages where deals are often lost:",
-    "CRM win rate (recent window):",
-)
-
-
 def apply_crm_fields_to_company_dna(
     dna: CompanyDna,
     cfg: Optional[HatchConfig],
@@ -232,12 +225,7 @@ def apply_crm_fields_to_company_dna(
             pass
 
     if pattern_bits:
-        # Replace the previous CRM lines so repeated syncs don't pile up.
-        existing = "\n".join(
-            line
-            for line in (dna.winning_patterns or "").splitlines()
-            if not line.startswith(_CRM_PATTERN_PREFIXES)
-        ).strip()
+        existing = (dna.winning_patterns or "").strip()
         block = "\n".join(pattern_bits)
         dna.winning_patterns = f"{existing}\n{block}".strip() if existing else block
 

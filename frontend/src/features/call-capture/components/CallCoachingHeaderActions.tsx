@@ -4,9 +4,9 @@ import Link from 'next/link'
 import { ArrowRight, Plug } from 'lucide-react'
 import { CALL_CAPTURE_REVIEW } from '@/features/call-capture/labels'
 import { cn } from '@/lib/utils'
-import { QUIET_BTN } from '@/components/overview/huddleUi'
 
-const actionClass = QUIET_BTN
+const actionClass =
+  'inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 text-sn-xs font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]'
 
 type HeaderActionProps = {
   className?: string

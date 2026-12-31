@@ -20,7 +20,6 @@ from sqlalchemy import Date, cast, func
 from sqlalchemy.orm import Session, joinedload
 
 from app.features.auth.role_model import is_admin_role, normalize_role
-from app.features.auth.store_access import active_org_id
 from app.features.invitations import service as invitation_service
 from app.features.teams.constants import TEAM_NOTIF_TYPES
 from app.models import (
@@ -57,8 +56,6 @@ SNAPSHOT_INSIGHT_TYPES = frozenset(
         "billing_seats",
         "team_milestone",
         "module_completed_weekly",
-        "morning_huddle_digest",
-        "daily_digest",
     }
 )
 
@@ -149,7 +146,7 @@ def notification_visible_for_role(ntype: str, role: Optional[str]) -> bool:
     t = str(ntype or "").lower()
     canonical = normalize_role(role)
     # Members (reps) and staff both receive Custom Teams inbox rows.
-    if t in DEAL_FEED_SHARED_NOTIFICATION_TYPES or t in TEAM_NOTIF_TYPES or t == "daily_digest":
+    if t in DEAL_FEED_SHARED_NOTIFICATION_TYPES or t in TEAM_NOTIF_TYPES:
         return True
     if t in ("drop.flagged_needs_review", "company_info.field_flagged"):
         return bool(is_admin_role(role) or canonical == "admin")
@@ -356,7 +353,7 @@ def _serialize_sent_invite_notification(
 
 def _sync_invitation_statuses(db: Session, profile: Optional[Profile], user_id: Any) -> int:
     if profile and profile.organization_id:
-        return invitation_service.sync_expired_invitations(db, org_id=active_org_id(profile, db))
+        return invitation_service.sync_expired_invitations(db, org_id=profile.organization_id)
     return invitation_service.sync_expired_invitations(db, invited_by_id=_as_uuid(user_id))
 
 
@@ -1021,7 +1018,7 @@ def build_notifications(
                 coaching_rows = (
                     db.query(WorkspaceCoachingAlert)
                     .filter(
-                        WorkspaceCoachingAlert.organization_id == active_org_id(profile, db),
+                        WorkspaceCoachingAlert.organization_id == profile.organization_id,
                         WorkspaceCoachingAlert.status.in_(
                             ("pending", "approved", "course_generated")
                         ),
@@ -1109,7 +1106,7 @@ def build_notifications(
                     )
 
     if profile and profile.organization_id and any(n.get("type") == "dna_gaps" for n in items):
-        live = _live_dna_overall(db, active_org_id(profile, db))
+        live = _live_dna_overall(db, profile.organization_id)
         if live is not None and live >= DNA_GAPS_ALERT_MAX_PERCENT:
             items = [n for n in items if n.get("type") != "dna_gaps"]
 

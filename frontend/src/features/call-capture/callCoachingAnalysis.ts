@@ -69,7 +69,7 @@ export type CallCoachingAnalysis = CallRepCoaching & {
   admin_coaching?: CallAdminCoaching
   rep_name?: string
   rep_speaker_labels?: string[]
-  capture_failure?: string | null
+  capture_failure?: string
 }
 
 export type CallCoachingReportView = {

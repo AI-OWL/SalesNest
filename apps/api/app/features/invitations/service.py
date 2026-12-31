@@ -432,10 +432,6 @@ def repair_workspace_admin_access(db: Session, profile: Profile) -> None:
         .count()
     )
     if admin_count == 0:
-        from app.features.auth.store_access import has_external_admin
-
-        if has_external_admin(db, profile.organization_id):
-            return
         profile.role = "admin"
         db.flush()
 

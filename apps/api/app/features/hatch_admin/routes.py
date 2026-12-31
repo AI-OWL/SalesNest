@@ -29,7 +29,6 @@ from app.features.hatch_ai.deep_enrichment import (
     run_admin_crm_enrichment_job,
 )
 from app.models import CRMConnection, HatchModuleGenerationJob
-from app.voice.training_call_type import CallTypeLiteral
 
 from .ai_company_analyzer import CompanyAnalyzer
 from .ai_insights import HatchInsightsGenerator
@@ -749,14 +748,13 @@ def training_scenario_starters(auth: AuthContext = Depends(require_admin())):
 @router.get("/training-scenarios/practice-status", response_model=ScenarioPracticeStatusResponse)
 def training_scenario_practice_status(
     scenario_id: str = Query(..., min_length=1, max_length=120),
-    call_type: Optional[CallTypeLiteral] = Query(None),
     auth: AuthContext = Depends(require_admin()),
 ):
     """Who already practiced this hub card, plus their best score."""
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="Organization required")
     try:
-        return AssignedScenarioService().practice_status(auth.org_id, scenario_id, call_type)
+        return AssignedScenarioService().practice_status(auth.org_id, scenario_id)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -788,7 +786,6 @@ async def create_training_scenario(
             auth.user_id,
             payload.confirmed_scenario,
             payload.assignee_ids,
-            payload.call_type,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -807,7 +804,7 @@ def update_training_scenario_assignees(
         raise HTTPException(status_code=400, detail="Organization required")
     try:
         row = AssignedScenarioService().replace_assignees(
-            auth.org_id, auth.user_id, scenario_id, payload.assignee_ids, payload.call_type
+            auth.org_id, auth.user_id, scenario_id, payload.assignee_ids
         )
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc

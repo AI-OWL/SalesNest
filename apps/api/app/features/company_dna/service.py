@@ -648,22 +648,6 @@ def _wire_with_profile_display_dna(
     return wire.model_copy(update=updates)
 
 
-def merge_web_snapshot(pd: str, url: str, excerpt: str) -> str:
-    """Add a site's snapshot to the product description, replacing that site's older one."""
-    if not pd:
-        return excerpt
-    if url in pd or excerpt[:4000] in pd:
-        return pd
-    page = url.split("://", 1)[-1].rstrip("/")[:200]
-    marker = f"— Web snapshot ({page}):\n"
-    start = pd.find(marker)
-    if start >= 0:
-        nxt = re.search(r"\n\n— (?:Web|Document) snapshot \(", pd[start + len(marker) :])
-        end = start + len(marker) + nxt.start() if nxt else len(pd)
-        pd = (pd[:start].rstrip() + pd[end:]).strip()
-    return (pd + "\n\n" + marker + excerpt[:4000]).strip()
-
-
 class CompanyDnaSalesnestService:
     """Workspace-scoped DNA (organization_id)."""
 
@@ -1045,10 +1029,7 @@ class CompanyDnaSalesnestService:
             obs = _hydrate_objections_profile(row)
             if "pricing_signals" in sections and not (row.pricing_context or "").strip():
                 row.pricing_context = "Updated from public website — review and refine."
-            seen_pattern = any(
-                str(o.get("text") or "").startswith(f"Language pattern from {label}:") for o in obs
-            )
-            if "objection_language" in sections and len(obs) < 8 and not seen_pattern:
+            if "objection_language" in sections and len(obs) < 8:
                 snippet = (text[:400] + "…") if len(text) > 400 else text
                 obs.append(
                     {
@@ -1069,7 +1050,12 @@ class CompanyDnaSalesnestService:
             pd = (row.product_description or "").strip()
             excerpt = text[:6000] + ("…" if len(text) > 6000 else "")
             _pd_max = 20000
-            merged_pd = merge_web_snapshot(pd, canonical_url, excerpt)
+            if not pd:
+                merged_pd = excerpt
+            elif canonical_url not in pd:
+                merged_pd = (pd + "\n\n— Web snapshot (" + label + "):\n" + excerpt[:4000]).strip()
+            else:
+                merged_pd = pd
             if len(merged_pd) > _pd_max:
                 merged_pd = merged_pd[-_pd_max:]
             row.product_description = merged_pd

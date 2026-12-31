@@ -115,7 +115,7 @@ def notify_admins_rep_workspace_gap(
                     f"Your team uses these tools for coaching context. Ask them to connect in Connected apps."
                 )[:1200],
                 "created_at": now.isoformat(),
-                "action_url": "/home/call-insights?tab=connections",
+                "action_url": "/team?tab=connections",
                 "action_label": "View team connections",
                 "metadata": {
                     "rep_id": str(rep_profile.id),

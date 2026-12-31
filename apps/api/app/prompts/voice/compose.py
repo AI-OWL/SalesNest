@@ -47,12 +47,6 @@ def compose_training_system_prompt(
                 "Open the call aligned with this motive and keep subsequent turns credible."
             )
 
-    from app.voice.training_call_type import call_type_prompt_block
-
-    kind = call_type_prompt_block(meta)
-    if kind:
-        system_prompt = f"{system_prompt}\n\n{kind}"
-
     digest = str(meta.get("hatch_curriculum_digest") or "").strip()
     if digest:
         block = render_hatch_curriculum_context(
@@ -88,12 +82,6 @@ def compose_training_system_prompt(
         objection_triggers=objections,
         scenario_goals=goals,
     )
-
-    from app.voice.roleplay_guidelines import voice_block
-
-    rules = voice_block(meta)
-    if rules:
-        system_prompt = f"{system_prompt}\n\n{rules}"
 
     system_prompt = f"{system_prompt}\n\n{TRAINING_PROSPECT_ROLE_LOCK}"
     from app.enterprise.safety_proxy import screen_text

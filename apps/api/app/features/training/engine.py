@@ -297,9 +297,7 @@ class TrainingEngine:
             with get_db_session() as db:
                 profile = db.query(Profile).filter(Profile.id == session.user_id).first()
                 if profile and profile.organization_id:
-                    from app.features.auth.store_access import active_org_id
-
-                    organization_id = active_org_id(profile, db)
+                    organization_id = profile.organization_id
         except Exception as e:
             print(f"Could not resolve organization_id: {e}")
 
@@ -327,11 +325,6 @@ class TrainingEngine:
         # ===========================================================
         # Create orchestrator with available persona + seller context
         # ===========================================================
-        from app.voice import roleplay_guidelines as guidelines
-
-        if isinstance(metadata, dict):
-            metadata = guidelines.stamp(metadata, guidelines.load(organization_id))
-
         orchestrator = SessionOrchestrator(
             session_id=UUID(session_id),
             user_id=UUID(session.user_id),

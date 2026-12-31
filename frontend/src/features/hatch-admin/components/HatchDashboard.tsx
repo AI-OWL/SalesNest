@@ -6,7 +6,6 @@ import { SalesRepHomeDashboard } from '@/features/home/SalesRepHomeDashboard';
 import { greetingFirstNameFromAuth } from '@/lib/utils/display';
 import { HatchLeadLibraryPageChrome } from '@/components/hatch/HatchLeadLibraryPageChrome';
 import { HatchAdminPageSkeleton } from '@/components/hatch/HatchAdminPageSkeleton';
-import { AdminTeamOverview } from '@/components/workspace/AdminTeamOverview';
 import { HatchManagerCommandCenter } from '@/features/hatch-admin/components/HatchManagerCommandCenter';
 import { useHatchCommandCenterData } from '@/features/hatch-admin/hooks/useHatchCommandCenterData';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
@@ -35,19 +34,6 @@ function HatchManagerDashboardContent({ variant }: { variant: HatchDashboardVari
   } = useHatchCommandCenterData();
 
   const nameFromAuth = user ? greetingFirstNameFromAuth(user, profile) : 'there';
-
-  // The overview and its top bar controls load their own data, so they don't wait on this dashboard.
-  if (variant === 'enterprise' && !enhancedDashboard && !dashboard) {
-    return (
-      <HatchLeadLibraryPageChrome className="flex min-h-0 flex-1 flex-col" flat>
-        <div className="page-enter flex min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--bg)] antialiased">
-          <div className="flex min-h-full min-w-0 flex-1 flex-col gap-[14px] overflow-y-auto px-4 pb-12 pt-0 sm:px-7">
-            <AdminTeamOverview displayFirstName={nameFromAuth} />
-          </div>
-        </div>
-      </HatchLeadLibraryPageChrome>
-    );
-  }
 
   if (loading && !enhancedDashboard && !dashboard) {
     return (

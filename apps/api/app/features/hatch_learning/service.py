@@ -8,7 +8,6 @@ from typing import Optional
 from uuid import UUID
 
 from app.database import get_db_session
-from app.features.auth.store_access import active_org_id
 from app.lib.hatch_human_copy import (
     display_hatch_description,
     display_hatch_json,
@@ -374,7 +373,7 @@ class HatchLearningService:
             return data.ensure_enrollment_for_course(
                 user_id,
                 module.course_id,
-                active_org_id(profile),
+                profile.organization_id,
             )
         return None
 
@@ -823,7 +822,7 @@ class HatchLearningService:
 
             # Get user's organization for persona enrichment
             profile = data.get_profile(user_id)
-            organization_id = active_org_id(profile)
+            organization_id = profile.organization_id if profile else None
 
             # Extract call config
             call_config = module.milestone_call_config or {}
@@ -880,7 +879,7 @@ class HatchLearningService:
                 progress = data.create_module_progress(enrollment.id, module_id)
 
             profile = data.get_profile(user_id)
-            organization_id = active_org_id(profile)
+            organization_id = profile.organization_id if profile else None
 
             focus = eomp.get("focus_skills") or eomp.get("objectives")
             if isinstance(focus, str):
@@ -1032,7 +1031,7 @@ class HatchLearningService:
 
             # Get user's organization for persona enrichment
             profile = data.get_profile(user_id)
-            organization_id = active_org_id(profile)
+            organization_id = profile.organization_id if profile else None
 
             # Extract call config from block content
             call_config = block.content if isinstance(block.content, dict) else {}

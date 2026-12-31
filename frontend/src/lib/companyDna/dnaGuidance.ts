@@ -58,10 +58,10 @@ export type CompanyDnaReadinessStatus = {
 
 const PILLAR_TO_ONBOARDING_STEP: Record<WorkspaceDnaPillarKey, string> = {
   product: 'what_you_sell',
-  objections: 'objections',
-  competitors: 'competitors',
+  objections: 'icp',
+  competitors: 'what_you_sell',
   icp: 'icp',
-  pricing: 'pricing',
+  pricing: 'what_you_sell',
 };
 
 export function clampOverallPct(overall: number | null | undefined): number {

@@ -516,10 +516,7 @@ def _practice_leaderboard_for_viewer(
     viewer = db.query(Profile).filter(Profile.id == viewer_uid).first()
     user_ids: List[UUID] = [viewer_uid]
     if viewer and viewer.organization_id:
-        from app.features.auth.store_access import active_org_id
-
-        viewer_org = active_org_id(viewer, db)
-        roster = list_invited_accepted_rep_ids(db, viewer_org)
+        roster = list_invited_accepted_rep_ids(db, viewer.organization_id)
         if roster:
             user_ids = list(roster)
         else:
@@ -528,7 +525,7 @@ def _practice_leaderboard_for_viewer(
             rows = (
                 db.query(Profile.id)
                 .filter(
-                    Profile.organization_id == viewer_org,
+                    Profile.organization_id == viewer.organization_id,
                     func.lower(Profile.role).in_(list(LEGACY_REP_ROLES)),
                 )
                 .all()

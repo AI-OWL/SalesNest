@@ -49,7 +49,7 @@ function ProviderStatusCell({ status, label }: { status: string; label: string }
         className={cn(
           'inline-flex size-2.5 rounded-full',
           connected
-            ? 'bg-[color:var(--g)]'
+            ? 'bg-[#30d158] shadow-[0_0_0_2px_color-mix(in_oklab,#30d158_25%,transparent)]'
             : 'bg-[color:var(--t3)]/50',
         )}
         title={connected ? `${label}: Connected` : `${label}: Not connected`}
@@ -59,7 +59,7 @@ function ProviderStatusCell({ status, label }: { status: string; label: string }
       <span
         className={cn(
           'text-sn-xs font-medium',
-          connected ? 'text-[color:color-mix(in_oklab,var(--g)_75%,var(--t1))]' : 'text-[color:var(--t3)]',
+          connected ? 'text-[#30d158]' : 'text-[color:var(--t3)]',
         )}
       >
         {connected ? 'Yes' : 'No'}
@@ -71,7 +71,7 @@ function ProviderStatusCell({ status, label }: { status: string; label: string }
 function ConnectionOverallBadge({ row }: { row: TeamMemberConnectionStatus }) {
   if (row.is_fully_connected) {
     return (
-      <span className="inline-flex items-center gap-1 text-sn-xs font-medium text-[color:color-mix(in_oklab,var(--g)_75%,var(--t1))]">
+      <span className="inline-flex items-center gap-1 text-sn-xs font-semibold text-[#30d158]">
         <CheckCircle2 className="size-3.5" aria-hidden />
         All connected
       </span>
@@ -79,14 +79,14 @@ function ConnectionOverallBadge({ row }: { row: TeamMemberConnectionStatus }) {
   }
   if (row.connected_count === 0) {
     return (
-      <span className="inline-flex items-center gap-1 text-sn-xs font-medium text-[color:var(--r)]">
+      <span className="inline-flex items-center gap-1 text-sn-xs font-semibold text-[#ff6b6b]">
         <MinusCircle className="size-3.5" aria-hidden />
         Not connected
       </span>
     )
   }
   return (
-    <span className="inline-flex items-center gap-1 text-sn-xs font-medium text-[color:color-mix(in_oklab,var(--a)_60%,var(--t1))]">
+    <span className="inline-flex items-center gap-1 text-sn-xs font-semibold text-amber-700 dark:text-amber-300">
       <AlertCircle className="size-3.5" aria-hidden />
       {row.connected_count}/{row.connected_count + row.missing_count}
     </span>
@@ -212,7 +212,7 @@ export function TeamConnectionsTabContent({
   if (error) {
     return (
       <div className="mx-auto w-full min-w-0 max-w-none px-4 py-10 text-center sm:px-7">
-        <p className="text-sn-base text-[color:var(--r)]">{error}</p>
+        <p className="text-sn-base text-[#ff6b6b]">{error}</p>
         <Button type="button" variant="outline" className="mt-4" onClick={() => void reload()}>
           Retry
         </Button>
@@ -230,8 +230,6 @@ export function TeamConnectionsTabContent({
     <div className="mx-auto w-full min-w-0 max-w-none space-y-6 px-4 pb-10 pt-2 sm:px-7">
       <section aria-label="Connection overview metrics" className="grid grid-cols-2 gap-3 xl:grid-cols-3">
         <WorkspaceKpiStatisticCard
-          density="compact"
-          valueClassName="text-[20px] font-medium"
           title="Sales reps"
           valueDisplay={String(totalReps)}
           priorDisplay="On the roster"
@@ -248,8 +246,6 @@ export function TeamConnectionsTabContent({
           }}
         />
         <WorkspaceKpiStatisticCard
-          density="compact"
-          valueClassName="text-[20px] font-medium"
           title="Needs connection"
           valueDisplay={String(gapsCount)}
           priorDisplay="Missing at least one tool"
@@ -269,8 +265,6 @@ export function TeamConnectionsTabContent({
           }}
         />
         <WorkspaceKpiStatisticCard
-          density="compact"
-          valueClassName="text-[20px] font-medium"
           title="Fully connected"
           valueDisplay={
             summary && summary.required_count > 0
@@ -324,7 +318,7 @@ export function TeamConnectionsTabContent({
                   type="button"
                   onClick={() => setConnectionFilter(f.id)}
                   className={cn(
-                    'rounded-[8px] px-3 py-1.5 text-sn-xs font-medium transition-colors',
+                    'rounded-[8px] px-3 py-1.5 text-sn-xs font-semibold transition-colors',
                     connectionFilter === f.id
                       ? 'bg-[color:var(--blue)] text-white'
                       : 'text-[color:var(--t2)] hover:bg-[color:var(--s3)]',
@@ -338,7 +332,7 @@ export function TeamConnectionsTabContent({
         </div>
         <Link
           href="/settings/integrations"
-          className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 text-sn-sm font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+          className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 text-sn-sm font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
         >
           <Plug className="size-4" aria-hidden />
           Configure workspace tools
@@ -416,12 +410,12 @@ export function TeamConnectionsTabContent({
                 </TeamTableCell>
                 <TeamTableCell className="text-right">
                   {row.is_fully_connected ? (
-                    null
+                    <span className="text-sn-xs text-[color:var(--t3)]">0</span>
                   ) : (
                     <button
                       type="button"
                       onClick={() => void openReminderDialog(row)}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-[color:color-mix(in_oklab,var(--blue)_35%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s2))] px-2.5 py-1.5 text-sn-xs font-medium text-[color:var(--blue)] transition-colors hover:bg-[color:color-mix(in_oklab,var(--blue)_16%,var(--s2))]"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-[color:color-mix(in_oklab,var(--blue)_35%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s2))] px-2.5 py-1.5 text-sn-xs font-semibold text-[color:var(--blue)] transition-colors hover:bg-[color:color-mix(in_oklab,var(--blue)_16%,var(--s2))]"
                     >
                       <Bell className="size-3" aria-hidden />
                       Remind

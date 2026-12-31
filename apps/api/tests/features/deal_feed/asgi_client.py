@@ -26,9 +26,6 @@ class AsgiClient:
     def post(self, url: str, json=None) -> httpx.Response:
         return self._send("POST", url, json=json)
 
-    def put(self, url: str, json=None) -> httpx.Response:
-        return self._send("PUT", url, json=json)
-
     def patch(self, url: str, json=None) -> httpx.Response:
         return self._send("PATCH", url, json=json)
 

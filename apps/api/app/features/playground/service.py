@@ -17,7 +17,6 @@ from app.database import get_db_session
 from app.features.hatch_ai.llm import openai_chat_json
 from app.models import Persona, Profile, TrainingSession
 from app.models.playground_scenarios import PlaygroundScenario
-from app.voice import roleplay_guidelines as guidelines
 
 from .hub_classifier import is_admin_assigned_tags, is_org_library_ai_card, scenario_belongs_hub
 from .schemas import (
@@ -1569,7 +1568,6 @@ class PlaygroundService:
             db.commit()
 
         company_context = self._get_company_context(org_id, hub_id=hub_id)
-        rules = guidelines.load(org_id)
         from app.features.company_dna.dna_generation_context import get_wire_for_org
         from app.features.playground.dna_focus import (
             focus_areas_for_org,
@@ -1622,7 +1620,6 @@ class PlaygroundService:
                     count=len(chunk),
                     motion_groups=[s.motion_group for s in chunk],
                     slot_briefs=chunk,
-                    rules=rules,
                 )
                 for bi, p in enumerate(batch):
                     slot = chunk[bi % len(chunk)] if chunk else None
@@ -1899,7 +1896,6 @@ class PlaygroundService:
         call_setup=None,
         auth_token: Optional[str] = None,
         dna_focus_id: Optional[str] = None,
-        call_type: Optional[str] = None,
     ) -> PlaygroundStartResponse:
         """Start a playground training session."""
         if not scenario_id and not custom_prompt and not confirmed_scenario:
@@ -2008,7 +2004,6 @@ class PlaygroundService:
                 call_scope=resolved_cfg.call_scope,
                 call_setup=setup_dict,
                 setup_hash=resolved_cfg.setup_hash(),
-                call_type=call_type,
             )
         if confirmed_scenario is not None:
             return await self._start_from_confirmed(
@@ -2066,17 +2061,11 @@ class PlaygroundService:
             hub_id = self._hub_id_from_profile(profile)
         company_context = self._get_company_context(org_id, hub_id=hub_id)
 
-        rules = guidelines.load(org_id)
-        raw_list = await guidelines.enforced(
-            generate_scenario_drafts_from_sources(
-                company_context=company_context,
-                user_prompt=user_prompt or "",
-                document_text=document_text,
-                hub_id=hub_id,
-                rules=rules,
-            ),
-            rules,
-            {"request": user_prompt},
+        raw_list = await generate_scenario_drafts_from_sources(
+            company_context=company_context,
+            user_prompt=user_prompt or "",
+            document_text=document_text,
+            hub_id=hub_id,
         )
         drafts = [
             self._draft_to_response(
@@ -2164,8 +2153,6 @@ class PlaygroundService:
             profile = db.query(Profile).filter(Profile.id == user_id).first()
             hub_id = self._hub_id_from_profile(profile)
         company_context = self._get_company_context(org_id, hub_id=hub_id)
-        rules = guidelines.load(org_id)
-        await guidelines.enforce(rules, guidelines.confirmed_fields(confirmed))
 
         practice_prompt = confirmed.practice_prompt.strip()
         # Prefer the rep's original description when building the live prompt.
@@ -2201,7 +2188,7 @@ class PlaygroundService:
             )
         else:
             persona_data = await self._generate_custom_persona(
-                company_context, user_described, hub_id=hub_id, rules=rules
+                company_context, user_described, hub_id=hub_id
             )
             persona_data["name"] = confirmed.persona_name[:120]
             if confirmed.persona_disc_type:
@@ -2293,7 +2280,6 @@ class PlaygroundService:
         call_scope: Optional[str] = None,
         call_setup: Optional[dict] = None,
         setup_hash: Optional[str] = None,
-        call_type: Optional[str] = None,
     ) -> PlaygroundStartResponse:
         """Start session from a pre-generated scenario card (org DB UUID)."""
         try:
@@ -2311,10 +2297,7 @@ class PlaygroundService:
                 raise ValueError("Scenario not found")
 
             tags = scenario.tags or []
-            bot_tags = list(tags) if isinstance(tags, list) else []
-            if "admin-bot" in bot_tags and not scenario.is_active:
-                raise ValueError("Scenario not found")
-            if is_admin_assigned_tags(bot_tags) and "public-bot" not in bot_tags:
+            if is_admin_assigned_tags(list(tags) if isinstance(tags, list) else []):
                 from app.models.playground_scenario_assignments import PlaygroundScenarioAssignment
 
                 allowed = (
@@ -2328,17 +2311,12 @@ class PlaygroundService:
                 )
                 if not allowed:
                     from app.features.auth.role_model import is_admin_role
-                    from app.features.auth.store_access import active_org_id
 
                     profile = db.query(Profile).filter(Profile.id == user_id).first()
                     if (
                         not profile
-                        or active_org_id(profile, db) != org_id
+                        or profile.organization_id != org_id
                         or not is_admin_role(profile.role)
-                    ):
-                        raise ValueError("Scenario not found")
-                    if "admin-bot" in bot_tags and (scenario.brief or {}).get("bot_owner") != str(
-                        user_id
                     ):
                         raise ValueError("Scenario not found")
 
@@ -2372,17 +2350,6 @@ class PlaygroundService:
                 situation_brief = str(scenario.description).strip() or None
             # Lets Practice feedback pre-select the Company Information field when a rep flags it.
             situation_kind = str(brief.get("situation_kind") or "").strip()[:32] or None
-            # Scenarios saved for one call type keep it, whoever starts the call.
-            call_type = brief.get("call_type") or call_type
-            typed = (
-                {
-                    "call_type": call_type,
-                    "call_type_framed": "admin-bot" not in bot_tags,
-                    "call_type_authored": bool(brief.get("call_type_authored")),
-                }
-                if call_type
-                else {}
-            )
 
             session_meta = {
                 "mode": "playground",
@@ -2405,7 +2372,6 @@ class PlaygroundService:
                 **({"focus_area": focus_area} if focus_area else {}),
                 **({"scenario_focus_ids": scenario_focus_ids} if scenario_focus_ids else {}),
                 **assigned_meta,
-                **typed,
             }
             session_meta = stamp_voice_dna_metadata(
                 session_meta,
@@ -2460,13 +2426,8 @@ class PlaygroundService:
             profile = db.query(Profile).filter(Profile.id == user_id).first()
             hub_id = self._hub_id_from_profile(profile)
         company_context = self._get_company_context(org_id, hub_id=hub_id)
-        rules = guidelines.load(org_id)
-        persona_data = await guidelines.enforced(
-            self._generate_custom_persona(
-                company_context, custom_prompt, hub_id=hub_id, rules=rules
-            ),
-            rules,
-            {"request": custom_prompt},
+        persona_data = await self._generate_custom_persona(
+            company_context, custom_prompt, hub_id=hub_id
         )
 
         with get_db_session() as db:
@@ -2952,7 +2913,6 @@ Generate {n} {label} CLIENT personas for DNA focus "{area.id}". {diff_line}"""
         count: Optional[int] = None,
         motion_groups: Optional[List[List[str]]] = None,
         slot_briefs: Optional[List] = None,
-        rules: Optional[List[str]] = None,
     ) -> List[dict]:
         """Generate client personas via OpenAI for bulk hub generation."""
         if focus_area is not None and dna_slice is not None and count is not None:
@@ -2971,7 +2931,6 @@ Generate {n} {label} CLIENT personas for DNA focus "{area.id}". {diff_line}"""
             system_prompt, user_prompt = self._hub_prompts(
                 company_context, hub_id, dna_topics=dna_topics
             )
-        system_prompt = guidelines.with_guidelines(system_prompt, rules or [])
         personas = await self._openai_json_personas(system_prompt, user_prompt)
         personas = [
             _coerce_generated_scenario_persona(p, hub_id, i) for i, p in enumerate(personas) if p
@@ -3113,17 +3072,12 @@ Generate one client persona matching the request and the vertical "{hid}"."""
         }
 
     async def _generate_custom_persona(
-        self,
-        company_context: str,
-        custom_prompt: str,
-        hub_id: str = "real-estate",
-        rules: Optional[List[str]] = None,
+        self, company_context: str, custom_prompt: str, hub_id: str = "real-estate"
     ) -> dict:
         """Generate a single persona from a custom user prompt (signup hub)."""
         system_prompt, user_prompt = self._custom_persona_prompts(
             company_context, custom_prompt, hub_id
         )
-        system_prompt = guidelines.with_guidelines(system_prompt, rules or [])
 
         try:
             raw = await openai_chat_json(

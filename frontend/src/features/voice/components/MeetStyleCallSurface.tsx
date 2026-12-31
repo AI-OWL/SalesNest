@@ -14,7 +14,16 @@ import {
   resolvePracticeCallStatus,
   type PracticeCallStatus,
 } from '@/features/training/components/PracticePersonaCard';
-import { PersonaPortrait } from '@/features/practice-personas/PersonaPortrait';
+
+function getInitials(name: string): string {
+  if (!name.trim()) return 'P';
+  return name
+    .split(/\s+/)
+    .map((n) => n[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2);
+}
 
 function formatCallTime(seconds: number): string {
   const mins = Math.floor(seconds / 60);
@@ -31,7 +40,6 @@ const STATUS_COPY: Record<PracticeCallStatus, string> = {
 
 export type MeetStyleCallSurfaceProps = {
   personaName: string;
-  portraitUrl?: string | null;
   sessionTime: number;
   sessionCallDirection?: 'inbound' | 'outbound' | null;
   sessionTrainingCase?: 'worst_case' | 'typical' | 'best_case' | null;
@@ -59,7 +67,6 @@ export type MeetStyleCallSurfaceProps = {
 
 export function MeetStyleCallSurface({
   personaName,
-  portraitUrl,
   sessionTime,
   sessionCallDirection = null,
   sessionTrainingCase = null,
@@ -197,17 +204,13 @@ export function MeetStyleCallSurface({
             ) : null}
             <div
               className={cn(
-                'relative flex size-[8.5rem] items-center justify-center overflow-hidden rounded-full text-[2.5rem] font-semibold tracking-tight sm:size-[10.5rem] sm:text-[3rem]',
+                'relative flex size-[8.5rem] items-center justify-center rounded-full text-[2.5rem] font-semibold tracking-tight sm:size-[10.5rem] sm:text-[3rem]',
                 prospectSpeaking
                   ? 'bg-[color:var(--blue)] text-white shadow-[0_0_0_8px_color-mix(in_oklab,var(--blue)_16%,transparent)]'
                   : 'bg-[color:var(--s4)] text-[color:var(--t1)] shadow-[0_16px_40px_-18px_rgba(0,0,0,0.45)] ring-1 ring-[color:var(--line2)]',
               )}
             >
-              <PersonaPortrait
-                name={displayName}
-                portraitUrl={portraitUrl}
-                className="size-full text-[2.5rem] sm:text-[3rem]"
-              />
+              {getInitials(displayName)}
             </div>
           </div>
 

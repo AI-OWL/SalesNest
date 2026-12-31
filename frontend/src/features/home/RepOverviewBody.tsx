@@ -2,7 +2,6 @@
 
 import { lazy, Suspense, type ReactNode } from 'react';
 import { ScrollPop } from '@/components/ui/scroll-pop';
-import { DailyDigestCard } from '@/features/digests/DailyDigestCard';
 import { RepNextStepBanner } from '@/features/home/RepNextStepBanner';
 import { RepOverviewKpiRow } from '@/features/home/RepOverviewKpiRow';
 import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
@@ -41,9 +40,7 @@ export function RepOverviewBody({ header, dateRange }: { header: ReactNode; date
 
       <RepNextStepBanner />
 
-      <RepOverviewKpiRow />
-
-      <DailyDigestCard />
+      <RepOverviewKpiRow dateRange={dateRange} />
 
       <div className="grid min-w-0 grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
         <ScrollPop delayMs={0} className="flex min-h-0 min-w-0 flex-col">

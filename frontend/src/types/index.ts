@@ -292,7 +292,6 @@ export interface CRMConnection {
   updated_at: string
   auto_sync_enabled?: boolean
   sync_frequency?: string
-  auto_sync_checked_at?: string | null
   /** Days of deal history to pull on sync (7–730). */
   sync_timeline_days?: number
 }

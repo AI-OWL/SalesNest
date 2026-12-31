@@ -6,7 +6,6 @@ import logging
 from typing import List, Optional
 from uuid import UUID
 
-from sqlalchemy import text
 from sqlalchemy.orm import joinedload
 
 from app.database import get_db_session
@@ -19,7 +18,6 @@ from app.models.personas import Persona
 from app.models.playground_scenario_assignments import PlaygroundScenarioAssignment
 from app.models.playground_scenarios import PlaygroundScenario
 from app.models.profiles import Profile
-from app.voice.training_call_type import CALL_TYPES
 
 from .assigned_scenario_schemas import (
     AssignedScenarioAssignee,
@@ -113,61 +111,7 @@ def _row_from_orm(
         situation_brief=(str(brief.get("situation_brief") or "").strip() or None),
         practice_prompt=(str(brief.get("practice_prompt") or "").strip() or None),
         user_notes=(str(brief.get("user_notes") or "").strip() or None),
-        generated_from=(str(brief.get("huddle_key") or "").split(":")[0] or None),
-        call_type=brief.get("call_type") or None,
-        source_scenario_id=brief.get("source_scenario_id") or None,
     )
-
-
-def _typed_copy(
-    db, scenario: PlaygroundScenario, call_type: Optional[str], create: bool = False
-) -> Optional[PlaygroundScenario]:
-    """The scenario reps practice when this one is assigned as `call_type`.
-
-    Each (scenario, call type) pair gets its own copy, so the original stays general and
-    completions count per call type. None when the copy doesn't exist and `create` is off.
-    """
-    brief = _brief_dict(scenario)
-    if not call_type or brief.get("call_type") == call_type or "admin-bot" in (scenario.tags or []):
-        return scenario
-    if create:
-        db.execute(
-            text("SELECT pg_advisory_xact_lock(hashtext(:k))"),
-            {"k": f"typed-scenario:{scenario.id}:{call_type}"},
-        )
-    found = (
-        db.query(PlaygroundScenario)
-        .options(joinedload(PlaygroundScenario.persona))
-        .filter(
-            PlaygroundScenario.organization_id == scenario.organization_id,
-            PlaygroundScenario.is_active.is_(True),
-            PlaygroundScenario.brief["source_scenario_id"].astext == str(scenario.id),
-            PlaygroundScenario.brief["call_type"].astext == call_type,
-        )
-        .first()
-    )
-    if found or not create:
-        return found
-    label = CALL_TYPES[call_type][0]
-    copy = PlaygroundScenario(
-        organization_id=scenario.organization_id,
-        persona_id=scenario.persona_id,
-        title=f"{label}: {scenario.title}"[:255],
-        description=scenario.description,
-        difficulty=scenario.difficulty,
-        tags=[ADMIN_ASSIGNED_TAG, *[t for t in scenario.tags or [] if t != ADMIN_ASSIGNED_TAG]],
-        brief={
-            **{k: v for k, v in brief.items() if k not in ("huddle_key", "call_type_authored")},
-            "call_type": call_type,
-            "source_scenario_id": str(scenario.id),
-        },
-        sort_order=0,
-        is_active=True,
-    )
-    db.add(copy)
-    db.flush()
-    copy.persona = scenario.persona
-    return copy
 
 
 def _decorate_assignees(
@@ -259,12 +203,11 @@ class AssignedScenarioService:
         return TrainingScenarioStartersResponse(starters=build_scenario_starter_pills(wire, titles))
 
     def practice_status(
-        self, organization_id: UUID, scenario_id: str, call_type: Optional[str] = None
+        self, organization_id: UUID, scenario_id: str
     ) -> ScenarioPracticeStatusResponse:
         sid = (scenario_id or "").strip()
         if not sid:
             raise ValueError("Scenario required")
-        asked = sid
 
         with get_db_session() as db:
             profiles = db.query(Profile).filter(Profile.organization_id == organization_id).all()
@@ -274,12 +217,6 @@ class AssignedScenarioService:
                 scenario_uuid = UUID(sid)
             except ValueError:
                 scenario_uuid = None
-            if scenario_uuid is not None and call_type:
-                source = db.get(PlaygroundScenario, scenario_uuid)
-                if source and source.organization_id == organization_id:
-                    typed = _typed_copy(db, source, call_type)
-                    scenario_uuid = typed.id if typed else None
-                    sid = str(scenario_uuid or "")
             if scenario_uuid is not None:
                 assigned_user_ids = [
                     a.user_id
@@ -293,7 +230,7 @@ class AssignedScenarioService:
 
         from app.features.hatch_admin.playground_completions import best_completions
 
-        recs = best_completions([sid], user_ids) if sid else {}
+        recs = best_completions([sid], user_ids)
         members = []
         for uid in user_ids:
             hit = recs.get((sid, uid))
@@ -305,7 +242,7 @@ class AssignedScenarioService:
                 )
             )
         return ScenarioPracticeStatusResponse(
-            scenario_id=asked,
+            scenario_id=sid,
             assigned_user_ids=assigned_user_ids,
             members=members,
         )
@@ -328,13 +265,7 @@ class AssignedScenarioService:
                 .all()
             )
             assigned_ids = {r.scenario_id for r in assignment_rows}
-            # Bots are managed in the admin portal; private ones stay hidden here.
-            assigned = [
-                s
-                for s in rows
-                if (s.id in assigned_ids or is_admin_assigned_row(s))
-                and ("admin-bot" not in (s.tags or []) or "public-bot" in s.tags)
-            ]
+            assigned = [s for s in rows if s.id in assigned_ids or is_admin_assigned_row(s)]
             if not assigned:
                 return AssignedScenarioListResponse(scenarios=[])
 
@@ -375,14 +306,9 @@ class AssignedScenarioService:
                         person.completed = True
                         person.best_score = hit[1]
 
-            from app.features.call_review.service import overdue_scenario_ids
-
-            late = overdue_scenario_ids(db, organization_id, list(user_ids))
             out: list[AssignedScenarioRow] = []
             for s in assigned:
-                row = _row_from_orm(s, by_scenario.get(s.id, []))
-                row.overdue = s.id in late
-                out.append(row)
+                out.append(_row_from_orm(s, by_scenario.get(s.id, [])))
             return AssignedScenarioListResponse(scenarios=out)
 
     def _resolve_assignees(
@@ -417,14 +343,9 @@ class AssignedScenarioService:
         admin_user_id: UUID,
         confirmed: PlaygroundConfirmedScenario,
         assignee_ids: List[UUID],
-        call_type: Optional[str] = None,
     ) -> AssignedScenarioRow:
         from app.features.playground.service import PlaygroundService
-        from app.voice import roleplay_guidelines as guidelines
 
-        await guidelines.enforce(
-            guidelines.load(organization_id), guidelines.confirmed_fields(confirmed)
-        )
         playground = PlaygroundService()
         hub_id = playground._hub_id_from_company_dna(organization_id) or "automobile"
         practice_prompt = confirmed.practice_prompt.strip()
@@ -467,7 +388,6 @@ class AssignedScenarioService:
                     "situation_brief": situation_brief,
                     "practice_prompt": practice_prompt[:8000],
                     "user_notes": (confirmed.user_notes or "")[:4000] or None,
-                    **({"call_type": call_type, "call_type_authored": True} if call_type else {}),
                 },
                 sort_order=0,
                 is_active=True,
@@ -527,7 +447,6 @@ class AssignedScenarioService:
         admin_user_id: UUID,
         scenario_id: UUID,
         assignee_ids: List[UUID],
-        call_type: Optional[str] = None,
     ) -> AssignedScenarioRow:
         with get_db_session() as db:
             scenario = (
@@ -543,8 +462,6 @@ class AssignedScenarioService:
                 raise ValueError("Scenario not found")
 
             valid_ids = self._resolve_assignees(db, organization_id, assignee_ids)
-            scenario = _typed_copy(db, scenario, call_type, create=True)
-            scenario_id = scenario.id
             db.query(PlaygroundScenarioAssignment).filter(
                 PlaygroundScenarioAssignment.scenario_id == scenario_id,
                 PlaygroundScenarioAssignment.organization_id == organization_id,
@@ -670,20 +587,6 @@ def assigned_cards_for_user(org_id: UUID, user_id: UUID) -> List[PlaygroundScena
             .order_by(PlaygroundScenario.created_at.desc())
             .all()
         )
-        seen = {s.id for s in rows}
-        public = [
-            s
-            for s in db.query(PlaygroundScenario)
-            .options(joinedload(PlaygroundScenario.persona))
-            .filter(
-                PlaygroundScenario.organization_id == org_id,
-                PlaygroundScenario.is_active.is_(True),
-                PlaygroundScenario.tags.contains(["public-bot"]),
-            )
-            .order_by(PlaygroundScenario.created_at.desc())
-            if s.id not in seen
-        ]
-        rows = rows + public
         db.expunge_all()
 
     out: List[PlaygroundScenarioResponse] = []
@@ -702,7 +605,7 @@ def assigned_cards_for_user(org_id: UUID, user_id: UUID) -> List[PlaygroundScena
                 created_at=s.created_at,
                 opening_line=opening_line,
                 situation_brief=situation_brief,
-                source="assigned" if s.id in seen else None,
+                source="assigned",
             )
         )
     return out

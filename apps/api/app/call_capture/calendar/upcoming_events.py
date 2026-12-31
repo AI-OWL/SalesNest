@@ -7,8 +7,6 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 from uuid import UUID
 
-from sqlalchemy import text
-
 from app.call_capture.bot.google_meet_links import extract_google_meet_url, parse_event_datetime
 from app.call_capture.connectors.env import CallCaptureConnectorEnv
 from app.call_capture.connectors.registry import get_call_capture_connector
@@ -193,56 +191,6 @@ def _load_org_workspace_google_calendar(
     return ConnectorCredentials.model_validate(raw), "google_calendar"
 
 
-_UNAVAILABLE = "Couldn't reach Google Calendar. Reconnect it in Integrations if this continues."
-
-
-def _synced_meetings(
-    organization_id: UUID, days: int, time_min: datetime, time_max: datetime
-) -> Optional[Dict[str, Any]]:
-    """Last synced meetings of the workspace calendar, for when Google can't be read live."""
-    row = WorkspaceData().get_connection_row(organization_id, "google_calendar")
-    if not row or row.status != "connected":
-        return None
-    with get_db_session() as db:
-        rows = db.execute(
-            text(
-                """SELECT DISTINCT ON (external_id) external_id, snippet, occurred_at, payload
-                   FROM workspace_ingest_events
-                   WHERE organization_id = :org AND connection_id = :c
-                     AND event_type = 'calendar.event' AND external_id IS NOT NULL
-                     AND occurred_at BETWEEN :since AND :until
-                   ORDER BY external_id, created_at DESC"""
-            ),
-            {"org": organization_id, "c": row.id, "since": time_min, "until": time_max},
-        ).all()
-    meetings: List[Dict[str, Any]] = []
-    for event_id, title, at, payload in rows:
-        p = payload if isinstance(payload, dict) else {}
-        if p.get("status") == "cancelled":
-            continue
-        start = (at if at.tzinfo else at.replace(tzinfo=timezone.utc)).isoformat()
-        meetings.append(
-            {
-                "event_id": event_id,
-                "title": (title or "").strip() or "Untitled meeting",
-                "start_at": start,
-                "end_at": start,
-                "status": "confirmed",
-                "html_link": p.get("html_link"),
-            }
-        )
-    meetings.sort(key=lambda m: m["start_at"])
-    synced = row.last_sync_at or datetime.now(timezone.utc)
-    return {
-        "connected": True,
-        "source": "google_calendar",
-        "days": days,
-        "synced_at": synced.isoformat(),
-        "meetings": meetings[:100],
-        "message": _UNAVAILABLE,
-    }
-
-
 async def list_upcoming_meetings(
     *,
     organization_id: UUID,
@@ -260,9 +208,6 @@ async def list_upcoming_meetings(
     if not resolved:
         resolved = _load_org_workspace_google_calendar(organization_id)
     if not resolved:
-        synced = _synced_meetings(organization_id, days, time_min, time_max)
-        if synced:
-            return synced
         return {
             "connected": False,
             "source": None,
@@ -300,9 +245,6 @@ async def list_upcoming_meetings(
             profile_id,
             source,
         )
-        synced = _synced_meetings(organization_id, days, time_min, time_max)
-        if synced and synced["meetings"]:
-            return synced
         return {
             "connected": True,
             "source": source,

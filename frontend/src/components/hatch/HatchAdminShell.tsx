@@ -2,7 +2,6 @@
 
 import { ReactNode, useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
-import { legacyPath } from '@/features/admin-portal/routes';
 import { cn } from '@/lib/utils';
 import { SnHatchPageCanvas } from './SnHatchPageCanvas';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
@@ -31,7 +30,7 @@ const DNA_PREFETCH_PATH =
   /^\/(hatch\/admin|companydna|company-dna|library)(\/|$)/;
 
 function HatchAdminShellInner({ children }: { children: ReactNode }) {
-  const pathname = legacyPath(usePathname() ?? '');
+  const pathname = usePathname() ?? '';
   const role = useAuthRole();
   const isOwner = isOwnerRole(role);
   const isModuleEditor = /^\/hatch\/admin\/course\/modules\/[^/]+$/.test(pathname);

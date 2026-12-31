@@ -1,13 +1,27 @@
 'use client'
 
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ArrowRight, ClipboardList, Loader2, RefreshCw, Search } from 'lucide-react'
-import { LibraryCourseSearchInput } from '@/components/library/LibraryCourseListToolbar'
-import { DIVIDER, EDGE, InlineError, Pager, PRIMARY_BTN, QUIET_BTN, ROW_HOVER, scoreTone, TEXT_LINK } from '@/components/overview/huddleUi'
-import { OVERVIEW_PILL } from '@/components/workspace/AdminOverviewKpis'
-import { EmptyState, FilterChip, GREEN, INK, joined, MUTED, Pill, ScorePill, SURFACE, TD, TH, WELL } from '@/features/call-review/ui'
+import {
+  ArrowRight,
+  ClipboardList,
+  Loader2,
+  Phone,
+  RefreshCw,
+  Search,
+  Sparkles,
+} from 'lucide-react'
+import { TeamPageEmptyPanel } from '@/features/team/TeamPageEmptyPanel'
+import { TeamPageTabLoading } from '@/features/team/TeamPageTabLoading'
+import {
+  TeamTableCell,
+  TeamTableHeadCell,
+  TeamTableHeadRow,
+  TeamTablePanel,
+  teamTableDataRowClass,
+  useTeamTablePagination,
+} from '@/features/team/TeamTablePanel'
+import { CallCoachingStatsStrip } from '@/features/call-capture/components/CallCoachingStatsStrip'
 import { CALL_CAPTURE_REVIEW } from '@/features/call-capture/labels'
 import { syncMyRecallCalls } from '@/features/call-capture/api'
 import { callCaptureProviderMeta } from '@/features/call-capture/providerMeta'
@@ -17,246 +31,350 @@ import {
   callDurationLabel,
   callInsightProviderId,
   callInsightTitle,
-  callIssue,
   filterActionableCallInsights,
   formatCallWhen,
   sortCallInsightsNewestFirst,
 } from '@/features/call-capture/sessionUtils'
 import { listPendingReviewSessions, type UnifiedSession } from '@/features/call-capture/sessionsApi'
 import { useAuthStore } from '@/store/authStore'
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
-const PAGE_SIZE = 15
+const REVIEWS_PAGE_SIZE = 10
 
-type Group = 'ready' | 'active' | 'missed'
+type ReviewFilter = 'all' | 'ready' | 'active'
 
-const GROUPS: { id: Group; label: string }[] = [
-  { id: 'ready', label: 'Ready to review' },
-  { id: 'active', label: 'In progress' },
-  { id: 'missed', label: 'Not captured' },
-]
-
-const groupOf = (s: UnifiedSession): Group =>
-  s.state === 'LIVE' || s.state === 'PROCESSING' ? 'active' : callIssue(s)?.kind === 'missed' ? 'missed' : 'ready'
-
-export function callSource(s: UnifiedSession) {
-  const id = callInsightProviderId(s)
-  return id ? callCaptureProviderMeta(id).label : 'Call'
-}
-
-export function CallStatus({ session }: { session: UnifiedSession }) {
-  if (groupOf(session) === 'active') {
+function CallStatusBadge({ session }: { session: UnifiedSession }) {
+  if (session.state === 'LIVE') {
     return (
-      <Pill tone={OVERVIEW_PILL.blue}>
-        <Loader2 className="size-3 animate-spin motion-reduce:animate-none" aria-hidden />
-        {session.state === 'LIVE' ? 'In call' : 'Processing'}
-      </Pill>
+      <span className="inline-flex items-center gap-1.5 text-sn-xs font-semibold text-sky-300">
+        <Loader2 className="size-3.5 animate-spin" aria-hidden />
+        In call
+      </span>
     )
   }
-  const issue = callIssue(session)
-  if (issue) return issue.kind === 'missed' ? <Pill tone={OVERVIEW_PILL.amber}>Not captured</Pill> : <Pill>Not scored</Pill>
-  return session.state === 'RELEASED_TO_ADMIN' ? <Pill>Shared with manager</Pill> : <Pill tone={GREEN}>Ready to review</Pill>
-}
-
-function describe(s: UnifiedSession) {
-  const group = groupOf(s)
-  const issue = callIssue(s)
-  return {
-    href: `/home/call-insights/${s.id}`,
-    title: callInsightTitle(s),
-    note: group === 'active' ? (s.state === 'LIVE' ? 'The notetaker is on this call' : 'Preparing the summary') : issue?.short ?? callCoachingSummaryPreview(s),
-    when: formatCallWhen(s.started_at || s.ended_at),
-    source: joined(callSource(s), callDurationLabel(s)),
-    score: group === 'active' ? null : callCoachingScore(s),
-    action: group === 'active' ? null : issue ? 'Details' : 'Review',
+  if (session.state === 'PROCESSING') {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-sn-xs font-semibold text-violet-300">
+        <Loader2 className="size-3.5 animate-spin" aria-hidden />
+        Processing
+      </span>
+    )
   }
+  if (session.state === 'RELEASED_TO_ADMIN') {
+    return (
+      <span className="inline-flex items-center gap-1 text-sn-xs font-semibold text-[color:var(--blue)]">
+        <span className="size-2 rounded-full bg-[color:var(--blue)]" aria-hidden />
+        Released
+      </span>
+    )
+  }
+  return (
+    <span className="inline-flex items-center gap-1 text-sn-xs font-semibold text-[#30d158]">
+      <span className="size-2 rounded-full bg-[#30d158]" aria-hidden />
+      Ready to review
+    </span>
+  )
 }
 
-export function CallCoachingReviewsPanel() {
-  const router = useRouter()
+function CallReviewTableRow({ session, showRep }: { session: UnifiedSession; showRep?: boolean }) {
+  const providerId = callInsightProviderId(session)
+  const meta = providerId ? callCaptureProviderMeta(providerId) : null
+  const Icon = meta?.icon ?? (session.channel === 'pstn' ? Phone : ClipboardList)
+  const isActive = session.state === 'LIVE' || session.state === 'PROCESSING'
+  const canReview = !isActive
+  const when = formatCallWhen(session.started_at || session.ended_at)
+  const duration = callDurationLabel(session)
+  const score = callCoachingScore(session)
+  const preview = callCoachingSummaryPreview(session, 72)
+
+  return (
+    <tr
+      className={teamTableDataRowClass({
+        emphasis: session.state === 'PENDING_REP_REVIEW' || session.state === 'RELEASED_TO_ADMIN',
+      })}
+    >
+      {showRep ? (
+        <TeamTableCell>
+          <p className="truncate font-medium text-[color:var(--t1)]">
+            {session.sales_rep_name ?? 'Rep'}
+          </p>
+        </TeamTableCell>
+      ) : null}
+      <TeamTableCell>
+        <div className="flex min-w-0 items-center gap-3">
+          <span
+            className={cn(
+              'flex size-9 shrink-0 items-center justify-center rounded-lg ring-1 ring-[color:var(--line2)]',
+              meta?.iconWrap ?? 'bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s3))]',
+            )}
+          >
+            <Icon className={cn('size-4', meta?.iconColor ?? 'text-[color:var(--blue)]')} aria-hidden />
+          </span>
+          <div className="min-w-0">
+            <p className="truncate font-medium text-[color:var(--t1)]">{callInsightTitle(session)}</p>
+            <p className="truncate text-sn-xs text-[color:var(--t3)]">
+              {meta?.label ?? 'Call'}
+              {preview && !isActive ? ` · ${preview}` : ''}
+            </p>
+          </div>
+        </div>
+      </TeamTableCell>
+      <TeamTableCell className="whitespace-nowrap text-sn-xs text-[color:var(--t2)]">
+        {when || '0'}
+      </TeamTableCell>
+      <TeamTableCell className="whitespace-nowrap text-sn-xs tabular-nums text-[color:var(--t2)]">
+        {duration ?? '0'}
+      </TeamTableCell>
+      <TeamTableCell>
+        <CallStatusBadge session={session} />
+      </TeamTableCell>
+      <TeamTableCell className="text-center">
+        {score != null && !isActive ? (
+          <span className="inline-flex items-center gap-1 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 py-0.5 text-sn-xs font-bold tabular-nums text-[color:var(--t1)]">
+            <Sparkles className="size-3 text-violet-300" aria-hidden />
+            {score}
+          </span>
+        ) : (
+          <span className="text-sn-xs text-[color:var(--t3)]">0</span>
+        )}
+      </TeamTableCell>
+      <TeamTableCell className="text-right">
+        {canReview ? (
+          <Link
+            href={`/home/call-insights/${session.id}`}
+            className="inline-flex items-center gap-1 rounded-md border border-[color:color-mix(in_oklab,var(--blue)_35%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s2))] px-2.5 py-1.5 text-sn-xs font-semibold text-[color:var(--blue)] transition-colors hover:bg-[color:color-mix(in_oklab,var(--blue)_16%,var(--s2))]"
+          >
+            Review
+            <ArrowRight className="size-3 opacity-70" aria-hidden />
+          </Link>
+        ) : (
+          <span className="text-sn-xs text-[color:var(--t3)]">0</span>
+        )}
+      </TeamTableCell>
+    </tr>
+  )
+}
+
+export function CallCoachingReviewsPanel({ embedded = false }: { embedded?: boolean }) {
   const { getToken, role } = useAuthStore()
   const isAdmin = role === 'admin'
-  const [sessions, setSessions] = useState<UnifiedSession[] | null>(null)
+  const [sessions, setSessions] = useState<UnifiedSession[]>([])
+  const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
-  const [failed, setFailed] = useState(false)
   const [search, setSearch] = useState('')
-  const [filter, setFilter] = useState<Group | null>(null)
-  const [page, setPage] = useState(1)
+  const [reviewFilter, setReviewFilter] = useState<ReviewFilter>('all')
 
-  const load = useCallback(async () => {
-    const token = await getToken()
-    if (!token) return
-    setRefreshing(true)
-    try {
-      // A failed sync should not hide calls we already have.
-      await syncMyRecallCalls({ token }).catch(() => null)
-      const res = await listPendingReviewSessions({ token })
-      setSessions(sortCallInsightsNewestFirst(filterActionableCallInsights(res.sessions)))
-      setFailed(false)
-    } catch {
-      setFailed(true)
-    } finally {
-      setRefreshing(false)
-    }
-  }, [getToken])
+  const applySessions = useCallback((raw: UnifiedSession[]) => {
+    setSessions(sortCallInsightsNewestFirst(filterActionableCallInsights(raw)))
+  }, [])
+
+  const load = useCallback(
+    async (opts?: { silent?: boolean }) => {
+      const token = await getToken()
+      if (!token) return
+      if (!opts?.silent) {
+        setLoading(true)
+      } else {
+        setRefreshing(true)
+      }
+      try {
+        await syncMyRecallCalls({ token })
+        const res = await listPendingReviewSessions({ token })
+        applySessions(res.sessions)
+      } finally {
+        setLoading(false)
+        setRefreshing(false)
+      }
+    },
+    [getToken, applySessions],
+  )
 
   useEffect(() => {
     void load()
   }, [load])
 
-  const counts = useMemo(() => {
-    const c = { ready: 0, active: 0, missed: 0 }
-    for (const s of sessions ?? []) c[groupOf(s)] += 1
-    return c
-  }, [sessions])
-  const hasActive = counts.active > 0
+  const activeSessions = useMemo(
+    () => sessions.filter((s) => s.state === 'LIVE' || s.state === 'PROCESSING'),
+    [sessions],
+  )
+  const readySessions = useMemo(
+    () =>
+      sessions.filter(
+        (s) => s.state === 'PENDING_REP_REVIEW' || s.state === 'RELEASED_TO_ADMIN',
+      ),
+    [sessions],
+  )
+  const hasSyncing = activeSessions.length > 0
 
   useEffect(() => {
-    if (!hasActive) return
-    const timer = setInterval(() => void load(), 12_000)
+    if (!hasSyncing || loading) return
+    const timer = setInterval(() => {
+      void load({ silent: true })
+    }, 12_000)
     return () => clearInterval(timer)
-  }, [hasActive, load])
+  }, [hasSyncing, loading, load])
 
-  const rows = useMemo(() => {
+  const filteredSessions = useMemo(() => {
+    let rows = sessions
+    if (reviewFilter === 'ready') {
+      rows = readySessions
+    } else if (reviewFilter === 'active') {
+      rows = activeSessions
+    }
     const q = search.trim().toLowerCase()
-    return (sessions ?? [])
-      .filter((s) => !filter || groupOf(s) === filter)
-      .map((s) => ({ s, ...describe(s) }))
-      .filter((r) => !q || [r.title, r.s.client_name, r.note, r.source, r.s.sales_rep_name].join(' ').toLowerCase().includes(q))
-  }, [sessions, filter, search])
+    if (!q) return rows
+    return rows.filter((s) => {
+      const title = callInsightTitle(s).toLowerCase()
+      const client = (s.client_name ?? '').toLowerCase()
+      const providerId = callInsightProviderId(s)
+      const providerLabel = providerId ? callCaptureProviderMeta(providerId).label.toLowerCase() : ''
+      const rep = (s.sales_rep_name ?? '').toLowerCase()
+      return title.includes(q) || client.includes(q) || providerLabel.includes(q) || rep.includes(q)
+    })
+  }, [sessions, readySessions, activeSessions, reviewFilter, search])
 
-  const pick = (next: Group | null) => {
-    setFilter(next)
-    setPage(1)
-  }
+  const reviewsPagination = useTeamTablePagination(filteredSessions, REVIEWS_PAGE_SIZE)
 
-  const error = failed ? <InlineError message="Couldn't load calls." onRetry={() => void load()} /> : null
-
-  if (!sessions) {
+  if (loading) {
     return (
-      <div className="px-4 pb-10 sm:px-7">
-        {error ?? <div className="sn-sk h-64 rounded-[14px]" aria-busy="true" aria-label="Loading calls" />}
-      </div>
+      <TeamPageTabLoading
+        label="Loading your review queue"
+        srDetail="fetching call coaching sessions"
+      />
     )
   }
 
-  const scores = sessions.map(callCoachingScore).filter((n): n is number => n != null)
-  const avg = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null
-  const safePage = Math.min(page, Math.max(1, Math.ceil(rows.length / PAGE_SIZE)))
-  const shown = rows.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
-
   return (
-    <div className="flex w-full min-w-0 flex-col gap-4 px-4 pb-10 sm:px-7">
-      {error}
-      {!sessions.length ? (
-        <EmptyState icon={ClipboardList} title={CALL_CAPTURE_REVIEW.emptyTitle} text={CALL_CAPTURE_REVIEW.emptyBody}>
-          <button type="button" className={QUIET_BTN} disabled={refreshing} onClick={() => void load()}>Check again</button>
-          <Link href="/settings/integrations?tab=call-capture" className={PRIMARY_BTN}>{CALL_CAPTURE_REVIEW.linkCta}</Link>
-        </EmptyState>
-      ) : (
-        <>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Filter calls">
-              <FilterChip on={!filter} count={sessions.length} onClick={() => pick(null)}>All calls</FilterChip>
-              {GROUPS.filter((g) => counts[g.id] || filter === g.id).map((g) => (
-                <FilterChip key={g.id} on={filter === g.id} count={counts[g.id]} dot={g.id === 'missed' ? 'amber' : undefined} onClick={() => pick(g.id)}>
-                  {g.label}
-                </FilterChip>
-              ))}
-            </div>
-            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-              {avg != null ? (
-                <p className={cn(SURFACE, 'h-8 w-auto flex-row items-center gap-2 rounded-lg px-3 text-[13px]', MUTED)}>
-                  Avg score <span className={cn('font-medium tabular-nums', scoreTone(avg).text)}>{avg}</span>
-                </p>
-              ) : null}
-              <LibraryCourseSearchInput
-                value={search}
-                onChange={(v) => {
-                  setSearch(v)
-                  setPage(1)
-                }}
-                placeholder="Search calls"
-                className="h-8 flex-1 rounded-lg shadow-none sm:w-52"
-              />
-              <button type="button" className={QUIET_BTN} disabled={refreshing} onClick={() => void load()}>
-                <RefreshCw className={cn('size-3.5', refreshing && 'animate-spin motion-reduce:animate-none')} aria-hidden />
-                Refresh
-              </button>
-            </div>
-          </div>
+    <div
+      className={cn(
+        embedded
+          ? 'space-y-6'
+          : 'mx-auto w-full min-w-0 max-w-none space-y-6 px-4 pb-10 pt-0 sm:px-7',
+      )}
+    >
+      <CallCoachingStatsStrip
+        readyCount={readySessions.length}
+        activeCount={activeSessions.length}
+        sessions={sessions}
+      />
 
-          {!rows.length ? (
-            <EmptyState icon={Search} title={search.trim() ? 'No calls match your search' : 'No calls here right now'}>
-              <button type="button" className={QUIET_BTN} onClick={() => { setSearch(''); pick(null) }}>Show all calls</button>
-            </EmptyState>
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="relative w-full sm:w-64">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t3)]" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search calls…"
+              className="h-10 w-full rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 pr-3 text-sn-sm text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)] focus-visible:border-[color:var(--blue)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/20"
+            />
+          </div>
+          <div className="inline-flex items-center gap-0.5 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] p-0.5">
+            {(
+              [
+                { id: 'all' as const, label: 'All calls' },
+                { id: 'ready' as const, label: `Ready (${readySessions.length})` },
+                { id: 'active' as const, label: `In progress (${activeSessions.length})` },
+              ] as const
+            ).map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setReviewFilter(f.id)}
+                className={cn(
+                  'rounded-[8px] px-3 py-1.5 text-sn-xs font-semibold transition-colors',
+                  reviewFilter === f.id
+                    ? 'bg-[color:var(--blue)] text-white'
+                    : 'text-[color:var(--t2)] hover:bg-[color:var(--s3)]',
+                )}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <button
+          type="button"
+          disabled={refreshing}
+          onClick={() => void load({ silent: true })}
+          className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 text-sn-sm font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:opacity-60"
+        >
+          {refreshing ? (
+            <Loader2 className="size-4 animate-spin" aria-hidden />
           ) : (
-            <div className={SURFACE}>
-              <table className="hidden w-full table-fixed lg:table">
-                <thead className={cn('border-b', EDGE, WELL)}>
-                  <tr>
-                    <th scope="col" className={TH}>Call</th>
-                    {isAdmin ? <th scope="col" className={cn(TH, 'w-[13%]')}>Rep</th> : null}
-                    <th scope="col" className={cn(TH, 'w-[18%]')}>When</th>
-                    <th scope="col" className={cn(TH, 'w-[176px]')}>Status</th>
-                    <th scope="col" className={cn(TH, 'w-[100px]')}>Score</th>
-                    <th scope="col" className={cn(TH, 'w-[110px] text-right')}>Action</th>
-                  </tr>
-                </thead>
-                <tbody className={DIVIDER}>
-                  {shown.map((r) => (
-                    <tr key={r.s.id} className={r.action ? cn(ROW_HOVER, 'cursor-pointer') : undefined} onClick={r.action ? () => router.push(r.href) : undefined}>
-                      <td className={TD}>
-                        <p className={cn('truncate text-[14px] font-medium', INK)}>{r.title}</p>
-                        {r.note ? <p className={cn('truncate text-[12px]', MUTED)}>{r.note}</p> : null}
-                      </td>
-                      {isAdmin ? <td className={cn(TD, 'truncate text-[13px]', INK)}>{r.s.sales_rep_name ?? 'Rep'}</td> : null}
-                      <td className={TD}>
-                        <p className={cn('truncate text-[13px] tabular-nums', INK)}>{r.when || 'No date'}</p>
-                        <p className={cn('truncate text-[12px] tabular-nums', MUTED)}>{r.source}</p>
-                      </td>
-                      <td className={TD}><CallStatus session={r.s} /></td>
-                      <td className={TD}><ScorePill score={r.score} /></td>
-                      <td className={cn(TD, 'text-right')}>
-                        {r.action ? (
-                          <Link href={r.href} className={TEXT_LINK} aria-label={`${r.action}: ${r.title}`} onClick={(e) => e.stopPropagation()}>
-                            {r.action} <ArrowRight className="size-3.5" aria-hidden />
-                          </Link>
-                        ) : null}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <ul className={cn(DIVIDER, 'lg:hidden')}>
-                {shown.map((r) => {
-                  const body = (
-                    <>
-                      <span className="flex w-full items-center justify-between gap-3">
-                        <span className={cn('truncate text-[14px] font-medium', INK)}>{r.title}</span>
-                        {r.score != null ? <ScorePill score={r.score} /> : null}
-                      </span>
-                      {r.note ? <span className={cn('line-clamp-2 text-[13px]', INK)}>{r.note}</span> : null}
-                      <span className={cn('text-[12px]', MUTED)}>{joined(isAdmin && r.s.sales_rep_name, r.when, r.source)}</span>
-                      <CallStatus session={r.s} />
-                    </>
-                  )
-                  const cls = 'flex w-full flex-col items-start gap-1.5 p-4 text-left'
-                  return (
-                    <li key={r.s.id}>
-                      {r.action ? <Link href={r.href} className={cn(ROW_HOVER, cls)}>{body}</Link> : <div className={cls}>{body}</div>}
-                    </li>
-                  )
-                })}
-              </ul>
-              {rows.length > PAGE_SIZE ? (
-                <div className={cn('border-t px-5 py-2.5', EDGE)}>
-                  <Pager label="Call pages" page={safePage} pageSize={PAGE_SIZE} total={rows.length} onChange={setPage} />
-                </div>
-              ) : null}
-            </div>
+            <RefreshCw className="size-4" aria-hidden />
           )}
-        </>
+          Refresh queue
+        </button>
+      </div>
+
+      {sessions.length === 0 ? (
+        <TeamPageEmptyPanel
+          icon={ClipboardList}
+          title={CALL_CAPTURE_REVIEW.emptyTitle}
+          description={CALL_CAPTURE_REVIEW.emptyBody}
+          action={
+            <Button variant="outline" className="rounded-[10px]" asChild>
+              <Link href="/settings/integrations?tab=call-capture">{CALL_CAPTURE_REVIEW.linkCta}</Link>
+            </Button>
+          }
+        />
+      ) : (
+        <TeamTablePanel
+          title={isAdmin ? 'Team call reviews' : 'Call review queue'}
+          description={
+            isAdmin
+              ? 'Review any rep’s AI coaching summary, transcript, and notes — including calls not yet released.'
+              : 'Open a finished call to read the AI summary, add notes, and release to your manager.'
+          }
+          icon={ClipboardList}
+          count={filteredSessions.length}
+          pageSize={reviewsPagination.pageSize}
+          currentPage={reviewsPagination.page}
+          totalPages={reviewsPagination.totalPages}
+          totalItems={filteredSessions.length}
+          onPageChange={reviewsPagination.setPage}
+          onPageSizeChange={reviewsPagination.setPageSize}
+          minWidth={isAdmin ? '980px' : '880px'}
+          thead={
+            <TeamTableHeadRow>
+              {isAdmin ? (
+                <TeamTableHeadCell className="w-[14%] text-left">Rep</TeamTableHeadCell>
+              ) : null}
+              <TeamTableHeadCell className={cn(isAdmin ? 'w-[28%]' : 'w-[34%]', 'text-left')}>
+                Call
+              </TeamTableHeadCell>
+              <TeamTableHeadCell className="w-[14%] text-left">When</TeamTableHeadCell>
+              <TeamTableHeadCell className="w-[10%] text-left">Duration</TeamTableHeadCell>
+              <TeamTableHeadCell className="w-[14%] text-left">Status</TeamTableHeadCell>
+              <TeamTableHeadCell className="w-[10%] text-center">Score</TeamTableHeadCell>
+              <TeamTableHeadCell className="w-[10%] text-right">Action</TeamTableHeadCell>
+            </TeamTableHeadRow>
+          }
+        >
+          {reviewsPagination.slice.length === 0 ? (
+            <tr>
+              <TeamTableCell
+                colSpan={isAdmin ? 7 : 6}
+                className="py-12 text-center text-sn-sm text-[color:var(--t2)]"
+              >
+                {reviewFilter === 'ready'
+                  ? 'No calls ready to review right now.'
+                  : reviewFilter === 'active'
+                    ? 'No calls in progress.'
+                    : search.trim()
+                      ? 'No calls match your search.'
+                      : 'No calls in your queue.'}
+              </TeamTableCell>
+            </tr>
+          ) : (
+            reviewsPagination.slice.map((session) => (
+              <CallReviewTableRow key={session.id} session={session} showRep={isAdmin} />
+            ))
+          )}
+        </TeamTablePanel>
       )}
     </div>
   )

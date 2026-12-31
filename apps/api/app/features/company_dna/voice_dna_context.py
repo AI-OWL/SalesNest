@@ -201,9 +201,7 @@ def organization_id_for_user(user_id: UUID) -> Optional[UUID]:
     with get_db_session() as db:
         prof = db.query(Profile).filter(Profile.id == user_id).first()
         if prof and prof.organization_id:
-            from app.features.auth.store_access import active_org_id
-
-            return active_org_id(prof, db)
+            return prof.organization_id
     return None
 
 
@@ -243,12 +241,8 @@ def load_voice_dna_dict_for_user(user_id: UUID) -> tuple[str, Optional[Dict[str,
         iid = str(od.get("industry_context") or "automobile").strip().lower() or "automobile"
         if not prof.organization_id:
             return iid, None
-        from app.features.auth.store_access import active_org_id
-
         dna = (
-            db.query(CompanyDna)
-            .filter(CompanyDna.organization_id == active_org_id(prof, db))
-            .first()
+            db.query(CompanyDna).filter(CompanyDna.organization_id == prof.organization_id).first()
         )
         if not dna:
             return iid, None

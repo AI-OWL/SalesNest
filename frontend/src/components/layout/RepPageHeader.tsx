@@ -33,8 +33,8 @@ export function RepPageHeader({
     `${greeting ?? 'Welcome'}${displayFirstName ? `, ${displayFirstName}` : ''}`;
 
   return (
-    <header className="flex w-full min-w-0 shrink-0 flex-wrap items-start justify-between gap-4 sm:flex-nowrap bg-[color:var(--bg)] pb-8 pt-7 antialiased">
-      <div className="min-w-0 flex-1 basis-full sm:basis-0">
+    <header className="flex w-full min-w-0 shrink-0 items-start justify-between gap-4 bg-[color:var(--bg)] pb-8 pt-7 antialiased">
+      <div className="min-w-0 flex-1">
         <p className="mb-2 text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
           {roleLabel}
         </p>
@@ -50,7 +50,7 @@ export function RepPageHeader({
         ) : null}
         {belowSubtitle ? <div className="flex flex-wrap gap-2 pt-1">{belowSubtitle}</div> : null}
       </div>
-      {actions ? <div className="flex max-w-full shrink-0 items-center gap-2">{actions}</div> : null}
+      {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
     </header>
   );
 }

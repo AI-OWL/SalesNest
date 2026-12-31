@@ -34,7 +34,6 @@ export interface TeamMember {
   status: string;
   joined_at?: string;
   is_current_user: boolean;
-  avatar_url?: string | null;
 }
 
 export interface NotificationPreferences {
@@ -52,9 +51,6 @@ export const updateProfile = (payload: ProfileUpdatePayload) =>
 
 export const getTeamMembers = () =>
   api.get<{ members: TeamMember[] }>('/api/settings/team/members');
-
-export const nudgeMember = (memberId: string) =>
-  api.post<{ sent: boolean; nudged_at: string }>(`/api/settings/team/members/${memberId}/nudge`);
 
 export const updateMemberRole = (memberId: string, role: string) =>
   api.patch(`/api/settings/team/members/${memberId}/role`, { role });

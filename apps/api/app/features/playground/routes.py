@@ -32,14 +32,6 @@ async def get_scenarios(
     return await service.get_or_generate_scenarios(auth.org_id, auth.user_id)
 
 
-@router.get("/guidelines")
-def get_guidelines(auth: AuthContext = Depends(get_auth_context)) -> dict[str, list[str]]:
-    """Workspace roleplay guidelines that new scenarios must follow."""
-    from app.voice.roleplay_guidelines import load
-
-    return {"guidelines": load(auth.org_id)}
-
-
 @router.post("/scenarios/generate", response_model=PlaygroundScenariosListResponse)
 async def generate_scenarios(
     auth: AuthContext = Depends(require_org()),
@@ -121,7 +113,6 @@ async def start_session(
             call_setup=payload.call_setup,
             auth_token=token,
             dna_focus_id=payload.dna_focus_id,
-            call_type=payload.call_type,
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))

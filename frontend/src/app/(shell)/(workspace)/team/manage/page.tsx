@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 
-/** Legacy route — connected accounts live under call insights. */
+/** Legacy route — manage is a tab on `/team`. */
 export default function TeamManageRedirectPage() {
-  redirect('/home/call-insights?tab=connections');
+  redirect('/team?tab=connections');
 }

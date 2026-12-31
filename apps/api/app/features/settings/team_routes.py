@@ -5,16 +5,13 @@ Team roster settings — list/update/remove organization members.
 from __future__ import annotations
 
 import logging
-from datetime import datetime
 from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.config import settings
 from app.database import get_db
 from app.features.auth import AuthContext, UserRole, get_auth_context, require_minimum_role_ctx
 from app.features.invitations.service import (
@@ -23,7 +20,6 @@ from app.features.invitations.service import (
     sync_pending_invites_for_joined_members,
 )
 from app.features.settings.profile_email import resolve_profile_email
-from app.features.team.nudge import nudge_rep
 from app.features.team.org_rep_roster import org_team_roster_clause
 from app.models.profiles import Profile
 
@@ -40,16 +36,10 @@ class TeamMemberResponse(BaseModel):
     status: str
     joined_at: Optional[str] = None
     is_current_user: bool
-    avatar_url: Optional[str] = None
 
 
 class TeamMembersListResponse(BaseModel):
     members: list[TeamMemberResponse]
-
-
-class NudgeResponse(BaseModel):
-    sent: bool
-    nudged_at: datetime
 
 
 class UpdateMemberRoleBody(BaseModel):
@@ -63,32 +53,6 @@ def _display_role(role: Optional[str]) -> str:
 
 def _member_status(profile: Profile) -> str:
     return "active"
-
-
-def safe_avatar_url(raw: Optional[str]) -> Optional[str]:
-    """Auth metadata is user-editable, so only plain https images reach other people's browsers."""
-    url = (raw or "").strip()
-    return url if url.lower().startswith("https://") and len(url) <= 2048 else None
-
-
-def _avatar_urls(db: Session, ids: list[UUID]) -> dict[str, Optional[str]]:
-    """Profile photos live in Supabase auth metadata. Missing access just means initials."""
-    if not ids or settings.DB_MODE != "supabase":
-        return {}
-    try:
-        with db.begin_nested():
-            rows = db.execute(
-                text(
-                    "SELECT id::text, COALESCE(NULLIF(raw_user_meta_data->>'avatar_url', ''), "
-                    "raw_user_meta_data->>'picture') FROM auth.users "
-                    "WHERE id = ANY(CAST(:ids AS uuid[]))"
-                ),
-                {"ids": [str(i) for i in ids]},
-            ).all()
-    except Exception as exc:
-        logger.warning("auth.users avatar lookup failed (non-fatal): %s", exc)
-        return {}
-    return {uid: safe_avatar_url(url) for uid, url in rows}
 
 
 def _serialize_member(profile: Profile, email: str, viewer_id: UUID) -> TeamMemberResponse:
@@ -142,32 +106,12 @@ def list_team_members(
         if auth.profile.organization_id == auth.org_id:
             profiles = [auth.profile, *profiles]
 
-    avatars = _avatar_urls(db, [profile.id for profile in profiles])
     members: list[TeamMemberResponse] = []
     for profile in profiles:
         email = resolve_profile_email(db, profile)
-        member = _serialize_member(profile, email, auth.user_id)
-        member.avatar_url = avatars.get(member.id)
-        members.append(member)
+        members.append(_serialize_member(profile, email, auth.user_id))
 
     return TeamMembersListResponse(members=members)
-
-
-@router.post("/members/{member_id}/nudge", response_model=NudgeResponse)
-def nudge_team_member(
-    member_id: UUID,
-    auth: AuthContext = Depends(require_minimum_role_ctx(UserRole.ADMIN)),
-    db: Session = Depends(get_db),
-):
-    if not auth.org_id:
-        raise HTTPException(status_code=400, detail="User has no organization")
-    sender = ((auth.profile.full_name if auth.profile else None) or "").strip()
-    try:
-        sent, at = nudge_rep(db, auth.org_id, member_id, sender)
-    except LookupError as e:
-        raise HTTPException(status_code=404, detail=str(e)) from e
-    db.commit()
-    return NudgeResponse(sent=sent, nudged_at=at)
 
 
 @router.patch("/members/{member_id}/role", response_model=TeamMemberResponse)

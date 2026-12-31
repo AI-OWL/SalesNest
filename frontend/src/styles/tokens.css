@@ -171,26 +171,6 @@ html.dark {
   --dna-url-chip-border-accent: rgba(255, 255, 255, 0.38);
 }
 
-/* Rep Overview KPI row — light-only palette (dark keeps html.dark tokens above) */
-html:not(.dark) .rep-kpi-theme {
-  --s1: #ffffff;
-  --line: #e2e8f0;
-  --line2: #e2e8f0;
-  --s4: #e2e8f0;
-  --blue: #2563eb;
-  --blue-h: #1d4ed8;
-  --bt: rgba(37, 99, 235, 0.1);
-  --bb: rgba(37, 99, 235, 0.36);
-  --g: #059669;
-  --gt: rgba(5, 150, 105, 0.1);
-  --gb: rgba(5, 150, 105, 0.32);
-  --a: #d97706;
-  --at: rgba(217, 119, 6, 0.1);
-  --ab: rgba(217, 119, 6, 0.32);
-  --r: #dc2626;
-  --rt: rgba(220, 38, 38, 0.1);
-}
-
 /* Rep course map — light-only blue/green (dark keeps html.dark tokens above) */
 html:not(.dark) #rep-course-map {
   --blue: #2563eb;
@@ -217,36 +197,4 @@ html:not(.dark) #rep-course-map {
   --map-road-opacity: 0.78;
   --map-start-fill: color-mix(in oklab, var(--blue) 18%, var(--s1));
   --map-start-stroke: color-mix(in oklab, var(--blue) 85%, transparent);
-}
-
-/* Admin portal — pages built for it and their dialogs. The sidebar and original pages keep the palette above. */
-html:not(.dark) .sn-admin-theme {
-  --bg: #f3f6fa;
-  --s1: #ffffff;
-  --s2: #ffffff;
-  --s3: #f1f5f9;
-  --s4: #e2e8f0;
-  --line: #e2e8f0;
-  --line2: #e2e8f0;
-  --admin-rail: #f8fafc;
-  --blue: #2563eb;
-  --blue-h: #1d4ed8;
-  --blue-p: #1e40af;
-  --bt: #eff6ff;
-  --bb: rgba(37, 99, 235, 0.3);
-  --g: #059669;
-  --gt: #ecfdf5;
-  --gb: rgba(5, 150, 105, 0.25);
-  --a: #d97706;
-  --at: #fffbeb;
-  --ab: rgba(217, 119, 6, 0.25);
-  --r: #dc2626;
-  --rt: #fef2f2;
-  --ai: #0f766e;
-}
-html.dark .sn-admin-theme {
-  --ai: #2dd4bf;
-}
-.sn-admin-theme table {
-  font-variant-numeric: tabular-nums;
 }

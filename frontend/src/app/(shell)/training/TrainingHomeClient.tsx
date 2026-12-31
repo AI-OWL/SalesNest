@@ -15,7 +15,7 @@ import {
   fetchDashboardRecentSessionItems,
   DashboardSessionRow,
 } from '@/features/training/DashboardRecentSessions';
-import { TrainingHubBrowse } from '@/features/training/TrainingHubBrowse';
+import { PersonaStudio } from '@/features/practice-personas/PersonaStudio';
 import {
   Zap, Rocket, BookOpen,
   ChevronRight,
@@ -123,7 +123,7 @@ export default function PracticeHubPage() {
             </p>
           </div>
 
-          <TrainingHubBrowse />
+          <PersonaStudio historyHref="/training/history" />
 
           {/* ── More ways to practice ── */}
           <div>

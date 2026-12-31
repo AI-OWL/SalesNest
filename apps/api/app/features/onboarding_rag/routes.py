@@ -27,9 +27,9 @@ from fastapi import (
 )
 
 from app.config import settings
-from app.features.auth.store_access import active_org_id
 from app.database import get_db_session
 from app.features.auth.dependencies import get_current_user
+from app.features.auth.store_access import active_org_id
 from app.models.profiles import Profile
 
 from . import store

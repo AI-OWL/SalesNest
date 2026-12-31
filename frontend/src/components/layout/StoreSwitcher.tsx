@@ -1,18 +1,19 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Check, ChevronsUpDown, Loader2, Plus, Store } from 'lucide-react';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/components/ui/command';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
   DIALOG_BTN,
   DIALOG_SHELL,
@@ -40,7 +41,7 @@ const BASE = '/api/v1/admin/stores';
 const SWITCH_KEY = 'sn-store-switched';
 const STORE_SCOPED = /^(sn-hatch-research-v1|sn_company_dna_resume_strip_dismissed_at|last_sync_|last_deals_)/;
 /** Pages that show the same thing for any store. Anything deeper may point at one store's record. */
-const KEEP_PATH = /^\/(workspace|team|companydna|analytics|library|training|training\/history|home\/call-insights|home\/deal-risk|settings|settings\/integrations|billing)\/?$/;
+const KEEP_PATH = /^\/(workspace|team|companydna|analytics|library|training|training\/history|home\/call-insights|home\/deal-risk|settings|settings\/integrations|billing|admin(\/[a-z-]+){1,2})\/?$/;
 
 function reloadIntoStore(path: string) {
   try {
@@ -68,7 +69,13 @@ export function useAdminStores(enabled: boolean) {
 }
 
 const MENU_ITEM =
-  'gap-2.5 rounded-lg px-2.5 py-2 text-[color:var(--t1)] focus:bg-[color:var(--s3)] focus:text-[color:var(--t1)] data-[highlighted]:bg-[color:var(--s3)] data-[highlighted]:text-[color:var(--t1)]';
+  'gap-2.5 rounded-lg px-2.5 py-2 text-[color:var(--t1)] data-[selected=true]:bg-[color:var(--s3)] data-[selected=true]:text-[color:var(--t1)]';
+
+/** Store labels always start with an uppercase letter, even when the saved name does not. */
+export function displayStoreName(name: string): string {
+  const trimmed = name.trim();
+  return trimmed ? trimmed.charAt(0).toUpperCase() + trimmed.slice(1) : trimmed;
+}
 
 function AddStoreDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const [name, setName] = useState('');
@@ -76,7 +83,13 @@ function AddStoreDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
   const [region, setRegion] = useState('');
   const create = useMutation({
     mutationFn: () =>
-      unwrap(api.post<StoreList>(BASE, { name: name.trim(), city: city.trim() || null, region: region.trim() || null })),
+      unwrap(
+        api.post<StoreList>(BASE, {
+          name: displayStoreName(name),
+          city: city.trim() || null,
+          region: region.trim() || null,
+        }),
+      ),
     onSuccess: () => reloadIntoStore('/workspace'),
   });
   const busy = create.isPending || create.isSuccess;
@@ -143,6 +156,8 @@ function AddStoreDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
 export function StoreSwitcher({ collapsed }: { collapsed: boolean }) {
   const { data, isLoading } = useAdminStores(true);
   const [adding, setAdding] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
   const pick = useMutation({
     mutationFn: (id: string) => unwrap(api.put<StoreList>(`${BASE}/active`, { store_id: id })),
     onSuccess: () => {
@@ -162,6 +177,19 @@ export function StoreSwitcher({ collapsed }: { collapsed: boolean }) {
     return () => window.removeEventListener('storage', follow);
   }, []);
 
+  const needle = query.trim().toLowerCase();
+  const visibleStores = useMemo(() => {
+    const stores = data?.stores ?? [];
+    if (!needle) return stores;
+    return stores.filter((s) => {
+      const hay = [displayStoreName(s.name), s.name, s.location, s.is_home ? 'Main store' : '']
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return hay.includes(needle);
+    });
+  }, [data?.stores, needle]);
+
   const shell = cn('shrink-0 px-[7px] pt-2', collapsed && 'flex justify-center');
   if (isLoading) {
     return (
@@ -175,17 +203,26 @@ export function StoreSwitcher({ collapsed }: { collapsed: boolean }) {
 
   const busy = pick.isPending || pick.isSuccess;
   const count = data.stores.length;
+  const activeLabel = displayStoreName(active.name);
   const sub = busy ? 'Switching store' : active.location || (count > 1 ? `${count} stores` : '1 store');
   const Chevron = busy ? Loader2 : ChevronsUpDown;
 
   return (
     <div className={cn(shell, 'flex flex-col gap-2')}>
-      <DropdownMenu modal={false}>
-        <DropdownMenuTrigger asChild disabled={busy}>
+      <Popover
+        open={open}
+        onOpenChange={(next) => {
+          if (busy) return;
+          setOpen(next);
+          if (!next) setQuery('');
+        }}
+        modal={false}
+      >
+        <PopoverTrigger asChild disabled={busy}>
           <button
             type="button"
-            aria-label={`Store: ${active.name}. Switch or add a store`}
-            title={collapsed ? active.name : undefined}
+            aria-label={`Store: ${activeLabel}. Switch or add a store`}
+            title={collapsed ? activeLabel : undefined}
             className={cn(
               'flex items-center gap-2.5 rounded-[10px] border bg-[color:var(--s2)] text-left transition-colors hover:bg-[color:var(--s3)] data-[state=open]:bg-[color:var(--s3)]',
               collapsed ? 'size-10 justify-center self-center' : 'w-full px-2.5 py-2',
@@ -199,50 +236,88 @@ export function StoreSwitcher({ collapsed }: { collapsed: boolean }) {
             {collapsed ? null : (
               <>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-semibold leading-tight text-[color:var(--t1)]">{active.name}</span>
+                  <span className="block truncate text-[13px] font-semibold leading-tight text-[color:var(--t1)]">{activeLabel}</span>
                   <span className="mt-0.5 block truncate text-[11px] leading-tight text-[color:var(--t2)]">{sub}</span>
                 </span>
                 <Chevron className={cn('size-4 shrink-0 text-[color:var(--t2)]', busy && 'animate-spin')} aria-hidden />
               </>
             )}
           </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
+        </PopoverTrigger>
+        <PopoverContent
           side={collapsed ? 'right' : 'bottom'}
+          align="start"
           sideOffset={6}
-          className="z-[70] w-60 rounded-xl border-[color:var(--line2)] bg-[color:var(--s2)] p-1.5 text-[color:var(--t1)]"
+          className="z-[70] w-60 gap-0 rounded-xl border-[color:var(--line2)] bg-[color:var(--s2)] p-1.5 text-[color:var(--t1)] shadow-md ring-0"
         >
-          <DropdownMenuLabel className="px-2.5 text-[color:var(--t2)]">Your stores</DropdownMenuLabel>
-          {data.stores.map((s) => (
-            <DropdownMenuItem
-              key={s.id}
-              className={MENU_ITEM}
-              onSelect={() => {
-                if (s.id !== active.id) pick.mutate(s.id);
+          <Command
+            shouldFilter={false}
+            className="bg-transparent"
+            label="Search stores"
+          >
+            <p className="px-2.5 pb-1 pt-0.5 text-[11px] font-medium text-[color:var(--t2)]">Your stores</p>
+            <CommandInput
+              value={query}
+              onValueChange={setQuery}
+              placeholder="Search stores"
+              className="h-9 text-[13px] placeholder:text-[color:var(--t3)]"
+            />
+            <CommandList className="max-h-60">
+              <CommandEmpty className="px-2.5 py-4 text-center text-[12px] text-[color:var(--t2)]">
+                No stores match that search.
+              </CommandEmpty>
+              <CommandGroup className="p-0">
+                {visibleStores.map((s) => {
+                  const label = displayStoreName(s.name);
+                  return (
+                    <CommandItem
+                      key={s.id}
+                      value={s.id}
+                      className={MENU_ITEM}
+                      onSelect={() => {
+                        setOpen(false);
+                        setQuery('');
+                        if (s.id !== active.id) pick.mutate(s.id);
+                      }}
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13px] font-medium">{label}</span>
+                        {s.location || s.is_home ? (
+                          <span className="block truncate text-[11px] text-[color:var(--t2)]">
+                            {[s.is_home ? 'Main store' : null, s.location].filter(Boolean).join(' · ')}
+                          </span>
+                        ) : null}
+                      </span>
+                      {s.id === active.id ? <Check className="text-[color:var(--blue)]" aria-label="Current store" /> : null}
+                    </CommandItem>
+                  );
+                })}
+              </CommandGroup>
+            </CommandList>
+          </Command>
+          <div className="my-1 h-px bg-[color:var(--line2)]" />
+          {data.can_add ? (
+            <button
+              type="button"
+              className={cn(
+                MENU_ITEM,
+                'flex w-full items-center text-[13px] font-medium hover:bg-[color:var(--s3)]',
+                FOCUS_RING,
+              )}
+              onClick={() => {
+                setOpen(false);
+                setQuery('');
+                setAdding(true);
               }}
             >
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13px] font-medium">{s.name}</span>
-                {s.location || s.is_home ? (
-                  <span className="block truncate text-[11px] text-[color:var(--t2)]">
-                    {[s.is_home ? 'Main store' : null, s.location].filter(Boolean).join(' · ')}
-                  </span>
-                ) : null}
-              </span>
-              {s.id === active.id ? <Check className="text-[color:var(--blue)]" aria-label="Current store" /> : null}
-            </DropdownMenuItem>
-          ))}
-          <DropdownMenuSeparator className="bg-[color:var(--line2)]" />
-          {data.can_add ? (
-            <DropdownMenuItem className={cn(MENU_ITEM, 'text-[13px] font-medium')} onSelect={() => setAdding(true)}>
-              <Plus className="text-[color:var(--blue)]" aria-hidden />
+              <Plus className="size-4 text-[color:var(--blue)]" aria-hidden />
               Add new store
-            </DropdownMenuItem>
+            </button>
           ) : (
             <p className="px-2.5 py-2 text-[12px] text-[color:var(--t2)]">You have reached the limit of {data.max_stores} stores.</p>
           )}
-        </DropdownMenuContent>
-      </DropdownMenu>
+        </PopoverContent>
+      </Popover>
       {pick.error && !collapsed ? <InlineError message={pick.error.message} onDismiss={() => pick.reset()} /> : null}
       <AddStoreDialog open={adding} onOpenChange={setAdding} />
     </div>

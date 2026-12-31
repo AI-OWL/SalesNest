@@ -52,8 +52,11 @@ export function AdminAssignScenarioDialog({
   scenario,
   open,
   onOpenChange,
+  callType,
 }: {
   scenario: PlaygroundScenario | null;
+  /** Buyer Bots call type the reps should practice. */
+  callType?: { id: string; one: string } | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -74,10 +77,10 @@ export function AdminAssignScenarioDialog({
   });
 
   const practiceQuery = useQuery({
-    queryKey: ['admin-scenario-practice', scenarioId],
+    queryKey: ['admin-scenario-practice', scenarioId, callType?.id],
     enabled: open && Boolean(scenarioId),
     queryFn: async () => {
-      const res = await fetchAdminTrainingScenarioPracticeStatus(scenarioId);
+      const res = await fetchAdminTrainingScenarioPracticeStatus(scenarioId, callType?.id);
       if (res.error || !res.data) throw new Error(res.error ?? 'Could not load practice status');
       return res.data;
     },
@@ -100,7 +103,7 @@ export function AdminAssignScenarioDialog({
 
   const assignMutation = useMutation({
     mutationFn: async (assigneeIds: string[]) => {
-      const res = await patchAdminTrainingScenarioAssignees(scenarioId, assigneeIds);
+      const res = await patchAdminTrainingScenarioAssignees(scenarioId, assigneeIds, callType?.id);
       if (res.error || !res.data) throw new Error(res.error ?? 'Could not assign scenario');
       return res.data.scenario;
     },
@@ -119,7 +122,7 @@ export function AdminAssignScenarioDialog({
         <div className="border-b border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] px-6 py-5 pr-12">
           <DialogHeader className="space-y-2 text-left">
             <p className="text-[12px] font-medium text-[color:var(--blue)]">
-              Assign to reps or teams
+              {callType ? `Assign as a ${callType.one.toLowerCase()}` : 'Assign to reps or teams'}
             </p>
             <DialogTitle className={DIALOG_TITLE}>
               {scenario?.title ? displayTitle(scenario.title) : 'Choose teammates'}

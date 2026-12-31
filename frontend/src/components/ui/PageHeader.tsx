@@ -2,6 +2,8 @@
 
 import { type ReactNode } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
+import { AdminTabs, TabbedHeader, useTabbedModule } from '@/features/admin-portal/AdminTabs';
+import { legacyPath } from '@/features/admin-portal/routes';
 import { cn } from '@/lib/utils'
 
 export interface PageHeaderProps {
@@ -40,7 +42,8 @@ export function PageHeader({
   layout = 'default',
 }: PageHeaderProps) {
   const router = useRouter()
-  const pathname = usePathname() ?? ''
+  const pathname = legacyPath(usePathname() ?? '')
+  const section = useTabbedModule()
 
   const handleBack = () => {
     if (onBack) {
@@ -132,6 +135,8 @@ export function PageHeader({
     </div>
   )
 
+  if (section) return <TabbedHeader module={section} actions={actions} className="px-4 sm:px-7" />
+
   if (layout === 'stacked') {
     return (
       <div
@@ -155,6 +160,7 @@ export function PageHeader({
   }
 
   return (
+    <>
     <div
       className={cn(
         'flex items-start gap-4 border-b border-[color:var(--line)] px-7 pb-6 pt-7',
@@ -169,5 +175,7 @@ export function PageHeader({
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 pt-1">{actions}</div>
       ) : null}
     </div>
+    <AdminTabs className="mx-4 my-4 sm:mx-7" />
+    </>
   )
 }

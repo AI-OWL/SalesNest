@@ -1,7 +1,8 @@
 'use client';
 
 import { Mic } from 'lucide-react';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { personaPortraitSrc } from '@/features/practice-personas/PersonaPortrait';
 import { AIVoiceInput, type AIVoiceVisualState } from '@/components/ui/ai-voice-input';
 import { cn } from '@/lib/utils';
 
@@ -46,16 +47,19 @@ type SummaryProps = {
   subtitle?: string;
   meta?: string;
   scenarioTitle?: string;
+  portraitUrl?: string;
 };
 
 export type PracticePersonaCardProps = LiveProps | SummaryProps;
 
 export function PracticePersonaCard(props: PracticePersonaCardProps) {
   if (props.variant === 'summary') {
-    const { name, subtitle, meta, scenarioTitle } = props;
+    const { name, subtitle, meta, scenarioTitle, portraitUrl } = props;
+    const portrait = personaPortraitSrc(name, portraitUrl);
     return (
       <div className="flex items-center gap-4 rounded-2xl bg-[color:var(--s2)]/50 px-5 py-4">
         <Avatar className="h-14 w-14 shrink-0">
+          {portrait ? <AvatarImage src={portrait} alt="" /> : null}
           <AvatarFallback className="bg-[color:var(--blue)] text-base font-semibold text-white">
             {getInitials(name)}
           </AvatarFallback>

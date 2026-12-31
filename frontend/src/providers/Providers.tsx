@@ -47,6 +47,8 @@ const CookieConsentHost = dynamic(
 export function Providers({ children }: { children: ReactNode }) {
   const pathname = usePathname()
   const marketingLight = isMarketingLightPath(pathname)
+  // Candidate assessments stay apart from workspace chrome.
+  const sandbox = Boolean(pathname?.startsWith('/assess/'))
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -83,12 +85,12 @@ export function Providers({ children }: { children: ReactNode }) {
         forcedTheme={marketingLight ? 'light' : undefined}
       >
         <AppearanceRootSync />
-        <RepHomeQuerySync />
+        {sandbox ? null : <RepHomeQuerySync />}
         {children}
-        <AuthLoginSplashHost />
-        <NotificationPopupHost />
+        {sandbox ? null : <AuthLoginSplashHost />}
+        {sandbox ? null : <NotificationPopupHost />}
         <CookieConsentHost />
-        <CommandPalette />
+        {sandbox ? null : <CommandPalette />}
       </ThemeProvider>
     </QueryClientProvider>
   )

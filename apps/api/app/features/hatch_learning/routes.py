@@ -16,11 +16,11 @@ from sqlalchemy.orm import joinedload
 from starlette.concurrency import run_in_threadpool
 
 from app.config import settings
-from app.features.auth.store_access import active_org_id
 from app.database import get_db_session
 from app.features.auth.context import AuthContext, get_auth_context
 from app.features.auth.dependencies import get_current_user
 from app.features.auth.routes import get_token
+from app.features.auth.store_access import active_org_id
 from app.features.hatch_ai.llm import openai_chat_json
 from app.features.hatch_courses.ai_content_generator import MODULE_PURPOSES
 from app.features.hatch_courses.context_builder import build_company_context

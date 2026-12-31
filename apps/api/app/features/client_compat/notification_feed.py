@@ -58,6 +58,7 @@ SNAPSHOT_INSIGHT_TYPES = frozenset(
         "team_milestone",
         "module_completed_weekly",
         "morning_huddle_digest",
+        "daily_digest",
     }
 )
 
@@ -148,7 +149,7 @@ def notification_visible_for_role(ntype: str, role: Optional[str]) -> bool:
     t = str(ntype or "").lower()
     canonical = normalize_role(role)
     # Members (reps) and staff both receive Custom Teams inbox rows.
-    if t in DEAL_FEED_SHARED_NOTIFICATION_TYPES or t in TEAM_NOTIF_TYPES:
+    if t in DEAL_FEED_SHARED_NOTIFICATION_TYPES or t in TEAM_NOTIF_TYPES or t == "daily_digest":
         return True
     if t in ("drop.flagged_needs_review", "company_info.field_flagged"):
         return bool(is_admin_role(role) or canonical == "admin")

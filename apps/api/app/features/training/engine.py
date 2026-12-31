@@ -327,6 +327,11 @@ class TrainingEngine:
         # ===========================================================
         # Create orchestrator with available persona + seller context
         # ===========================================================
+        from app.voice import roleplay_guidelines as guidelines
+
+        if isinstance(metadata, dict):
+            metadata = guidelines.stamp(metadata, guidelines.load(organization_id))
+
         orchestrator = SessionOrchestrator(
             session_id=UUID(session_id),
             user_id=UUID(session.user_id),

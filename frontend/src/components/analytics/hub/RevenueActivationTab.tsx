@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ComponentProps } from 'react';
+import { useState } from 'react';
 import { Filter, LineChart as LineIcon, ScatterChart as ScatterIcon, X } from 'lucide-react';
 import { Area, Bar, BarChart, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis, ZAxis } from 'recharts';
 import { FOCUS_RING } from '@/components/overview/huddleUi';
@@ -11,24 +11,10 @@ import { useTabData } from './api';
 import { formatName } from './state';
 import type { CohortPointOut, KpiOut, RevenueActivationOut, TimelinePointOut } from './types';
 import {
-  AXIS, BlockSkeleton, COLOR, CURSOR, Card, ChartBox, ChartTip, Cta, Delta, Empty, GRID, InfoTooltip, Loaded, LowSample,
+  AXIS, BlockSkeleton, COLOR, CURSOR, Card, ChartBox, ChartTip, Delta, Empty, GRID, InfoTooltip, Loaded, LowSample,
   SeriesLegend, TipBox, clean, fmt, fmtBucket, fmtDay, fmtMoney, fmtPct, fmtScore, plural, sampleNote, useHub, useMotion, useSeries,
   type Series,
 } from './ui';
-
-type Action = ComponentProps<typeof Cta>['action'];
-
-const REASONS: Record<string, [string, Action]> = {
-  no_crm: ['Connect CRM to track', 'crm'],
-  no_deals: ['No CRM deals in this range', 'crm'],
-  no_attributed_deals: ['No deals matched to reps yet', 'crm'],
-  no_influenced_deals: ['No deals from reps who met the goal', 'practice'],
-  no_calls: ['No calls analyzed yet', 'calls'],
-  no_practice: ['No scored practice yet', 'practice'],
-  no_certifications: ['No one certified yet', 'courses'],
-  needs_cohorts: ['Needs results from both cohorts', 'range'],
-  needs_team: ['Available on team views', { tab: 'reps', label: 'See my progress' }],
-};
 
 function kpiText(k: KpiOut, v: number) {
   if (k.unit === 'currency') return fmtMoney(v);
@@ -38,7 +24,7 @@ function kpiText(k: KpiOut, v: number) {
 }
 
 function Kpi({ label, info, kpi, lowerIsBetter, neutral, signed }: { label: string; info: string; kpi: KpiOut; lowerIsBetter?: boolean; neutral?: boolean; signed?: boolean }) {
-  const [reason, action] = REASONS[kpi.empty_reason ?? ''] ?? ['Not enough data yet', 'range'];
+  const value = kpi.value ?? 0;
   const unit = kpi.unit === 'currency' ? '$' : kpi.unit === 'days' ? 'd' : kpi.unit === 'points' ? ' pts' : '';
   return (
     <div className={cn(SURFACE, 'min-h-[124px] justify-between gap-3 p-5')}>
@@ -46,21 +32,14 @@ function Kpi({ label, info, kpi, lowerIsBetter, neutral, signed }: { label: stri
         <h3 className={cn('text-[13px] font-medium', MUTED)}>{label}</h3>
         <InfoTooltip title={label} meaning={info} />
       </div>
-      {kpi.value == null ? (
-        <div className="flex flex-col items-start gap-1">
-          <p className={cn('text-[14px] font-medium', INK)}>{reason}</p>
-          <Cta action={action} compact />
-        </div>
-      ) : (
-        <div className="flex flex-wrap items-end gap-2">
-          <p className={cn('text-[26px] font-medium leading-none tracking-[-0.02em] tabular-nums', INK)}>
-            {signed && kpi.value > 0 ? '+' : ''}
-            {kpiText(kpi, kpi.value)}
-          </p>
-          <Delta value={kpi.delta} unit={unit} lowerIsBetter={lowerIsBetter} neutral={neutral} />
-          <LowSample of={kpi} />
-        </div>
-      )}
+      <div className="flex flex-wrap items-end gap-2">
+        <p className={cn('text-[26px] font-medium leading-none tracking-[-0.02em] tabular-nums', INK)}>
+          {signed && value > 0 ? '+' : ''}
+          {kpiText(kpi, value)}
+        </p>
+        <Delta value={kpi.delta} unit={unit} lowerIsBetter={lowerIsBetter} neutral={neutral} />
+        <LowSample of={kpi} />
+      </div>
     </div>
   );
 }

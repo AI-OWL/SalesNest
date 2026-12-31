@@ -4,7 +4,8 @@ import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { History, Plus, UserPlus, UsersRound } from 'lucide-react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { samePortalHref } from '@/features/admin-portal/routes';
 import { PageHeader } from '@/components/ui/PageHeader';
 import type { SessionsPageData } from '@/lib/types/sessions';
 import { SessionsMetrics } from '@/components/sessions/SessionsMetrics';
@@ -81,20 +82,22 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
       setManagerTab(tab);
       if (tab === 'rankings' && repId) {
         setRankingsFocusUserId(repId);
-        router.replace(`/team?tab=rankings&rep=${encodeURIComponent(repId)}`, { scroll: false });
+        router.replace(samePortalHref(`/team?tab=rankings&rep=${encodeURIComponent(repId)}`), { scroll: false });
       } else if (tab === 'rankings') {
-        router.replace('/team?tab=rankings', { scroll: false });
+        router.replace(samePortalHref('/team?tab=rankings'), { scroll: false });
       } else if (tab === 'teams') {
         setRankingsFocusUserId(null);
-        router.replace('/team?tab=teams', { scroll: false });
+        router.replace(samePortalHref('/team?tab=teams'), { scroll: false });
       } else {
         setRankingsFocusUserId(null);
-        router.replace('/team?tab=team', { scroll: false });
+        router.replace(samePortalHref('/team?tab=team'), { scroll: false });
       }
     },
     [router],
   );
 
+  // The admin portal already shows these views as its own tabs.
+  const inPortal = usePathname() === '/admin/teams';
   const tabParam = searchParams.get('tab');
   const repParam = searchParams.get('rep');
 
@@ -107,7 +110,7 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
   // Older notifications still link here; connected accounts now live under call insights.
   useEffect(() => {
     if (isAdmin && (tabParam === 'connections' || tabParam === 'manage')) {
-      router.replace('/home/call-insights?tab=connections');
+      router.replace(samePortalHref('/home/call-insights?tab=connections'));
     }
   }, [tabParam, isAdmin, router]);
 
@@ -252,7 +255,7 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
             }
           />
 
-          {isManagerView ? (
+          {inPortal ? null : isManagerView ? (
             <div className="mx-auto w-full min-w-0 max-w-none px-4 pb-2 pt-1 sm:px-7">
               <TeamManagerTabBar
                 active={managerTab}

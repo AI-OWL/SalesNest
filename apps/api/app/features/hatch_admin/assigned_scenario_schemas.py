@@ -7,6 +7,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field
 
 from app.features.playground.schemas import PlaygroundConfirmedScenario
+from app.voice.training_call_type import CallTypeLiteral
 
 
 class AssignedScenarioAssignee(BaseModel):
@@ -38,6 +39,8 @@ class AssignedScenarioRow(BaseModel):
     user_notes: Optional[str] = None
     generated_from: Optional[str] = None  # call | drill | unit for auto-generated roleplays
     overdue: bool = False
+    call_type: Optional[str] = None
+    source_scenario_id: Optional[str] = None  # set when copied to assign one call type
 
 
 class AssignedScenarioListResponse(BaseModel):
@@ -51,6 +54,7 @@ class TrainingScenarioStartersResponse(BaseModel):
 class CreateAssignedScenarioRequest(BaseModel):
     confirmed_scenario: PlaygroundConfirmedScenario
     assignee_ids: List[UUID] = Field(default_factory=list, max_length=200)
+    call_type: Optional[CallTypeLiteral] = None
 
 
 class CreateAssignedScenarioResponse(BaseModel):
@@ -63,6 +67,7 @@ class AssignedScenarioDetailResponse(BaseModel):
 
 class UpdateAssignedScenarioAssigneesRequest(BaseModel):
     assignee_ids: List[UUID] = Field(..., min_length=1, max_length=200)
+    call_type: Optional[CallTypeLiteral] = None
 
 
 class ScenarioPracticeMember(BaseModel):

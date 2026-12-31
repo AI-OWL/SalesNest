@@ -9,10 +9,16 @@ import { orgDisplayNameFromProfile, pickBestOrgDisplayName } from '@/lib/orgNewH
 import { organizationNameFromProfile } from '@/lib/utils/display';
 import { useAuthStore } from '@/store/authStore';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
-import { useAdminStores } from './StoreSwitcher';
+import { displayStoreName, useAdminStores } from './StoreSwitcher';
 
 /** Labels mirror the sidebar. */
 const PAGE_LABELS: [RegExp, string][] = [
+  [/^\/app\/?$/, 'Performance'],
+  [/^\/app\/deals(\/|$)/, 'Deals'],
+  [/^\/app\/calls(\/|$)/, 'Real calls'],
+  [/^\/app\/practice(\/|$)/, 'Micro-drills'],
+  [/^\/app\/review-queue(\/|$)/, 'Review queue'],
+  [/^\/app\/integrations(\/|$)/, 'Connections'],
   [/^\/(workspace|dashboard|home|hatch\/(admin|dashboard|learn))\/?$/, 'Overview'],
   [/^\/team\/calls/, 'Team calls'],
   [/^\/(team|teams|my-teams|sessions)(\/|$)|^\/hatch\/(admin\/(team|invite|progress)|team-progress)/, 'Your Team'],
@@ -106,7 +112,8 @@ export function WorkspaceTopBar({ page }: { page: string }) {
   const { data: dna } = useQuery({ ...companyDnaWorkspaceQueryOptions(), enabled: isStaff });
   const isAdmin = useAuthStore((s) => s.role === 'admin');
   const { data: stores } = useAdminStores(isAdmin);
-  const store = stores && stores.stores.length > 1 ? stores.stores.find((s) => s.id === stores.active_id)?.name : '';
+  const storeName = stores && stores.stores.length > 1 ? stores.stores.find((s) => s.id === stores.active_id)?.name : '';
+  const store = storeName ? displayStoreName(storeName) : '';
   const company = capitalizeFirst(
     store || (pickBestOrgDisplayName([
       isStaff ? orgName : '',

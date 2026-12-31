@@ -10,6 +10,10 @@ import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 function pathUsesEnterpriseFrame(pathname: string): boolean {
   if (!pathname) return false;
   return (
+    pathname === '/app' ||
+    pathname.startsWith('/app/') ||
+    pathname === '/admin' ||
+    pathname.startsWith('/admin/') ||
     pathname === '/home' ||
     pathname.startsWith('/home/') ||
     pathname.startsWith('/training') ||

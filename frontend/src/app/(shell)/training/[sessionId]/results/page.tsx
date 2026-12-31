@@ -45,6 +45,7 @@ import { humanizeDisplayList, humanizeDisplayText, PRACTICE_AGAIN_WITH_HATCH } f
 import { TrainingPostCallCoachingSections } from '@/components/training/TrainingPostCallCoachingSections';
 import { parseUserTurnCoachingFromMetrics } from '@/features/training/coachingMetricDetail';
 import { CallRecordingReplay } from '@/features/training/components/CallRecordingReplay';
+import { CallScoreboard } from '@/features/practice-personas/CallScoreboard';
 import { REP_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { PostCallBanner } from '@/components/training/PostCallBanner';
 import {
@@ -1447,8 +1448,17 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
         <PracticePersonaCard
           variant="summary"
           name={customerName}
+          portraitUrl={typeof sessionMeta?.portrait_url === 'string' ? sessionMeta.portrait_url : undefined}
           subtitle={companyName !== 'Company' && companyName !== customerName ? companyName : undefined}
           meta={personaMeta || undefined}
+        />
+
+        <CallScoreboard
+          transcript={transcript}
+          durationSeconds={session.duration_seconds ?? session.duration}
+          scores={scoreData?.scores}
+          strengths={scoreData?.strengths}
+          improvements={scoreData?.improvements}
         />
 
         {isGenerating ? (

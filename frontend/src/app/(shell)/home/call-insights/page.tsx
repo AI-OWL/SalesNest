@@ -1,7 +1,10 @@
 'use client'
 
+import Link from 'next/link'
 import { Suspense, useCallback, useEffect, useState } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { QUIET_BTN } from '@/components/overview/huddleUi'
+import { samePortalHref } from '@/features/admin-portal/routes';
 import { CoachingHeader } from '@/features/call-review/ui'
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
 import { TeamConnectionsTabContent } from '@/features/team/TeamConnectionsTabContent'
@@ -27,6 +30,7 @@ function CallCoachingPageInner() {
   const searchParams = useSearchParams()
   const { role } = useAuthStore()
   const isAdmin = role === 'admin'
+  const inPortal = usePathname() === '/admin/calls'
   const [activeTab, setActiveTab] = useState<CallInsightsTabId>(() =>
     parseCallInsightsTab(searchParams.get('tab')),
   )
@@ -34,7 +38,7 @@ function CallCoachingPageInner() {
   const switchTab = useCallback(
     (tab: CallInsightsTabId) => {
       setActiveTab(tab)
-      router.replace(tab === 'calls' ? '/home/call-insights' : `/home/call-insights?tab=${tab}`, {
+      router.replace(samePortalHref(tab === 'calls' ? '/home/call-insights' : `/home/call-insights?tab=${tab}`), {
         scroll: false,
       })
     },
@@ -55,7 +59,7 @@ function CallCoachingPageInner() {
     <div className="sn-coaching sn-v3-scrollbar min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-[var(--bg)]">
       <div className="px-4 sm:px-7">
       <CoachingHeader
-        title={isAdmin ? 'Real Call Capture' : CALL_CAPTURE_REVIEW.pageTitle}
+        title={inPortal ? 'Real Calls' : isAdmin ? 'Real Call Capture' : CALL_CAPTURE_REVIEW.pageTitle}
         info={
           isConnectionsTab
             ? CALL_CAPTURE_REVIEW.pageSubtitleConnections
@@ -68,6 +72,12 @@ function CallCoachingPageInner() {
         actions={
           isConnectionsTab ? (
             <WorkspaceIntegrationsHeaderAction />
+          ) : inPortal ? (
+            <>
+              <Link href="/admin/calls/upload" className={QUIET_BTN}>Upload a transcript</Link>
+              <Link href="/admin/settings/routing" className={QUIET_BTN}>Rules</Link>
+              <CallCaptureIntegrationsHeaderAction />
+            </>
           ) : (
             <CallCaptureIntegrationsHeaderAction />
           )

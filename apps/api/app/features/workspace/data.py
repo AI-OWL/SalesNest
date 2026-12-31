@@ -60,7 +60,11 @@ class WorkspaceData:
             with get_db_session() as db:
                 rows = (
                     db.query(WorkspaceConnection)
-                    .filter(WorkspaceConnection.organization_id == organization_id)
+                    .filter(
+                        WorkspaceConnection.organization_id == organization_id,
+                        # On-demand knowledge base connectors; managed in the admin portal.
+                        WorkspaceConnection.connection_kind != "documents",
+                    )
                     .all()
                 )
                 return [self.connection_to_response(r) for r in rows]
@@ -151,6 +155,9 @@ class WorkspaceData:
             if row:
                 if row.status == "disconnected":
                     row.watch_enabled = True
+                # Token refresh keeps "pull"; a fresh connect here takes over an on-demand row.
+                if row.connection_kind == "documents" and sync_mode == "hybrid":
+                    row.connection_kind, row.watch_enabled = connection_kind, True
                 row.credentials_encrypted = encrypted
                 row.status = "connected"
                 row.sync_mode = sync_mode
@@ -262,6 +269,8 @@ class WorkspaceData:
             row.status = "disconnected"
             row.credentials_encrypted = None
             row.watch_enabled = False
+            if isinstance(row.metadata_, dict) and "access" in row.metadata_:
+                row.metadata_ = {k: v for k, v in row.metadata_.items() if k != "access"}
             row.updated_at = datetime.utcnow()
             return True
 

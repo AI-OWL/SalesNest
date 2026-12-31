@@ -110,7 +110,9 @@ function buildItems(router: ReturnType<typeof useRouter>, role: UserRole): Palet
   } else if (isStaffRole(role)) {
     navigation.push(
       nav('Overview', LayoutDashboard, home, 'Workspace dashboard', 'home workspace overview'),
-      nav('Company Information', Dna, '/companydna', 'Company DNA profile', 'dna company information'),
+      role === 'admin'
+        ? nav('Knowledge Base', Dna, '/admin/knowledge', 'Connectors, documents & scorecards', 'dna company information knowledge')
+        : nav('Company Information', Dna, '/companydna', 'Company DNA profile', 'dna company information'),
       nav('Library', BookOpen, '/library', 'Courses & modules', 'library courses modules content'),
       nav('Role Play & Practice', Phone, '/training', 'Practice & scenarios', 'training hub practice hatch roleplay'),
       nav('Real Call Capture', Headphones, '/home/call-insights', 'Scored customer calls', 'call coaching insights review'),
@@ -179,14 +181,16 @@ function buildItems(router: ReturnType<typeof useRouter>, role: UserRole): Palet
             'New course in Library',
             'create course new library',
           ),
-          action(
-            'company-dna',
-            'Edit company information',
-            Dna,
-            () => router.push('/companydna'),
-            'Company DNA editor',
-            'dna company information',
-          ),
+          role === 'admin'
+            ? action('company-dna', 'Add knowledge', Dna, () => router.push('/admin/knowledge/documents?new=1'), 'Upload a document or write a note', 'dna company information upload knowledge')
+            : action(
+                'company-dna',
+                'Edit company information',
+                Dna,
+                () => router.push('/companydna'),
+                'Company DNA editor',
+                'dna company information',
+              ),
         ]
       : []),
   ]

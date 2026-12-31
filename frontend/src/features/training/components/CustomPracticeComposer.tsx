@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { ArrowRight, FileText, Loader2, Paperclip, X } from 'lucide-react';
+import { WorkspaceGuidelines } from './GuidelinesNote';
 
 const ACCEPT = '.pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
@@ -145,6 +146,8 @@ export function CustomPracticeComposer({
           {error}
         </p>
       ) : null}
+
+      <WorkspaceGuidelines />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { legacyPath } from '@/features/admin-portal/routes';
 import type { User, Session } from "@supabase/supabase-js";
 import { RouteMorphLoading } from "@/components/ui/route-morph-loading";
 import { isSigningOut, useAuthStore } from "@/store/authStore";
@@ -46,7 +47,7 @@ export function ProtectedRoute({
   loadingFallback,
 }: ProtectedRouteProps) {
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = legacyPath(usePathname() ?? '');
   const { user, session, profile, loading, initialized, initialize, fetchProfile, role } = useAuthStore();
   const [onboardingRefreshUserId, setOnboardingRefreshUserId] = useState<string | null>(null);
   const [checkingOnboarding, setCheckingOnboarding] = useState(false);

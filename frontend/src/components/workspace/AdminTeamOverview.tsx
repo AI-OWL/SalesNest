@@ -1,9 +1,11 @@
 'use client';
 
+import { TabbedHeader, useTabbedModule } from '@/features/admin-portal/AdminTabs';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Plus } from 'lucide-react';
+import { DailyDigestCard } from '@/features/digests/DailyDigestCard';
 import { fetchTeam } from '@/features/teams/api';
 import type { HatchRepProgressRow } from '@/features/hatch-admin/api';
 import type {
@@ -105,12 +107,13 @@ export function AdminTeamOverview({
   dateRange: _dateRange,
 }: {
   displayFirstName?: string;
-  cc: CommandCenterResponse;
-  teamAnalytics: TeamAnalyticsLite;
+  cc?: CommandCenterResponse;
+  teamAnalytics?: TeamAnalyticsLite;
   enrolledProgressReps?: readonly HatchRepProgressRow[];
-  dateRange: AnalyticsDateRange;
+  dateRange?: AnalyticsDateRange;
 }) {
   const userId = useAuthStore((s) => s.user?.id);
+  const section = useTabbedModule();
   const queryClient = useQueryClient();
   const now = useMemo(() => new Date(), []);
   const [range, setRange] = useState<OverviewRange>(() => presetRange('month', now));
@@ -297,6 +300,7 @@ export function AdminTeamOverview({
       </div>
       </WorkspaceTopBarActions>
 
+      {section ? <TabbedHeader module={section} title={greeting} intro={focusSubtitle} className="pb-0" /> : (
       <header className="min-w-0 pt-6">
         <h1 className="text-sn-2xl font-medium tracking-[-0.02em] text-[color:var(--t1)]">
           {greeting}
@@ -305,8 +309,11 @@ export function AdminTeamOverview({
           {focusSubtitle}
         </p>
       </header>
+      )}
 
       <AdminOverviewKpis query={kpiQuery} period={period} phrase={rangePhrase(range)} />
+
+      <DailyDigestCard admin />
 
       {/* Coaching first — then money. Admins decide who to help before reviewing targets. */}
       <AdminOverviewHuddle teamId={kpiTeamId} range={range} onRangeChange={setRange} />

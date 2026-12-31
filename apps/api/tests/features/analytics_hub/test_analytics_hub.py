@@ -134,7 +134,7 @@ def test_revenue_math():
     assert service.lift(outs, {A}) == (50.0, 4)
     assert service.lift(outs, set())[0] is None
     assert service.pipeline(outs, {A}, True) == (175.0, 4)
-    assert service.pipeline([], {A}, True) == (None, 0)
+    assert service.pipeline([], {A}, True) == (0.0, 0)
     f = service.funnel(outs, {A}, {0, 3})
     assert (f[0].coached_cohort, f[0].low_practice_cohort, f[1].coached_cohort) == (3, 2, None)
     assert service.gap([_act(80), _act(70, True)]) == (10.0, 2)

@@ -11,6 +11,9 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { samePortalHref } from '@/features/admin-portal/routes';
+import { callTypeLabel, callTypeOf, fitsCallType, type CallType } from '@/features/admin-portal/callTypes';
+import type { Bot } from '@/features/admin-portal/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2, ChevronRight, Headphones, Mic, Plus } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
@@ -36,6 +39,7 @@ import {
   filterScenariosBySubcategory,
 } from './trainingHubCatalog';
 import { filterLibraryScenariosTwoTier, scenarioMatchesDnaFocus } from './trainingHubTaxonomyFilter';
+import { parseSkillFilter, scenarioMatchesSkill, type SkillFilter } from './skillFilter';
 import { resolveDashboardIndustryToHub } from './industryContextMapping';
 import type { TrainingHubCoachPreset } from '@/features/training/trainingCoachPlan';
 import { pickRecommendedTrainingScenario } from '@/features/training/pickRecommendedTrainingScenario';
@@ -89,6 +93,23 @@ function scenarioIsHardDna(
   );
 }
 
+function botToScenario(id: string, b: Bot): PlaygroundScenario {
+  const p = b.persona_config;
+  return {
+    id,
+    title: b.name,
+    description: b.description || [p.job_title, p.company].filter(Boolean).join(' at ') || p.goal || p.situation,
+    difficulty: b.difficulty,
+    tags: [],
+    persona_name: p.persona_name || 'Unknown',
+    persona_disc_type: p.disc_type,
+    sort_order: 0,
+    created_at: b.created_at,
+    opening_line: p.opening_line || null,
+    situation_brief: p.situation,
+  };
+}
+
 /** Soft panel surface for custom practice / DNA gate (no hard borders). */
 const HUB_SECTION_CLASS = 'rounded-2xl bg-[color:var(--s2)]/70 p-6 sm:p-7';
 
@@ -96,11 +117,20 @@ export function TrainingHubBrowse({
   coachPreset,
   prioritySessionName,
   actionsSlot,
+  buyerBots,
 }: {
   coachPreset?: TrainingHubCoachPreset | null;
   prioritySessionName?: string | null;
   /** Header element that hosts the Create scenario button. */
   actionsSlot?: HTMLElement | null;
+  /** Admin Buyer Bots pages: adds custom bots and frames calls as one call type. */
+  buyerBots?: {
+    callType: CallType | null;
+    bots: Bot[];
+    onCreate: () => void;
+    onEdit: (bot: Bot) => void;
+    onAssign: (bot: Bot) => void;
+  };
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -185,14 +215,28 @@ export function TrainingHubBrowse({
     refetchOnWindowFocus: false,
   });
 
+  const callType = buyerBots?.callType ?? null;
+  const bots = buyerBots?.bots;
+  const botByScenario = useMemo(
+    () => new Map((bots ?? []).flatMap((b) => (b.scenario_id ? [[b.scenario_id, b] as const] : []))),
+    [bots],
+  );
+  const botFor = (s: PlaygroundScenario | null) => (s ? botByScenario.get(s.id) : undefined);
+  const assign = (s: PlaygroundScenario) => {
+    const bot = botFor(s);
+    if (bot && buyerBots) buyerBots.onAssign(bot);
+    else setAssignScenario(s);
+  };
+
   const previewableScenarios = useMemo(() => {
     const byId = new Map<string, PlaygroundScenario>();
     for (const s of scenarios) byId.set(s.id, s);
     for (const row of adminScenariosQuery.data ?? []) {
       byId.set(row.id, adminRowToPlaygroundScenario(row));
     }
+    for (const [id, b] of botByScenario) if (!byId.has(id)) byId.set(id, botToScenario(id, b));
     return [...byId.values()];
-  }, [scenarios, adminScenariosQuery.data]);
+  }, [scenarios, adminScenariosQuery.data, botByScenario]);
 
   const previewAssignees = useMemo(() => {
     if (!previewScenario || !isAdmin) return null;
@@ -300,8 +344,12 @@ export function TrainingHubBrowse({
   }, [useDnaTopics, focusAreas, libraryScenarios, category]);
   const filteredScenarios = useMemo(() => scenariosIn(effectiveSubFocusId), [scenariosIn, effectiveSubFocusId]);
 
-  const urlFilter = useSearchParams()?.get('filter') ?? null;
+  const searchParams = useSearchParams();
+  const urlFilter = searchParams?.get('filter') ?? null;
+  const urlSkill = searchParams?.get('skill') ?? null;
   const [teamFilter, setTeamFilter] = useState<TeamFilter | null>(null);
+  const [skill, setSkill] = useState<SkillFilter | null>(() => parseSkillFilter(urlSkill));
+  useEffect(() => setSkill(parseSkillFilter(urlSkill)), [urlSkill]);
   const [search, setSearch] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
   useEffect(() => {
@@ -309,6 +357,7 @@ export function TrainingHubBrowse({
   }, [urlFilter]);
 
   /** Team and library scenarios in one list, each tagged with the categories it belongs to. */
+  const inBots = Boolean(buyerBots);
   const { teamItems, libraryItems } = useMemo(() => {
     const topicsOf = (s: PlaygroundScenario) =>
       useDnaTopics
@@ -325,17 +374,39 @@ export function TrainingHubBrowse({
     const byId = new Map(scenarios.map((s) => [s.id, s]));
     const owned = isAdmin ? adminScenariosQuery.data ?? [] : [];
     const ownedIds = new Set(owned.map((r) => r.id));
+    const team = isAdmin
+      ? owned.map((row) => {
+          const card = adminRowToPlaygroundScenario(row);
+          const known = byId.get(row.id);
+          return build(known ? { ...card, tags: known.tags, focus_ids: known.focus_ids } : card, row);
+        })
+      : assignedScenarios.map((s) => build(s));
+    if (!inBots) return { teamItems: team, libraryItems: scenariosIn('').filter((s) => !ownedIds.has(s.id)).map((s) => build(s)) };
+
+    const ownedById = new Map(owned.map((r) => [r.id, r]));
+    const custom = [...botByScenario]
+      .filter(([, b]) => !callType || callTypeOf(b.call_type) === callType)
+      .map(([id, b]) => ({ ...build(botToScenario(id, b), ownedById.get(id)), category: callTypeLabel(b.call_type) ?? callTypeOf(b.call_type)?.one ?? 'Custom bot' }));
+    const fits = (i: ScenarioRowItem) => !callType || (i.team?.call_type
+      ? i.team.call_type === callType.id
+      : fitsCallType(callType, `${i.scenario.title} ${i.scenario.description ?? ''}`));
+    // Once assigned as this call type, the assigned copy stands in for the original.
+    const copied = new Set(callType ? owned.flatMap((r) => (r.call_type === callType.id && r.source_scenario_id ? [r.source_scenario_id] : [])) : []);
+    // ponytail: library tags track difficulty, not call type, so these general buyers appear on
+    // every call type page and the session is framed to match. Catalog cards can't be framed.
+    const pool = useDnaTopics
+      ? libraryScenarios.filter((s) => scenarioBelongsToDna(s, focusAreas))
+      : scenariosIn('').filter((s) => !callType || s.source !== 'predefined');
     return {
-      teamItems: isAdmin
-        ? owned.map((row) => {
-            const card = adminRowToPlaygroundScenario(row);
-            const known = byId.get(row.id);
-            return build(known ? { ...card, tags: known.tags, focus_ids: known.focus_ids } : card, row);
-          })
-        : assignedScenarios.map((s) => build(s)),
-      libraryItems: scenariosIn('').filter((s) => !ownedIds.has(s.id)).map((s) => build(s)),
+      teamItems: [
+        ...custom,
+        ...team
+          .filter((i) => !botByScenario.has(i.scenario.id) && !copied.has(i.scenario.id) && fits(i))
+          .map((i) => ({ ...i, category: callTypeLabel(i.team?.call_type) ?? i.category })),
+      ],
+      libraryItems: pool.filter((s) => !ownedIds.has(s.id) && !botByScenario.has(s.id) && !copied.has(s.id)).map((s) => build(s)),
     };
-  }, [useDnaTopics, focusAreas, category, topicPills, effectiveSubFocusId, scenarios, isAdmin, adminScenariosQuery.data, assignedScenarios, scenariosIn]);
+  }, [inBots, callType, botByScenario, useDnaTopics, focusAreas, category, topicPills, effectiveSubFocusId, scenarios, libraryScenarios, isAdmin, adminScenariosQuery.data, assignedScenarios, scenariosIn]);
 
   const byTeamFilter = useMemo(() => ({
     team: teamItems,
@@ -344,13 +415,17 @@ export function TrainingHubBrowse({
   }), [teamItems]);
 
   const visibleFilter = teamFilter && (teamFilter === 'overdue' || byTeamFilter[teamFilter].length) ? teamFilter : null;
+  const skillItems = useMemo(
+    () => (skill ? [...teamItems, ...libraryItems].filter((i) => scenarioMatchesSkill(i.scenario, skill)) : []),
+    [skill, teamItems, libraryItems],
+  );
   const listItems = useMemo(() => {
-    let items = visibleFilter ? byTeamFilter[visibleFilter] : [...teamItems, ...libraryItems];
-    if (!visibleFilter && effectiveSubFocusId) {
+    let items = skill ? skillItems : visibleFilter ? byTeamFilter[visibleFilter] : [...teamItems, ...libraryItems];
+    if (!skill && !visibleFilter && effectiveSubFocusId) {
       const inTopic = new Set(filteredScenarios.map((s) => s.id));
       items = [
         ...teamItems.filter((i) => i.topics.includes(effectiveSubFocusId)),
-        ...libraryItems.filter((i) => inTopic.has(i.scenario.id)),
+        ...libraryItems.filter((i) => inTopic.has(i.scenario.id) || (inBots && i.topics.includes(effectiveSubFocusId))),
       ];
     }
     const q = search.trim().toLowerCase();
@@ -358,14 +433,14 @@ export function TrainingHubBrowse({
     return items.filter(({ scenario: s, category: c }) =>
       `${s.title} ${hubDisplayLabel(s.title)} ${s.persona_name} ${s.description ?? ''} ${noHyphens(s.description)} ${c ?? ''}`.toLowerCase().includes(q),
     );
-  }, [visibleFilter, byTeamFilter, teamItems, libraryItems, effectiveSubFocusId, filteredScenarios, search]);
+  }, [inBots, skill, skillItems, visibleFilter, byTeamFilter, teamItems, libraryItems, effectiveSubFocusId, filteredScenarios, search]);
 
   const safeScenarioPage = Math.min(currentScenarioPage, Math.max(1, Math.ceil(listItems.length / SCENARIO_PAGE_SIZE)));
   const visibleScenarios = listItems.slice((safeScenarioPage - 1) * SCENARIO_PAGE_SIZE, safeScenarioPage * SCENARIO_PAGE_SIZE);
 
   useEffect(() => {
     setCurrentScenarioPage(1);
-  }, [industryId, effectiveSubFocusId, visibleFilter, search]);
+  }, [industryId, effectiveSubFocusId, visibleFilter, skill, search]);
 
   const removeMutation = useMutation({
     mutationFn: async (id: string) => {
@@ -479,7 +554,7 @@ export function TrainingHubBrowse({
     params.delete('call_direction');
     params.delete('training_case');
     const q = params.toString();
-    router.replace(q ? `/training?${q}#training-hub-practice` : '/training#training-hub-practice', {
+    router.replace(samePortalHref(q ? `/training?${q}#training-hub-practice` : '/training#training-hub-practice'), {
       scroll: false,
     });
 
@@ -517,13 +592,14 @@ export function TrainingHubBrowse({
           ringtone_enabled: setup.ringtone_enabled,
           call_scope: setup.call_scope,
           call_setup: setup,
+          call_type: callType?.id,
         },
         token,
       );
       setPreviewScenario(null);
       await beginPracticeCall(result.session_id);
     } finally { setPreviewStarting(false); }
-  }, [previewScenario, getToken, beginPracticeCall]);
+  }, [previewScenario, getToken, beginPracticeCall, callType]);
 
   const handleStartRecommended = useCallback(async () => {
     if (!recommendedScenario) return;
@@ -532,7 +608,7 @@ export function TrainingHubBrowse({
 
   const handleCustomSubmit = useCallback(async (prompt: string) => {
     if (isAdmin) {
-      const result = await createPlaygroundScenarioDraft({ userPrompt: prompt });
+      const result = await createPlaygroundScenarioDraft({ userPrompt: callType ? `${callType.one}. ${callType.info} ${prompt}` : prompt });
       setScenarioDrafts(result.drafts);
       setCreateOpen(false);
       setDraftReviewOpen(true);
@@ -551,7 +627,7 @@ export function TrainingHubBrowse({
     );
     setCreateOpen(false);
     await beginPracticeCall(session.session_id);
-  }, [isAdmin, getToken, beginPracticeCall, callPracticeDirection, trainingPracticeCase]);
+  }, [isAdmin, callType, getToken, beginPracticeCall, callPracticeDirection, trainingPracticeCase]);
 
   const handleBuildFromDocument = useCallback(async (input: { prompt: string; file: File }) => {
     const result = await createPlaygroundScenarioDraft({
@@ -569,12 +645,23 @@ export function TrainingHubBrowse({
     try {
       if (isAdmin) {
         let lastCreated: ReturnType<typeof adminRowToPlaygroundScenario> | null = null;
-        for (const confirmed of confirmedList) {
+        for (const [i, confirmed] of confirmedList.entries()) {
           const res = await postAdminTrainingScenario({
             confirmed_scenario: confirmed,
             assignee_ids: [],
+            call_type: callType?.id,
           });
-          if (res.error || !res.data) throw new Error(res.error ?? 'Could not create scenario');
+          if (res.error || !res.data) {
+            const reason = res.error ?? 'Could not create scenario';
+            if (i > 0) {
+              void queryClient.invalidateQueries({ queryKey: ADMIN_TRAINING_SCENARIOS_QUERY_KEY });
+              void queryClient.invalidateQueries({ queryKey: [...PLAYGROUND_QUERY_KEY, user?.id] });
+            }
+            throw Object.assign(
+              new Error(confirmedList.length > 1 ? `“${confirmed.title}”: ${reason}` : reason),
+              { created: i },
+            );
+          }
           lastCreated = adminRowToPlaygroundScenario(res.data.scenario);
         }
         setDraftReviewOpen(false);
@@ -604,6 +691,7 @@ export function TrainingHubBrowse({
     }
   }, [
     isAdmin,
+    callType,
     getToken,
     beginPracticeCall,
     callPracticeDirection,
@@ -662,13 +750,22 @@ export function TrainingHubBrowse({
   const pick = (topic: string, filter: TeamFilter | null = null) => {
     setSubFocusId(topic);
     setTeamFilter(filter);
+    setSkill(null);
   };
   const teamChips: { id: TeamFilter; label: string }[] = [
     { id: 'team', label: isAdmin ? 'Team scenarios' : 'Assigned to me' },
     { id: 'generated', label: 'Auto generated' },
     { id: 'overdue', label: 'Overdue' },
   ];
-  const createButton: ReactNode = (
+  const createButton: ReactNode = buyerBots ? (
+    <>
+      <button type="button" className={QUIET_BTN} onClick={() => setCreateOpen(true)}>Generate with AI</button>
+      <button type="button" className={PRIMARY_BTN} onClick={buyerBots.onCreate}>
+        <Plus className="size-4" aria-hidden />
+        Create bot
+      </button>
+    </>
+  ) : (
     <button type="button" className={PRIMARY_BTN} onClick={() => setCreateOpen(true)}>
       <Plus className="size-4" aria-hidden />
       {isAdmin ? 'Create scenario' : 'Custom practice'}
@@ -681,7 +778,7 @@ export function TrainingHubBrowse({
     <div id="training-hub-practice" className="space-y-4">
       {actionsSlot ? createPortal(createButton, actionsSlot) : actionsSlot === undefined ? <div className="flex justify-end">{createButton}</div> : null}
 
-      {recommendedScenario && !visibleFilter ? (
+      {recommendedScenario && !visibleFilter && !skill && !callType ? (
         <RecommendedScenarioBar
           scenario={recommendedScenario}
           onOpen={() => void openScenarioPreview(recommendedScenario)}
@@ -702,9 +799,14 @@ export function TrainingHubBrowse({
           {nothingYet && !visibleFilter ? null : (
             <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
               <div className="flex min-w-0 flex-wrap gap-2" role="group" aria-label={useDnaTopics ? 'Company sections' : 'Topics'}>
-                <FilterChip on={!visibleFilter && !effectiveSubFocusId} count={teamItems.length + libraryItems.length} onClick={() => pick('')}>
+                <FilterChip on={!skill && !visibleFilter && !effectiveSubFocusId} count={teamItems.length + libraryItems.length} onClick={() => pick('')}>
                   All
                 </FilterChip>
+                {skill ? (
+                  <FilterChip on count={skillItems.length} onClick={() => pick('')}>
+                    {skill.label}
+                  </FilterChip>
+                ) : null}
                 {teamChips
                   .filter((c) => byTeamFilter[c.id].length > 0 || visibleFilter === c.id)
                   .map((c) => (
@@ -719,7 +821,7 @@ export function TrainingHubBrowse({
                     </FilterChip>
                   ))}
                 {topicPills.slice(1).map((pill) => (
-                  <FilterChip key={pill.id} on={!visibleFilter && pill.id === effectiveSubFocusId} onClick={() => pick(pill.id)}>
+                  <FilterChip key={pill.id} on={!skill && !visibleFilter && pill.id === effectiveSubFocusId} onClick={() => pick(pill.id)}>
                     {pill.label}
                   </FilterChip>
                 ))}
@@ -728,7 +830,7 @@ export function TrainingHubBrowse({
                 <LibraryCourseSearchInput
                   value={search}
                   onChange={setSearch}
-                  placeholder="Search scenarios"
+                  placeholder={buyerBots ? 'Search bots' : 'Search scenarios'}
                   className="h-8 shrink-0 rounded-lg shadow-none lg:w-64"
                 />
               )}
@@ -749,12 +851,15 @@ export function TrainingHubBrowse({
           {listItems.length ? (
             <>
               <ul className="space-y-3">
-                {visibleScenarios.map((item) => (
+                {visibleScenarios.map((item) => {
+                  const bot = botFor(item.scenario);
+                  return (
                   <ScenarioRow
                     key={item.scenario.id}
                     item={item}
                     onOpen={(s) => void openScenarioPreview(s)}
-                    onAssign={isAdmin ? setAssignScenario : undefined}
+                    onAssign={isAdmin ? assign : undefined}
+                    onEdit={bot && buyerBots ? () => buyerBots.onEdit(bot) : undefined}
                     onRemove={
                       isAdmin
                         ? (s) => {
@@ -763,13 +868,21 @@ export function TrainingHubBrowse({
                         : undefined
                     }
                   />
-                ))}
+                  );
+                })}
               </ul>
               <Pager label="Scenario pages" page={safeScenarioPage} pageSize={SCENARIO_PAGE_SIZE} total={listItems.length} onChange={setCurrentScenarioPage} />
             </>
           ) : search.trim() ? (
             <EmptyState icon={Headphones} title="No scenarios match your search">
               <button type="button" className={QUIET_BTN} onClick={() => setSearch('')}>Clear search</button>
+            </EmptyState>
+          ) : skill ? (
+            <EmptyState icon={Headphones} title={`No ${skill.label.toLowerCase()} scenarios yet`} text="Browse the full list or create your own practice.">
+              <button type="button" className={QUIET_BTN} onClick={() => pick('')}>Show all scenarios</button>
+              <button type="button" className={QUIET_BTN} onClick={() => setCreateOpen(true)}>
+                {isAdmin ? 'Create scenario' : 'Custom practice'}
+              </button>
             </EmptyState>
           ) : visibleFilter ? (
             <EmptyState icon={Headphones} title="No overdue roleplays" text="Your team is caught up on assigned practice.">
@@ -814,7 +927,9 @@ export function TrainingHubBrowse({
                   Try again
                 </button>
               ) : null}
-              {buildingFromDna ? null : (
+              {buyerBots ? (
+                <button type="button" className={QUIET_BTN} onClick={buyerBots.onCreate}>Create bot</button>
+              ) : buildingFromDna ? null : (
                 <button type="button" className={QUIET_BTN} onClick={() => setCreateOpen(true)}>
                   {isAdmin ? 'Create scenario' : 'Custom practice'}
                 </button>
@@ -827,7 +942,7 @@ export function TrainingHubBrowse({
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent className={cn(DIALOG_SHELL, 'sn-coaching sm:max-w-xl')}>
           <div className="px-6 pb-4 pr-12 pt-6">
-            <DialogTitle className={DIALOG_TITLE}>{isAdmin ? 'Create scenario' : 'Custom practice'}</DialogTitle>
+            <DialogTitle className={DIALOG_TITLE}>{callType ? `Generate a ${callType.one.toLowerCase()}` : isAdmin ? 'Create scenario' : 'Custom practice'}</DialogTitle>
             <DialogDescription className="mt-1.5 text-[13px] text-[color:var(--t2)]">
               {isAdmin
                 ? 'Describe the prospect and the situation. You can review the scenario before you assign it.'
@@ -850,11 +965,12 @@ export function TrainingHubBrowse({
         onOpenChange={(open) => { if (!open) setPreviewScenario(null); }}
         onStart={handleConfirmPreviewStart}
         starting={previewStarting}
+        defaultCallScope={callType ? (callType.id === 'focus' ? 'direct_scenario' : 'full_call') : undefined}
         assignees={previewAssignees}
         onAssign={
           isAdmin && previewScenario
             ? () => {
-                setAssignScenario(previewScenario);
+                assign(previewScenario);
                 setPreviewScenario(null);
               }
             : undefined
@@ -863,6 +979,7 @@ export function TrainingHubBrowse({
 
       <AdminAssignScenarioDialog
         scenario={assignScenario}
+        callType={callType}
         open={assignScenario !== null}
         onOpenChange={(open) => {
           if (!open) setAssignScenario(null);

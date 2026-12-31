@@ -1,3 +1,4 @@
+import { traceparent } from '@/lib/api/trace';
 import { useEffect, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { HUDDLE_KEY } from '@/components/overview/morningHuddleApi';
@@ -63,14 +64,14 @@ export const useFilterOptions = (rooftop: string | null) =>
   useHubQuery<FilterOptionsOut>(rooftop ? `/filters?rooftop_id=${rooftop}` : '/filters', false);
 
 /** For bodies `api` can't carry: CSV and the event stream. */
-async function rawFetch(path: string, accept: string, signal?: AbortSignal) {
+export async function rawFetch(url: string, accept: string, signal?: AbortSignal) {
   let token = await getAuthToken();
   if (token && isTokenExpired(token)) token = (await useAuthStore.getState().forceRefreshToken()) || token;
   if (!token) throw new Error('Your session expired. Sign in again.');
-  const headers: Record<string, string> = { Authorization: `Bearer ${token}`, Accept: accept };
+  const headers: Record<string, string> = { Authorization: `Bearer ${token}`, Accept: accept, traceparent: traceparent() };
   const unit = readActiveUnitId();
   if (unit) headers['X-SalesNest-Unit-Id'] = unit;
-  const res = await fetch(`${API_URL}${BASE}${path}`, { headers, signal });
+  const res = await fetch(`${API_URL}${url}`, { headers, signal });
   if (!res.ok) {
     const body = await res.json().catch(() => null);
     throw new Error(typeof body?.detail === 'string' ? body.detail : "Couldn't reach the server. Try again.");
@@ -81,11 +82,15 @@ async function rawFetch(path: string, accept: string, signal?: AbortSignal) {
 export async function downloadCsv(tab: Tab, f: AnalyticsFilters, groupBy: GroupBy | null) {
   const q = tabQuery(tab, f, groupBy);
   q.set('tab', tab);
-  const blob = await (await rawFetch(`/export?${q}`, 'text/csv')).blob();
+  const blob = await (await rawFetch(`${BASE}/export?${q}`, 'text/csv')).blob();
+  saveBlob(blob, `salesnest-${tab}-${new Date().toISOString().slice(0, 10)}.csv`);
+}
+
+export function saveBlob(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `salesnest-${tab}-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -119,7 +124,7 @@ export function useLiveUpdates() {
         }
         ctrl = new AbortController();
         try {
-          const res = await rawFetch('/stream', 'text/event-stream', ctrl.signal);
+          const res = await rawFetch(`${BASE}/stream`, 'text/event-stream', ctrl.signal);
           const reader = res.body?.pipeThrough(new TextDecoderStream()).getReader();
           if (!reader) throw new Error('No stream');
           let buf = '';

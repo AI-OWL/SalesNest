@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
+import { legacyPath } from '@/features/admin-portal/routes';
 import { useQuery } from '@tanstack/react-query';
 import { BookOpen, ChevronRight } from 'lucide-react';
 import { repHomeLearningResumeStripVisible } from '@/features/home/repHomeLearningResumeStripVisibility';
@@ -44,7 +45,7 @@ export function RepHomeLearningResumeStrip({
   variant = 'sidebar',
   collapsed = false,
 }: RepHomeLearningResumeStripProps) {
-  const pathname = usePathname() ?? '';
+  const pathname = legacyPath(usePathname() ?? '');
   const analyticsSection = useSearchParams()?.get('section');
   const { user, role, initialized: authInitialized } = useAuthStore();
 

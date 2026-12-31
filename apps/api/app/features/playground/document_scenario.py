@@ -461,12 +461,15 @@ async def generate_scenario_drafts_from_sources(
     user_prompt: str,
     document_text: Optional[str],
     hub_id: str,
+    rules: Optional[List[str]] = None,
 ) -> List[dict]:
     """
     Build one or more reviewable scenario drafts.
     Documents: extract every distinct scenario (list PDFs → many drafts).
     Text-only: always a single draft.
     """
+    from app.voice.roleplay_guidelines import with_guidelines
+
     user_prompt = (user_prompt or "").strip()[:MAX_USER_PROMPT_CHARS]
     doc_text = (document_text or "").strip()
 
@@ -478,6 +481,7 @@ async def generate_scenario_drafts_from_sources(
     # Text-only → single scenario
     if not doc_text:
         system, user = _draft_prompts(company_context, user_prompt, "", hub_id)
+        system = with_guidelines(system, rules or [])
         try:
             raw = await openai_chat_json(
                 system,
@@ -503,6 +507,7 @@ async def generate_scenario_drafts_from_sources(
     max_n = MAX_SCENARIOS_PER_DOCUMENT
 
     system, user = _multi_draft_prompts(company_context, user_prompt, excerpt, hub_id, max_n)
+    system = with_guidelines(system, rules or [])
 
     try:
         raw = await openai_chat_json(

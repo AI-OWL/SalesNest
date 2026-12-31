@@ -13,6 +13,9 @@ import {
   loadModuleSuggestions,
 } from '@/lib/companyDnaQuery';
 import { Sidebar } from './Sidebar';
+import { AdminShell, useAdminRedirect } from '@/features/admin-portal/AdminShell';
+import { findNav } from '@/features/admin-portal/nav';
+import { isAdminPath, isNewAdminPage, legacyPath } from '@/features/admin-portal/routes';
 import {
   WorkspaceTopBar,
   WorkspaceTopBarProvider,
@@ -63,9 +66,11 @@ export type AppShellProps = {
 };
 
 export function AppShell({ children, enterpriseFrame }: AppShellProps) {
-  const pathname = usePathname();
+  const rawPathname = usePathname();
+  const pathname = rawPathname && legacyPath(rawPathname);
   const { user } = useAuthStore();
   const role = useAuthRole();
+  const redirecting = useAdminRedirect(rawPathname ?? '', role === 'admin');
   const immersiveHatchLearn = pathname ? hatchLearnIsImmersivePathname(pathname) : false;
   const immersiveLibraryLesson = Boolean(
     pathname && /^\/library\/courses\/[^/]+\/modules\/[^/]+\/lessons\//.test(pathname),
@@ -196,6 +201,9 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
 
   const nestedShell = useInsideWorkspaceTopBar();
   // Shown wherever the sidebar is; full-screen lessons and live calls stay chrome-free.
+  const adminShell = !nestedShell && (role === 'admin' || (role === 'owner' && isAdminPath(rawPathname ?? '')));
+  const adminNav = adminShell ? findNav(rawPathname ?? '') : null;
+  const newAdminPage = adminShell && isNewAdminPage(rawPathname ?? '');
   const topBarPage =
     !nestedShell &&
     role &&
@@ -203,7 +211,7 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
     !hideSidebarForBranchGate &&
     !immersiveCoursePlayer &&
     !isModuleEditor
-      ? workspacePageLabel(pathname ?? '', role)
+      ? (adminNav?.link ? adminNav.module.label : null) ?? workspacePageLabel(pathname ?? '', role)
       : null;
 
   /** Stable DOM for `children` so route changes do not remount the page tree when `enterpriseFrame` toggles. */
@@ -218,7 +226,7 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
             : 'sn-v3-scrollbar overflow-x-hidden overflow-y-auto overscroll-y-contain touch-pan-y'),
       )}
     >
-      {children}
+      {newAdminPage || (!redirecting && /^\/app(\/|$)/.test(rawPathname ?? '')) ? <div className="sn-admin-theme flex min-h-full flex-col bg-[color:var(--bg)]">{children}</div> : redirecting ? null : children}
     </div>
   );
 
@@ -231,7 +239,8 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
         )}
       >
         <AdminWorkspaceLightTheme />
-        {!hideSidebarForBranchGate ? <Sidebar /> : null}
+        {!hideSidebarForBranchGate ? <Sidebar admin={adminShell} /> : null}
+        <AdminShell enabled={adminShell && !immersiveCoursePlayer}>
         <AppTourProvider />
         <SettingsModal />
         {!suppressLearnerChrome && !hideSidebarForBranchGate && !isPlatformAdmin ? (
@@ -263,7 +272,7 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
               <RepHomeLearningResumeStrip variant="banner" />
             </Suspense>
           ) : null}
-          {!hideSidebarForBranchGate && !isPlatformAdmin ? (
+          {!hideSidebarForBranchGate && !isPlatformAdmin && !adminShell ? (
             <CompanyDnaResumeStrip variant="banner" />
           ) : null}
           {mainInner}
@@ -271,6 +280,7 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
             <HatchAdminFooter />
           ) : null}
         </main>
+        </AdminShell>
       </div>
     </WorkspaceTopBarProvider>
   );

@@ -185,6 +185,8 @@ export async function startPlaygroundSession(
     ringtone_enabled?: boolean;
     call_scope?: CallScope;
     call_setup?: ScenarioCallSetup;
+    /** Buyer Bots call type the session is framed as. */
+    call_type?: string;
     /** DNA focus chip id from Training Hub (objections, pricing, etc.) */
     dna_focus_id?: string;
   },

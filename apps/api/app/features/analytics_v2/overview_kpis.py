@@ -58,7 +58,7 @@ from app.models.training_sessions import TrainingSession
 from app.models.work_board import WorkBoardItem, WorkBoardItemAssignee
 
 WINDOW_DAYS = 30
-WEEKLY_PRACTICE_GOAL = 5  # matches DEFAULT_WEEKLY_PRACTICE_GOAL on the frontend
+WEEKLY_PRACTICE_GOAL = 5  # manager-side benchmark; reps set their own in rep_goals
 OBJECTION_TARGET = 80
 LMS_PASS_SCORE = 80
 CALL_RISK_SCORE = 50  # "At risk" band used by the Call Capture review UI
@@ -377,6 +377,18 @@ def skill_for_dim(dim: str) -> Optional[str]:
     return _SKILL_FOR_DIM.get(dim)
 
 
+def sample_skills(s: SkillSample) -> dict[str, float]:
+    """Unified skill key -> score for one session or call."""
+    dims = dict(s.dims)
+    if s.overall is not None and _PRODUCT_TOPIC.search(s.topic):
+        dims["product"] = s.overall
+    if s.objection is not None:
+        texts = [s.topic, *(str(_dict(o).get("objection") or "") for o in s.objections)]
+        for key in filter(None, map(objection_skill, texts)):
+            dims[key] = s.objection
+    return dims
+
+
 def compute_skill_focus(
     now: datetime, samples: list[SkillSample], period: Optional[Period] = None
 ) -> SkillFocusOut:
@@ -386,14 +398,7 @@ def compute_skill_focus(
     recent = sorted((s for s in samples if start <= s.at <= now), key=lambda s: s.at, reverse=True)
     values: dict[str, list[float]] = defaultdict(list)
     for s in recent:
-        dims = dict(s.dims)
-        if s.overall is not None and _PRODUCT_TOPIC.search(s.topic):
-            dims["product"] = s.overall
-        if s.objection is not None:
-            texts = [s.topic, *(str(_dict(o).get("objection") or "") for o in s.objections)]
-            for key in filter(None, map(objection_skill, texts)):
-                dims[key] = s.objection
-        for key, value in dims.items():
+        for key, value in sample_skills(s).items():
             values[key].append(value)
 
     skills = [

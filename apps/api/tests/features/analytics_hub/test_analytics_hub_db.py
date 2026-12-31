@@ -432,7 +432,7 @@ def test_end_to_end(db_session):
         service.rep(w["rep"], f, w["ann"])
     mine = service.revenue(w["rep"], f)
     assert mine.crm_deals == 2 and [c.rep_id for c in mine.cohort_scatter] == [w["ben"]]
-    assert mine.kpis.pipeline_influenced.empty_reason == "no_influenced_deals"
+    assert mine.kpis.pipeline_influenced.value == 0
     assert not any(e.type == "promotion" for p in mine.timeline for e in p.event_annotations)
     assert service.teams(w["rep"], f).benchmark.top_20_score is None
 

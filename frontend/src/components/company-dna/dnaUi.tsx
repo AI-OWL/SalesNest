@@ -2,9 +2,10 @@
 
 import type { ComponentType, ReactNode } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
-import { Plug, RefreshCw } from 'lucide-react'
+import { AudioLines, GraduationCap, Phone, Plug, RefreshCw, Webhook } from 'lucide-react'
 import { PiMicrosoftOutlookLogoFill, PiMicrosoftTeamsLogoFill } from 'react-icons/pi'
-import { SiGmail, SiGooglecalendar, SiGooglechat, SiGoogledrive, SiHubspot, SiNotion, SiSalesforce, SiSlack } from 'react-icons/si'
+import { FaMicrosoft } from 'react-icons/fa'
+import { SiAircall, SiGmail, SiGooglecalendar, SiGooglemeet, SiZoom, SiGooglechat, SiGoogledrive, SiHubspot, SiNotion, SiSalesforce, SiSlack } from 'react-icons/si'
 import { AMBER_TEXT, BLUE_TEXT, EDGE, FOCUS_RING, QUIET_BTN, RED_TEXT } from '@/components/overview/huddleUi'
 import { OVERVIEW_PILL } from '@/components/workspace/AdminOverviewKpis'
 import { REP_CARD_SURFACE } from '@/features/home/RepOverviewCardShell'
@@ -85,14 +86,25 @@ const BRAND: Record<string, [ComponentType<{ className?: string }>, string]> = {
   google_chat: [SiGooglechat, 'text-[#00ac47]'],
   slack: [SiSlack, 'text-[#e01e5a]'],
   notion: [SiNotion, 'text-[color:var(--t1)]'],
+  zoom: [SiZoom, 'text-[#0b5cff] dark:text-[#6c9bff]'],
+  google_meet: [SiGooglemeet, 'text-[#00897b] dark:text-[#4db6ac]'],
+  aircall: [SiAircall, 'text-[#00b388]'],
+  dynamics: [FaMicrosoft, 'text-[#002050] dark:text-[#8aa8ff]'],
+  gong: [AudioLines, 'text-[#8039df] dark:text-[#b58cff]'],
+  chorus: [AudioLines, 'text-[#e4572e] dark:text-[#ff8a66]'],
+  dialpad: [Phone, 'text-[#7c52ff] dark:text-[#a98dff]'],
+  workday_learning: [GraduationCap, 'text-[#0875e1] dark:text-[#6cb0f5]'],
+  webhook_custom: [Webhook, 'text-[color:var(--t2)]'],
   outlook: [PiMicrosoftOutlookLogoFill, 'text-[#0f6cbd] dark:text-[#4aa3ff]'],
   microsoft_teams: [PiMicrosoftTeamsLogoFill, 'text-[#6264a7] dark:text-[#9ea2ff]'],
 }
 
+const ALIAS: Record<string, string> = { outlook_calendar: 'outlook', ms_teams: 'microsoft_teams' }
+
 export const toolName = (id: string) => workspaceProviderMeta(id).label
 
 export function ToolLogo({ id, small }: { id: string; small?: boolean }) {
-  const [Icon, color] = BRAND[id] ?? [Plug, 'text-[color:var(--t2)]']
+  const [Icon, color] = BRAND[ALIAS[id] ?? id] ?? [Plug, 'text-[color:var(--t2)]']
   return (
     <span aria-hidden className={cn('flex shrink-0 items-center justify-center rounded-[10px] border bg-[color:var(--s1)]', EDGE, small ? 'size-8' : 'size-10')}>
       {id === 'followupboss'

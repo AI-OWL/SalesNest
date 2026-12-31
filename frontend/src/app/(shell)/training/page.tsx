@@ -1,23 +1,13 @@
 'use client';
 
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { CALL_TYPES } from '@/features/admin-portal/callTypes';
 import { BarChart3, FileText } from 'lucide-react';
-import { useQuery } from '@tanstack/react-query';
 import { useAuthStore } from '@/store/authStore';
-import { useIndustryContextStore } from '@/store/industryContextStore';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
-import { useGamificationStore } from '@/store/gamificationStore';
-import {
-  RECENT_TRAINING_SESSIONS_QUERY_PREFIX,
-  RECENT_TRAINING_SESSIONS_STALE_MS,
-  TRAINING_HUB_COACH_SESSIONS_LIMIT,
-} from '@/features/training/dashboardQuery';
-import { fetchDashboardRecentSessionItems } from '@/features/training/DashboardRecentSessions';
-import { TrainingHubBrowse } from '@/features/training/TrainingHubBrowse';
-import { buildTrainingCoachPlan } from '@/features/training/trainingCoachPlan';
-import { resolveDashboardIndustryToHub } from '@/features/training/industryContextMapping';
+import { PersonaStudio } from '@/features/practice-personas/PersonaStudio';
 import { trainingPracticeHistoryPaths } from '@/features/training/trainingPracticeHistoryConfig';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
 import { CoachingHeader } from '@/features/call-review/ui';
@@ -25,36 +15,29 @@ import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { QUIET_BTN } from '@/components/overview/huddleUi';
 import { useAuthRole, useAuthRoleReady } from '@/lib/auth/useAuthRole';
 
+function PracticePersonas({ role }: { role: string }) {
+  const params = useSearchParams();
+  const raw = params.get('type');
+  const initialCallType = CALL_TYPES.some((t) => t.id === raw) ? raw : null;
+  return (
+    <PersonaStudio
+      initialCallType={initialCallType}
+      historyHref={role === 'admin' ? '/admin/roleplay/history' : '/training/history'}
+      isAdmin={role === 'admin'}
+    />
+  );
+}
+
 export default function PracticeHubPage() {
   const router = useRouter();
-  const [actionsSlot, setActionsSlot] = useState<HTMLDivElement | null>(null);
-  const { user, initialized: authInitialized } = useAuthStore();
+  const { initialized: authInitialized } = useAuthStore();
   const role = useAuthRole();
   const roleReady = useAuthRoleReady();
-  const { summary, initialize, initialized } = useGamificationStore();
-  const activeIndustryContext = useIndustryContextStore((s) => s.activeContext);
-  const profileHubId = resolveDashboardIndustryToHub(activeIndustryContext.id);
-
-  useEffect(() => {
-    if (user && !initialized) void initialize();
-  }, [user, initialized, initialize]);
 
   useEffect(() => {
     if (!roleReady || !role) return;
     if (role !== 'salesrep' && role !== 'admin') router.replace(defaultAppHomeForRole(role));
   }, [role, roleReady, router]);
-
-  const { data: dashboardSessions = [] } = useQuery({
-    queryKey: [...RECENT_TRAINING_SESSIONS_QUERY_PREFIX, user?.id],
-    queryFn: () => fetchDashboardRecentSessionItems(TRAINING_HUB_COACH_SESSIONS_LIMIT),
-    enabled: Boolean(user?.id) && authInitialized && roleReady && role === 'salesrep',
-    staleTime: RECENT_TRAINING_SESSIONS_STALE_MS,
-  });
-
-  const coachPlan = useMemo(
-    () => buildTrainingCoachPlan(dashboardSessions, summary, profileHubId),
-    [dashboardSessions, summary, profileHubId],
-  );
 
   const analyticsHref = trainingPracticeHistoryPaths(role === 'admin' ? 'admin' : 'rep').analyticsHref;
 
@@ -73,8 +56,8 @@ export default function PracticeHubPage() {
           title="Role Play & Practice"
           info={
             role === 'admin'
-              ? 'Voice scenarios built from your Company DNA and real calls. Practice them or assign them to your team.'
-              : 'Practice customer conversations with realistic scenarios, or create your own.'
+              ? 'Practice buyer personas by role and call type, or assign them to your team.'
+              : 'Pick a buyer persona, start a call, and review how you did.'
           }
           actions={
             <div className="flex flex-wrap items-center gap-2">
@@ -86,16 +69,11 @@ export default function PracticeHubPage() {
                 <FileText className="size-4 shrink-0" aria-hidden />
                 Analyze a real call
               </Link>
-              <div ref={setActionsSlot} className="contents" />
             </div>
           }
         />
         <Suspense fallback={null}>
-          <TrainingHubBrowse
-            coachPreset={coachPlan.coachPreset}
-            prioritySessionName={coachPlan.prioritySessionName}
-            actionsSlot={actionsSlot}
-          />
+          <PracticePersonas role={role} />
         </Suspense>
       </div>
     </HatchLearnDashboardShell>

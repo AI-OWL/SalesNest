@@ -118,8 +118,10 @@ export function DocumentScenarioReviewDialog({
 }: DocumentScenarioReviewDialogProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [edits, setEdits] = useState<DraftEdits[]>([]);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    setError(null);
     if (!drafts.length) {
       setEdits([]);
       setActiveIndex(0);
@@ -154,12 +156,24 @@ export function DocumentScenarioReviewDialog({
   if (!drafts.length || !draft || !current) return null;
 
   const handleConfirm = async () => {
-    const selected = drafts
-      .map((d, idx) => ({ draft: d, edit: edits[idx] }))
-      .filter((row) => row.edit?.included)
-      .map((row) => toConfirmed(row.draft, row.edit));
-    if (!selected.length) return;
-    await onConfirm(selected);
+    const rows = drafts
+      .map((d, idx) => ({ draft: d, edit: edits[idx], idx }))
+      .filter((row) => row.edit?.included);
+    if (!rows.length) return;
+    setError(null);
+    try {
+      await onConfirm(rows.map((row) => toConfirmed(row.draft, row.edit)));
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Something went wrong. Try again.';
+      // `created` counts the leading scenarios saved before the failure; skip them on retry.
+      const created = (err as { created?: number } | null)?.created ?? 0;
+      if (created > 0) {
+        const done = new Set(rows.slice(0, created).map((row) => row.idx));
+        setEdits((prev) => prev.map((e, idx) => (done.has(idx) ? { ...e, included: false } : e)));
+      }
+      if (rows[created]) setActiveIndex(rows[created].idx);
+      setError(created > 0 ? `${message} (${created} created before this one.)` : message);
+    }
   };
 
   const canConfirm =
@@ -243,6 +257,11 @@ export function DocumentScenarioReviewDialog({
         </div>
 
         <div className="sticky bottom-0 shrink-0 border-t border-[color:var(--line2)] bg-[color:var(--s2)] px-6 py-4">
+          {error ? (
+            <p className="mb-3 text-sn-xs text-[color:var(--r)]" role="alert">
+              {error}
+            </p>
+          ) : null}
           <div className="flex items-center gap-2">
             {multi && !isFirst ? (
               <button

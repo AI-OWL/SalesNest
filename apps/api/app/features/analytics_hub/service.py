@@ -268,10 +268,8 @@ def lift(items: list[Outcome], coached: set[UUID]) -> tuple[Optional[float], int
     return diff(hi, lo), n_hi + n_lo
 
 
-def pipeline(items: list[Outcome], coached: set[UUID], money: bool) -> tuple[Optional[float], int]:
+def pipeline(items: list[Outcome], coached: set[UUID], money: bool) -> tuple[float, int]:
     live = [o for o in items if o.result != "lost"]
-    if not live:
-        return None, 0
     mine = [o for o in live if o.rep_id in coached]
     total = sum(o.amount or 0 for o in mine) if money else len(mine)
     return round(float(total), 2), len(live)
@@ -491,22 +489,14 @@ def build_revenue(db: Session, scope: Scope) -> s.RevenueActivationOut:
         closed = [(o.day, None) for o in now_out if o.result == "won"]
     money = any(amt for _, amt in closed)
 
-    no_crm = "no_deals" if connected or all_deals else "no_crm"
-    if deals_now and not attributed:
-        no_crm = "no_attributed_deals"
-
     g, g_n = gap(now_all)
     g_prev, _ = gap(then_all)
-    g_reason = "no_calls" if scores(now_all, False) else "no_practice"
 
     crm_now = [o for o in mapped if in_now(o.day)]
     crm_then = [o for o in mapped if in_then(o.day)]
     pipe_money = any(o.amount for o in crm_now if o.result != "lost")
     pipe, pipe_n = pipeline(crm_now, coached, pipe_money)
     pipe_prev, _ = pipeline(crm_then, coached_before, pipe_money)
-    pipe_reason = no_crm
-    if pipe == 0:
-        pipe, pipe_reason = None, "no_influenced_deals"
 
     courses, enrollments = load_courses(db, scope.members)
     starts = {(e.user_id, e.course_id): as_utc(e.started_at or e.enrolled_at) for e in enrollments}
@@ -517,22 +507,15 @@ def build_revenue(db: Session, scope: Scope) -> s.RevenueActivationOut:
 
     lf, lf_n = lift(now_out, coached)
     lf_prev, _ = lift(then_out, coached_before)
-    if not source:
-        lf_reason = no_crm
-    elif scope.viewer == "rep":
-        lf_reason = "needs_team"
-    else:
-        lf_reason = "needs_cohorts"
 
+    # A missing sample is zero on the card. The charts below still explain what is absent.
     kpis = s.RevenueKpisOut(
-        practice_to_live_gap=kpi(g, g_prev, g_n, "points", g_reason),
+        practice_to_live_gap=kpi(g or 0, g_prev, g_n, "points", None),
         pipeline_influenced=kpi(
-            pipe, pipe_prev, pipe_n, "currency" if pipe_money else "deals", pipe_reason
+            pipe, pipe_prev, pipe_n, "currency" if pipe_money else "deals", None
         ),
-        avg_ramp_days=kpi(
-            avg(ramp_now), avg(ramp_prev), len(ramp_now), "days", "no_certifications"
-        ),
-        conversion_lift=kpi(lf, lf_prev, lf_n, "points", lf_reason),
+        avg_ramp_days=kpi(avg(ramp_now) or 0, avg(ramp_prev), len(ramp_now), "days", None),
+        conversion_lift=kpi(lf or 0, lf_prev, lf_n, "points", None),
     )
 
     visible = shown(scope, now_all)

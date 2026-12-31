@@ -4,6 +4,7 @@ import { FOCUS_RING, scoreTone } from '@/components/overview/huddleUi';
 import { OverviewKpiInfoTip } from '@/components/workspace/OverviewWeekGlanceKpi';
 import { OVERVIEW_PILL } from '@/components/workspace/AdminOverviewKpis';
 import { REP_CARD_SURFACE } from '@/features/home/RepOverviewCardShell';
+import { AdminTabs, TabbedHeader, useTabbedModule } from '@/features/admin-portal/AdminTabs';
 import { cn } from '@/lib/utils';
 
 export const SURFACE = cn(REP_CARD_SURFACE, 'h-auto');
@@ -18,7 +19,10 @@ export const TD = 'px-4 py-3 align-middle first:pl-5 last:pr-5';
 
 /** Shared header for the Sales Coaching pages. The page description sits in the info tip. */
 export function CoachingHeader({ title, info, meta, onBack, actions }: { title: string; info?: string; meta?: ReactNode; onBack?: () => void; actions?: ReactNode }) {
+  const section = useTabbedModule();
+  if (section && !onBack) return <TabbedHeader module={section} actions={actions} />;
   return (
+    <>
     <header className="flex w-full min-w-0 flex-wrap items-center justify-between gap-3 pb-5 pt-6">
       <div className="flex min-w-0 flex-1 basis-64 items-start gap-3">
         {onBack ? (
@@ -36,6 +40,8 @@ export function CoachingHeader({ title, info, meta, onBack, actions }: { title: 
       </div>
       {actions ? <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div> : null}
     </header>
+    <AdminTabs className="mb-5" />
+    </>
   );
 }
 

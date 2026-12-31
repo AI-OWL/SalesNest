@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, Clock, MoreHorizontal, Play, Sparkles, Trash2 } from 'lucide-react';
+import { Check, Clock, MoreHorizontal, Pencil, Play, Sparkles, Trash2 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { FOCUS_RING, PRIMARY_BTN, QUIET_BTN, VIOLET } from '@/components/overview/huddleUi';
 import { OVERVIEW_PILL } from '@/components/workspace/AdminOverviewKpis';
@@ -36,11 +36,14 @@ export function ScenarioRow({
   onOpen,
   onAssign,
   onRemove,
+  onEdit,
 }: {
   item: ScenarioRowItem;
   onOpen: (s: PlaygroundScenario) => void;
   onAssign?: (s: PlaygroundScenario) => void;
   onRemove?: (s: PlaygroundScenario) => void;
+  /** Replaces Remove for bots managed in the bot editor. */
+  onEdit?: (s: PlaygroundScenario) => void;
 }) {
   const title = noHyphens(s.title);
   const level = DIFFICULTY[(s.difficulty || '').toLowerCase()];
@@ -132,7 +135,7 @@ export function ScenarioRow({
           <Play className="size-3.5 fill-current" aria-hidden />
           Practice
         </button>
-        {onRemove && team ? (
+        {(onRemove && team) || onEdit ? (
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger
               aria-label={`More options for ${title}`}
@@ -141,10 +144,17 @@ export function ScenarioRow({
               <MoreHorizontal className="size-4" aria-hidden />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-36 border-[color:var(--line2)] bg-[color:var(--s2)]">
-              <DropdownMenuItem variant="destructive" onSelect={() => onRemove(s)}>
-                <Trash2 aria-hidden />
-                Remove
-              </DropdownMenuItem>
+              {onEdit ? (
+                <DropdownMenuItem onSelect={() => onEdit(s)}>
+                  <Pencil aria-hidden />
+                  Edit
+                </DropdownMenuItem>
+              ) : onRemove ? (
+                <DropdownMenuItem variant="destructive" onSelect={() => onRemove(s)}>
+                  <Trash2 aria-hidden />
+                  Remove
+                </DropdownMenuItem>
+              ) : null}
             </DropdownMenuContent>
           </DropdownMenu>
         ) : onRemove ? (

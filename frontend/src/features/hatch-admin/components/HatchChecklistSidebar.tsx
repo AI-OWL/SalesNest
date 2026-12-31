@@ -2,12 +2,13 @@
 
 import { useEffect, useMemo } from 'react';
 import { usePathname } from 'next/navigation';
+import { legacyPath } from '@/features/admin-portal/routes';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { ProgressRing } from './ProgressRing';
 import { ChecklistItem } from './ChecklistItem';
 
 export function HatchChecklistSidebar() {
-  const pathname = usePathname() ?? '';
+  const pathname = legacyPath(usePathname() ?? '');
   const { checklist, loading, fetchChecklist } = useHatchAdminStore();
 
   useEffect(() => {

@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { samePortalHref } from '@/features/admin-portal/routes';
 import { Toast, useToast } from '@/app/(shell)/settings/settings-sections'
 import { ScrollPop } from '@/components/ui/scroll-pop'
 import {
@@ -153,10 +154,10 @@ function AdminCustomTeamsTabContent({ active = true }: { active?: boolean }) {
       setEditing(false)
       setAdding(false)
       setSeededKey('')
-      router.replace('/team?tab=teams&create=1', { scroll: false })
+      router.replace(samePortalHref('/team?tab=teams&create=1'), { scroll: false })
       return
     }
-    router.replace('/team?tab=teams', { scroll: false })
+    router.replace(samePortalHref('/team?tab=teams'), { scroll: false })
   }
 
   const listQuery = useQuery({

@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { samePortalHref } from '@/features/admin-portal/routes';
 import {
   Clock,
   FileText,
@@ -79,6 +80,7 @@ type SessionRecord = {
   processing: boolean;
   feedbackSnippet: string;
   hasRecording: boolean;
+  personaId: string | null;
 };
 
 type SelectedRep = {
@@ -168,6 +170,7 @@ function toSessionRecord(
       '',
     ),
     hasRecording,
+    personaId: typeof meta.practice_persona_id === 'string' ? meta.practice_persona_id : null,
   };
 }
 
@@ -216,20 +219,22 @@ export function TrainingPracticeHistoryClient({
   const reduceMotion = useReducedMotion();
   const paths = useMemo(() => trainingPracticeHistoryPaths(variant), [variant]);
   const isAdmin = variant === 'admin';
+  const simulatedOnly = usePathname() === '/admin/roleplay/history';
   const [historyTab, setHistoryTab] = useState<PracticeHistoryTabId>(() =>
-    parsePracticeHistoryTab(searchParams.get('tab'), { allowTeam: isAdmin }),
+    parsePracticeHistoryTab(searchParams.get('tab'), { allowTeam: isAdmin, simulatedOnly }),
   );
   const [selectedRep, setSelectedRep] = useState<SelectedRep | null>(null);
   const [repSearch, setRepSearch] = useState('');
 
   useEffect(() => {
-    setHistoryTab(parsePracticeHistoryTab(searchParams.get('tab'), { allowTeam: isAdmin }));
-  }, [searchParams, isAdmin]);
+    setHistoryTab(parsePracticeHistoryTab(searchParams.get('tab'), { allowTeam: isAdmin, simulatedOnly }));
+  }, [searchParams, isAdmin, simulatedOnly]);
 
   const [sessions, setSessions] = useState<SessionRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const personaFilter = searchParams.get('persona');
   const [scoreBand, setScoreBand] = useState<'all' | 'strong' | 'mid' | 'low' | 'unscored'>('all');
   const [dateRange, setDateRange] = useState<'all' | '7d' | '30d'>('all');
   const [feedbackOnly, setFeedbackOnly] = useState(false);
@@ -309,14 +314,15 @@ export function TrainingPracticeHistoryClient({
     setHistoryTab(next);
     setCurrentPage(1);
     setPageError(null);
-    const url =
-      next === 'practice'
-        ? paths.listHref
-        : `${paths.listHref}?tab=${encodeURIComponent(next)}`;
-    router.replace(url, { scroll: false });
+    const qs = new URLSearchParams();
+    if (!(next === 'practice' && !simulatedOnly)) qs.set('tab', next);
+    if (personaFilter) qs.set('persona', personaFilter);
+    const suffix = qs.toString();
+    router.replace(samePortalHref(suffix ? `${paths.listHref}?${suffix}` : paths.listHref), { scroll: false });
   }
 
-  const scored = sessions.filter((s) => s.score != null);
+  const scoped = personaFilter ? sessions.filter((s) => s.personaId === personaFilter) : sessions;
+  const scored = scoped.filter((s) => s.score != null);
   const avgScore = scored.length
     ? Math.round(scored.reduce((sum, s) => sum + (s.score || 0), 0) / scored.length)
     : null;
@@ -329,8 +335,8 @@ export function TrainingPracticeHistoryClient({
         ? [
             {
               name: 'Total sessions',
-              value: String(sessions.length),
-              change: sessions.length === 0
+              value: String(scoped.length),
+              change: scoped.length === 0
                 ? 'None yet'
                 : teamScope
                   ? `${selectedRep!.name}'s practice`
@@ -373,8 +379,8 @@ export function TrainingPracticeHistoryClient({
         : [
             {
               name: 'Total sessions',
-              value: String(sessions.length),
-              change: sessions.length === 0 ? 'None yet' : 'Saved in history',
+              value: String(scoped.length),
+              change: scoped.length === 0 ? 'None yet' : 'Saved in history',
               deltaClass: 'text-[color:var(--t2)]',
               Icon: Layers,
               iconShell: REP_KPI_ICON_SHELL.sky,
@@ -416,7 +422,7 @@ export function TrainingPracticeHistoryClient({
               cta: 'Leaderboard',
             },
           ],
-    [sessions.length, avgScore, bestScore, isAdmin, teamScope, selectedRep],
+    [scoped.length, avgScore, bestScore, isAdmin, teamScope, selectedRep],
   );
 
   const [openKpi, setOpenKpi] = useState<PracticeHistoryKpiName | null>(null);
@@ -433,12 +439,13 @@ export function TrainingPracticeHistoryClient({
     setFeedbackOnly(false); setCurrentPage(1);
   }
 
-  const hasActiveFilters = query || scoreBand !== 'all' || dateRange !== 'all' || feedbackOnly;
+  const hasActiveFilters = query || scoreBand !== 'all' || dateRange !== 'all' || feedbackOnly || Boolean(personaFilter);
 
   const filtered = useMemo(() => {
     const now = Date.now();
     const q = query.trim().toLowerCase();
     let list = sessions.filter((s) => {
+      if (personaFilter && s.personaId !== personaFilter) return false;
       if (q && !s.title.toLowerCase().includes(q) && !s.feedbackSnippet.toLowerCase().includes(q)) return false;
       if (feedbackOnly && !s.feedbackReady) return false;
       if (scoreBand === 'strong' && (s.score == null || s.score < 80)) return false;
@@ -462,7 +469,7 @@ export function TrainingPracticeHistoryClient({
       return sortDir === 'asc' ? (av as number) - (bv as number) : (bv as number) - (av as number);
     });
     return list;
-  }, [sessions, query, feedbackOnly, scoreBand, dateRange, sortKey, sortDir]);
+  }, [sessions, query, feedbackOnly, scoreBand, dateRange, sortKey, sortDir, personaFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
@@ -470,8 +477,9 @@ export function TrainingPracticeHistoryClient({
 
   useEffect(() => { setCurrentPage(1); }, [query, scoreBand, dateRange, feedbackOnly]);
 
-  const pageTitle =
-    historyTab === 'calls'
+  const pageTitle = simulatedOnly
+    ? 'Simulated Calls'
+    : historyTab === 'calls'
       ? 'Call analysis'
       : historyTab === 'team'
         ? 'Team practice'
@@ -548,6 +556,7 @@ export function TrainingPracticeHistoryClient({
           active={historyTab}
           onChange={setTab}
           showTeamTab={isAdmin}
+          simulatedOnly={simulatedOnly}
         />
 
         {historyTab === 'calls' ? (
@@ -736,6 +745,9 @@ export function TrainingPracticeHistoryClient({
 
             {/* ── TOOLBAR ── */}
             <div className="border-b border-[color:var(--line2)] px-4 py-3 sm:px-5">
+              {personaFilter ? (
+                <p className="mb-2 text-sn-xs text-[color:var(--t2)]">Showing calls with this persona only.</p>
+              ) : null}
               <div className={cn('flex flex-col gap-3 sm:flex-row sm:items-center', 'sm:gap-4')}>
               {/* Search */}
               <div className="relative min-w-0 flex-1">

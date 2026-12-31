@@ -54,6 +54,7 @@ type ScenarioPreviewDialogProps = {
   onStart: (setup: ScenarioCallSetup) => Promise<void>;
   starting: boolean;
   defaultCallDirection?: 'inbound' | 'outbound';
+  defaultCallScope?: CallScope;
   onAssign?: () => void;
   /** Org scenario assignees; null hides the section (catalog cards). */
   assignees?: AdminAssignedScenarioAssignee[] | null;
@@ -266,6 +267,7 @@ export function ScenarioPreviewDialog({
   onStart,
   starting,
   defaultCallDirection = 'outbound',
+  defaultCallScope,
   onAssign,
   assignees = null,
 }: ScenarioPreviewDialogProps) {
@@ -284,8 +286,9 @@ export function ScenarioPreviewDialog({
   useEffect(() => {
     if (!open) return;
     setCallDirection(defaultCallDirection);
+    if (defaultCallScope) setCallScope(defaultCallScope);
     setBriefExpanded(false);
-  }, [open, scenario?.id, defaultCallDirection]);
+  }, [open, scenario?.id, defaultCallDirection, defaultCallScope]);
 
   if (!scenario) return null;
 

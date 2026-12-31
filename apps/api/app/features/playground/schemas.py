@@ -18,7 +18,6 @@ from app.voice.call_setup import (
     PersonalityLiteral,
     SituationLiteral,
 )
-from app.voice.training_call_type import CallTypeLiteral
 
 
 class PersonaSummary(BaseModel):
@@ -84,7 +83,6 @@ class PlaygroundStartRequest(BaseModel):
     ringtone_enabled: Optional[bool] = None
     call_scope: Optional[CallScopeLiteral] = None
     call_setup: Optional[CallSetupConfig] = None
-    call_type: Optional[CallTypeLiteral] = None
     confirmed_scenario: Optional["PlaygroundConfirmedScenario"] = None
     dna_focus_id: Optional[str] = Field(
         None,

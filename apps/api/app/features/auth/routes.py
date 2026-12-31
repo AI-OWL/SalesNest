@@ -159,18 +159,15 @@ def _profile_to_dict_inside_session(p: Profile, db=None) -> dict:
     """
     from app.features.invitations.invite_auth import names_from_profile
 
-    from .store_access import active_org_id
-
     first_name, last_name = names_from_profile(p)
-    org_id = active_org_id(p, db)
     return {
         "id": str(p.id),
         "email": str(p.email) if p.email is not None else "",
         "full_name": str(p.full_name) if p.full_name is not None else "",
         "first_name": first_name,
         "last_name": last_name,
-        "organization_id": str(org_id) if org_id is not None else None,
-        "organization_name": _organization_name_for_profile(db, org_id),
+        "organization_id": str(p.organization_id) if p.organization_id is not None else None,
+        "organization_name": _organization_name_for_profile(db, p.organization_id),
         "role": str(p.role) if p.role is not None else "salesrep",
         "onboarding_completed": (
             bool(p.onboarding_completed) if p.onboarding_completed is not None else False

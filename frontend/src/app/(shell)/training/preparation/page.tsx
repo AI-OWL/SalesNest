@@ -1,6 +1,11 @@
-import { redirect } from 'next/navigation';
+import { Suspense } from 'react';
+import TrainingPreparationClient from './TrainingPreparationClient';
+import { RouteLoadingFallback } from '@/components/ui/route-morph-loading';
 
-/** This page only ever showed a sample scenario; real prep happens in the practice hub. */
 export default function Page() {
-  redirect('/training');
+  return (
+    <Suspense fallback={<RouteLoadingFallback label="Loading preparation" />}>
+      <TrainingPreparationClient />
+    </Suspense>
+  );
 }

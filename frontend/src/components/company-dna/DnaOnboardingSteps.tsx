@@ -1,8 +1,14 @@
 'use client'
 
 /**
- * Company DNA knowledge base: one card per topic, each opening a drawer to read and edit.
- * Data: profile.onboarding_data.team_onboarding_draft merged with Company DNA.
+ * DnaOnboardingSteps
+ *
+ * Each onboarding step = one Udemy-style card.
+ * Card shows: step title, status badge, a 1-line summary, and key data points.
+ * Click any card → drawer showing all Q&A from that step. Admin can edit + save.
+ *
+ * Data: profile.onboarding_data.team_onboarding_draft
+ * Save: saveTeamOnboardingDraft from @/lib/onboardingComplete
  */
 
 import { useState, useCallback, useEffect, useRef, useMemo, startTransition, type ReactNode } from 'react'
@@ -10,14 +16,6 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import {
   BookOpen,
   Building2,
-  CircleDollarSign,
-  MessageCircleHeart,
-  Plus,
-  MessageSquareWarning,
-  Sparkles,
-  Swords,
-  Users,
-  type LucideIcon,
   Database,
   FileText,
   Globe,
@@ -45,9 +43,7 @@ import { ProfileStrengthGapPanel } from '@/components/company-dna/ProfileStrengt
 import { CompanyDnaAdminGapsStrip } from '@/components/company-dna/CompanyDnaAdminGapsStrip'
 import { ProfileStrengthGuidedModal } from '@/components/company-dna/ProfileStrengthGuidedModal'
 import { buildProfileStrengthGaps } from '@/lib/profileStrength/buildProfileStrengthGaps'
-import { BLUE_TEXT, EDGE, FOCUS_RING } from '@/components/overview/huddleUi'
-import { applyEdits, DNA_SECTIONS, summarizeSection, type DnaSectionId } from './dnaSections'
-import { CARD, CARD_HOVER, Enter, IconTile, MUTED, Pill, T2 } from './dnaUi'
+import { buildDnaEnhancementRemindersFromWire } from '@/features/onboarding/buildOnboardingDnaGapHints'
 import {
   collectOnboardingUrlHosts,
   extractBodiesForChannelsFromField,
@@ -66,6 +62,9 @@ import {
 import {
   crmPipelineHasContent,
   crmPipelineHighlights,
+  effectiveBadges,
+  effectiveStats,
+  getEffectiveStepStatus,
   mergeStepValuesForDisplay,
 } from '@/components/company-dna/dnaCrmStepOverlay'
 import type { CompanyDnaWire, ProfileStrengthDimension } from '@/types/companyDna'
@@ -125,6 +124,7 @@ function mergeDnaBlocksIntoDraft(
 // Types
 // ─────────────────────────────────────────────────────────────────────────────
 
+type StepStatus = 'complete' | 'partial' | 'empty'
 type TabType = 'all' | 'docs' | 'urls' | 'crm'
 
 export type DnaOnboardingDrawerSourceActions = {
@@ -145,9 +145,13 @@ interface StepDef {
   title: string
   subtitle: string
   icon: React.ComponentType<{ className?: string }>
+  accentColor: string
   blockKey: string | null
   fields: StepField[]
   getValues: (draft: Record<string, unknown>) => Record<string, string>
+  getSummary: (draft: Record<string, unknown>) => string
+  getStats: (draft: Record<string, unknown>) => string[]
+  getBadges: (draft: Record<string, unknown>) => string[]
   buildBlock: (values: Record<string, string>) => Record<string, unknown>
   getDraftPayload: (block: Record<string, unknown>) => Record<string, unknown>
 }
@@ -162,6 +166,7 @@ const STEPS: StepDef[] = [
     title: 'Company',
     subtitle: 'Name, industry, and website',
     icon: Building2,
+    accentColor: 'bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s3))]',
     blockKey: 'company_identity',
     fields: [
       { key: 'organization_name',    label: 'Company name',       placeholder: 'Acme Corp' },
@@ -186,6 +191,28 @@ const STEPS: StepDef[] = [
         context_notes:        String(b.context_notes        ?? ''),
       }
     },
+    getSummary: (draft) => {
+      const b = isRecord(draft.company_identity) ? draft.company_identity : {}
+      const name  = String(b.organization_name ?? '').trim()
+      const stage = String(b.company_stage     ?? '').trim()
+      const geo   = String(b.geography_markets ?? '').trim()
+      return [name, stage, geo].filter(Boolean).join(' · ')
+    },
+    getStats: (draft) => {
+      const b = isRecord(draft.company_identity) ? draft.company_identity : {}
+      return [
+        String(b.headcount_total      ?? '').trim() && `Headcount: ${b.headcount_total}`,
+        String(b.onboarding_team_size ?? '').trim() && `Sales team: ${b.onboarding_team_size}`,
+        String(b.company_website      ?? '').trim() && String(b.company_website).replace(/^https?:\/\//, ''),
+      ].filter(Boolean) as string[]
+    },
+    getBadges: (draft) => {
+      const b = isRecord(draft.company_identity) ? draft.company_identity : {}
+      const out: string[] = []
+      if (String(b.company_stage ?? '').trim()) out.push(String(b.company_stage))
+      if (String(b.geography_markets ?? '').trim()) out.push(String(b.geography_markets ?? '').includes('Global') ? 'Global' : String(b.geography_markets).split(',')[0].trim())
+      return out.slice(0, 3)
+    },
     buildBlock: (v) => ({
       organization_name: v.organization_name, industry_subvertical: v.industry_subvertical,
       company_stage: v.company_stage, company_stage_preset: v.company_stage,
@@ -201,12 +228,13 @@ const STEPS: StepDef[] = [
     title: 'What you sell',
     subtitle: 'Pitch, pricing, and competitors',
     icon: Package,
+    accentColor: 'bg-[color:color-mix(in_oklab,#a855f7_14%,var(--s3))]',
     blockKey: 'what_you_sell_block',
     fields: [
       { key: 'one_line_pitch',                  label: 'One line pitch',              placeholder: 'We help X do Y so they can Z', multiline: true },
-      { key: 'core_product_service',             label: 'Core product / service',      placeholder: 'What exactly do you sell?', multiline: true },
+      { key: 'core_product_service',             label: 'Core product / service',      placeholder: 'What exactly do you sell?' },
       { key: 'key_features_or_differentiators',  label: 'Key features / differentiators', placeholder: 'What makes you different?', multiline: true },
-      { key: 'pricing_model',                    label: 'Pricing model',               placeholder: 'e.g. SaaS subscription, per seat', multiline: true },
+      { key: 'pricing_model',                    label: 'Pricing model',               placeholder: 'e.g. SaaS subscription, per seat' },
       { key: 'acv_deal_size',                    label: 'Avg deal size / ACV',         placeholder: 'e.g. $15k–$80k ACV' },
       { key: 'sales_cycle_length',               label: 'Sales cycle length',          placeholder: 'e.g. 30–90 days' },
       { key: 'top_competitors',                  label: 'Top competitors',             placeholder: 'e.g. Competitor A, Competitor B', multiline: true },
@@ -223,6 +251,25 @@ const STEPS: StepDef[] = [
         top_competitors:                  String(b.top_competitors                  ?? ''),
       }
     },
+    getSummary: (draft) => {
+      const b = isRecord(draft.what_you_sell_block) ? draft.what_you_sell_block : {}
+      return String(b.one_line_pitch ?? b.core_product_service ?? '').trim().slice(0, 100)
+    },
+    getStats: (draft) => {
+      const b = isRecord(draft.what_you_sell_block) ? draft.what_you_sell_block : {}
+      return [
+        String(b.pricing_model   ?? '').trim() && `Pricing: ${b.pricing_model}`,
+        String(b.acv_deal_size   ?? '').trim() && `ACV: ${b.acv_deal_size}`,
+        String(b.sales_cycle_length ?? '').trim() && `Cycle: ${b.sales_cycle_length}`,
+      ].filter(Boolean) as string[]
+    },
+    getBadges: (draft) => {
+      const b = isRecord(draft.what_you_sell_block) ? draft.what_you_sell_block : {}
+      const out: string[] = []
+      if (String(b.pricing_model ?? '').trim()) out.push(String(b.pricing_model))
+      if (String(b.top_competitors ?? '').trim()) out.push('Competitors mapped')
+      return out.slice(0, 3)
+    },
     buildBlock: (v) => ({
       one_line_pitch: v.one_line_pitch, core_product_service: v.core_product_service,
       key_features_or_differentiators: v.key_features_or_differentiators,
@@ -237,6 +284,7 @@ const STEPS: StepDef[] = [
     title: 'Prospects',
     subtitle: 'Buyers, pains, and objections',
     icon: Globe,
+    accentColor: 'bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s3))]',
     blockKey: 'icp_block',
     fields: [
       { key: 'ideal_customer_profile', label: 'Ideal prospect profile',   placeholder: 'Describe your best fit prospect', multiline: true },
@@ -257,6 +305,26 @@ const STEPS: StepDef[] = [
         trigger_events:         String(b.trigger_events         ?? ''),
       }
     },
+    getSummary: (draft) => {
+      const b = isRecord(draft.icp_block) ? draft.icp_block : {}
+      return String(b.ideal_customer_profile ?? b.primary_buyer_persona ?? '').trim().slice(0, 100)
+    },
+    getStats: (draft) => {
+      const b = isRecord(draft.icp_block) ? draft.icp_block : {}
+      return [
+        String(b.primary_buyer_persona ?? '').trim() && 'Buyer persona saved',
+        String(b.pain_points           ?? '').trim() && 'Pain points captured',
+        String(b.common_objections     ?? '').trim() && 'Objections mapped',
+      ].filter(Boolean) as string[]
+    },
+    getBadges: (draft) => {
+      const b = isRecord(draft.icp_block) ? draft.icp_block : {}
+      const out: string[] = []
+      if (String(b.primary_buyer_persona ?? '').trim()) out.push('Persona defined')
+      if (String(b.pain_points           ?? '').trim()) out.push('Pain points')
+      if (String(b.trigger_events        ?? '').trim()) out.push('Triggers')
+      return out.slice(0, 3)
+    },
     buildBlock: (v) => ({
       ideal_customer_profile: v.ideal_customer_profile, primary_buyer_persona: v.primary_buyer_persona,
       secondary_personas: v.secondary_personas, pain_points: v.pain_points,
@@ -270,6 +338,7 @@ const STEPS: StepDef[] = [
     title: 'What great looks like',
     subtitle: 'Top performers and win stories',
     icon: Trophy,
+    accentColor: 'bg-[color:color-mix(in_oklab,#f59e0b_14%,var(--s3))]',
     blockKey: 'great_looks_block',
     fields: [
       { key: 'top_performer_description', label: 'Top performer description', placeholder: 'What separates your best reps?', multiline: true },
@@ -288,6 +357,26 @@ const STEPS: StepDef[] = [
         loss_story_example:        String(b.loss_story_example        ?? ''),
       }
     },
+    getSummary: (draft) => {
+      const b = isRecord(draft.great_looks_block) ? draft.great_looks_block : {}
+      return String(b.top_performer_description ?? b.key_metrics ?? '').trim().slice(0, 100)
+    },
+    getStats: (draft) => {
+      const b = isRecord(draft.great_looks_block) ? draft.great_looks_block : {}
+      return [
+        String(b.key_metrics              ?? '').trim() && 'Key metrics captured',
+        String(b.win_story_example        ?? '').trim() && 'Win story included',
+        String(b.new_hire_failure_reasons ?? '').trim() && 'Failure patterns noted',
+      ].filter(Boolean) as string[]
+    },
+    getBadges: (draft) => {
+      const b = isRecord(draft.great_looks_block) ? draft.great_looks_block : {}
+      const out: string[] = []
+      if (String(b.key_metrics      ?? '').trim()) out.push('Metrics')
+      if (String(b.win_story_example ?? '').trim()) out.push('Win story')
+      if (String(b.loss_story_example ?? '').trim()) out.push('Loss story')
+      return out.slice(0, 3)
+    },
     buildBlock: (v) => ({
       top_performer_description: v.top_performer_description, key_metrics: v.key_metrics,
       new_hire_failure_reasons: v.new_hire_failure_reasons,
@@ -301,6 +390,7 @@ const STEPS: StepDef[] = [
     title: 'Culture and voice',
     subtitle: 'Values and how you sound',
     icon: BookOpen,
+    accentColor: 'bg-[color:color-mix(in_oklab,#ec4899_12%,var(--s3))]',
     blockKey: 'culture_block',
     fields: [
       { key: 'core_values',     label: 'Core values',          placeholder: 'e.g. Transparency, accountability', multiline: true },
@@ -316,6 +406,25 @@ const STEPS: StepDef[] = [
         off_limits:      String(b.off_limits      ?? ''),
         voice_style_ids: String(b.voice_style_ids ?? b.voice_style_label ?? ''),
       }
+    },
+    getSummary: (draft) => {
+      const b = isRecord(draft.culture_block) ? draft.culture_block : {}
+      return String(b.core_values ?? b.day_one_pride ?? '').trim().slice(0, 100)
+    },
+    getStats: (draft) => {
+      const b = isRecord(draft.culture_block) ? draft.culture_block : {}
+      return [
+        String(b.core_values   ?? '').trim() && 'Core values defined',
+        String(b.off_limits    ?? '').trim() && 'Off-limits topics set',
+        String(b.day_one_pride ?? '').trim() && 'Day-one pride captured',
+      ].filter(Boolean) as string[]
+    },
+    getBadges: (draft) => {
+      const b = isRecord(draft.culture_block) ? draft.culture_block : {}
+      const out: string[] = []
+      if (String(b.voice_style_ids ?? '').trim()) out.push(String(b.voice_style_ids).split(',')[0].trim())
+      if (String(b.core_values     ?? '').trim()) out.push('Values')
+      return out.slice(0, 3)
     },
     buildBlock: (v) => ({
       core_values: v.core_values, day_one_pride: v.day_one_pride,
@@ -1132,11 +1241,11 @@ function DrawerDnaLibraryActionStrip({
   if (variant === 'crm' && onConnectCrm) {
     return (
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3">
-        <p className="text-sn-xs text-[color:var(--t2)]">Manage the CRM that feeds this section</p>
+        <p className="text-sn-xs text-[color:var(--t2)]">Connect HubSpot or Salesforce</p>
         <button type="button" onClick={onConnectCrm}
           className="inline-flex items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3.5 py-1.5 text-sn-xs font-semibold text-white transition hover:brightness-110">
           <Plug className="size-3.5 shrink-0 opacity-90" aria-hidden />
-          Open Tools
+          Integrations
         </button>
       </div>
     )
@@ -1149,14 +1258,13 @@ function DrawerDnaLibraryActionStrip({
 // ─────────────────────────────────────────────────────────────────────────────
 
 function AutoResizeTextarea({
-  value, onChange, editable, placeholder, id, label,
+  value, onChange, editable, placeholder, id,
 }: {
   value: string
   onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => void
   editable: boolean
   placeholder?: string
   id?: string
-  label?: string
 }) {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   useEffect(() => {
@@ -1169,7 +1277,6 @@ function AutoResizeTextarea({
   return (
     <textarea
       id={id}
-      aria-label={label}
       ref={textareaRef}
       rows={3}
       readOnly={!editable}
@@ -1191,12 +1298,11 @@ function AutoResizeTextarea({
 // ─────────────────────────────────────────────────────────────────────────────
 
 function EditDrawer({
-  step, startEditing, extra, draft, lastUpdatedAt, dnaSourceFiles, dna,
+  step, stepIndex, draft, lastUpdatedAt, dnaSourceFiles, dna,
   drawerSourceActions, fieldHealth, onFieldFlagged, onClose, onSaved,
 }: {
   step: StepDef
-  startEditing?: boolean
-  extra?: ReactNode
+  stepIndex: number
   draft: Record<string, unknown>
   lastUpdatedAt?: string | null
   dnaSourceFiles?: Record<string, unknown>[]
@@ -1217,7 +1323,7 @@ function EditDrawer({
   const [dnaFieldKeys, setDnaFieldKeys] = useState<Set<string>>(() => initialMerged.dnaFieldKeys)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [editable, setEditable] = useState(Boolean(startEditing))
+  const [editable, setEditable] = useState(false)
   const [isClosing, setIsClosing] = useState(false)
   const [mounted, setMounted] = useState(false)
 
@@ -1252,8 +1358,7 @@ function EditDrawer({
     if (!canEditFields || !editable) return
     setSaving(true); setError(null)
     try {
-      const prior = step.blockKey ? draft[step.blockKey] : null
-      const block = { ...(isRecord(prior) ? prior : {}), ...step.buildBlock(applyEdits(step.getValues(draft), initialMerged.values, values)) }
+      const block = step.buildBlock(values)
       const payload = step.getDraftPayload(block)
       await saveTeamOnboardingDraft(payload as Parameters<typeof saveTeamOnboardingDraft>[0])
       try { await useAuthStore.getState().fetchProfile() } catch { /* best effort */ }
@@ -1268,7 +1373,7 @@ function EditDrawer({
     } finally {
       setSaving(false)
     }
-  }, [values, initialMerged, step, draft, onSaved, editable, canEditFields])
+  }, [values, step, draft, onSaved, editable, canEditFields])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -1315,7 +1420,7 @@ function EditDrawer({
       onClick={(e) => { if (e.target === e.currentTarget && !saving) handleClose() }}
     >
       <div
-        role="dialog" aria-modal="true" aria-labelledby="dna-drawer-title"
+        role="dialog" aria-modal="true" aria-labelledby="dna drawer title"
         className={cn(
           'flex h-[100dvh] w-full max-w-[min(100vw-1rem,34rem)] flex-col bg-[color:var(--s1)] shadow-2xl transition-transform duration-300 sm:border-l sm:border-[color:var(--line)]',
           mounted && !isClosing ? 'translate-x-0' : 'translate-x-full',
@@ -1324,18 +1429,22 @@ function EditDrawer({
       >
         {/* Header */}
         <div className="shrink-0 border-b border-[color:var(--line2)] bg-[color:var(--s1)]">
-          <div className="flex items-start justify-between gap-3 px-5 pb-4 pt-5">
+          <div className="flex items-start justify-between px-5 pb-1 pt-5">
             <div className="flex items-center gap-3">
-              <IconTile icon={Icon} className="size-10" />
+              <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset ring-black/5', step.accentColor)}>
+                <Icon className="size-5 text-[color:var(--t1)]" aria-hidden />
+              </span>
               <div className="min-w-0">
+                <p className="text-sn-xs font-semibold uppercase tracking-wider text-[color:var(--t3)]">
+                  Step {stepIndex} of {STEPS.length}
+                </p>
                 <h2 id="dna-drawer-title" className="text-sn-md font-semibold tracking-tight text-[color:var(--t1)]">
                   {step.title}
                 </h2>
-                <p className={cn('text-[12.5px]', MUTED)}>{step.subtitle}</p>
               </div>
             </div>
             <button type="button" onClick={handleClose}
-              className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+              className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
               aria-label="Close panel">
               <X className="size-4" aria-hidden />
             </button>
@@ -1354,9 +1463,9 @@ function EditDrawer({
               <div className="space-y-4">
                 {!editable && (
                   <p className="text-sn-xs text-[color:var(--t2)]">
-                    {step.fields.some((f) => crmFieldKeys.has(f.key) || dnaFieldKeys.has(f.key))
-                      ? 'Your answers, combined with what we found in your sources.'
-                      : 'Your saved answers.'}
+                    {crmFieldKeys.size > 0 || dnaFieldKeys.size > 0
+                      ? 'Saved answers with Company Information / CRM data merged in. Empty fields were pre-filled from sources — use Edit section to refine.'
+                      : 'Saved answers. Use Edit section below to update wording.'}
                   </p>
                 )}
                 {step.fields.map((field) => {
@@ -1367,7 +1476,7 @@ function EditDrawer({
                         </span>
                       ) : dnaFieldKeys.has(field.key) ? (
                         <span className="rounded-md bg-[color:color-mix(in_oklab,var(--g)_12%,var(--s3))] px-2 py-0.5 text-sn-xs font-semibold uppercase tracking-wide text-[color:var(--g)]">
-                          From sources
+                          From DNA
                         </span>
                       ) : null
                   return (
@@ -1393,7 +1502,6 @@ function EditDrawer({
                       editable ? (
                         <AutoResizeTextarea
                           id={`drawer-${field.key}`}
-                          label={field.label}
                           value={values[field.key] ?? ''}
                           onChange={(e) => setValues((p) => ({ ...p, [field.key]: e.target.value }))}
                           editable
@@ -1421,7 +1529,6 @@ function EditDrawer({
                   </DrawerFieldCard>
                   )
                 })}
-                {!editable ? extra : null}
               </div>
             )
           )}
@@ -1450,7 +1557,7 @@ function EditDrawer({
         <div className="flex shrink-0 flex-col-reverse items-center justify-between gap-3 border-t border-[color:var(--line2)] bg-[color:var(--s1)] px-5 py-4 sm:flex-row">
           <div className="w-full sm:w-auto">
             {error ? (
-              <p className="text-sn-xs font-medium text-[color:var(--r)]">{error}</p>
+              <p className="text-sn-xs font-medium text-red-500">{error}</p>
             ) : (
               <p className="text-sn-xs text-[color:var(--t3)]">Updated {formatDnaLastUpdated(displayUpdatedAt)}</p>
             )}
@@ -1460,7 +1567,7 @@ function EditDrawer({
               !editable ? (
                 <>
                   <button type="button" onClick={handleClose}
-                    className="flex h-10 flex-1 items-center justify-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-5 text-sn-base font-medium text-[color:var(--t1)] shadow-sm transition hover:bg-[color:var(--s3)] sm:flex-none">
+                    className="flex h-10 flex-1 items-center justify-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-5 text-sn-base font-medium text-[color:var(--t1)] shadow-sm transition hover:bg-[color:var(--s2)] sm:flex-none">
                     Close
                   </button>
                   <button type="button" onClick={() => setEditable(true)}
@@ -1472,7 +1579,7 @@ function EditDrawer({
               ) : (
                 <>
                   <button type="button" onClick={handleCancelEdit} disabled={saving}
-                    className="flex h-10 flex-1 items-center justify-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-5 text-sn-base font-medium text-[color:var(--t1)] shadow-sm transition hover:bg-[color:var(--s3)] disabled:opacity-50 sm:flex-none">
+                    className="flex h-10 flex-1 items-center justify-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-5 text-sn-base font-medium text-[color:var(--t1)] shadow-sm transition hover:bg-[color:var(--s2)] disabled:opacity-50 sm:flex-none">
                     Cancel
                   </button>
                   <button type="button" onClick={() => void handleSave()} disabled={saving}
@@ -1484,7 +1591,7 @@ function EditDrawer({
               )
             ) : (
               <button type="button" onClick={handleClose}
-                className="flex h-10 w-full items-center justify-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-6 text-sn-base font-medium text-[color:var(--t1)] shadow-sm transition hover:bg-[color:var(--s3)] sm:w-auto">
+                className="flex h-10 w-full items-center justify-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-6 text-sn-base font-medium text-[color:var(--t1)] shadow-sm transition hover:bg-[color:var(--s2)] sm:w-auto">
                 Close
               </button>
             )}
@@ -1497,117 +1604,100 @@ function EditDrawer({
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Knowledge sections
+// Step card — unchanged
 // ─────────────────────────────────────────────────────────────────────────────
 
-const SECTION_ICON: Record<DnaSectionId, LucideIcon> = {
-  what_you_sell: Package,
-  icp: Users,
-  objections: MessageSquareWarning,
-  pricing: CircleDollarSign,
-  competitors: Swords,
-  great_looks: Trophy,
-  culture: MessageCircleHeart,
-  company_identity: Building2,
-}
-
-/** A view of one onboarding step limited to a section's fields. `buildBlock` still saves the whole block. */
-const SECTION_STEPS = DNA_SECTIONS.map((section) => {
-  const base = STEPS.find((s) => s.id === section.stepId)!
-  const step: StepDef = {
-    ...base,
-    title: section.title,
-    subtitle: section.about,
-    icon: SECTION_ICON[section.id],
-    fields: section.fields.map(([key]) => base.fields.find((f) => f.key === key)!),
-  }
-  return { section, step }
-})
-
-type SectionView = (typeof SECTION_STEPS)[number]
-
-function SectionCard({ view, draft, dna, onOpen, onGuide }: {
-  view: SectionView
+function StepCard({
+  step, stepIndex, draft, dna, onClick,
+}: {
+  step: StepDef
+  stepIndex: number
   draft: Record<string, unknown>
   dna?: CompanyDnaWire | null
-  onOpen: (edit: boolean) => void
-  onGuide: (d: ProfileStrengthDimension) => void
+  onClick: () => void
 }) {
-  const { section, step } = view
-  const { values, crmFieldKeys } = mergeStepValuesForDisplay(step.id, step.getValues(draft), dna)
-  const { rows, items, badge } = summarizeSection(section, values, dna)
-  const fromCrm = step.fields.some((f) => crmFieldKeys.has(f.key))
-  const shown = section.list ? items.slice(0, 3) : []
-  const shownRows = section.list ? [] : rows.slice(0, 3)
-  const more = section.list ? items.length - shown.length : rows.length - shownRows.length
-  const dim = section.dimension
+  const status = getEffectiveStepStatus(step.id, draft, dna, {
+    blockKey: step.blockKey,
+    fieldCount: step.fields.length,
+    getValues: step.getValues,
+    getSummary: step.getSummary,
+  })
+  const Icon = step.icon
+  const totalFields = step.fields.length
+  const mergedForCount = mergeStepValuesForDisplay(step.id, step.getValues(draft), dna)
+  const filledFields =
+    totalFields === 0
+      ? status === 'complete'
+        ? 1
+        : 0
+      : Object.values(mergedForCount.values).filter((v) => String(v ?? '').trim()).length
+  const progressPct = totalFields === 0
+    ? (status === 'complete' ? 100 : 0)
+    : Math.round((filledFields / totalFields) * 100)
+  const displayProgressPct = status === 'complete' ? 100 : progressPct
+  const stats = effectiveStats(step.id, draft, step.getStats(draft), step.getValues, dna)
+  const badges = effectiveBadges(step.id, draft, step.getBadges(draft), step.getValues, dna)
 
   return (
-    <article
-      id={`company-dna-step-${section.id}`}
-      className={cn(CARD, CARD_HOVER, 'group relative h-full scroll-mt-24 p-5', !badge && 'border-dashed')}
+    <button
+      type="button"
+      id={`company-dna-step-${step.id}`}
+      onClick={onClick}
+      className={cn(
+        'group relative scroll-mt-24 flex h-full min-h-[156px] flex-col overflow-hidden rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s1)] text-left shadow-[0_1px_2px_rgba(15,23,42,0.06)] transition-all duration-200',
+        'hover:-translate-y-px hover:border-[color:rgba(16,24,40,0.16)] hover:shadow-[0_4px_14px_rgba(16,24,40,0.08)]',
+        status === 'empty' && 'border-dashed',
+      )}
     >
-      <div className="flex items-center gap-3">
-        <IconTile icon={step.icon} />
-        <h3 className="min-w-0 flex-1 truncate text-[15px] font-semibold tracking-[-0.01em] text-[color:var(--t1)]">
-          <button
-            type="button"
-            onClick={() => onOpen(!badge)}
-            aria-label={`${badge ? 'View' : 'Set up'} ${section.title}`}
-            className="rounded text-left after:absolute after:inset-0 after:rounded-[14px] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-[color:var(--blue)]"
+      <div className="flex flex-1 flex-col gap-3 p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className={cn('flex size-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset', step.accentColor)}>
+            <Icon className="size-[18px] text-[color:var(--t1)]" aria-hidden />
+          </div>
+          <span
+            className={cn(
+              'inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-sn-xs font-semibold',
+              status === 'complete' && 'bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s3))] text-[color:var(--blue)]',
+              status === 'partial' && 'bg-amber-500/10 text-amber-600',
+              status === 'empty' && 'bg-[color:var(--s3)] text-[color:var(--t3)]',
+            )}
           >
-            {section.title}
-          </button>
-        </h3>
-        {badge ? <Pill>{badge}</Pill> : <Pill>Not set up</Pill>}
+            {status === 'complete' ? 'Done' : status === 'partial' ? 'In progress' : 'To do'}
+          </span>
+        </div>
+        <div>
+          <h3 className="text-sn-sm font-medium text-[color:var(--t1)] [hyphens:none]">
+            {step.title}
+          </h3>
+          <p className={cn('mt-1 text-sn-xs leading-snug [hyphens:none]', DNA_CARD_MUTED)}>
+            {step.subtitle}
+          </p>
+        </div>
+        <div className="mt-auto flex items-end justify-between gap-2 pt-1">
+          <span className="text-[clamp(1.5rem,2.8vw,1.875rem)] font-semibold tabular-nums leading-none text-[color:var(--t1)]">
+            {displayProgressPct}%
+          </span>
+          <span
+            className={cn(
+              'min-w-0 max-w-[58%] text-right text-sn-xs leading-snug line-clamp-2 [overflow-wrap:anywhere]',
+              DNA_CARD_MUTED,
+            )}
+          >
+            {status === 'empty'
+              ? 'Tap to add'
+              : stats[0]
+                ? stats[0]
+                : badges[0] ?? 'Saved'}
+          </span>
+        </div>
       </div>
-
-      <div className="mt-4 flex-1 text-[13.5px] leading-relaxed">
-        {!badge ? (
-          <p className={MUTED}>{section.empty}</p>
-        ) : section.list ? (
-          <ul className="space-y-1.5">
-            {shown.map((it) => (
-              <li key={it.text} className={cn('line-clamp-2', T2)}>
-                <span className="font-medium text-[color:var(--t1)]">{section.id === 'objections' ? `“${it.text.replace(/^["“]|["”]$/g, '')}”` : it.text}</span>
-                {it.detail ? <> <span aria-hidden className={MUTED}>→</span> {it.detail}</> : null}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <dl className="grid grid-cols-[5.75rem_minmax(0,1fr)] sm:grid-cols-[6.75rem_minmax(0,1fr)] gap-x-3 gap-y-1.5">
-            {shownRows.map((r) => (
-              <div key={r.key} className="contents">
-                <dt className={cn('truncate', MUTED)}>{r.label}</dt>
-                <dd className={cn('line-clamp-2 [overflow-wrap:anywhere]', T2)}>{r.value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-      </div>
-
-      <div className={cn('mt-4 flex min-h-9 items-end justify-between gap-3 border-t pt-3 text-[12.5px]', EDGE)}>
-        <span className={cn('flex min-w-0 items-center gap-2 pb-1', MUTED)}>
-          {fromCrm ? <span className="inline-flex items-center gap-1"><Database className="size-3.5" aria-hidden />Includes CRM data</span> : null}
-          {fromCrm && more > 0 ? <span aria-hidden>·</span> : null}
-          {more > 0 ? <span>+{more} more</span> : null}
-          {!fromCrm && more <= 0 && badge ? <span className="opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">View details</span> : null}
-        </span>
-        <span className="relative z-10 -mr-2 flex shrink-0 items-center gap-1">
-          {!badge && dim ? (
-            <button type="button" onClick={() => onGuide(dim)} className={cn('inline-flex h-7 items-center gap-1.5 rounded-md px-2 font-medium transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] dark:hover:bg-[color:var(--s4)]', T2, FOCUS_RING)}>
-              <Sparkles className="size-3.5" aria-hidden />Guide me
-            </button>
-          ) : null}
-          <button type="button" onClick={() => onOpen(true)} aria-label={`${badge ? 'Edit' : 'Add'} ${section.title}`} className={cn('inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[13px] font-medium transition-colors hover:bg-[color:var(--bt)]', BLUE_TEXT, FOCUS_RING)}>
-            {badge ? <Pencil className="size-3.5" aria-hidden /> : <Plus className="size-3.5" aria-hidden />}
-            {badge ? 'Edit' : 'Add'}
-          </button>
-        </span>
-      </div>
-    </article>
+    </button>
   )
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Main export — unchanged
+// ─────────────────────────────────────────────────────────────────────────────
 
 function wrapDrawerSourceActionsForModal(
   actions: DnaOnboardingDrawerSourceActions | undefined,
@@ -1625,7 +1715,7 @@ function wrapDrawerSourceActionsForModal(
 
 export function DnaOnboardingSteps({
   profile, dna, dnaLastUpdatedAt, dnaSourceFiles, drawerSourceActions,
-  onNotify, onDnaUpdated, onRegisterGuidedOpen, fieldHealth, onFieldFlagged,
+  onNotify, onDnaUpdated, onAddSource, onRegisterGuidedOpen, fieldHealth, onFieldFlagged,
 }: {
   profile: Record<string, unknown> | null | undefined
   /** Admin-only freshness per Company Information field; null hides the tags. */
@@ -1637,12 +1727,13 @@ export function DnaOnboardingSteps({
   drawerSourceActions?: DnaOnboardingDrawerSourceActions
   onNotify?: (text: string, kind?: 'success' | 'info' | 'error') => void
   onDnaUpdated?: () => void
+  onAddSource?: () => void
   onRegisterGuidedOpen?: (open: ((dimension?: ProfileStrengthDimension) => void) | null) => void
 }) {
   const [draft, setDraft] = useState<Record<string, unknown>>(() =>
     mergeDnaBlocksIntoDraft(resolveTeamDraftFromProfile(profile), dna),
   )
-  const [open, setOpen] = useState<{ view: SectionView; edit: boolean } | null>(null)
+  const [openStep, setOpenStep] = useState<StepDef | null>(null)
   const [guidedOpen, setGuidedOpen] = useState(false)
   const [guidedFocus, setGuidedFocus] = useState<ProfileStrengthDimension | null>(null)
   const searchParams = useSearchParams()
@@ -1650,13 +1741,31 @@ export function DnaOnboardingSteps({
   const pathname = usePathname() ?? '/companydna'
   const handledFocusParam = useRef<string | null>(null)
 
-  const strengthGaps = useMemo(() => (dna ? buildProfileStrengthGaps(dna) : null), [dna])
+  const strengthGaps = useMemo(
+    () => (dna ? buildProfileStrengthGaps(dna) : null),
+    [dna],
+  )
+  const enhancementReminders = useMemo(
+    () =>
+      dna
+        ? buildDnaEnhancementRemindersFromWire(
+            dna,
+            (profile?.onboarding_data as Record<string, unknown> | undefined) ?? null,
+          )
+        : [],
+    [dna, profile],
+  )
 
   const openGuided = useCallback((dimension?: ProfileStrengthDimension) => {
     startTransition(() => {
       setGuidedFocus(dimension ?? null)
       setGuidedOpen(true)
     })
+  }, [])
+
+  const closeGuided = useCallback(() => {
+    setGuidedOpen(false)
+    setGuidedFocus(null)
   }, [])
 
   useEffect(() => {
@@ -1673,9 +1782,12 @@ export function DnaOnboardingSteps({
       return
     }
     if (handledFocusParam.current === focus) return
-    const hash = window.location.hash
+
+    handledFocusParam.current = focus
+    const hash = typeof window !== 'undefined' ? window.location.hash : ''
     const t = window.setTimeout(() => {
-      handledFocusParam.current = focus
+      const el = document.getElementById('company-dna-fill-gaps')
+      el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       openGuided(focus)
       const qs = new URLSearchParams(searchParams.toString())
       qs.delete(DNA_FOCUS_QUERY_KEY)
@@ -1686,49 +1798,78 @@ export function DnaOnboardingSteps({
   }, [dna, openGuided, pathname, router, searchParams])
 
   useEffect(() => {
-    if (open) return
+    if (openStep) return
     const next = mergeDnaBlocksIntoDraft(resolveTeamDraftFromProfile(profile), dna)
     if (next && Object.keys(next).length > 0) setDraft(next)
-  }, [profile, dna, open])
+  }, [profile, dna, openStep])
 
-  const gaps = strengthGaps && strengthGaps.remaining > 0 ? strengthGaps.gaps.slice(0, 4) : []
-  const openSummary = open ? summarizeSection(open.view.section, mergeStepValuesForDisplay(open.view.step.id, open.view.step.getValues(draft), dna).values, dna) : null
-  const details = openSummary?.items.filter((i) => i.detail) ?? []
+  const completedCount = STEPS.filter(
+    (s) =>
+      getEffectiveStepStatus(s.id, draft, dna, {
+        blockKey: s.blockKey,
+        fieldCount: s.fields.length,
+        getValues: s.getValues,
+        getSummary: s.getSummary,
+      }) === 'complete',
+  ).length
 
   return (
     <>
-      <section id="company-dna-profile-checklist" aria-label="Knowledge base" className="flex scroll-mt-24 flex-col gap-4">
-        {gaps.length > 0 ? (
-          <div id="company-dna-fill-gaps" className={cn(CARD, 'scroll-mt-24 flex-row flex-wrap items-center gap-x-4 gap-y-3 px-5 py-3.5')}>
-            <div className="flex min-w-0 items-center gap-3">
-              <Sparkles className="size-[18px] shrink-0 text-[color:var(--blue)]" aria-hidden />
-              <div>
-                <p className="text-[14px] font-medium text-[color:var(--t1)]">Strengthen your Company DNA</p>
-                <p className={cn('text-[12.5px]', MUTED)}>Pick a topic and answer a few quick questions.</p>
-              </div>
-            </div>
-            <div className="flex flex-1 flex-wrap items-center gap-1.5 lg:justify-end">
-              {gaps.map((g) => (
-                <button
-                  key={g.dimension}
-                  type="button"
-                  onClick={() => openGuided(g.dimension)}
-                  className={cn('inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-medium transition-colors hover:border-[color:var(--bb)] hover:bg-[color:var(--bt)] hover:text-[color:var(--blue)]', EDGE, T2, FOCUS_RING)}
-                >
-                  {DNA_SECTIONS.find((s) => s.dimension === g.dimension)?.title ?? g.label}
-                  <span className={cn('tabular-nums', MUTED)}>{g.score}%</span>
-                </button>
-              ))}
-            </div>
+      <section id="company-dna-profile-checklist" className="mt-0">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-sn-md font-semibold tracking-tight text-[color:var(--t1)] [hyphens:none]">
+              Company profile
+            </h2>
+            <p className={cn('mt-1 text-sn-xs', DNA_CARD_MUTED)}>
+              {completedCount} of {STEPS.length} complete
+              {strengthGaps ? (
+                <>
+                  {' · '}
+                  <span className="font-semibold text-[color:var(--t1)]">{strengthGaps.overall}%</span> strength
+                </>
+              ) : null}
+            </p>
+          </div>
+        </div>
+
+        {enhancementReminders.length > 0 && onAddSource ? (
+          <div id="company-dna-fill-gaps">
+            <CompanyDnaAdminGapsStrip
+              gaps={enhancementReminders}
+              onAddUrl={onAddSource}
+              onAddFile={onAddSource}
+            />
           </div>
         ) : null}
 
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {SECTION_STEPS.map((view, i) => (
-            <Enter key={view.section.id} index={i} className="min-w-0">
-              <SectionCard view={view} draft={draft} dna={dna} onOpen={(edit) => setOpen({ view, edit })} onGuide={openGuided} />
-            </Enter>
+        {strengthGaps && strengthGaps.remaining > 0 ? (
+          <ProfileStrengthGapPanel
+            className="mb-4"
+            gaps={strengthGaps}
+            onGapClick={(dimension) => openGuided(dimension)}
+            onStartGuided={() => openGuided()}
+            onAddSource={onAddSource}
+          />
+        ) : null}
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+          {STEPS.map((step, idx) => (
+            <StepCard
+              key={step.id}
+              step={step}
+              stepIndex={idx + 1}
+              draft={draft}
+              dna={dna}
+              onClick={() => setOpenStep(step)}
+            />
           ))}
+          {dna && strengthGaps ? (
+            <ProfileStrengthFillCard
+              remaining={strengthGaps.remaining}
+              onClick={() => openGuided()}
+            />
+          ) : null}
         </div>
       </section>
 
@@ -1738,45 +1879,35 @@ export function DnaOnboardingSteps({
           dna={dna}
           focusDimension={guidedFocus}
           onClose={() => {
-            setGuidedOpen(false)
-            setGuidedFocus(null)
+            closeGuided()
             onDnaUpdated?.()
           }}
           onUpdated={(_next, summary) => {
-            onNotify?.(summary || 'Saved to Company DNA.', 'success')
+            onNotify?.(
+              summary
+                ? `${summary} Profile cards update from this DNA content.`
+                : 'Saved to your profile. Cards update from DNA.',
+              'success',
+            )
+            // Cache already updated in the modal; defer full refetch until close so the
+            // follow-up question is not interrupted by a mid-session query bounce.
           }}
         />
       ) : null}
 
-      {open && (
+      {openStep && (
         <EditDrawer
-          step={open.view.step}
-          startEditing={open.edit}
-          extra={details.length ? (
-            <DrawerFieldCard label={open.view.section.id === 'objections' ? 'Suggested responses' : 'How you compare'}>
-              <ul className="space-y-3">
-                {details.map((d) => (
-                  <li key={d.text}>
-                    <p className="text-[13px] font-medium text-[color:var(--t1)]">{d.text}</p>
-                    <p className={cn('mt-0.5 text-[13px] leading-relaxed', T2)}>{d.detail}</p>
-                  </li>
-                ))}
-              </ul>
-            </DrawerFieldCard>
-          ) : null}
+          step={openStep}
+          stepIndex={STEPS.findIndex((s) => s.id === openStep.id) + 1}
           draft={draft}
           dna={dna}
           lastUpdatedAt={dnaLastUpdatedAt}
           dnaSourceFiles={dnaSourceFiles}
-          drawerSourceActions={wrapDrawerSourceActionsForModal(drawerSourceActions, () => setOpen(null))}
+          drawerSourceActions={wrapDrawerSourceActionsForModal(drawerSourceActions, () => setOpenStep(null))}
           fieldHealth={fieldHealth}
           onFieldFlagged={onFieldFlagged}
-          onClose={() => setOpen(null)}
-          onSaved={(updatedDraft) => {
-            setDraft(updatedDraft)
-            onNotify?.(`${open.view.section.title} saved.`, 'success')
-            onDnaUpdated?.()
-          }}
+          onClose={() => setOpenStep(null)}
+          onSaved={(updatedDraft) => setDraft(updatedDraft)}
         />
       )}
     </>

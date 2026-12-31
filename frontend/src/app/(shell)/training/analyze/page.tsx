@@ -2,9 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { CoachingHeader } from '@/features/call-review/ui';
-import { samePortalHref } from '@/features/admin-portal/routes';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
@@ -40,7 +38,6 @@ const ACCEPT = '.txt,.vtt,.srt,.md,.pdf,.docx,text/plain,application/pdf';
 
 export default function AnalyzeCallPage() {
   const router = useRouter();
-  const inPortal = usePathname() === '/admin/calls/upload';
   const searchParams = useSearchParams();
   const [tab, setTab] = useState<'new' | 'history'>(searchParams.get('tab') === 'history' ? 'history' : 'new');
   const role = useAuthRole();
@@ -212,19 +209,8 @@ export default function AnalyzeCallPage() {
     'h-11 w-full rounded-xl bg-[color:var(--bg)] px-3 text-sn-base text-[color:var(--t1)] outline-none ring-1 ring-[color:var(--line2)] placeholder:text-[color:var(--t3)] focus:ring-[color:var(--blue)]';
 
   return (
-    <HatchLearnDashboardShell innerClassName={inPortal ? 'px-4 sm:px-7' : undefined}>
-      {inPortal ? <div className="sn-coaching -mb-3.5"><CoachingHeader title="Analyze a real call" /></div> : null}
+    <HatchLearnDashboardShell>
       <div className="sn-dashboard-readable w-full space-y-8 pb-16">
-        {inPortal ? (
-          <div>
-            <Link href="/admin/calls" className="inline-flex items-center gap-1.5 text-sn-sm font-medium text-[color:var(--t2)] hover:text-[color:var(--blue)]">
-              <ArrowLeft className="size-3.5" aria-hidden />
-              Real Calls
-            </Link>
-            <h2 className="mt-2 text-[16px] font-medium text-[color:var(--t1)]">Analyze a real call</h2>
-            <p className="mt-0.5 text-[13px] text-[color:var(--t2)]">Drop the transcript. Hatch reads the whole call, then gives you the same review as a practice session.</p>
-          </div>
-        ) : (
         <RepPageHeader
           roleLabel="Training"
           pageTitle="Analyze a real call"
@@ -239,7 +225,6 @@ export default function AnalyzeCallPage() {
             </Link>
           }
         />
-        )}
 
         <div className="flex gap-2" role="tablist" aria-label="Call analysis">
           {([
@@ -253,7 +238,7 @@ export default function AnalyzeCallPage() {
               aria-selected={tab === id}
               onClick={() => {
                 setTab(id);
-                router.replace(samePortalHref(id === 'history' ? '/training/analyze?tab=history' : '/training/analyze'));
+                router.replace(id === 'history' ? '/training/analyze?tab=history' : '/training/analyze');
               }}
               className={cn(
                 'h-8 rounded-full px-3 text-sn-sm font-semibold',
@@ -270,7 +255,7 @@ export default function AnalyzeCallPage() {
             returnTo="/training/analyze?tab=history"
             onStartNew={() => {
               setTab('new');
-              router.replace(samePortalHref('/training/analyze'));
+              router.replace('/training/analyze');
             }}
           />
         ) : (

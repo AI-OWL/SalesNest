@@ -177,11 +177,9 @@ def get_company_dna_prefill_hints(
         industry_id = onboarding_industry_context_id(data)
         dna = None
         if profile.organization_id:
-            from app.features.auth.store_access import active_org_id
-
             dna = (
                 db.query(CompanyDna)
-                .filter(CompanyDna.organization_id == active_org_id(profile, db))
+                .filter(CompanyDna.organization_id == profile.organization_id)
                 .first()
             )
         label = data.get("industry_label")

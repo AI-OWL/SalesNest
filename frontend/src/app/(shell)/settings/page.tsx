@@ -1,10 +1,8 @@
 'use client';
 
-import { AdminTabs } from '@/features/admin-portal/AdminTabs';
 import { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { samePortalHref } from '@/features/admin-portal/routes';
 import {
   SETTINGS_MENU_SECTIONS,
   MOBILE_SETTINGS_TABS,
@@ -1076,13 +1074,13 @@ function SettingsContent() {
   }, [currentTab, role, isOwner, searchTab, searchParams]);
 
   const setTab = useCallback(
-    (tab: TabId) => { router.push(samePortalHref(`/settings?tab=${tab}`), { scroll: false }); },
+    (tab: TabId) => { router.push(`/settings?tab=${tab}`, { scroll: false }); },
     [router],
   );
 
   useEffect(() => {
     if (searchTab === 'audit') {
-      router.replace(samePortalHref('/settings?tab=profile'), { scroll: false });
+      router.replace('/settings?tab=profile', { scroll: false });
     }
     if (searchTab === 'notifications') {
       router.replace('/notifications', { scroll: false });
@@ -1104,7 +1102,7 @@ function SettingsContent() {
       );
     }
     if (isOwner && (!searchTab || searchTab === 'team')) {
-      router.replace(samePortalHref('/settings?tab=owner_users'), { scroll: false });
+      router.replace('/settings?tab=owner_users', { scroll: false });
     }
   }, [searchTab, router, isSalesRep, isOwner, searchParams]);
 
@@ -1213,7 +1211,6 @@ function SettingsContent() {
             </div>
           </div>
 
-          <AdminTabs />
           <div className="md:hidden">
             <Select value={effectiveTab} onValueChange={(v) => setTab(v as TabId)}>
               <SelectTrigger className={cn(SETTINGS_SELECT_TRIGGER, 'h-10 w-full')}>

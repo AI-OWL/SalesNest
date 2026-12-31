@@ -142,8 +142,10 @@ async def refresh_dna_from_crm(
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="No organization")
 
-    from app.features.company_dna.crm_refresh import start_refresh_dna_from_crm
-    from app.features.company_dna.scheduler import run_manual_sync
+    from app.features.company_dna.crm_refresh import (
+        run_refresh_dna_from_crm_job,
+        start_refresh_dna_from_crm,
+    )
 
     try:
         meta = await run_in_threadpool(
@@ -154,7 +156,7 @@ async def refresh_dna_from_crm(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
-    background_tasks.add_task(run_manual_sync, auth.org_id, body.timeline_days)
+    background_tasks.add_task(run_refresh_dna_from_crm_job, auth.org_id, body.timeline_days)
 
     return RefreshDnaFromCrmResponse(
         status=meta["status"],
